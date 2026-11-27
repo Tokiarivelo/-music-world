@@ -56,7 +56,7 @@ void main() {
   vGlow = 0.55 + 0.45 * sin(uTime * (1.2 + flicker) + flicker * 40.0);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   float reached = smoothstep(uFront, uFront - 4.0, aR);
-  gl_PointSize = reached * uPixel * (0.6 + vGlow * 0.6) / max(0.2, -mv.z);
+  gl_PointSize = reached * min(uPixel * (0.6 + vGlow * 0.6) / max(0.2, -mv.z), 36.0);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -133,7 +133,7 @@ export class RealmGlowView implements WorldView {
     const material = new ShaderMaterial({
       vertexShader: LIGHT_VERTEX,
       fragmentShader: LIGHT_FRAGMENT,
-      uniforms: { uTime: { value: 0 }, uFront: { value: 0 }, uPixel: { value: 90 * Math.max(1, this.size / 12) } },
+      uniforms: { uTime: { value: 0 }, uFront: { value: 0 }, uPixel: { value: 14 * Math.max(1, this.size / 12) } },
       transparent: true,
       depthWrite: false,
       blending: AdditiveBlending,

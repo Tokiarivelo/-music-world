@@ -26,6 +26,7 @@ import {
   CatmullRomCurve3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { worldSize } from '@/engine/city';
 import { mulberry32, uniform } from '@/engine/prng';
 import { staffPoint } from '@/engine/staff';
 import type { SpawnPlan } from '@/engine/spawn-plan';
@@ -185,7 +186,8 @@ export class FxView implements WorldView {
 
     // Particles (requirement 6.2): round soft dots. In `arcs` mode most of them sit on the decor arcs, the rest float
     // low around the plate; `dust` spreads all of them.
-    const half = terrain.size / 2;
+    // Over the whole disc of the world (the town grows past the plate), never a square at its centre.
+    const half = Math.max(terrain.size, worldSize(plan.template)) / 2;
     const dot = radialAlphaTexture();
     const onArcs = fx.particles === 'arcs' ? Math.round(PARTICLE_COUNT * PARTICLE_ARC_SHARE) : 0;
     const positions = new Float32Array(PARTICLE_COUNT * 3);
@@ -197,7 +199,9 @@ export class FxView implements WorldView {
         p = decor.points[Math.floor(rng() * decor.points.length)]!.clone();
         p.y += uniform(rng, 0, 0.06);
       } else {
-        p = new Vector3(uniform(rng, -half, half), uniform(rng, 0.08, PARTICLE_HEIGHT), uniform(rng, -half, half));
+        const a = uniform(rng, 0, Math.PI * 2);
+        const d = Math.sqrt(rng()) * half;
+        p = new Vector3(Math.cos(a) * d, uniform(rng, 0.08, PARTICLE_HEIGHT), Math.sin(a) * d);
       }
       positions.set([p.x, p.y, p.z], i * 3);
       const tint = tints[Math.floor(rng() * tints.length)]!;
