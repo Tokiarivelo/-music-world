@@ -8,7 +8,7 @@ import { RingStaff } from './ring-staff';
 const analysis: EngineAnalysis = { durationSec: 60, tempoBpm: 120, beats: [], chords: [], energy: [], notes: [] };
 const template = { ...makeTemplate(), id: 'a-world' };
 const plan = buildSpawnPlan(analysis, template, 1);
-const ring = new RingStaff(plan, new Color('#ffffff'), new Color('#88aaff'));
+const ring = new RingStaff(plan, new Color('#ffffff'));
 
 describe('ring staff', () => {
   it('grows with the music and ends at the edge of the world', () => {

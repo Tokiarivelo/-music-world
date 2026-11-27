@@ -328,7 +328,7 @@ export class StaffView implements WorldView {
     this.disposables.push(sparkQuad, sparkMaterial);
 
     if (!templateKeepsPlate(plan.template)) {
-      this.ring = new RingStaff(plan, new Color(palette.staff).multiplyScalar(staff.glow * 1.5), new Color(palette.staff).lerp(new Color(palette.secondary), 0.4));
+      this.ring = new RingStaff(plan, new Color(palette.staff));
       this.object.add(this.ring.object);
       this.disposables.push(this.ring);
     }

@@ -26,16 +26,23 @@ import { cityFront, worldSize } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { staffPoint } from '@/engine/staff';
+import { CLEF_SCALE } from '../constants';
+import { bravuraGeometry } from '../glyphs/glyph-geometry';
 
 /** Share of the world radius the lines have at the end, and how high they climb (above the mountains), in world radii. */
-const RISE_HEIGHT = 0.34;
+const RISE_HEIGHT = 0.3;
+/** Rest height of the bottom line, in world radii: above the houses, the trees and the towers, whatever they are. */
+const REST_HEIGHT = 0.14;
+/** The ring stays inside the mountains. */
+const MAX_RADIUS = 0.97;
 /** Seconds before the end when the lines start to rise, and when they break up. */
 const RISE_SEC = 9;
 const BURST_BEFORE_END_SEC = 3;
 /** Angle of the playhead on the ring (radians), and the arc the upcoming notes spread over. */
 const PLAYHEAD_ANGLE = Math.PI / 2;
 const ARC = Math.PI * 1.7;
-const FIREFLIES = 420;
+const FIREFLIES = 72;
+const CLEFS = 4;
 
 const FIREFLY_VERTEX = /* glsl */ `
 attribute float aSeed;
@@ -62,7 +69,8 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float on = step(0.0, uT);
-  gl_PointSize = on * uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z));
+  // Small and capped in pixels: a few sparks of light, never a blot, however close the camera.
+  gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 9.0);
 }`;
 
 const FIREFLY_FRAGMENT = /* glsl */ `
@@ -71,9 +79,9 @@ varying float vTwinkle;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  float core = exp(-d * d * 14.0);
-  float halo = pow(1.0 - d, 2.0) * 0.5;
-  gl_FragColor = vec4(vColor * (core * 2.2 + halo), (core + halo) * vTwinkle);
+  float core = exp(-d * d * 18.0);
+  float halo = pow(1.0 - d, 3.0) * 0.25;
+  gl_FragColor = vec4(vColor * (core * 1.3 + halo), (core + halo) * vTwinkle * 0.9);
   #include <colorspace_fragment>
 }`;
 
@@ -87,7 +95,28 @@ function linesGeometry(gap: number, ribbon: number): BufferGeometry {
   }
   const merged = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))) ?? parts[0]!;
   for (const g of parts) g.dispose();
+  // Colours of the reference image: white-hot lines whose glow runs from cyan to violet to pink round the circle.
+  const position = merged.getAttribute('position');
+  const colors: number[] = [];
+  const c = new Color();
+  for (let i = 0; i < position.count; i += 1) {
+    const a = (Math.atan2(position.getZ(i), position.getX(i)) / (Math.PI * 2) + 1) % 1;
+    const k = a * RAMP.length;
+    c.copy(RAMP[Math.floor(k) % RAMP.length]!).lerp(RAMP[(Math.floor(k) + 1) % RAMP.length]!, k - Math.floor(k));
+    colors.push(c.r, c.g, c.b);
+  }
+  merged.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return merged;
+}
+
+const RAMP = [new Color('#5ee7ff'), new Color('#a07bff'), new Color('#ff6fd0'), new Color('#a07bff')];
+/** The G clef on the staff, as in the diagonal staff (the only clef outline the project has). */
+function clefGeometryOf(gap: number): BufferGeometry {
+  const size = gap * CLEF_SCALE;
+  const g = bravuraGeometry('gClef').toNonIndexed().scale(size, size, size).translate(0, gap, 0);
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  return g;
 }
 
 export class RingStaff {
@@ -100,12 +129,13 @@ export class RingStaff {
   private readonly duration: number;
   private readonly baseY: number;
   private readonly lines: Group;
+  private readonly clefs: Mesh[] = [];
   private readonly lineMaterial: MeshBasicMaterial;
   private readonly glowMaterial: MeshBasicMaterial;
   private readonly fireflies: ShaderMaterial;
   private readonly disposables: Array<{ dispose(): void }> = [];
 
-  constructor(private readonly plan: SpawnPlan, color: Color, accent: Color) {
+  constructor(private readonly plan: SpawnPlan, color: Color) {
     this.half = worldSize(plan.template) / 2;
     this.duration = Math.max(1, plan.durationSec);
     this.baseY = plan.staff.baseY;
@@ -115,17 +145,28 @@ export class RingStaff {
 
     this.lines = new Group();
     const geometry = linesGeometry(this.gap, 0.012);
-    this.lineMaterial = new MeshBasicMaterial({ color, side: DoubleSide, transparent: true, fog: false });
-    this.glowMaterial = new MeshBasicMaterial({ color: accent, side: DoubleSide, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, fog: false });
+    // The line itself is white-hot with a tint of its glow; the glow carries the full colour, bright.
+    this.lineMaterial = new MeshBasicMaterial({ color: new Color(1, 1, 1).lerp(color, 0.15).multiplyScalar(1.5), vertexColors: false, side: DoubleSide, transparent: true, fog: false, toneMapped: false });
+    this.glowMaterial = new MeshBasicMaterial({ color: new Color(1.6, 1.6, 1.6), vertexColors: true, side: DoubleSide, transparent: true, opacity: 0.7, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
     const line = new Mesh(geometry, this.lineMaterial);
     const glow = new Mesh(geometry, this.glowMaterial);
-    glow.scale.set(1, 1.6, 1);
+    glow.scale.set(1, 2.4, 1);
     for (const mesh of [line, glow]) {
       mesh.frustumCulled = false;
       this.lines.add(mesh);
     }
     this.object.add(this.lines);
     this.disposables.push(geometry, this.lineMaterial, this.glowMaterial);
+
+    // The clef opens the staff: four G clefs round the ring, like the start of each system, turned away from the centre.
+    const clef = clefGeometryOf(this.gap);
+    this.disposables.push(clef);
+    for (let k = 0; k < CLEFS; k += 1) {
+      const mesh = new Mesh(clef, this.lineMaterial);
+      mesh.frustumCulled = false;
+      this.clefs.push(mesh);
+      this.object.add(mesh);
+    }
 
     // Fireflies: start spread along the lines, settle over the whole world, each its own colour.
     const rng = mulberry32(hashSeed(plan.seed, 'fireflies'));
@@ -152,7 +193,7 @@ export class RingStaff {
     this.fireflies = new ShaderMaterial({
       vertexShader: FIREFLY_VERTEX,
       fragmentShader: FIREFLY_FRAGMENT,
-      uniforms: { uT: { value: -1 }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 5 } },
+      uniforms: { uT: { value: -1 }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 2.2 } },
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false,
@@ -167,7 +208,7 @@ export class RingStaff {
 
   /** Radius of the circle at time `t`: the front of the world that the music has built. */
   radiusAt(t: number): number {
-    return cityFront({ maxRadius: this.half }, t, this.duration);
+    return Math.min(this.half * MAX_RADIUS, cityFront({ maxRadius: this.half }, t, this.duration));
   }
 
   /** 0 before the lines rise, 1 once they are above the mountains. */
@@ -184,7 +225,7 @@ export class RingStaff {
 
   /** Height of the bottom line at time `t`. */
   baseAt(t: number): number {
-    return this.baseY + this.riseAt(t) * this.half * RISE_HEIGHT;
+    return Math.max(this.baseY, this.half * REST_HEIGHT) + this.riseAt(t) * this.half * RISE_HEIGHT;
   }
 
   /** Angle on the ring of the point `u` of the staff path (the playhead is at `PLAYHEAD_ANGLE`, the far end of the staff just behind it). */
@@ -216,6 +257,12 @@ export class RingStaff {
     const r = this.radiusAt(t);
     this.lines.scale.set(r, 1, r);
     this.lines.position.y = this.baseAt(t);
+    this.clefs.forEach((clef, k) => {
+      const a = PLAYHEAD_ANGLE + 0.3 + (k * Math.PI * 2) / CLEFS;
+      clef.position.set(Math.cos(a) * r, this.baseAt(t), Math.sin(a) * r);
+      clef.rotation.y = Math.PI / 2 - a;
+      clef.visible = this.lineMaterial.opacity > 0.001;
+    });
     const burst = this.burstAt(t);
     // The lines fade while they break up.
     const fade = 1 - Math.min(1, Math.max(0, burst / 1.2));
