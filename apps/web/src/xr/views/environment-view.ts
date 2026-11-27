@@ -40,6 +40,7 @@ import { environmentColors, underwaterColors, type EnvironmentColors } from '../
 import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
+import { templateKeepsPlate } from '@/engine/town';
 import { MeadowDecorView } from './meadow-decor';
 import type { WorldView } from './world-view';
 
@@ -334,7 +335,9 @@ export class EnvironmentView implements WorldView {
     const base = environmentColors(plan.template.palette);
     const colors: EnvironmentColors = this.underwater
       ? { zenith: water.surface, mid: water.mid, horizon: water.deep, ground: water.seabed, hillsNear: water.duneNear, hillsFar: water.duneFar, star: water.ray }
-      : base;
+      : templateKeepsPlate(plan.template)
+        ? base
+        : { ...base, ground: new Color(plan.template.palette.terrain).lerp(new Color(plan.template.palette.background), 0.12) }; // no plate: the ground itself is the land of the template
     this.colors = colors;
     this.object.name = 'environment';
     this.fog = new Fog(colors.horizon, ENV_FOG_NEAR_M, ENV_FOG_FAR_M);

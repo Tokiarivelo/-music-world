@@ -18,7 +18,7 @@ stand on it and *how they look* (palette, recipes, models). Never add a template
 | Kind class | `engine/town.ts` | A recipe is a `building` (lot), `garden` (garden spot) or `monument` (park); anything else keeps its own motion. |
 | Open worlds | `engine/town.ts` `groundedKindsOf` + `world-plan.ts` `openReefOf` | A template with no town and no reef (sky, space, air) lays its objects in patches over the whole world. A kind that has a `zones` entry stays in its zone. |
 | Size | `town.ts` `TOWN_RECIPE_SCALE`, `TOWN_MAX_FOOTPRINT` | One factor for **every** recipe of a town, so relative sizes written in the recipes survive. |
-| Ground | `xr/views/terrain-view.ts` (unchanged) | Every template keeps the Living City ground: the plate and the environment ground. Never add a ground mesh of your own (a big flat square under the world showed as a rectangle in Living City and had to be removed). |
+| Ground | `engine/town.ts` `templateKeepsPlate`, `xr/views/terrain-view.ts`, `horizon-view.ts`, `environment-view.ts` | No plate (it read as a draughts board): the world stands on the ground of its environment, which runs to the horizon, with the hills and the horizon objects (trees, props) starting where the world ends. Only the default `neon-nocturne` keeps its plate (reference image). Never add a ground mesh of your own: a big flat square under the world showed as a rectangle in Living City. |
 | Timing | template `staff` | `lookahead` 5.0, `fallDuration` 1.2, `path: diagonal_curve` (Living City). Do not use 0.45 or 1.5. |
 
 ## Choosing the domain
@@ -44,7 +44,8 @@ a colour set in `xr/palette.ts` and `environment-view.ts`; do it only when the s
 
 ## Look checklist (what a reviewer must see)
 
-- [ ] The ground looks like Living City's: no extra rectangle under the world, no second ground layer.
+- [ ] No plate, no square slab, no extra rectangle under the world: ground, hills and trees reach the horizon.
+- [ ] The first frame already shows the template's own colours (the play page waits for a `?template=` store template, `useAiTemplateChoice.ready`), never the default look first.
 - [ ] Objects appear from the centre outwards, on spots (lots, gardens, patches), never on a regular grid of a plate.
 - [ ] Nothing out of scale: the biggest creature is not taller than the biggest building of the same world, no object is smaller than a lamp post.
 - [ ] Colours come from the palette roles; the ground, the sky and the objects belong together (no black blobs, no neon on a daylight village).

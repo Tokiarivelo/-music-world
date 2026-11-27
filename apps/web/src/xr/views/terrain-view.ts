@@ -36,6 +36,7 @@ import {
 } from '../constants';
 import { lightness } from '../palette';
 import { worldSize } from '@/engine/city';
+import { templateKeepsPlate } from '@/engine/town';
 import { buildTerrainField, crackNetwork, fieldHeight, type TerrainField } from '../terrain-field';
 import { domeStore } from '../dome-store';
 import type { WorldView } from './world-view';
@@ -120,7 +121,10 @@ export class TerrainView implements WorldView {
   private readonly disposables: Array<{ dispose(): void }> = [];
   readonly field: TerrainField;
 
+  private readonly plate: boolean;
+
   constructor(plan: SpawnPlan) {
+    this.plate = templateKeepsPlate(plan.template);
     const { palette, terrain } = plan.template;
     const size = worldSize(plan.template);
     this.object.name = 'terrain';
@@ -153,7 +157,7 @@ export class TerrainView implements WorldView {
   }
 
   update(state: WorldState): void {
-    this.object.visible = !domeStore.enabled; // the dome world has no plate: the landscape ground carries everything
+    this.object.visible = this.plate && !domeStore.enabled; // no plate but the default one: the ground of the environment carries the world
     const kick = state.pulses.kick;
     this.intensity = CRACK_BASE_INTENSITY + CRACK_PULSE_INTENSITY * kick;
     this.pulse.copy(this.crackPulse).multiplyScalar(CRACK_PULSE_INTENSITY * kick);

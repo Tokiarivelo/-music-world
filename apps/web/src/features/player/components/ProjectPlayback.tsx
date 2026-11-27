@@ -79,7 +79,7 @@ function ProjectWorld({
   );
   return (
     <div className="relative h-dvh w-full">
-      <WorldView controls={controls} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />
+      {choice.ready === false ? <div className="h-dvh w-full bg-[var(--mw-bg)]" aria-busy="true" /> : <WorldView controls={controls} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />}
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
         <SiteNav template={template} onTemplates={() => setPicking(true)} />
       </div>

@@ -27,6 +27,7 @@ describe('useStoreTemplates', () => {
     };
     const hook = renderHook(() => useStoreTemplates('b', api));
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    expect(hook.result.current).toEqual({ templates: [], requestedTemplateId: null });
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    expect(hook.result.current).toEqual({ templates: [], requestedTemplateId: null, loading: false });
   });
 });

@@ -82,3 +82,14 @@ export function groundedKindsOf(template: Pick<WorldTemplate, 'mappings' | 'scen
   const zoned = new Set((template.zones ?? []).map((z) => z.kind));
   return [...new Set(kindsOf(template))].filter((k) => !NOT_GROUNDED.has(k) && !ENGINE_RECIPE.test(k) && !zoned.has(k));
 }
+
+/** The default template keeps its plate: the square dark plate with glowing cracks is the look of the reference image. */
+export const PLATE_TEMPLATE_ID = 'neon-nocturne';
+
+/**
+ * Does the world stand on a plate? Only the default template does. Every other world stands on the ground of its
+ * environment, which runs to the horizon (with the hills and the objects of the horizon), not on a slab.
+ */
+export function templateKeepsPlate(template: Pick<WorldTemplate, 'id'>): boolean {
+  return template.id === PLATE_TEMPLATE_ID;
+}

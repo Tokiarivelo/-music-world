@@ -5,7 +5,8 @@
  * `MAX_KINDS`), unlit (colors baked in the vertices), fogged with the environment. Fixed in the world like the environment and
  * scaled with the plate (`plateWidthM`), so on the table-top diorama it is a miniature backdrop.
  */
-import { templateHasCity } from '@/engine/city';
+import { worldSpan } from '@/engine/city';
+import { templateKeepsPlate, townClassOf } from '@/engine/town';
 import {
   Color,
   DynamicDrawUsage,
@@ -53,7 +54,8 @@ const OUTER_M = Math.min(ENV_GROUND_RADIUS_M * IMMERSIVE_ENV_SCALE - 60, 260);
 const CLUMPS = 16;
 
 export function horizonKinds(plan: SpawnPlan): ShapeKind[] {
-  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k));
+  // Buildings stay on the lots of the town; trees, bushes and props go on to the horizon.
+  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && townClassOf(k) !== 'building');
   return (kinds.length ? kinds : [...FALLBACK_KINDS]).slice(0, HORIZON_BUDGET.kinds);
 }
 
@@ -67,7 +69,12 @@ function sizeOf(kind: ShapeKind, plan: SpawnPlan): { width: number; height: numb
 }
 
 /** One position of the ring: clumps with gaussian spread plus a lighter uniform sprinkle, outside the plate square. */
-export function horizonPosition(rng: Rng, clumps: readonly { x: number; z: number; r: number }[]): { x: number; z: number } {
+export function horizonPosition(
+  rng: Rng,
+  clumps: readonly { x: number; z: number; r: number }[],
+  inner = INNER_M,
+  outer = OUTER_M,
+): { x: number; z: number } {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     let x: number;
     let z: number;
@@ -79,16 +86,16 @@ export function horizonPosition(rng: Rng, clumps: readonly { x: number; z: numbe
       z = c.z + Math.sin(a) * d;
     } else {
       const a = rng() * Math.PI * 2;
-      const d = INNER_M + (OUTER_M - INNER_M) * Math.sqrt(rng());
+      const d = inner + (outer - inner) * Math.sqrt(rng());
       x = Math.cos(a) * d;
       z = Math.sin(a) * d;
     }
     const r = Math.hypot(x, z);
     // `z` is relative to the plate centre; keep out of the plate square and inside the landscape.
-    if (Math.max(Math.abs(x), Math.abs(z)) >= INNER_M && r <= OUTER_M) return { x, z };
+    if (Math.max(Math.abs(x), Math.abs(z)) >= inner && r <= outer) return { x, z };
   }
   const a = rng() * Math.PI * 2;
-  return { x: Math.cos(a) * OUTER_M * 0.8, z: Math.sin(a) * OUTER_M * 0.8 };
+  return { x: Math.cos(a) * outer * 0.8, z: Math.sin(a) * outer * 0.8 };
 }
 
 /**
@@ -112,12 +119,15 @@ export class HorizonView implements WorldView {
 
   constructor(plan: SpawnPlan) {
     this.object.name = 'horizon';
-    const kinds = templateHasCity(plan.template) ? [] : horizonKinds(plan); // a city fills the world to the horizon
+    const kinds = templateKeepsPlate(plan.template) ? [] : horizonKinds(plan); // the default plate world is a stage; any other world goes on to the horizon
     const underwater = plan.template.fx.environment === 'underwater';
     const rng = mulberry32(hashSeed(plan.seed, 'horizon'));
+    // Without a plate the horizon starts where the world ends (a town is several plates wide), not under it.
+    const inner = templateKeepsPlate(plan.template) ? INNER_M : Math.max(INNER_M, (worldSpan(plan.template) * IMMERSIVE_PLATE_M) / 2 * 1.08);
+    const outer = Math.min(ENV_GROUND_RADIUS_M * IMMERSIVE_ENV_SCALE - 60, Math.max(OUTER_M, inner + 200));
     const clumps = Array.from({ length: CLUMPS }, () => {
       const a = rng() * Math.PI * 2;
-      const d = INNER_M + (OUTER_M - INNER_M) * (0.15 + 0.8 * rng());
+      const d = inner + (outer - inner) * (0.15 + 0.8 * rng());
       return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 9 + 16 * rng() };
     });
     const per = Math.floor(HORIZON_BUDGET.instances / kinds.length);
@@ -138,7 +148,7 @@ export class HorizonView implements WorldView {
       const swims = underwater && SWIMMERS.has(kind);
       const tinted = kind.startsWith('recipe:') || !['tree', 'conifer', 'bush'].includes(kind);
       for (let i = 0; i < per; i += 1) {
-        const { x, z } = horizonPosition(rng, clumps);
+        const { x, z } = horizonPosition(rng, clumps, inner, outer);
         const size = 0.7 + 0.7 * rng();
         q.setFromAxisAngle(up, rng() * Math.PI * 2);
         pos.set(x, swims ? 4 + 22 * rng() : 0, z);

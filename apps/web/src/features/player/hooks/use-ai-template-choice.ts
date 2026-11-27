@@ -10,6 +10,8 @@ export interface StoreChoice {
   templates: readonly Template[];
   /** Template id to select once it is available (`?template=<store id>`). */
   requestedTemplateId: string | null;
+  /** The store has not answered yet for the requested template. */
+  loading?: boolean;
 }
 
 const NO_STORE: StoreChoice = { templates: [], requestedTemplateId: null };
@@ -28,24 +30,20 @@ export function useAiTemplateChoice(director: DirectorState, store: StoreChoice 
       return true;
     });
   }, [store.templates, store.requestedTemplateId, director.templates]);
-  const choice = useTemplateChoice(templates);
+  const choice = useTemplateChoice(templates, store.requestedTemplateId);
   const { selectTemplate } = choice;
   const latestId = director.latest?.template.id ?? null;
   const { results } = director;
   const handledResults = useRef<DirectorState['results'] | null>(null);
   useEffect(() => {
     // Only a new generation selects a template, not a later change of the list (store templates arriving).
-    if (latestId === null || handledResults.current === results) return;
+    if (latestId === null || handledResults.current === results || store.loading) return;
+    const first = handledResults.current === null;
     handledResults.current = results;
+    if (first && store.requestedTemplateId !== null) return; // the template asked for in the URL comes first
     selectTemplate(latestId);
-  }, [latestId, results, selectTemplate]);
-  const requested = store.requestedTemplateId;
-  const selectedRequest = useRef<string | null>(null);
-  useEffect(() => {
-    if (requested === null || selectedRequest.current === requested) return;
-    if (!templates.some((t) => t.id === requested)) return;
-    selectedRequest.current = requested; // once: the user may pick another template afterwards
-    selectTemplate(requested);
-  }, [requested, templates, selectTemplate]);
-  return choice;
+  }, [latestId, results, selectTemplate, store.loading, store.requestedTemplateId]);
+  // Until the store answered the world waits: no flash of the default template before the requested one.
+  const ready = !store.loading;
+  return { ...choice, ready };
 }
