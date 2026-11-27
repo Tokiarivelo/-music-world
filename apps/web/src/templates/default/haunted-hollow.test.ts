@@ -25,8 +25,8 @@ describe('haunted-hollow featured Halloween template', () => {
   it('builds a full spawn plan from the demo song within instance budget', () => {
     const plan = buildSpawnPlan(demo, HOLLOW, 1);
     const kinds = new Set(plan.records.map((r) => r.kind));
-    expect(kinds.has('recipe:jack_o_lantern')).toBe(true);
-    expect(kinds.has('recipe:haunted_manor')).toBe(true);
+    // The notes build the hollow: ghosts from the voice, monsters from the bass, candles from the chords.
+    for (const kind of ['recipe:halloween_ghost', 'recipe:halloween_monster', 'recipe:candle_cluster']) expect(kinds.has(kind)).toBe(true);
     expect(kinds.size).toBeGreaterThanOrEqual(4);
   });
 });

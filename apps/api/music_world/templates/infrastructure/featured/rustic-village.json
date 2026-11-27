@@ -74,6 +74,61 @@
       "heightFrom": "velocity"
     },
     {
+      "when": {
+        "stem": "vocals",
+        "velocity": ">0.75"
+      },
+      "spawn": "recipe:village_windmill",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": ">0.88"
+      },
+      "spawn": "recipe:stone_fountain",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": ">0.7"
+      },
+      "spawn": "recipe:market_stall",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": "<0.2"
+      },
+      "spawn": "recipe:picket_fence",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">76"
+      },
+      "spawn": "recipe:park_bench",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": "<50"
+      },
+      "spawn": "recipe:boxwood_hedge",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other"
+      },
+      "spawn": "recipe:flower_planter",
+      "heightFrom": "velocity"
+    },
+    {
       "when": {},
       "spawn": "recipe:village_cottage",
       "colorRole": "primary"
@@ -81,26 +136,6 @@
   ],
   "zones": [],
   "scenery": [
-    {
-      "kind": "recipe:village_chapel",
-      "count": 2
-    },
-    {
-      "kind": "recipe:village_windmill",
-      "count": 2
-    },
-    {
-      "kind": "recipe:village_tavern",
-      "count": 3
-    },
-    {
-      "kind": "recipe:village_cottage",
-      "count": 10
-    },
-    {
-      "kind": "recipe:village_well",
-      "count": 3
-    },
     {
       "kind": "tree",
       "count": 14
@@ -116,30 +151,6 @@
     {
       "kind": "cloud",
       "count": 4
-    },
-    {
-      "kind": "recipe:stone_fountain",
-      "count": 1
-    },
-    {
-      "kind": "recipe:park_bench",
-      "count": 5
-    },
-    {
-      "kind": "recipe:market_stall",
-      "count": 3
-    },
-    {
-      "kind": "recipe:picket_fence",
-      "count": 8
-    },
-    {
-      "kind": "recipe:boxwood_hedge",
-      "count": 8
-    },
-    {
-      "kind": "recipe:flower_planter",
-      "count": 6
     }
   ],
   "recipes": [

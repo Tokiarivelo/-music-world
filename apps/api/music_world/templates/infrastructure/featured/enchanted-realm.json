@@ -27,6 +27,14 @@
   "mappings": [
     {
       "when": {
+        "stem": "bass",
+        "pitch": "<43"
+      },
+      "spawn": "recipe:castle",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
         "stem": "drums"
       },
       "spawn": "recipe:crystal_cluster",
@@ -90,6 +98,14 @@
       "heightFrom": "velocity"
     },
     {
+      "when": {
+        "stem": "vocals",
+        "velocity": ">0.85"
+      },
+      "spawn": "recipe:dragon",
+      "heightFrom": "velocity"
+    },
+    {
       "when": {},
       "spawn": "recipe:magic_tree",
       "colorRole": "primary"
@@ -97,22 +113,6 @@
   ],
   "zones": [],
   "scenery": [
-    {
-      "kind": "recipe:castle",
-      "count": 1
-    },
-    {
-      "kind": "recipe:dragon",
-      "count": 2
-    },
-    {
-      "kind": "recipe:wizard_tower",
-      "count": 4
-    },
-    {
-      "kind": "recipe:mushroom_house",
-      "count": 8
-    },
     {
       "kind": "recipe:giant_mushroom",
       "count": 10

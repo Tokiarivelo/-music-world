@@ -11,7 +11,11 @@
     "secondary": "#46c8ff",
     "staff": "#e8fff6"
   },
-  "terrain": { "style": "smooth_plate", "mountains": "edges", "size": 14 },
+  "terrain": {
+    "style": "smooth_plate",
+    "mountains": "edges",
+    "size": 14
+  },
   "staff": {
     "style": "aurora",
     "path": "diagonal_curve",
@@ -21,22 +25,80 @@
     "fallDuration": 1.2
   },
   "mappings": [
-    { "when": { "chord": true }, "spawn": "cluster", "heightFrom": "velocity", "colorRole": "accent" },
-    { "when": { "pitch": "<48" }, "spawn": "terrain_ridge", "heightFrom": "duration", "colorRole": "secondary" },
-    { "when": { "pitch": "48-72" }, "spawn": "crystal", "heightFrom": "velocity" },
-    { "when": { "pitch": ">72" }, "spawn": "spike", "heightFrom": "pitch", "colorRole": "accent" },
-    { "when": {}, "spawn": "crystal" }
+    {
+      "when": {
+        "chord": true
+      },
+      "spawn": "cluster",
+      "heightFrom": "velocity",
+      "colorRole": "accent"
+    },
+    {
+      "when": {
+        "pitch": "<48"
+      },
+      "spawn": "terrain_ridge",
+      "heightFrom": "duration",
+      "colorRole": "secondary"
+    },
+    {
+      "when": {
+        "pitch": "48-72"
+      },
+      "spawn": "crystal",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "pitch": ">72"
+      },
+      "spawn": "spike",
+      "heightFrom": "pitch",
+      "colorRole": "accent"
+    },
+    {
+      "when": {},
+      "spawn": "crystal"
+    }
   ],
   "zones": [
-    { "kind": "terrain_ridge", "xMin": -0.95, "xMax": 0.95, "zMin": -0.95, "zMax": -0.55 },
-    { "kind": "crystal", "xMin": -0.8, "xMax": 0.8, "zMin": -0.5, "zMax": 0.6 },
-    { "kind": "spike", "xMin": -0.95, "xMax": 0.95, "zMin": -0.2, "zMax": 0.95 },
-    { "kind": "cluster", "xMin": -0.6, "xMax": 0.6, "zMin": 0.2, "zMax": 0.9 }
+    {
+      "kind": "terrain_ridge",
+      "xMin": -0.95,
+      "xMax": 0.95,
+      "zMin": -0.95,
+      "zMax": -0.55
+    },
+    {
+      "kind": "crystal",
+      "xMin": -0.8,
+      "xMax": 0.8,
+      "zMin": -0.5,
+      "zMax": 0.6
+    },
+    {
+      "kind": "spike",
+      "xMin": -0.95,
+      "xMax": 0.95,
+      "zMin": -0.2,
+      "zMax": 0.95
+    },
+    {
+      "kind": "cluster",
+      "xMin": -0.6,
+      "xMax": 0.6,
+      "zMin": 0.2,
+      "zMax": 0.9
+    }
   ],
-  "scenery": [
-    { "kind": "crystal", "count": 24 },
-    { "kind": "spike", "count": 16 }
-  ],
-  "budget": { "instancesPerKind": 2000 },
-  "fx": { "particles": "dust", "bloom": 1.0, "beatPulse": true, "chordLinks": "light_arc" }
+  "scenery": [],
+  "budget": {
+    "instancesPerKind": 2000
+  },
+  "fx": {
+    "particles": "dust",
+    "bloom": 1.0,
+    "beatPulse": true,
+    "chordLinks": "light_arc"
+  }
 }

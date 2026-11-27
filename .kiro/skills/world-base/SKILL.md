@@ -44,8 +44,15 @@ a colour set in `xr/palette.ts` and `environment-view.ts`; do it only when the s
 3. Write real relative sizes in the recipes: `footprint` and `heightScale` of a ghost smaller than a house, a tower taller than a cottage. The base scales them all alike.
 4. `staff`: copy Living City (`lookahead` 5.0, `fallDuration` 1.2). `terrain.size` 14, `budget.instancesPerKind` 1000-2000.
 5. No `zones` for classed kinds (lots decide); `zones` only for kinds you want in a fixed corner.
-6. Mappings: pitch picks the building, stem picks the prop; end with a catch-all.
+6. Mappings: pitch picks the building, stem picks the prop; end with a catch-all. **The notes build the town, one object at a time, as in Living City**: `scenery` holds only the living background (trees, conifers, bushes, clouds, a few cars or planes), never a house, a monument, a prop or a creature. Every recipe of the template (houses, windmills, benches, fountains, stalls, fences, hedges, planters, gates) needs a rule that spawns it, put before the catch-all (props on `stem: other`, split by velocity and pitch). A template that starts with its houses already standing is wrong.
 7. Check: tsc, `pnpm -C apps/web exec vitest run src/engine src/templates src/xr`, then a screenshot at `/play/demo?template=<store id>` after 20 s of playing.
+
+## Town furniture and variety
+
+- Authored props (`scripts/blender/build_town_props.py`, `make town-props`): park bench, stone fountain, market stall, picket fence, boxwood hedge, flower planter. Class in `TOWN_RECIPE_CLASS`: bench, stall and planter `roadside`, fountain `monument`, fence and hedge `garden`. Models show in polished templates only.
+- A town uses only a share of its lots (`USED_SHARE` in `spawn-plan.ts`), so houses never stand wall to wall; houses and monuments each get their own facade tone (`varyHouse`, `structure-view.ts`), and the windmill sails turn (`SWIM_MODES` `spin`).
+- Street lanterns (`views/street-lamps.ts`) stand in every town; the fireflies, fairy lights and particles are spread over the whole disc, never a square.
+- A touched object blinks in rainbow colours for 2.6 s; walls and roofs of buildings never flicker with the beat (only glass reflects it).
 
 ## Look checklist (what a reviewer must see)
 
@@ -55,3 +62,5 @@ a colour set in `xr/palette.ts` and `environment-view.ts`; do it only when the s
 - [ ] Nothing out of scale: the biggest creature is not taller than the biggest building of the same world, no object is smaller than a lamp post.
 - [ ] Colours come from the palette roles; the ground, the sky and the objects belong together (no black blobs, no neon on a daylight village).
 - [ ] Notes fall in the same time and curve as in Living City.
+- [ ] At t = 0 the world holds only vegetation and clouds: every house, prop and creature appears when a note builds it.
+- [ ] Houses differ in colour and shape, none touch their neighbour, no two windmills side by side.

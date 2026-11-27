@@ -21,11 +21,11 @@ describe('rustic-village featured template', () => {
     }
   });
 
-  it('stands village buildings and trees on the plate before the first note', () => {
+  it('stands only trees and bushes before the first note: the notes build the houses and the props one by one', () => {
     const plan = buildSpawnPlan(demo, VILLAGE, 1);
     const sceneryKinds = new Set(plan.records.slice(0, plan.sceneryCount).map((r) => r.kind));
-    expect(sceneryKinds.has('recipe:village_cottage')).toBe(true);
-    expect(sceneryKinds.has('recipe:village_chapel')).toBe(true);
-    expect(sceneryKinds.has('recipe:village_windmill')).toBe(true);
+    expect([...sceneryKinds].every((k) => ['tree', 'conifer', 'bush', 'cloud'].includes(k))).toBe(true);
+    const built = new Set(plan.records.slice(plan.sceneryCount).map((r) => r.kind));
+    expect(built.has('recipe:village_cottage')).toBe(true);
   });
 });

@@ -36,3 +36,7 @@ engine if the template cannot express it).
 - No external URLs, no scripts, assets only as recipes or validated GLB under the triangle budget.
 - Renders the demo song at ≥ 72 fps on Quest 3 (use `xr-verify`).
 - Thumbnail generated; license set.
+
+## Notes build the world
+
+A template's `scenery` is only trees, conifers, bushes, clouds (and a few cars/planes), as in Living City. Houses, monuments, props and creatures are never scenery: each one needs a mapping rule so a note builds it. See the `world-base` skill, section *Adding a template*.
