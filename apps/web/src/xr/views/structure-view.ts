@@ -21,7 +21,7 @@ import {
 import { isRecordShown } from '@/engine/layers';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
-import { gardenGrowOf } from '@/engine/town';
+import { gardenGrowOf, townClassOf } from '@/engine/town';
 import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, poolOf, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
@@ -113,6 +113,8 @@ const unitHash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
+/** Walls and roofs never blink: houses, manors, towers and monuments keep a steady colour (the rainbow of a touch is for the rest). */
+const isSolidBuilding = (kind: string): boolean => kind === 'building' || townClassOf(kind) === 'building' || townClassOf(kind) === 'monument';
 const FLAT = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 const ZERO = new Matrix4().makeScale(0, 0, 0);
 const WHITE = new Color(1, 1, 1);
@@ -614,7 +616,7 @@ export class StructureView implements WorldView {
         this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
-        const rainbow = s.kind === 'building' ? null : this.rainbow(s.index, state.t); // whole buildings never blink
+        const rainbow = isSolidBuilding(s.kind) ? null : this.rainbow(s.index, state.t);
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
         mesh.setColorAt(s.slot, this.color);
@@ -622,7 +624,7 @@ export class StructureView implements WorldView {
         if (s.structureHex) this.color.set(s.structureHex).multiplyScalar(s.emissive);
         else structureColor(palette, s.colorRole, s.colorT, s.emissive, this.color);
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
-        const rainbow = this.rainbow(s.index, state.t);
+        const rainbow = isSolidBuilding(s.kind) ? null : this.rainbow(s.index, state.t);
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.
