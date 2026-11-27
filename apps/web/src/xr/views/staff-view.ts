@@ -58,8 +58,9 @@ const CLEF_U = 0.012;
 const MARK_CAPACITY = 64;
 /** The G clef's origin sits on the G line: the second line from the bottom. */
 const CLEF_LINE = 1;
-/** Halo quad around a glyph, in staff spaces: centred between the notehead and the stem top. */
-const HALO_SIZE = { w: 3.2, h: 5.2, x: 0.35, y: 1.5 } as const;
+/** Tight colored neon aura around a glyph, in staff spaces. */
+const HALO_SIZE = { w: 1.6, h: 2.5, x: 0.25, y: 1.0 } as const;
+const GLOW_SHELL_SCALE = 1.16;
 
 function v(p: { x: number; y: number; z: number }): Vector3 {
   return new Vector3(p.x, p.y, p.z);
@@ -127,6 +128,7 @@ const AURORA_HALO = new Color('#3fd8ff');
 export class StaffView implements WorldView {
   readonly object = new Group();
   private readonly glyphMeshes = new Map<GlyphKind, InstancedMesh>();
+  private readonly glowMeshes = new Map<GlyphKind, InstancedMesh>();
   private readonly halos: InstancedMesh;
   /** The staff path lifted into the aurora and the glyph size there (the sky line gap is roomier). */
   private readonly skyStaff: StaffPath;
@@ -240,9 +242,20 @@ export class StaffView implements WorldView {
     this.tinted = true; // every note carries its layer color (or its own), see `hexOf`
     let glyphMaterial: MeshBasicMaterial = material;
     if (this.tinted) {
-      glyphMaterial = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide, fog: false });
+      glyphMaterial = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide, fog: false, toneMapped: false });
       this.disposables.push(glyphMaterial);
     }
+    const glowMaterial = new MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.45,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: DoubleSide,
+      fog: false,
+      toneMapped: false,
+    });
+    this.disposables.push(glowMaterial);
     const size = plan.staff.lineGap * GLYPH_SCALE;
     this.scale = new Vector3(size, size, size);
     this.skyStaff = skyPath(plan);
@@ -252,19 +265,27 @@ export class StaffView implements WorldView {
       const total = plan.records.filter((r) => r.glyph === kind).length;
       if (total === 0) continue;
       const geometry = buildGlyphGeometry(kind);
-      const mesh = new InstancedMesh(geometry, glyphMaterial, Math.min(total, GLYPH_CAPACITY_MAX) + 1);
+      const count = Math.min(total, GLYPH_CAPACITY_MAX) + 1;
+      const mesh = new InstancedMesh(geometry, glyphMaterial, count);
       mesh.count = 0;
       mesh.frustumCulled = false; // instances move every frame; the bounding sphere would be stale
       this.glyphMeshes.set(kind, mesh);
       this.object.add(mesh);
+
+      const glowMesh = new InstancedMesh(geometry, glowMaterial, count);
+      glowMesh.count = 0;
+      glowMesh.frustumCulled = false;
+      this.glowMeshes.set(kind, glowMesh);
+      this.object.add(glowMesh);
+
       this.disposables.push(geometry);
       capacity += mesh.instanceMatrix.count;
     }
 
-    // One halo quad per visible glyph (requirement 4.2), all in one InstancedMesh.
+    // Tight note-colored aura quad per visible glyph (requirement 4.2), all in one InstancedMesh.
     const haloTexture = radialAlphaTexture();
     const glyphHaloMaterial = new MeshBasicMaterial({
-      color: haloColor,
+      color: 0xffffff,
       alphaMap: haloTexture,
       transparent: true,
       opacity: GLYPH_HALO_OPACITY * staff.glow,
@@ -272,6 +293,7 @@ export class StaffView implements WorldView {
       depthWrite: false,
       side: DoubleSide,
       fog: false,
+      toneMapped: false,
     });
     const quad = new PlaneGeometry(HALO_SIZE.w, HALO_SIZE.h).translate(HALO_SIZE.x, HALO_SIZE.y, -0.01);
     this.halos = new InstancedMesh(quad, glyphHaloMaterial, Math.max(1, capacity) + MARK_CAPACITY);
@@ -352,12 +374,20 @@ export class StaffView implements WorldView {
     }
     this.placeEditMarks(state);
     for (const [kind, mesh] of this.glyphMeshes) {
-      mesh.count = this.counts.get(kind) ?? 0;
+      const count = this.counts.get(kind) ?? 0;
+      mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      const glowMesh = this.glowMeshes.get(kind);
+      if (glowMesh) {
+        glowMesh.count = count;
+        glowMesh.instanceMatrix.needsUpdate = true;
+        if (glowMesh.instanceColor) glowMesh.instanceColor.needsUpdate = true;
+      }
     }
     this.halos.count = this.haloCount;
     this.halos.instanceMatrix.needsUpdate = true;
+    if (this.halos.instanceColor) this.halos.instanceColor.needsUpdate = true;
   }
 
   /** Editor marks (I9): a larger halo behind the hovered / selected notes and a ghost glyph at the drag target. */
@@ -416,10 +446,22 @@ export class StaffView implements WorldView {
     if (!mesh || n >= mesh.instanceMatrix.count) return;
     this.q.setFromAxisAngle(this.up, heading);
     this.m.compose(this.pos.set(position.x, position.y, position.z), this.q, size > 0 ? this.markScale.setScalar(size) : this.scale);
+    const col = this.colorOf(hex);
     mesh.setMatrixAt(n, this.m);
-    if (this.tinted) mesh.setColorAt(n, this.colorOf(hex));
+    if (this.tinted) mesh.setColorAt(n, col);
+    const glowMesh = this.glowMeshes.get(glyph);
+    if (glowMesh && n < glowMesh.instanceMatrix.count) {
+      const s = (size > 0 ? size : this.scale.x) * GLOW_SHELL_SCALE;
+      this.m.compose(this.pos.set(position.x, position.y, position.z), this.q, this.markScale.setScalar(s));
+      glowMesh.setMatrixAt(n, this.m);
+      glowMesh.setColorAt(n, col);
+      this.m.compose(this.pos.set(position.x, position.y, position.z), this.q, size > 0 ? this.markScale.setScalar(size) : this.scale);
+    }
     this.counts.set(glyph, n + 1);
-    if (this.haloCount < this.halos.instanceMatrix.count) this.halos.setMatrixAt(this.haloCount++, this.m);
+    if (this.haloCount < this.halos.instanceMatrix.count) {
+      this.halos.setColorAt(this.haloCount, col);
+      this.halos.setMatrixAt(this.haloCount++, this.m);
+    }
   }
 
   private place(
@@ -451,9 +493,9 @@ export class StaffView implements WorldView {
     return `#${auroraColor(Math.min(1, Math.max(0, (r.midi - 48) / 36)), this.auroraTint).getHexString()}`;
   }
 
-  /** Glyph color: the note's own color times the staff glow, else the shared glow color. Fluorescent boost in aurora mode. */
+  /** Glyph color: the note's own color times the staff glow, else the shared glow color. Fluorescent boost. */
   private colorOf(hex: string | null): Color {
-    const boost = skyStore.enabled ? 1.5 : 1.0;
+    const boost = skyStore.enabled ? 1.85 : 1.45;
     return hex
       ? this.tint.set(hex).multiplyScalar(this.plan.template.staff.glow * boost)
       : this.tint.copy(this.glow).multiplyScalar(boost);

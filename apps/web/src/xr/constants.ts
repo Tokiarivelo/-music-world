@@ -104,7 +104,7 @@ export const CLEF_SCALE = 1.25;
 /** Bravura note glyph size: metres per staff space = line gap × this. */
 export const GLYPH_SCALE = 1.2;
 /** Halo quad behind each note glyph: opacity × `staff.glow`. */
-export const GLYPH_HALO_OPACITY = 0.55;
+export const GLYPH_HALO_OPACITY = 0.16;
 export const GLYPH_CAPACITY_MAX = 512;
 
 /** Footprint (x and z scale) of one structure instance per kind. */
