@@ -38,8 +38,8 @@ export const IMMERSIVE_START_Z_M = 35;
  * Objects maintain their full calibrated size so they fill the landscape with presence and architectural volume,
  * rather than shrinking into miniatures.
  */
-export const IMMERSIVE_OBJECT_SCALE = 1.5;
-export const EYE_HEIGHT_M = 1.0;
+export const IMMERSIVE_OBJECT_SCALE = 1.8;
+export const EYE_HEIGHT_M = 0.75;
 export const IMMERSIVE_ENV_SCALE = 3;
 export const IMMERSIVE_CAMERA_FAR_M = 1600;
 export const WALK_MARGIN_M = 60;

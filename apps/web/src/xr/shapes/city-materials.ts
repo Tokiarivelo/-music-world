@@ -84,7 +84,7 @@ export function windowFragmentBody(): string {
   // The town shines when the fireflies come down: more windows light up and they all burn brighter.
   float lit = step(${f(1 - BUILDING_WINDOW_LIT_RATE)} - uMwShine * 0.45, h) * inside * (1.0 - roof);
   float up = clamp(vMwLocal.y / max(vMwHeight, 0.001), 0.0, 1.0);
-  vec3 wall = mix(tint, vec3(0.35, 0.33, 0.55), 0.5) * ${f(BUILDING_WALL_LIGHT)} * (0.6 + 0.8 * up);
+  vec3 wall = mix(tint, vec3(0.35, 0.33, 0.55), 0.12) * ${f(BUILDING_WALL_LIGHT)} * (0.6 + 0.8 * up);
   vec3 win = mix(tint, vec3(1.0), ${f(BUILDING_WINDOW_WHITE)}) * (0.75 + 0.5 * h) * (1.0 + 0.9 * uMwShine);
   // Glass: unlit windows mirror the sky (the aurora, lit by the music) with a fresnel edge and a sharp glint; lit ones glow.
   vec3 mwN = normalize(vMwWorldNormal);

@@ -60,7 +60,7 @@
     {
       "when": {
         "stem": "other",
-        "velocity": ">0.7"
+        "velocity": ">0.94"
       },
       "spawn": "recipe:billboard",
       "heightFrom": "velocity",
@@ -69,7 +69,7 @@
     {
       "when": {
         "stem": "other",
-        "velocity": "<0.3"
+        "velocity": "<0.15"
       },
       "spawn": "recipe:road_sign",
       "heightFrom": "velocity",
@@ -78,7 +78,7 @@
     {
       "when": {
         "stem": "other",
-        "pitch": ">72"
+        "pitch": ">80"
       },
       "spawn": "recipe:street_sign",
       "heightFrom": "velocity",

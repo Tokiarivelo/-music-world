@@ -106,7 +106,9 @@ const FACADES = [
   [0.72, 0.45, 0.3], [0.83, 0.74, 0.58], [0.55, 0.68, 0.5], [0.8, 0.55, 0.55], [0.45, 0.4, 0.5], [0.9, 0.8, 0.4],
   [0.35, 0.55, 0.55], [0.68, 0.3, 0.32], [0.3, 0.32, 0.3], [0.78, 0.78, 0.7], [0.85, 0.6, 0.4], [0.5, 0.6, 0.8],
 ] as const;
-const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building']);
+const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building', 'recipe:billboard', 'recipe:road_sign', 'recipe:street_sign']);
+/** Brand colours of the advertising boards: each board its own, not the palette accent for all. */
+const AD_COLORS = [[0.9, 0.25, 0.2], [0.2, 0.5, 0.9], [0.95, 0.75, 0.15], [0.25, 0.7, 0.4], [0.9, 0.9, 0.9], [0.6, 0.3, 0.8], [0.95, 0.5, 0.15], [0.15, 0.7, 0.75]] as const;
 const unitHash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
@@ -501,9 +503,15 @@ export class StructureView implements WorldView {
       // Every building gets its own tone: the palette colour, a little lighter or darker and warmer or cooler.
       const light = 0.78 + 0.4 * j;
       const warm = (unitHash(seed * 5.1 + 2) - 0.5) * 0.14;
+      // Steady: a building keeps its colour whatever the music does (only glass, water and shiny things react to it).
+      void emissive;
+      const hue = (unitHash(seed * 9.3 + 4) - 0.5) * 0.3;
       this.color
-        .setRGB(f[0] * (1 + warm), f[1], f[2] * (1 - warm))
-        .multiplyScalar(light * (0.8 + 0.5 * Math.min(1, emissive)));
+        .setRGB(f[0] * (1 + warm + hue), f[1] * (1 + hue * 0.3), f[2] * (1 - warm - hue))
+        .multiplyScalar(light);
+    } else if (kind.startsWith('recipe:')) {
+      const a = AD_COLORS[Math.floor(u * AD_COLORS.length)]!;
+      this.color.setRGB(a[0], a[1], a[2]).lerp(WHITE, 0.35);
     } else {
       let n = 0;
       foliageTint(kind, () => unitHash(seed + ++n * 7.7), this.color).multiplyScalar(0.62);
@@ -606,7 +614,7 @@ export class StructureView implements WorldView {
         this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
-        const rainbow = this.rainbow(s.index, state.t);
+        const rainbow = s.kind === 'building' ? null : this.rainbow(s.index, state.t); // whole buildings never blink
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
         mesh.setColorAt(s.slot, this.color);
