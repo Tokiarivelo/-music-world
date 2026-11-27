@@ -46,6 +46,8 @@ import {
   STAFF_TUBE_SEGMENTS,
 } from '../constants';
 import { objectScale, scaleStore } from '../scale';
+import { templateKeepsPlate } from '@/engine/town';
+import { RingStaff } from './ring-staff';
 import { skyStore } from '../sky-store';
 import { AURORA_TOPS, auroraColor } from './aurora-colors';
 import { createAuroraCurtain, type AuroraCurtain } from './aurora-curtain';
@@ -62,6 +64,8 @@ const CLEF_LINE = 1;
 /** Tight colored neon aura around a glyph, in staff spaces. */
 const HALO_SIZE = { w: 1.6, h: 2.5, x: 0.25, y: 1.0 } as const;
 const GLOW_SHELL_SCALE = 1.16;
+/** Orbiting sparks around a note of the aurora. */
+const SPARKS_PER_NOTE = 4;
 
 function v(p: { x: number; y: number; z: number }): Vector3 {
   return new Vector3(p.x, p.y, p.z);
@@ -162,6 +166,11 @@ export class StaffView implements WorldView {
   private readonly haloColor: Color;
   /** Lines, halo, clef and curtain: hidden with the `staff` layer. */
   private readonly staffParts: Object3D[] = [];
+  /** The staff as a ring round the growing world (every template but the default plate); null for the diagonal staff. */
+  private readonly ring: RingStaff | null = null;
+  /** Sparkles that orbit a note of the aurora. */
+  private readonly sparkles: InstancedMesh;
+  private sparkCount = 0;
   private unsubscribe: () => void = () => {};
 
   constructor(private readonly plan: SpawnPlan) {
@@ -308,6 +317,21 @@ export class StaffView implements WorldView {
     this.halos.count = 0;
     this.halos.frustumCulled = false;
     this.object.add(this.halos);
+
+    // Touches of light that orbit each note of the aurora: four tiny sparks per note, twinkling.
+    const sparkMaterial = new MeshBasicMaterial({ color: 0xffffff, alphaMap: this.haloSpark, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false, toneMapped: false });
+    const sparkQuad = new PlaneGeometry(1, 1);
+    this.sparkles = new InstancedMesh(sparkQuad, sparkMaterial, Math.max(1, capacity) * SPARKS_PER_NOTE);
+    this.sparkles.count = 0;
+    this.sparkles.frustumCulled = false;
+    this.object.add(this.sparkles);
+    this.disposables.push(sparkQuad, sparkMaterial);
+
+    if (!templateKeepsPlate(plan.template)) {
+      this.ring = new RingStaff(plan, new Color(palette.staff).multiplyScalar(staff.glow * 1.5), new Color(palette.staff).lerp(new Color(palette.secondary), 0.4));
+      this.object.add(this.ring.object);
+      this.disposables.push(this.ring);
+    }
     this.disposables.push(quad, haloTexture, glyphHaloMaterial);
     const redraw = () => {
       this.lastT = Number.NaN;
@@ -329,8 +353,11 @@ export class StaffView implements WorldView {
     const hidden = layerStore.hidden;
     const sky = skyStore.enabled; // northern lights: the lines are aurora ribbons, the notes keep their staff glyphs
     const staffOn = !hidden.has('staff');
-    for (const part of this.staffParts) part.visible = staffOn && !sky;
-    for (const part of this.classicParts) part.visible = staffOn && !sky;
+    const diagonal = !this.ring; // the ring replaces the diagonal staff in the worlds of the templates
+    for (const part of this.staffParts) part.visible = staffOn && !sky && diagonal;
+    for (const part of this.classicParts) part.visible = staffOn && !sky && diagonal;
+    this.ring?.update(state.t, staffOn && !sky);
+    this.sparkCount = 0;
     if (this.curtain) this.curtain.mesh.visible = false; // no aurora arc above the town: the aurora is only the rings on the horizons
     for (const ribbon of this.lineCurtains) ribbon.mesh.visible = false; // in the aurora the notes hang in the sky curtains
     this.haloMaterial.color.copy(sky ? AURORA_HALO : this.haloColor);
@@ -338,7 +365,7 @@ export class StaffView implements WorldView {
     const base = (noteHalo.userData.base ??= noteHalo.opacity) as number;
     // Aurora: a note is a point of neon light (tight core and rays), not a soft stain.
     this.haloGlyphMaterial.alphaMap = sky ? this.haloSpark : this.haloSoft;
-    noteHalo.opacity = sky ? Math.min(1, base * 5.5) : base;
+    noteHalo.opacity = sky ? Math.min(1, base * 7.5) : base;
     this.counts.clear();
     this.haloCount = 0;
     if (sky) {
@@ -373,13 +400,38 @@ export class StaffView implements WorldView {
         this.placeAt(r.glyph, pos, heading, hex, size);
       }
     } else {
-      for (const n of state.notesOnStaff) if (isRecordShown(this.plan, n.index, hidden)) this.place(n.glyph, n.position, n.u, this.noteHex(n.index));
-      for (const f of state.fallingNotes) {
-        if (!isRecordShown(this.plan, f.index, hidden)) continue;
-        const r = this.plan.records[f.index]!;
-        // A rainbow note (I38) already shows its colours while it falls, so the object it will touch is no surprise.
-        const hex = r.rainbow ? rainbowHex(f.progress, state.t, r.midi, this.noteHex(f.index)) : this.noteHex(f.index);
-        this.place(f.glyph, f.position, this.plan.staff.playheadU, hex);
+      const ring = this.ring;
+      if (ring) {
+        // The notes travel round the ring to the playhead and leave it one by one, falling onto the world they build.
+        const size = ring.gap * GLYPH_SCALE;
+        for (const n of state.notesOnStaff) {
+          if (!isRecordShown(this.plan, n.index, hidden)) continue;
+          const at = ring.pointAt(n.u, ring.offsetOf(n.u, n.position.y), state.t);
+          this.placeAt(n.glyph, at, ring.headingOf(n.u), this.noteHex(n.index), size);
+        }
+        const head = this.plan.staff.playheadU;
+        for (const f of state.fallingNotes) {
+          if (!isRecordShown(this.plan, f.index, hidden)) continue;
+          const r = this.plan.records[f.index]!;
+          const from = staffNotePosition(this.plan.staff, head, r.staffU, r.lineY);
+          const dx = r.target.x - from.x, dy = r.target.y - from.y, dz = r.target.z - from.z;
+          const span = dx * dx + dy * dy + dz * dz || 1;
+          // How far the note has come from the staff to its target; the ring start fades out of the path as it falls.
+          const e = Math.min(1, Math.max(0, ((f.position.x - from.x) * dx + (f.position.y - from.y) * dy + (f.position.z - from.z) * dz) / span));
+          const start = ring.pointAt(head, r.staffU * 4 * this.plan.staff.lineGap + r.lineY, state.t);
+          const pos = { x: f.position.x + (start.x - from.x) * (1 - e), y: f.position.y + (start.y - from.y) * (1 - e), z: f.position.z + (start.z - from.z) * (1 - e) };
+          const hex = r.rainbow ? rainbowHex(f.progress, state.t, r.midi, this.noteHex(f.index)) : this.noteHex(f.index);
+          this.placeAt(f.glyph, pos, ring.headingOf(head), hex, size * (1 - 0.7 * e));
+        }
+      } else {
+        for (const n of state.notesOnStaff) if (isRecordShown(this.plan, n.index, hidden)) this.place(n.glyph, n.position, n.u, this.noteHex(n.index));
+        for (const f of state.fallingNotes) {
+          if (!isRecordShown(this.plan, f.index, hidden)) continue;
+          const r = this.plan.records[f.index]!;
+          // A rainbow note (I38) already shows its colours while it falls, so the object it will touch is no surprise.
+          const hex = r.rainbow ? rainbowHex(f.progress, state.t, r.midi, this.noteHex(f.index)) : this.noteHex(f.index);
+          this.place(f.glyph, f.position, this.plan.staff.playheadU, hex);
+        }
       }
     }
     this.placeEditMarks(state);
@@ -395,6 +447,9 @@ export class StaffView implements WorldView {
         if (glowMesh.instanceColor) glowMesh.instanceColor.needsUpdate = true;
       }
     }
+    this.sparkles.count = this.sparkCount;
+    this.sparkles.instanceMatrix.needsUpdate = true;
+    if (this.sparkles.instanceColor) this.sparkles.instanceColor.needsUpdate = true;
     this.halos.count = this.haloCount;
     this.halos.instanceMatrix.needsUpdate = true;
     if (this.halos.instanceColor) this.halos.instanceColor.needsUpdate = true;
@@ -444,6 +499,28 @@ export class StaffView implements WorldView {
     if (edit.ghost) mark(edit.ghost.noteId, edit.ghost.midi, 1.2, edit.ghost.dt);
   }
 
+  /** Four sparks orbiting a note, twinkling: touches of light round it. */
+  private sparkleAround(position: { x: number; y: number; z: number }, heading: number, size: number, col: Color, n: number): void {
+    const t = this.lastT;
+    this.q.setFromAxisAngle(this.up, heading);
+    for (let j = 0; j < SPARKS_PER_NOTE; j += 1) {
+      if (this.sparkCount >= this.sparkles.instanceMatrix.count) return;
+      const phase = n * 1.7 + j * (Math.PI / 2);
+      const a = t * (1.1 + 0.25 * j) + phase;
+      const reach = size * (1.15 + 0.35 * Math.sin(t * 2.3 + phase * 1.3));
+      const twinkle = 0.45 + 0.55 * Math.abs(Math.sin(t * 5 + phase * 2.1));
+      this.pos.set(position.x + Math.cos(a) * reach * 0.9, position.y + size * 1.0 + Math.sin(a) * reach, position.z);
+      // The sparks sit in the plane of the glyph: rotate the offset with the heading.
+      const dx = this.pos.x - position.x;
+      this.pos.x = position.x + dx * Math.cos(heading);
+      this.pos.z = position.z - dx * Math.sin(heading);
+      this.m.compose(this.pos, this.q, this.markScale.setScalar(size * 0.9 * twinkle));
+      this.sparkles.setMatrixAt(this.sparkCount, this.m);
+      this.sparkles.setColorAt(this.sparkCount, col);
+      this.sparkCount += 1;
+    }
+  }
+
   /** A point of the aurora rings in the scale of the world: the rings grow with the immersive scale, so do the notes on them. */
   private skyPoint(p: { x: number; y: number; z: number }): { x: number; y: number; z: number } {
     const k = objectScale(scaleStore.mode);
@@ -474,6 +551,7 @@ export class StaffView implements WorldView {
       this.m.compose(this.pos.set(position.x, position.y, position.z), this.q, size > 0 ? this.markScale.setScalar(size) : this.scale);
     }
     this.counts.set(glyph, n + 1);
+    if (skyStore.enabled && size > 0) this.sparkleAround(position, heading, size, col, n);
     if (this.haloCount < this.halos.instanceMatrix.count) {
       this.halos.setColorAt(this.haloCount, col);
       this.halos.setMatrixAt(this.haloCount++, this.m);
@@ -500,10 +578,9 @@ export class StaffView implements WorldView {
     // Harmonized with the initial note analyzed by the AI:
     // Preserves the AI-analyzed instrument/stem layer color, blended with harmonic pitch tint
     if (analyzed) {
+      // The glow wears the colour of the note's layer (its stem), with only a hint of the pitch tint to tell the notes apart.
       const pitch01 = Math.min(1, Math.max(0, (r.midi - 48) / 36));
-      const harmonic = auroraColor(pitch01, this.auroraTint);
-      // Harmonize: 75% analyzed stem color from AI, 25% harmonic aurora tint
-      const col = new Color(analyzed).lerp(harmonic, 0.25);
+      const col = new Color(analyzed).lerp(auroraColor(pitch01, this.auroraTint), 0.12);
       return `#${col.getHexString()}`;
     }
     return `#${auroraColor(Math.min(1, Math.max(0, (r.midi - 48) / 36)), this.auroraTint).getHexString()}`;
@@ -511,7 +588,7 @@ export class StaffView implements WorldView {
 
   /** Glyph color: the note's own color times the staff glow, else the shared glow color. Fluorescent boost. */
   private colorOf(hex: string | null): Color {
-    const boost = skyStore.enabled ? 2.4 : 1.45;
+    const boost = skyStore.enabled ? 3.2 : 1.45;
     if (hex && skyStore.enabled) {
       // Fluorescent: full saturation and a bright lightness, so the note shines like neon on the aurora.
       this.tint.set(hex).getHSL(NEON_HSL);
