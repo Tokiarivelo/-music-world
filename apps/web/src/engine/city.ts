@@ -217,6 +217,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const cx = uniform(rng, -half + rx + 0.5, half - rx - 0.5);
     const cz = uniform(rng, -half + rx + 0.5, half - rx - 0.5);
     if (Math.hypot(cx, cz) < half * 0.3) continue;
+    if (Math.hypot(cx, cz) > half * 0.92) continue; // the world is a disc: a lake stays inside its rim
     const lake: Lake = { cx, cz, rx, rz, rot: uniform(rng, -0.6, 0.6) };
     const clear = roadDist(cx, cz) > ROAD_HALF_WIDTH + rx + 0.3;
     const apart = lakes.every((o) => Math.hypot(o.cx - cx, o.cz - cz) > o.rx + rx + 0.8);
@@ -262,6 +263,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         for (let b = 0; b < cells; b += 1) {
           const x = x0 + inner + (a + 0.5) * w;
           const z = z0 + inner + (b + 0.5) * d;
+          if (Math.hypot(x, z) > half) continue; // the world is a disc, not a square: no lot in the corners
           if (lakes.some((l) => lakeLevel(l, x, z, 0.35) < 1)) continue;
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
@@ -313,7 +315,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         for (const cz of [-1, 1] as const) {
           const x = sx + cx * off;
           const z = sz + cz * off;
-          if (Math.abs(x) > half || Math.abs(z) > half) continue;
+          if (Math.hypot(x, z) > half) continue;
           // The pole stands at the right of the road, past the stop line: the corners with cx * cz < 0 face the x streets.
           lights.push({ x, z, axis: cx * cz < 0 ? 0 : 1, facing: Math.atan2(-cx, -cz), key: Math.hypot(x, z), phase });
         }
@@ -321,7 +323,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     }
   }
 
-  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, lights, maxRadius: reach };
+  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }

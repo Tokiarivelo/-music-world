@@ -184,6 +184,8 @@ export const NAV_PITCH_MIN_DEG = 5;
 export const NAV_PITCH_MAX_DEG = 85;
 export const NAV_DISTANCE_MIN_M = 0.35;
 export const NAV_DISTANCE_MAX_M = 9;
+/** Farthest the table-top camera goes on a landscape screen: the world fills the frame, never a dot floating in the sky. */
+export const NAV_DISTANCE_FIT_M = 4.5;
 /** In the big world the explore camera stops inside the sky dome: 73 x 3.8 = 277 m from the target. */
 export const NAV_DISTANCE_MAX_WORLD_M = 3.8;
 /** The orbit target stays within this horizontal distance of the plate centre (per axis). */

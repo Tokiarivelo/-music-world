@@ -127,10 +127,12 @@ export class HorizonView implements WorldView {
   private readonly litMaterials: MeshStandardMaterial[] = [];
   private disposed = false;
   private readonly terrainSize: number;
+  private readonly template: SpawnPlan['template'];
 
   constructor(plan: SpawnPlan) {
     this.object.name = 'horizon';
     this.terrainSize = plan.template.terrain.size;
+    this.template = plan.template;
     const kinds = templateKeepsPlate(plan.template) ? [] : horizonKinds(plan); // the default plate world is a stage; any other world goes on to the horizon
     const underwater = plan.template.fx.environment === 'underwater';
     const polished = plan.template.fx.material === 'polished';
@@ -223,7 +225,7 @@ export class HorizonView implements WorldView {
   /** Same centre and ratio as the plate: the backdrop is part of the world at whatever scale it is shown. */
   private apply(mode: ScaleMode): void {
     const at = anchorPlacement(mode);
-    this.object.position.set(at.x, 0, at.z); // on the ground, whatever the height of the table
+    this.object.position.set(at.x, templateKeepsPlate(this.template) ? 0 : at.y, at.z); // on the ground: a plate world stands on a table, any other world on the ground itself
     // Horizon positions are in immersive metres around a world `span` plates wide; the diorama frames only the middle of it.
     const ts = this.terrainSize;
     this.object.scale.setScalar(rootScale(mode, ts) / rootScale('immersive', ts));

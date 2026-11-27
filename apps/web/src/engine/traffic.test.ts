@@ -78,5 +78,5 @@ describe('street traffic (I41)', () => {
     expect(crossedOnRed).toBe(0);
     expect(stopped).toBeGreaterThan(20);
     expect(SIGNAL_CYCLE).toBeGreaterThan(10);
-  });
+  }, 240_000); // 1 200 steps of every vehicle against every crossing: about 30 s alone, more when the suite runs in parallel
 });

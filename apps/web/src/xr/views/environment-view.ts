@@ -41,6 +41,7 @@ import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
 import { templateKeepsPlate } from '@/engine/town';
+import { DIORAMA_POSITION } from '../constants';
 import { MeadowDecorView } from './meadow-decor';
 import type { WorldView } from './world-view';
 
@@ -324,12 +325,14 @@ export class EnvironmentView implements WorldView {
   private readonly seed: number;
   private readonly offLandscape: () => void;
   private readonly underwater: boolean;
+  private readonly plate: boolean;
   private readonly bubbles: Points<BufferGeometry, ShaderMaterial> | null = null;
   private readonly reduced: boolean;
   private readonly meadowDecor: MeadowDecorView;
 
   constructor(plan: SpawnPlan) {
     this.underwater = plan.template.fx.environment === 'underwater';
+    this.plate = templateKeepsPlate(plan.template);
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const water = underwaterColors(plan.template.palette);
     const base = environmentColors(plan.template.palette);
@@ -470,6 +473,8 @@ export class EnvironmentView implements WorldView {
   /** The horizon moves out with the plate (I7): ground, hills and fog scale, the sky stays around the viewer. */
   private applyScale(mode: ScaleMode): void {
     const k = environmentScale(mode);
+    // Without a plate the ground is the surface of the world: on the table-top it rises to the height of the world, so nothing floats above it.
+    this.object.position.y = mode === 'diorama' && !this.plate ? DIORAMA_POSITION.y : 0;
     this.ground.scale.setScalar(k);
     this.hills.scale.setScalar(k);
     this.mist.scale.setScalar(k);
