@@ -26,6 +26,16 @@ export const SKY_AURORA_HEIGHT_RATIO = 1.15;
 export const SKY_HEIGHT_GAPS = 14;
 export const SKY_CURTAINS = 3;
 export const SKY_CURTAIN_SPACING_GAPS = 3.2;
+/**
+ * The aurora rings round the horizons, as multiples of the terrain size (`radius`, `bottom` of the curtain, `height`) and
+ * the drifting patches of light on each (`bands`). The notes hang on these rings; the sky view draws them.
+ */
+export const SKY_RINGS = [
+  { radius: 6.0, bottom: 0.04, height: 1.3, bands: 4 },
+  { radius: 7.6, bottom: 0.05, height: 1.7, bands: 3 },
+  { radius: 9.2, bottom: 0.06, height: 2.1, bands: 4 },
+  { radius: 11.0, bottom: 0.08, height: 2.6, bands: 5 },
+] as const;
 /** Notes keep clear of both ends of the curtain (fraction of the path). */
 const SKY_U_MIN = 0.03;
 const SKY_U_MAX = 0.97;
@@ -96,17 +106,12 @@ export function skyPosition(plan: SpawnPlan, r: SpawnRecord, t: number): { posit
   const spread = (hash01(plan.seed, r.noteId, 'spr') - 0.5) * 0.45;
   const angle = baseAngle + spread;
 
-  // Mountain horizon radius: placing notes on the ridges of the mountains encircling the world
-  const radVar = (hash01(plan.seed, r.noteId, 'rad') - 0.5) * 0.25;
-  const radius = size * (1.75 + radVar);
-
-  // Height along the mountain horizon: resting gently in the aurora band right above the crests
-  // Guaranteed >= plan.staff.baseY to keep invariant
-  const minBaseY = Math.max(plan.staff.baseY, size * 0.28);
-  const pitchH = size * 0.16 * skyPitch(r.midi);
+  // The notes hang on the aurora rings round the horizons: one ring per note, at the height of its pitch inside the band.
+  const ring = SKY_RINGS[Math.min(SKY_RINGS.length - 1, Math.floor(hash01(plan.seed, r.noteId, 'ring') * SKY_RINGS.length))]!;
+  const radius = size * ring.radius * 0.985;
   const phase = hash01(plan.seed, r.noteId, 'bob') * Math.PI * 2;
-  const bob = Math.sin(t * 0.7 + phase) * size * 0.02;
-  const y = Math.max(plan.staff.baseY, minBaseY + pitchH + bob);
+  const bob = Math.sin(t * 0.7 + phase) * size * 0.03;
+  const y = Math.max(plan.staff.baseY, size * (ring.bottom + ring.height * (0.1 + 0.7 * skyPitch(r.midi))) + bob);
 
   const curtain = Math.min(SKY_CURTAINS - 1, Math.floor(hash01(plan.seed, r.noteId, 'curtain') * SKY_CURTAINS));
 

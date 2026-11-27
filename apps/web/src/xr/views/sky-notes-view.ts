@@ -6,7 +6,7 @@
  */
 import { Group } from 'three';
 import type { SpawnPlan } from '@/engine/spawn-plan';
-import { SKY_CURTAINS, SKY_CURTAIN_SPACING_GAPS, SKY_HEIGHT_GAPS, skyHeightFraction, skyPath, skyU } from '@/engine/sky';
+import { SKY_RINGS, SKY_CURTAINS, SKY_CURTAIN_SPACING_GAPS, SKY_HEIGHT_GAPS, skyHeightFraction, skyPath, skyU } from '@/engine/sky';
 import { staffPoint } from '@/engine/staff';
 import type { WorldState } from '@/engine/world-state';
 import { objectScale, scaleStore } from '../scale';
@@ -66,13 +66,7 @@ export class SkyNotesView implements WorldView {
     // The real thing fills the sky: three curtains all the way round the horizon, at different distances and heights,
     // with drifting patches of light between dark gaps. Plate units: the landscape reaches about 55 of them.
     const size = plan.template.terrain.size;
-    const rings = [
-      // On the horizons, round the world: low bases far out, never an arc over the town.
-      { radius: size * 6.0, bottom: size * 0.04, height: size * 1.3, bands: 4 },
-      { radius: size * 7.6, bottom: size * 0.05, height: size * 1.7, bands: 3 },
-      { radius: size * 9.2, bottom: size * 0.06, height: size * 2.1, bands: 4 },
-      { radius: size * 11.0, bottom: size * 0.08, height: size * 2.6, bands: 5 },
-    ];
+    const rings = SKY_RINGS.map((r) => ({ radius: size * r.radius, bottom: size * r.bottom, height: size * r.height, bands: r.bands }));
     rings.forEach((r, i) => {
       const colors = { primary: AURORA_GREENS[i % AURORA_GREENS.length]!, accent: AURORA_COLORS[(i + 1) % AURORA_COLORS.length]!, secondary: AURORA_TOPS[i % AURORA_TOPS.length]! };
       const ring = createAuroraCurtain(path, colors, r.height / 0.22, 0.5, reduced, true, { geometry: buildRingGeometry(r.radius, r.bottom, r.height), bands: r.bands });

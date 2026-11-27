@@ -182,7 +182,7 @@ export const PINCH_RELEASE = 0.6;
  */
 export const NAV_PITCH_MIN_DEG = 5;
 export const NAV_PITCH_MAX_DEG = 85;
-export const NAV_DISTANCE_MIN_M = 0.15;
+export const NAV_DISTANCE_MIN_M = 0.01;
 export const NAV_DISTANCE_MAX_M = 9;
 /** Farthest the table-top camera goes: the world (disc) fills the screen width with its mountains (the frame of the reference view), whatever the aspect (distance = this / aspect). */
 export const NAV_FIT_WORLD_WIDTH = 5;

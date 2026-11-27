@@ -18,6 +18,7 @@ import {
   PlaneGeometry,
   QuadraticBezierCurve3,
   Quaternion,
+  type Texture,
   TubeGeometry,
   Vector3,
 } from 'three';
@@ -49,7 +50,7 @@ import { skyStore } from '../sky-store';
 import { AURORA_TOPS, auroraColor } from './aurora-colors';
 import { createAuroraCurtain, type AuroraCurtain } from './aurora-curtain';
 import { bravuraGeometry, noteGlyphGeometry } from '../glyphs/glyph-geometry';
-import { radialAlphaTexture } from '../glyphs/halo-texture';
+import { radialAlphaTexture, sparkAlphaTexture } from '../glyphs/halo-texture';
 import type { WorldView } from './world-view';
 
 export const GLYPH_KINDS: readonly GlyphKind[] = ['quarter', 'eighth', 'sixteenth'];
@@ -124,6 +125,7 @@ function hexOf(r: { colorHex: string | null; stem: Stem | null }): string | null
 /** Height of each line ribbon of the northern-lights mode, in line gaps. */
 const LINE_CURTAIN_GAPS = 1.7; // short ribbons: five distinct lines of light, not one blob
 const AURORA_HALO = new Color('#3fd8ff');
+const NEON_HSL = { h: 0, s: 0, l: 0 };
 
 export class StaffView implements WorldView {
   readonly object = new Group();
@@ -154,6 +156,9 @@ export class StaffView implements WorldView {
   private readonly lineCurtains: AuroraCurtain[] = [];
   private readonly classicParts: Object3D[] = [];
   private readonly haloMaterial: MeshBasicMaterial;
+  private readonly haloGlyphMaterial: MeshBasicMaterial;
+  private readonly haloSoft: Texture;
+  private readonly haloSpark: Texture;
   private readonly haloColor: Color;
   /** Lines, halo, clef and curtain: hidden with the `staff` layer. */
   private readonly staffParts: Object3D[] = [];
@@ -284,6 +289,8 @@ export class StaffView implements WorldView {
 
     // Tight note-colored aura quad per visible glyph (requirement 4.2), all in one InstancedMesh.
     const haloTexture = radialAlphaTexture();
+    this.haloSoft = haloTexture;
+    this.haloSpark = sparkAlphaTexture();
     const glyphHaloMaterial = new MeshBasicMaterial({
       color: 0xffffff,
       alphaMap: haloTexture,
@@ -296,6 +303,7 @@ export class StaffView implements WorldView {
       toneMapped: false,
     });
     const quad = new PlaneGeometry(HALO_SIZE.w, HALO_SIZE.h).translate(HALO_SIZE.x, HALO_SIZE.y, -0.01);
+    this.haloGlyphMaterial = glyphHaloMaterial;
     this.halos = new InstancedMesh(quad, glyphHaloMaterial, Math.max(1, capacity) + MARK_CAPACITY);
     this.halos.count = 0;
     this.halos.frustumCulled = false;
@@ -328,7 +336,9 @@ export class StaffView implements WorldView {
     this.haloMaterial.color.copy(sky ? AURORA_HALO : this.haloColor);
     const noteHalo = this.halos.material as MeshBasicMaterial;
     const base = (noteHalo.userData.base ??= noteHalo.opacity) as number;
-    noteHalo.opacity = sky ? base * 1.2 : base; // fluorescent radiant halo in aurora mode
+    // Aurora: a note is a point of neon light (tight core and rays), not a soft stain.
+    this.haloGlyphMaterial.alphaMap = sky ? this.haloSpark : this.haloSoft;
+    noteHalo.opacity = sky ? Math.min(1, base * 5.5) : base;
     this.counts.clear();
     this.haloCount = 0;
     if (sky) {
@@ -341,7 +351,7 @@ export class StaffView implements WorldView {
         if (state.t >= r.onset) continue;
         const size = this.skyScale * objectScale(scaleStore.mode) * (1.15 + 0.45 * n.glow);
         const heading = Math.atan2(n.position.x, n.position.z) + Math.PI;
-        this.placeAt(r.glyph, n.position, heading, this.noteHex(n.index), size);
+        this.placeAt(r.glyph, this.skyPoint(n.position), heading, this.noteHex(n.index), size);
       }
       // 2. Currently descending notes: as the music progresses, notes descend gradually
       // from the mountain horizon down into the scene, radiant with multicolor rainbow hues like an arc-en-ciel,
@@ -349,7 +359,7 @@ export class StaffView implements WorldView {
       for (const f of state.fallingNotes) {
         if (!isRecordShown(this.plan, f.index, hidden)) continue;
         const r = this.plan.records[f.index]!;
-        const horizon = skyPosition(this.plan, r, r.onset).position;
+        const horizon = this.skyPoint(skyPosition(this.plan, r, r.onset).position);
         const pos = auroraDescentPosition(
           horizon,
           r.target,
@@ -434,6 +444,12 @@ export class StaffView implements WorldView {
     if (edit.ghost) mark(edit.ghost.noteId, edit.ghost.midi, 1.2, edit.ghost.dt);
   }
 
+  /** A point of the aurora rings in the scale of the world: the rings grow with the immersive scale, so do the notes on them. */
+  private skyPoint(p: { x: number; y: number; z: number }): { x: number; y: number; z: number } {
+    const k = objectScale(scaleStore.mode);
+    return k === 1 ? p : { x: p.x * k, y: p.y * k, z: p.z * k };
+  }
+
   private placeAt(
     glyph: GlyphKind,
     position: { x: number; y: number; z: number },
@@ -495,7 +511,13 @@ export class StaffView implements WorldView {
 
   /** Glyph color: the note's own color times the staff glow, else the shared glow color. Fluorescent boost. */
   private colorOf(hex: string | null): Color {
-    const boost = skyStore.enabled ? 1.85 : 1.45;
+    const boost = skyStore.enabled ? 2.4 : 1.45;
+    if (hex && skyStore.enabled) {
+      // Fluorescent: full saturation and a bright lightness, so the note shines like neon on the aurora.
+      this.tint.set(hex).getHSL(NEON_HSL);
+      this.tint.setHSL(NEON_HSL.h, 1, 0.62);
+      return this.tint.multiplyScalar(this.plan.template.staff.glow * boost);
+    }
     return hex
       ? this.tint.set(hex).multiplyScalar(this.plan.template.staff.glow * boost)
       : this.tint.copy(this.glow).multiplyScalar(boost);
