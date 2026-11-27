@@ -347,6 +347,7 @@ export class StaffView implements WorldView {
   }
 
   update(state: WorldState): void {
+    this.ring?.tick(state.t); // the fireflies of the ring go on when the song is paused or over
     if (state.t === this.lastT) return; // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
     this.curtain?.update(state.t);

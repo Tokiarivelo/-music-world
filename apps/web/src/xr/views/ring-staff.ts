@@ -74,13 +74,14 @@ void main() {
   vec3 wander = vec3(aDir.x * along * uSpan + side.x * sin(uFree * 0.8 * sp + ph * 1.7) * 0.05, 0.05 * sin(uFree * 1.3 * sp + ph * 0.7), aDir.y * along * uSpan + side.y * sin(uFree * 0.8 * sp + ph * 1.7) * 0.05);
   p += wander * q;
   ${pool ? 'p.y = mix(p.y, 0.12, q);' : ''}
-  vTwinkle = 0.55 + 0.45 * sin(uFree * (3.0 + aSeed * 4.0) + ph);
+  // The pools breathe like a real firefly: they shrink almost to nothing, then swell again, each on its own beat.
+  vTwinkle = ${pool ? 'pow(0.5 + 0.5 * sin(uFree * (0.7 + aSeed * 1.1) + ph * 1.3), 1.5)' : '0.55 + 0.45 * sin(uFree * (3.0 + aSeed * 4.0) + ph)'};
   vColor = color;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float on = step(0.0, uT);
   // Small and capped in pixels: a few sparks of light, never a blot, however close the camera.
-  ${pool ? 'gl_PointSize = on * min(uSize * 11.0 * (0.7 + 0.6 * aSeed) * (0.7 + 0.3 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 90.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 13.0);'}
+  ${pool ? 'gl_PointSize = on * min(uSize * 11.0 * (0.7 + 0.6 * aSeed) * (0.12 + 0.88 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 90.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 13.0);'}
 }`;
 
 const POOL_FRAGMENT = /* glsl */ `
@@ -89,7 +90,7 @@ varying float vTwinkle;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  float a = pow(1.0 - d, 2.2) * 0.3 * (0.6 + 0.4 * vTwinkle);
+  float a = pow(1.0 - d, 2.2) * 0.34 * (0.2 + 0.8 * vTwinkle);
   gl_FragColor = vec4(vColor * 1.4, a);
   #include <colorspace_fragment>
 }`;
@@ -324,21 +325,29 @@ export class RingStaff {
     this.lineMaterial.opacity = fade;
     this.glowMaterial.opacity = 0.4 * fade;
     this.lines.visible = fade > 0.001;
-    // Decorative motion runs on its own time: the song clock stops at the end but the fireflies never do.
+    const u = this.fireflies.uniforms;
+    u.uRadius!.value = r;
+    u.uBase!.value = this.baseAt(t) + this.gap * 2;
+  }
+
+  /**
+   * Called every frame, even when the song is paused or over: the fireflies and the glow of the town run on their own time,
+   * so they never stop moving. Pure decoration; nothing of it feeds back into the world.
+   */
+  tick(t: number): void {
+    const burst = this.burstAt(t);
     const free = (typeof performance === 'undefined' ? 0 : performance.now()) / 1000;
     const dt = Number.isFinite(this.lastFree) ? Math.min(0.25, Math.max(0, free - this.lastFree)) : 0;
     this.lastFree = free;
     if (t < this.duration - 1) this.extra = 0;
     else if (t === this.lastT) this.extra += dt; // standing still at the end
     this.lastT = t;
-    const age = burst + this.extra;
+    const age = burst < 0 ? burst : burst + this.extra;
     // The town shines while they come down.
     GLASS_LIGHT.shine.value = burst < 0 ? 0 : Math.min(1, age / 6) ** 1.5;
     const u = this.fireflies.uniforms;
-    u.uT!.value = age >= 0 || burst < 0 ? (burst < 0 ? burst : age) : burst;
+    u.uT!.value = age;
     u.uFree!.value = free;
-    u.uRadius!.value = r;
-    u.uBase!.value = this.baseAt(t) + this.gap * 2;
   }
 
   dispose(): void {
