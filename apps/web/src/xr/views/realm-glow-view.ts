@@ -33,8 +33,8 @@ function hasGroundGlow(template: WorldTemplate): boolean {
 }
 import type { WorldView } from './world-view';
 
-const LIGHT_COUNT = 320;
-const MIST_COUNT = 40;
+const LIGHT_COUNT = 24;
+const MIST_COUNT = 6;
 /** A uniformly random point of the disc of radius `r` (never the corners of a square). */
 function inDisc(rng: () => number, r: number): [number, number] {
   const a = rng() * Math.PI * 2;
@@ -82,7 +82,7 @@ varying vec2 vUv;
 void main() {
   float d = length(vUv - 0.5) * 2.0;
   float a = smoothstep(1.0, 0.1, d);
-  gl_FragColor = vec4(uColor, a * a * 0.22);
+  gl_FragColor = vec4(uColor, a * a * 0.12);
 }
 `;
 
@@ -179,9 +179,9 @@ export class RealmGlowView implements WorldView {
       for (let i = 0; i < LIGHT_COUNT; i += 1) {
         const k = i * 3;
         const ph = i * 1.618;
-        a[k] = this.home[k]! + Math.sin(t * 0.21 + ph) * 0.9;
+        a[k] = this.home[k]! + Math.sin(t * 0.21 + ph) * this.size * 0.07;
         a[k + 1] = this.home[k + 1]! + Math.sin(t * 0.33 + ph * 2) * 0.35;
-        a[k + 2] = this.home[k + 2]! + Math.cos(t * 0.17 + ph) * 0.9;
+        a[k + 2] = this.home[k + 2]! + Math.cos(t * 0.17 + ph) * this.size * 0.07;
       }
       attr.needsUpdate = true;
       this.lights.material.uniforms.uTime!.value = t;

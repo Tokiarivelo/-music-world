@@ -42,7 +42,7 @@ const BURST_BEFORE_END_SEC = 3;
 /** Angle of the playhead on the ring (radians), and the arc the upcoming notes spread over. */
 const PLAYHEAD_ANGLE = Math.PI / 2;
 const ARC = Math.PI * 1.7;
-const FIREFLIES = 220;
+const FIREFLIES = 60;
 const CLEFS = 4;
 
 const fireflyVertex = (pool: boolean): string => /* glsl */ `
