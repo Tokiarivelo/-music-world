@@ -29,6 +29,7 @@ import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
 import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
+import { StreetLamps } from './street-lamps';
 import type { WorldView } from './world-view';
 
 const POLE_HEIGHT = 0.34;
@@ -99,6 +100,7 @@ export class CityView implements WorldView {
   private readonly materials: MeshBasicMaterial[];
   private readonly tint = new Color();
   private lastT = Number.NaN;
+  private readonly lanterns: StreetLamps;
   /** Mountains, roads out of the town, river and signs round the world (not on a plate world). */
   private readonly territory = new Group();
   private readonly territoryDisposables: { dispose(): void }[] = [];
@@ -135,6 +137,8 @@ export class CityView implements WorldView {
       mesh.frustumCulled = false;
       this.object.add(mesh);
     }
+    this.lanterns = new StreetLamps(this.city, plan.durationSec);
+    this.object.add(this.lanterns.object);
     if (!templateKeepsPlate(plan.template)) this.addTerritory();
   }
 
@@ -169,7 +173,7 @@ export class CityView implements WorldView {
   }
 
   drawCalls(): number {
-    return 6 + this.territory.children.length;
+    return 9 + this.territory.children.length;
   }
 
   update(state: WorldState): void {
@@ -177,6 +181,7 @@ export class CityView implements WorldView {
     this.lastT = state.t;
     const front = cityFront(this.city, state.t, this.plan.durationSec);
     for (const material of this.materials) setReveal(material, front);
+    this.lanterns.update(state.t);
     this.city.lights.forEach((light, i) => {
       // Only the lens of the current colour shines: red on top, amber in the middle, green at the foot.
       const active: number = light.key < front ? signalColor(light.axis, state.t, light.phase) : -1;
@@ -189,5 +194,6 @@ export class CityView implements WorldView {
     for (const mesh of [this.ground, this.water, this.poles, ...this.lamps]) mesh.geometry.dispose();
     for (const material of this.materials) material.dispose();
     for (const d of this.territoryDisposables) d.dispose();
+    this.lanterns.dispose();
   }
 }

@@ -142,7 +142,7 @@ describe('recipe kinds (05-ai-world-director task 6.3)', () => {
 });
 
 /** City ground, water, poles and lamps (4), the eight extra building variants (8), scaffolding and cranes (2). */
-const CITY_DRAW_CALLS = 17; // plus the road mesh of the boulevards
+const CITY_DRAW_CALLS = 20; // plus the road mesh of the boulevards
 
 describe('StructureView (task 4.3)', () => {
   it('uses one InstancedMesh per kind and matches the state after any seek', () => {
@@ -204,7 +204,7 @@ describe('draw call budget (requirement 5.1)', () => {
   it('the whole default world stays well under 100 draw calls', () => {
     const views = [new TerrainView(plan), new StaffView(plan), new StructureView(plan), new FxView(plan)];
     const total = views.reduce((n, v) => n + drawCalls(v.object), 0);
-    expect(total).toBeLessThan(40);
+    expect(total).toBeLessThan(45);
     views.forEach((v) => v.dispose());
   });
 });

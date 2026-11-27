@@ -93,7 +93,7 @@ export function windowFragmentBody(): string {
   float fres = pow(1.0 - max(dot(mwN, mwV), 0.0), 3.0);
   vec3 skyCol = mix(vec3(0.03, 0.05, 0.1), uMwGlass, smoothstep(-0.15, 0.85, mwR.y));
   float glint = pow(max(mwR.y, 0.0), 6.0) * (0.5 + 0.5 * sin(mwR.x * 9.0 + mwR.z * 7.0));
-  vec3 mirror = skyCol * (0.55 + 1.2 * fres) * (1.0 + 0.6 * uMwPulse) + uMwGlass * glint * 0.9;
+  vec3 mirror = skyCol * (0.55 + 1.2 * fres) * (1.0 + 0.06 * uMwPulse) + uMwGlass * glint * 0.9;
   float pane = inside * (1.0 - roof) * (1.0 - lit);
   vec3 body = mix(wall, mix(wall * 0.45, mirror, 0.7), pane);
   diffuseColor.rgb = mix(mix(body, win + uMwGlass * fres * 0.25, lit), tint * ${f(BUILDING_ROOF_LIGHT)}, roof);
