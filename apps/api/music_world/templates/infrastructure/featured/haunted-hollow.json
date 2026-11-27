@@ -1,0 +1,489 @@
+{
+  "schema": "music-world.template.v1",
+  "id": "haunted-hollow",
+  "name": "Haunted Hollow",
+  "license": "CC-BY-4.0",
+  "palette": {
+    "background": "#070412",
+    "terrain": "#1a102b",
+    "primary": "#9b4dff",
+    "accent": "#ff7a1a",
+    "secondary": "#5eff7a",
+    "staff": "#fff3dc"
+  },
+  "terrain": {
+    "style": "cracked_plate",
+    "mountains": "edges",
+    "size": 14
+  },
+  "staff": {
+    "style": "aurora",
+    "path": "diagonal_curve",
+    "clef": "treble",
+    "glow": 1.5,
+    "lookahead": 4.5,
+    "fallDuration": 1.2
+  },
+  "mappings": [
+    {
+      "when": { "stem": "drums" },
+      "spawn": "recipe:witch_cauldron",
+      "colorRole": "secondary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "chord": true },
+      "spawn": "recipe:candle_cluster",
+      "colorRole": "accent",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "pitch": "<45" },
+      "spawn": "recipe:haunted_manor",
+      "colorRole": "primary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "pitch": "45-58" },
+      "spawn": "recipe:spooky_tree",
+      "colorRole": "primary",
+      "heightFrom": "duration"
+    },
+    {
+      "when": { "pitch": "59-70" },
+      "spawn": "recipe:jack_o_lantern",
+      "colorRole": "accent",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "pitch": ">70" },
+      "spawn": "recipe:gothic_tombstone",
+      "colorRole": "secondary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {},
+      "spawn": "recipe:jack_o_lantern",
+      "colorRole": "accent"
+    }
+  ],
+  "zones": [
+    { "kind": "recipe:haunted_manor", "xMin": -0.95, "xMax": -0.2, "zMin": -0.95, "zMax": -0.2 },
+    { "kind": "recipe:spooky_tree", "xMin": -0.95, "xMax": 0.95, "zMin": -0.95, "zMax": 0.95 },
+    { "kind": "recipe:jack_o_lantern", "xMin": -0.6, "xMax": 0.85, "zMin": -0.3, "zMax": 0.95 },
+    { "kind": "recipe:gothic_tombstone", "xMin": 0.15, "xMax": 0.95, "zMin": -0.9, "zMax": 0.4 },
+    { "kind": "recipe:witch_cauldron", "xMin": -0.5, "xMax": 0.4, "zMin": 0.25, "zMax": 0.95 },
+    { "kind": "recipe:candle_cluster", "xMin": -0.8, "xMax": 0.8, "zMin": -0.8, "zMax": 0.8 }
+  ],
+  "scenery": [
+    { "kind": "recipe:haunted_manor", "count": 3 },
+    { "kind": "recipe:spooky_tree", "count": 10 },
+    { "kind": "recipe:jack_o_lantern", "count": 14 },
+    { "kind": "recipe:gothic_tombstone", "count": 10 },
+    { "kind": "recipe:witch_cauldron", "count": 4 },
+    { "kind": "recipe:candle_cluster", "count": 8 },
+    { "kind": "recipe:iron_gate", "count": 6 },
+    { "kind": "cloud", "count": 4 }
+  ],
+  "recipes": [
+    {
+      "name": "jack_o_lantern",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "body",
+          "name": "Pumpkin body",
+          "primitive": "sphere",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "size": { "x": 0.88, "y": 0.68, "z": 0.88 },
+          "material": { "color": "#ff6b1a", "emissive": 0.15, "roughness": 0.7 }
+        },
+        {
+          "id": "stem",
+          "name": "Twisted stem",
+          "primitive": "cone",
+          "parent": "body",
+          "position": { "x": 0, "y": 0.64, "z": 0 },
+          "rotation": { "x": 12, "y": 15, "z": -10 },
+          "size": { "x": 0.16, "y": 0.24, "z": 0.16 },
+          "sides": 6,
+          "material": { "color": "#2f5e2e", "roughness": 0.9 }
+        },
+        {
+          "id": "eye_l",
+          "name": "Left glowing eye",
+          "primitive": "cone",
+          "parent": "body",
+          "position": { "x": -0.17, "y": 0.36, "z": 0.38 },
+          "rotation": { "x": 90, "y": 0, "z": 0 },
+          "size": { "x": 0.15, "y": 0.12, "z": 0.15 },
+          "sides": 3,
+          "material": { "color": "#ffe066", "emissive": 1.0 }
+        },
+        {
+          "id": "eye_r",
+          "name": "Right glowing eye",
+          "primitive": "cone",
+          "parent": "body",
+          "position": { "x": 0.17, "y": 0.36, "z": 0.38 },
+          "rotation": { "x": 90, "y": 0, "z": 0 },
+          "size": { "x": 0.15, "y": 0.12, "z": 0.15 },
+          "sides": 3,
+          "material": { "color": "#ffe066", "emissive": 1.0 }
+        },
+        {
+          "id": "grin",
+          "name": "Carved grin",
+          "primitive": "box",
+          "parent": "body",
+          "position": { "x": 0, "y": 0.18, "z": 0.41 },
+          "size": { "x": 0.36, "y": 0.1, "z": 0.08 },
+          "material": { "color": "#ffcf40", "emissive": 1.0 }
+        }
+      ],
+      "budget": { "maxTriangles": 250 },
+      "footprint": 0.42,
+      "heightScale": 0.55
+    },
+    {
+      "name": "haunted_manor",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "plinth",
+          "name": "Stone foundation",
+          "primitive": "box",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "size": { "x": 0.92, "y": 0.14, "z": 0.78 },
+          "material": { "color": "#382c4d", "texture": "stone", "roughness": 0.9 }
+        },
+        {
+          "id": "hall",
+          "name": "Main hall",
+          "primitive": "box",
+          "parent": "plinth",
+          "position": { "x": -0.06, "y": 0.14, "z": 0 },
+          "size": { "x": 0.66, "y": 0.66, "z": 0.62 },
+          "material": { "color": "#261a3b", "texture": "brick", "roughness": 0.85 }
+        },
+        {
+          "id": "hall_roof",
+          "name": "Steep gable roof",
+          "primitive": "gable",
+          "parent": "hall",
+          "position": { "x": 0, "y": 0.66, "z": 0 },
+          "size": { "x": 0.74, "y": 0.38, "z": 0.68 },
+          "material": { "color": "#160e26", "texture": "tile", "roughness": 0.8 }
+        },
+        {
+          "id": "tower",
+          "name": "Bell tower",
+          "primitive": "box",
+          "parent": "plinth",
+          "position": { "x": 0.28, "y": 0.14, "z": 0.06 },
+          "size": { "x": 0.3, "y": 1.05, "z": 0.3 },
+          "material": { "color": "#2f2048", "texture": "brick", "roughness": 0.85 }
+        },
+        {
+          "id": "spire",
+          "name": "Witch spire",
+          "primitive": "cone",
+          "parent": "tower",
+          "position": { "x": 0, "y": 1.05, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 4 },
+          "size": { "x": 0.38, "y": 0.5, "z": 0.38 },
+          "sides": 4,
+          "material": { "color": "#140b24", "texture": "tile" }
+        },
+        {
+          "id": "win1",
+          "name": "Hall window left",
+          "primitive": "box",
+          "parent": "hall",
+          "position": { "x": -0.16, "y": 0.24, "z": 0.315 },
+          "size": { "x": 0.13, "y": 0.22, "z": 0.03 },
+          "material": { "color": "#ff9e2c", "texture": "glass", "emissive": 0.95 }
+        },
+        {
+          "id": "win2",
+          "name": "Hall window right",
+          "primitive": "box",
+          "parent": "hall",
+          "position": { "x": 0.12, "y": 0.24, "z": 0.315 },
+          "size": { "x": 0.13, "y": 0.22, "z": 0.03 },
+          "material": { "color": "#ff9e2c", "texture": "glass", "emissive": 0.95 }
+        },
+        {
+          "id": "win_tower",
+          "name": "Tower window",
+          "primitive": "box",
+          "parent": "tower",
+          "position": { "x": 0, "y": 0.72, "z": 0.155 },
+          "size": { "x": 0.1, "y": 0.2, "z": 0.03 },
+          "material": { "color": "#b46cff", "texture": "glass", "emissive": 0.9 }
+        },
+        {
+          "id": "door",
+          "name": "Manor door",
+          "primitive": "box",
+          "parent": "hall",
+          "position": { "x": -0.02, "y": 0, "z": 0.315 },
+          "size": { "x": 0.16, "y": 0.24, "z": 0.03 },
+          "material": { "color": "#4f2d1a", "texture": "wood" }
+        }
+      ],
+      "budget": { "maxTriangles": 250 },
+      "footprint": 1.15,
+      "heightScale": 1.85
+    },
+    {
+      "name": "gothic_tombstone",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "base",
+          "name": "Mossy plinth",
+          "primitive": "box",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "size": { "x": 0.62, "y": 0.16, "z": 0.34 },
+          "material": { "color": "#3c394d", "texture": "stone", "roughness": 0.95 }
+        },
+        {
+          "id": "slab",
+          "name": "Headstone slab",
+          "primitive": "box",
+          "parent": "base",
+          "position": { "x": 0, "y": 0.16, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 4 },
+          "size": { "x": 0.48, "y": 0.72, "z": 0.18 },
+          "material": { "color": "#58536e", "texture": "stone", "roughness": 0.9 }
+        },
+        {
+          "id": "cap",
+          "name": "Gothic arch",
+          "primitive": "gable",
+          "parent": "slab",
+          "position": { "x": 0, "y": 0.72, "z": 0 },
+          "size": { "x": 0.48, "y": 0.22, "z": 0.18 },
+          "material": { "color": "#58536e", "texture": "stone", "roughness": 0.9 }
+        },
+        {
+          "id": "rune",
+          "name": "Spectral rune",
+          "primitive": "box",
+          "parent": "slab",
+          "position": { "x": 0, "y": 0.36, "z": 0.095 },
+          "size": { "x": 0.14, "y": 0.26, "z": 0.02 },
+          "material": { "color": "#5eff7a", "emissive": 0.85 }
+        }
+      ],
+      "budget": { "maxTriangles": 150 },
+      "footprint": 0.4,
+      "heightScale": 0.85
+    },
+    {
+      "name": "spooky_tree",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "trunk",
+          "name": "Gnarled trunk",
+          "primitive": "prism",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 5 },
+          "size": { "x": 0.26, "y": 0.95, "z": 0.26 },
+          "sides": 6,
+          "taper": 0.45,
+          "material": { "color": "#2d1d24", "texture": "wood", "roughness": 0.95 }
+        },
+        {
+          "id": "branch_l",
+          "name": "Left branch",
+          "primitive": "cone",
+          "parent": "trunk",
+          "position": { "x": -0.05, "y": 0.72, "z": 0 },
+          "rotation": { "x": 10, "y": 0, "z": 48 },
+          "size": { "x": 0.14, "y": 0.65, "z": 0.14 },
+          "sides": 5,
+          "material": { "color": "#2d1d24", "texture": "wood" }
+        },
+        {
+          "id": "branch_r",
+          "name": "Right branch",
+          "primitive": "cone",
+          "parent": "trunk",
+          "position": { "x": 0.05, "y": 0.8, "z": 0.03 },
+          "rotation": { "x": -12, "y": 0, "z": -42 },
+          "size": { "x": 0.12, "y": 0.6, "z": 0.12 },
+          "sides": 5,
+          "material": { "color": "#2d1d24", "texture": "wood" }
+        },
+        {
+          "id": "lantern",
+          "name": "Hanging lantern",
+          "primitive": "sphere",
+          "parent": "trunk",
+          "position": { "x": -0.32, "y": 0.85, "z": 0.05 },
+          "size": { "x": 0.16, "y": 0.2, "z": 0.16 },
+          "material": { "color": "#ff8c24", "emissive": 1.0 }
+        }
+      ],
+      "budget": { "maxTriangles": 220 },
+      "footprint": 0.65,
+      "heightScale": 1.5
+    },
+    {
+      "name": "witch_cauldron",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "pot",
+          "name": "Iron cauldron",
+          "primitive": "sphere",
+          "position": { "x": 0, "y": 0.08, "z": 0 },
+          "size": { "x": 0.78, "y": 0.64, "z": 0.78 },
+          "material": { "color": "#1b1826", "roughness": 0.45 }
+        },
+        {
+          "id": "rim",
+          "name": "Cauldron rim",
+          "primitive": "cylinder",
+          "parent": "pot",
+          "position": { "x": 0, "y": 0.56, "z": 0 },
+          "size": { "x": 0.62, "y": 0.1, "z": 0.62 },
+          "sides": 8,
+          "material": { "color": "#2a2538", "roughness": 0.4 }
+        },
+        {
+          "id": "brew",
+          "name": "Glowing brew",
+          "primitive": "cylinder",
+          "parent": "pot",
+          "position": { "x": 0, "y": 0.62, "z": 0 },
+          "size": { "x": 0.52, "y": 0.06, "z": 0.52 },
+          "sides": 8,
+          "material": { "color": "#5eff7a", "emissive": 1.0 }
+        },
+        {
+          "id": "bubble",
+          "name": "Floating bubble",
+          "primitive": "sphere",
+          "parent": "pot",
+          "position": { "x": 0.08, "y": 0.76, "z": -0.05 },
+          "size": { "x": 0.16, "y": 0.16, "z": 0.16 },
+          "material": { "color": "#96ff9e", "emissive": 0.9 }
+        }
+      ],
+      "budget": { "maxTriangles": 280 },
+      "footprint": 0.48,
+      "heightScale": 0.65
+    },
+    {
+      "name": "candle_cluster",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "wax1",
+          "name": "Tall candle",
+          "primitive": "cylinder",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "size": { "x": 0.18, "y": 0.68, "z": 0.18 },
+          "sides": 6,
+          "material": { "color": "#f4e6cc", "roughness": 0.6 }
+        },
+        {
+          "id": "flame1",
+          "name": "Tall flame",
+          "primitive": "cone",
+          "parent": "wax1",
+          "position": { "x": 0, "y": 0.68, "z": 0 },
+          "size": { "x": 0.1, "y": 0.2, "z": 0.1 },
+          "sides": 5,
+          "material": { "color": "#ffae2b", "emissive": 1.0 }
+        },
+        {
+          "id": "wax2",
+          "name": "Mid candle",
+          "primitive": "cylinder",
+          "position": { "x": -0.2, "y": 0, "z": 0.14 },
+          "size": { "x": 0.15, "y": 0.45, "z": 0.15 },
+          "sides": 6,
+          "material": { "color": "#e8d5b5", "roughness": 0.6 }
+        },
+        {
+          "id": "flame2",
+          "name": "Mid flame",
+          "primitive": "cone",
+          "parent": "wax2",
+          "position": { "x": 0, "y": 0.45, "z": 0 },
+          "size": { "x": 0.09, "y": 0.16, "z": 0.09 },
+          "sides": 5,
+          "material": { "color": "#ff881a", "emissive": 1.0 }
+        }
+      ],
+      "budget": { "maxTriangles": 150 },
+      "footprint": 0.35,
+      "heightScale": 0.6
+    },
+    {
+      "name": "iron_gate",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "pillar_l",
+          "name": "Left stone pillar",
+          "primitive": "box",
+          "position": { "x": -0.36, "y": 0, "z": 0 },
+          "size": { "x": 0.22, "y": 0.85, "z": 0.22 },
+          "material": { "color": "#382f4a", "texture": "stone", "roughness": 0.9 }
+        },
+        {
+          "id": "pillar_r",
+          "name": "Right stone pillar",
+          "primitive": "box",
+          "position": { "x": 0.36, "y": 0, "z": 0 },
+          "size": { "x": 0.22, "y": 0.85, "z": 0.22 },
+          "material": { "color": "#382f4a", "texture": "stone", "roughness": 0.9 }
+        },
+        {
+          "id": "lamp_l",
+          "name": "Left gate lamp",
+          "primitive": "sphere",
+          "parent": "pillar_l",
+          "position": { "x": 0, "y": 0.86, "z": 0 },
+          "size": { "x": 0.16, "y": 0.18, "z": 0.16 },
+          "material": { "color": "#b36bff", "emissive": 1.0 }
+        },
+        {
+          "id": "lamp_r",
+          "name": "Right gate lamp",
+          "primitive": "sphere",
+          "parent": "pillar_r",
+          "position": { "x": 0, "y": 0.86, "z": 0 },
+          "size": { "x": 0.16, "y": 0.18, "z": 0.18 },
+          "material": { "color": "#b36bff", "emissive": 1.0 }
+        },
+        {
+          "id": "arch",
+          "name": "Wrought iron arch",
+          "primitive": "box",
+          "position": { "x": 0, "y": 0.72, "z": 0 },
+          "size": { "x": 0.64, "y": 0.08, "z": 0.08 },
+          "material": { "color": "#14111c", "roughness": 0.35 }
+        }
+      ],
+      "budget": { "maxTriangles": 250 },
+      "footprint": 0.75,
+      "heightScale": 1.05
+    }
+  ],
+  "budget": {
+    "instancesPerKind": 2000
+  },
+  "fx": {
+    "particles": "arcs",
+    "bloom": 1.0,
+    "beatPulse": true,
+    "chordLinks": "light_arc"
+  }
+}
