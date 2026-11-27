@@ -8,7 +8,7 @@
  */
 import type { ShapeKind, WorldTemplate } from './types';
 
-export type TownClass = 'building' | 'garden' | 'monument';
+export type TownClass = 'building' | 'garden' | 'monument' | 'roadside';
 
 /** Recipes that stand on a lot, a garden spot or in a park of the town base, by recipe name. */
 export const TOWN_RECIPE_CLASS: Readonly<Record<string, TownClass>> = {
@@ -34,6 +34,10 @@ export const TOWN_RECIPE_CLASS: Readonly<Record<string, TownClass>> = {
   magic_tree: 'garden',
   glow_flower: 'garden',
   crystal_cluster: 'monument',
+  // Street furniture: stands on the sidewalk, facing the road (`city.roadside`).
+  billboard: 'roadside',
+  road_sign: 'roadside',
+  street_sign: 'roadside',
 };
 
 /** The town class of a kind (`recipe:<name>` only), or null. */
@@ -66,7 +70,7 @@ export function templateHasTown(template: Pick<WorldTemplate, 'mappings' | 'scen
  */
 export const TOWN_RECIPE_SCALE = 0.68;
 /** Widest a recipe can be in the town, per class (a lot, a garden spot, a park); a recipe with no class (a ghost, a dragon) is capped like a garden piece. */
-export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.8, garden: 0.6, monument: 0.68, free: 0.6 };
+export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.8, garden: 0.6, monument: 0.68, roadside: 0.5, free: 0.6 };
 
 /** Kinds that move or fly by themselves (clouds, traffic, dragons, ghosts): they keep their own motion and zone, not a patch. */
 const NOT_GROUNDED: ReadonlySet<string> = new Set(['cloud', 'car', 'bicycle', 'airplane', 'recipe:dragon', 'recipe:halloween_ghost']);

@@ -149,9 +149,11 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-const BIRD_BACK = new Color('#2d3647');
-const BIRD_BACK_LIGHT = new Color('#4d5a72');
-const BIRD_BELLY = new Color('#e4dfd2');
+// A barn swallow (reference photo): glossy blue-black back, chestnut throat, buff belly, grey-brown wings, long tail streamers.
+const BIRD_BACK = new Color('#1b2535');
+const BIRD_BACK_LIGHT = new Color('#4a4a52');
+const BIRD_BELLY = new Color('#e3c79c');
+const BIRD_THROAT = new Color('#a24f2a');
 const BIRD_TIP = new Color('#15171d');
 const BIRD_BEAK = new Color('#e8a23a');
 
@@ -179,13 +181,13 @@ function birdGeometry(): BufferGeometry {
     const a = (k / SIDES) * Math.PI * 2;
     return [Math.cos(a) * r * s, Math.sin(a) * r * s * 0.85, z * s];
   };
-  const shade = (k: number): Color => (Math.sin((k / SIDES) * Math.PI * 2) > -0.2 ? BIRD_BACK : BIRD_BELLY);
+  const shade = (k: number, i: number): Color => (Math.sin((k / SIDES) * Math.PI * 2) > -0.2 ? BIRD_BACK : i < 2 ? BIRD_THROAT : BIRD_BELLY);
   for (let i = 0; i < profile.length - 1; i += 1) {
     const [z0, r0] = profile[i]!;
     const [z1, r1] = profile[i + 1]!;
     for (let k = 0; k < SIDES; k += 1) {
-      const cA = shade(k);
-      const cB = shade(k + 1);
+      const cA = shade(k, i);
+      const cB = shade(k + 1, i);
       tri(ring(z0, r0, k), 0, cA, ring(z1, r1, k), 0, cA, ring(z1, r1, k + 1), 0, cB);
       tri(ring(z0, r0, k), 0, cA, ring(z1, r1, k + 1), 0, cB, ring(z0, r0, k + 1), 0, cB);
     }
@@ -198,10 +200,10 @@ function birdGeometry(): BufferGeometry {
     tri(nose, 0, BIRD_BEAK, [Math.cos(a0) * 0.018 * s, Math.sin(a0) * 0.018 * s, 0.3 * s], 0, BIRD_BEAK, [Math.cos(a1) * 0.018 * s, Math.sin(a1) * 0.018 * s, 0.3 * s], 0, BIRD_BEAK);
   }
   // Forked tail: two long feathers and a notch.
-  tri([0, 0, -0.26 * s], 0, BIRD_BACK, [-0.09 * s, 0, -0.62 * s], 0, BIRD_BACK_LIGHT, [-0.02 * s, 0, -0.4 * s], 0, BIRD_BACK);
-  tri([0, 0, -0.26 * s], 0, BIRD_BACK, [0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [0.09 * s, 0, -0.62 * s], 0, BIRD_BACK_LIGHT);
-  tri([-0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [-0.09 * s, 0, -0.62 * s], 0, BIRD_BACK_LIGHT, [0.0, 0, -0.34 * s], 0, BIRD_BACK);
-  tri([0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [0.0, 0, -0.34 * s], 0, BIRD_BACK, [0.09 * s, 0, -0.62 * s], 0, BIRD_BACK_LIGHT);
+  tri([0, 0, -0.26 * s], 0, BIRD_BACK, [-0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT, [-0.02 * s, 0, -0.4 * s], 0, BIRD_BACK);
+  tri([0, 0, -0.26 * s], 0, BIRD_BACK, [0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT);
+  tri([-0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [-0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT, [0.0, 0, -0.34 * s], 0, BIRD_BACK);
+  tri([0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [0.0, 0, -0.34 * s], 0, BIRD_BACK, [0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT);
   // Wings, each of two parts (arm, hand) and five primary feathers splayed from the wrist.
   for (const side of [-1, 1]) {
     const P = (x: number, z: number): number[] => [side * x * s, 0, z * s];

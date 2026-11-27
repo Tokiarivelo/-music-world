@@ -68,6 +68,15 @@ export interface Garden {
   readonly key: number;
 }
 
+/** A spot on a sidewalk for street furniture (billboards, signs): it faces the road it stands beside. */
+export interface Roadside {
+  readonly x: number;
+  readonly z: number;
+  /** Yaw that turns the front (+z) of the object toward the road. */
+  readonly yaw: number;
+  readonly key: number;
+}
+
 export interface Street {
   readonly axis: 'x' | 'z'; // 'x': runs along x, at `at` on z
   readonly at: number;
@@ -118,6 +127,8 @@ export interface City {
   readonly gardens: readonly Garden[]; // sorted by key
   /** Spots of the big things (needles, hills) in the parks, sorted by key. */
   readonly monuments: readonly Garden[];
+  /** Sidewalk spots of the street furniture, sorted by key. */
+  readonly roadside: readonly Roadside[];
   readonly lights: readonly TrafficLight[];
   /** Radius of the furthest thing, plate metres. */
   readonly maxRadius: number;
@@ -169,7 +180,7 @@ export function cityOf(template: WorldTemplate, seed: number): City {
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
 const MONUMENT_KINDS: ReadonlySet<string> = new Set(['spike', 'terrain_ridge', 'crystal', 'cluster']);
 
-export function isCityKind(kind: ShapeKind): 'building' | 'garden' | 'monument' | null {
+export function isCityKind(kind: ShapeKind): 'building' | 'garden' | 'monument' | 'roadside' | null {
   if (kind === 'building') return 'building';
   const town = townClassOf(kind);
   if (town) return town;
@@ -323,7 +334,26 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     }
   }
 
-  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, lights, maxRadius: half };
+  // Street furniture: two spots per block side, on the sidewalk away from the crossings, turned toward the road.
+  const roadside: Roadside[] = [];
+  const sidewalk = STREET_HALF + SIDEWALK * 0.45;
+  for (const block of blocks) {
+    for (const t of [0.3, 0.7] as const) {
+      const sides: Array<[number, number, number]> = [
+        [block.x0 + sidewalk, block.z0 + (block.z1 - block.z0) * t, -Math.PI / 2],
+        [block.x1 - sidewalk, block.z0 + (block.z1 - block.z0) * t, Math.PI / 2],
+        [block.x0 + (block.x1 - block.x0) * t, block.z0 + sidewalk, Math.PI],
+        [block.x0 + (block.x1 - block.x0) * t, block.z1 - sidewalk, 0],
+      ];
+      for (const [x, z, yaw] of sides) {
+        if (Math.hypot(x, z) > half * 0.97 || lakes.some((l) => lakeLevel(l, x, z, 0.4) < 1)) continue;
+        roadside.push({ x, z, yaw, key: Math.hypot(x, z) + (yaw + 4) * 1e-3 });
+      }
+    }
+  }
+  roadside.sort((p, q) => p.key - q.key);
+
+  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }
@@ -398,4 +428,9 @@ export function townFootprint(kind: ShapeKind, recipeFootprint: number): number 
   if (!kind.startsWith('recipe:')) return undefined;
   // Every recipe of a town shrinks by the same factor, so a ghost stays smaller than the house it haunts.
   return Math.min(TOWN_MAX_FOOTPRINT[townClassOf(kind) ?? 'free'], recipeFootprint * TOWN_RECIPE_SCALE);
+}
+
+/** The spots of a town class: lots for buildings, garden spots, park spots, sidewalk spots. */
+export function poolOf(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
+  return cls === 'building' ? city.lots : cls === 'garden' ? city.gardens : cls === 'monument' ? city.monuments : city.roadside;
 }

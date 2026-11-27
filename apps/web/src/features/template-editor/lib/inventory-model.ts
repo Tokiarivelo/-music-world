@@ -27,7 +27,7 @@ export interface InventoryObject {
   /** Index in `template.recipes` when the object is an editable recipe. */
   readonly recipeIndex: number | null;
   /** The city places it as a building, garden or monument (not by notes alone). */
-  readonly cityKind: 'building' | 'garden' | 'monument' | null;
+  readonly cityKind: 'building' | 'garden' | 'monument' | 'roadside' | null;
   /** An authored 3D model replaces the procedural shape at runtime. */
   readonly authored: boolean;
   readonly usage: ObjectUsage;

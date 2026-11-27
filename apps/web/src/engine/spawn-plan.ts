@@ -30,7 +30,8 @@ import {
   worldSize,
   CONSTRUCTION_SEC,
   isCityKind,
-    templateHasCity,
+  poolOf,
+  templateHasCity,
 } from './city';
 import { noteStream, uniform } from './prng';
 import { TOWN_RECIPE_SCALE, gardenGrowOf, groundedKindsOf, templateIsCity } from './town';
@@ -215,7 +216,7 @@ function roadSettler(template: WorldTemplate, seed: number): (kind: ShapeKind, a
 function placerFor(
   template: WorldTemplate,
   seed: number,
-  totals: { building: number; garden: number; monument: number },
+  totals: { building: number; garden: number; monument: number; roadside: number },
   themeTotals: ReadonlyMap<string, number> = new Map(),
 ): Placer {
   const settle = roadSettler(template, seed);
@@ -259,12 +260,11 @@ function placerFor(
     };
   }
   const city = cityOf(template, seed);
-  const seen = { building: 0, garden: 0, monument: 0 };
-  const pools = { building: city.lots, garden: city.gardens, monument: city.monuments } as const;
+  const seen = { building: 0, garden: 0, monument: 0, roadside: 0 };
   return (kind, at) => {
     const cls = isCityKind(kind);
     if (cls === null) return plain(kind, at);
-    const pool = pools[cls];
+    const pool = poolOf(city, cls);
     if (pool.length === 0) return plain(kind, at);
     const ordinal = seen[cls];
     seen[cls] += 1;
@@ -274,10 +274,11 @@ function placerFor(
     const to = total < pool.length ? Math.max(from + 1, Math.floor(((ordinal + 1) * pool.length) / total)) : from + 1;
     const spot = pool[from]!;
     const lot = cls === 'building' ? (spot as (typeof city.lots)[number]) : null;
+    const side = cls === 'roadside' ? (spot as (typeof city.roadside)[number]) : null;
     const authored = kind.startsWith('recipe:'); // a recipe of the template stands on the base at the size of the base
     return {
       target: { x: spot.x, y: 0, z: spot.z },
-      yaw: lot ? lot.yaw : authored ? (ordinal * 2.399963) % (Math.PI * 2) : 0,
+      yaw: lot ? lot.yaw : side ? side.yaw : authored ? (ordinal * 2.399963) % (Math.PI * 2) : 0,
       variant: lot && !authored ? lot.variant : 0,
       heightMul: authored ? TOWN_RECIPE_SCALE : lot ? (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1) : cls === 'garden' ? gardenGrowOf(template) : 1,
       minGrowSec: cls === 'building' && !authored ? CONSTRUCTION_SEC : 0,
@@ -438,7 +439,7 @@ export function buildSpawnPlan(
     zoneCache.set(kind, cached);
     return cached;
   };
-  const totals = { building: 0, garden: 0, monument: 0 };
+  const totals = { building: 0, garden: 0, monument: 0, roadside: 0 };
   const count = (kind: ShapeKind, n: number): void => {
     const cls = isCityKind(kind);
     if (cls !== null) totals[cls] += n;

@@ -9,6 +9,9 @@ import type { ShapeRecipe } from "./recipe-builder";
 
 export type Spec = Pick<PartNode, "id" | "name" | "primitive"> &
   Partial<Pick<PartNode, "parent" | "sides" | "taper" | "hidden">> & {
+    /** Hex tint of the part (it tints the colour the notes give the object; white keeps it) and its glow, 0..1. */
+    color?: string;
+    emissive?: number;
     size: [number, number, number];
     at?: [number, number, number];
     rot?: [number, number, number];
@@ -28,7 +31,7 @@ function node(s: Spec): PartNode {
     size: { x: s.size[0], y: s.size[1], z: s.size[2] },
     sides: s.sides ?? 8,
     taper: s.taper ?? 1,
-    material: plainMaterial(), bevel: 0, profile: [], operation: "add" as const,
+    material: { ...plainMaterial(), color: s.color ?? null, emissive: s.emissive ?? 0 }, bevel: 0, profile: [], operation: "add" as const,
   };
 }
 
@@ -252,5 +255,45 @@ export const STOCK_RECIPES: readonly ShapeRecipe[] = [
     ],
     0.5,
     0.6,
+  ),
+  // Street furniture: stands on a sidewalk of the town, its front (+z) toward the road. Panels take the colour of the notes.
+  recipe(
+    "billboard",
+    [
+      { id: "post_l", name: "Post left", primitive: "box", size: [0.05, 0.56, 0.05], at: [-0.3, 0, 0], color: "#3a3d45" },
+      { id: "post_r", name: "Post right", primitive: "box", size: [0.05, 0.56, 0.05], at: [0.3, 0, 0], color: "#3a3d45" },
+      { id: "frame", name: "Frame", primitive: "box", size: [0.92, 0.44, 0.06], at: [0, 0.5, 0], color: "#2b2d33" },
+      { id: "panel", name: "Panel", primitive: "box", size: [0.84, 0.36, 0.02], at: [0, 0.54, 0.035], color: "#ffffff", emissive: 0.5 },
+      { id: "stripe", name: "Stripe", primitive: "box", size: [0.84, 0.07, 0.02], at: [0, 0.54, 0.045], color: "#f4f1e6", emissive: 0.7 },
+      { id: "lamp_l", name: "Lamp left", primitive: "box", size: [0.06, 0.05, 0.16], at: [-0.28, 0.94, 0.07], color: "#fff2b8", emissive: 1 },
+      { id: "lamp_m", name: "Lamp middle", primitive: "box", size: [0.06, 0.05, 0.16], at: [0, 0.94, 0.07], color: "#fff2b8", emissive: 1 },
+      { id: "lamp_r", name: "Lamp right", primitive: "box", size: [0.06, 0.05, 0.16], at: [0.28, 0.94, 0.07], color: "#fff2b8", emissive: 1 },
+      { id: "walk", name: "Catwalk", primitive: "box", size: [0.92, 0.02, 0.1], at: [0, 0.48, -0.07], color: "#5a5e68" },
+    ],
+    0.5,
+    1.15,
+  ),
+  recipe(
+    "road_sign",
+    [
+      { id: "pole", name: "Pole", primitive: "cylinder", size: [0.05, 0.7, 0.05], sides: 8, at: [0, 0, 0], color: "#9096a0" },
+      { id: "rim", name: "Rim", primitive: "cylinder", size: [0.4, 0.03, 0.4], sides: 12, at: [0, 0.8, 0.03], rot: [90, 0, 0], color: "#ffffff", emissive: 0.3 },
+      { id: "face", name: "Face", primitive: "cylinder", size: [0.32, 0.03, 0.32], sides: 12, at: [0, 0.8, 0.045], rot: [90, 0, 0], color: "#e8e8ea" },
+      { id: "bar", name: "Bar", primitive: "box", size: [0.2, 0.05, 0.02], at: [0, 0.78, 0.07], color: "#ffffff", emissive: 0.4 },
+    ],
+    0.3,
+    0.9,
+  ),
+  recipe(
+    "street_sign",
+    [
+      { id: "pole", name: "Pole", primitive: "cylinder", size: [0.05, 0.62, 0.05], sides: 8, at: [0, 0, 0], color: "#9096a0" },
+      { id: "board", name: "Board", primitive: "box", size: [0.7, 0.24, 0.03], at: [0, 0.6, 0.03], color: "#ffffff", emissive: 0.25 },
+      { id: "edge", name: "Edge", primitive: "box", size: [0.74, 0.28, 0.02], at: [0, 0.58, 0.02], color: "#eef2ee" },
+      { id: "arrow", name: "Arrow", primitive: "box", size: [0.42, 0.06, 0.02], at: [-0.05, 0.69, 0.055], color: "#2b2d33" },
+      { id: "head", name: "Arrow head", primitive: "prism", size: [0.14, 0.12, 0.02], sides: 3, taper: 0, at: [0.22, 0.66, 0.055], rot: [0, 0, -90], color: "#2b2d33" },
+    ],
+    0.45,
+    0.8,
   ),
 ];

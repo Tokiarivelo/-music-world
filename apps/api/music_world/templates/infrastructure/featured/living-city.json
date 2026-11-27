@@ -11,7 +11,11 @@
     "secondary": "#7ad0ff",
     "staff": "#fff6e0"
   },
-  "terrain": { "style": "smooth_plate", "mountains": "edges", "size": 14 },
+  "terrain": {
+    "style": "smooth_plate",
+    "mountains": "edges",
+    "size": 14
+  },
   "staff": {
     "style": "glowing_lines",
     "path": "diagonal_curve",
@@ -21,31 +25,821 @@
     "fallDuration": 1.2
   },
   "mappings": [
-    { "when": { "stem": "drums" }, "spawn": "car", "heightFrom": "velocity", "colorRole": "accent" },
-    { "when": { "stem": "bass" }, "spawn": "tree", "heightFrom": "duration", "colorRole": "secondary" },
-    { "when": { "stem": "vocals", "velocity": ">0.85" }, "spawn": "cloud", "heightFrom": "duration" },
-    { "when": { "pitch": ">84", "velocity": ">0.8" }, "spawn": "airplane", "heightFrom": "pitch" },
-    { "when": { "pitch": "<48" }, "spawn": "conifer", "heightFrom": "duration" },
-    { "when": { "pitch": "48-72" }, "spawn": "building", "heightFrom": "velocity" },
-    { "when": {}, "spawn": "bush" }
+    {
+      "when": {
+        "stem": "drums"
+      },
+      "spawn": "car",
+      "heightFrom": "velocity",
+      "colorRole": "accent"
+    },
+    {
+      "when": {
+        "stem": "bass"
+      },
+      "spawn": "tree",
+      "heightFrom": "duration",
+      "colorRole": "secondary"
+    },
+    {
+      "when": {
+        "stem": "vocals",
+        "velocity": ">0.85"
+      },
+      "spawn": "cloud",
+      "heightFrom": "duration"
+    },
+    {
+      "when": {
+        "pitch": ">84",
+        "velocity": ">0.8"
+      },
+      "spawn": "airplane",
+      "heightFrom": "pitch"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": ">0.7"
+      },
+      "spawn": "recipe:billboard",
+      "heightFrom": "velocity",
+      "colorRole": "accent"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": "<0.3"
+      },
+      "spawn": "recipe:road_sign",
+      "heightFrom": "velocity",
+      "colorRole": "secondary"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">72"
+      },
+      "spawn": "recipe:street_sign",
+      "heightFrom": "velocity",
+      "colorRole": "primary"
+    },
+    {
+      "when": {
+        "pitch": "<48"
+      },
+      "spawn": "conifer",
+      "heightFrom": "duration"
+    },
+    {
+      "when": {
+        "pitch": "48-72"
+      },
+      "spawn": "building",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {},
+      "spawn": "bush"
+    }
   ],
   "zones": [
-    { "kind": "tree", "xMin": -0.95, "xMax": 0.95, "zMin": -0.95, "zMax": -0.4 },
-    { "kind": "conifer", "xMin": -0.95, "xMax": 0.95, "zMin": -0.95, "zMax": -0.4 },
-    { "kind": "building", "xMin": -0.7, "xMax": 0.7, "zMin": -0.4, "zMax": 0.3 },
-    { "kind": "car", "xMin": -0.9, "xMax": 0.9, "zMin": 0.3, "zMax": 0.6 },
-    { "kind": "bush", "xMin": -0.9, "xMax": 0.9, "zMin": 0.5, "zMax": 0.95 },
-    { "kind": "cloud", "xMin": -0.9, "xMax": 0.9, "zMin": -0.8, "zMax": 0.8 },
-    { "kind": "airplane", "xMin": -0.9, "xMax": 0.9, "zMin": -0.8, "zMax": 0.8 }
+    {
+      "kind": "tree",
+      "xMin": -0.95,
+      "xMax": 0.95,
+      "zMin": -0.95,
+      "zMax": -0.4
+    },
+    {
+      "kind": "conifer",
+      "xMin": -0.95,
+      "xMax": 0.95,
+      "zMin": -0.95,
+      "zMax": -0.4
+    },
+    {
+      "kind": "building",
+      "xMin": -0.7,
+      "xMax": 0.7,
+      "zMin": -0.4,
+      "zMax": 0.3
+    },
+    {
+      "kind": "car",
+      "xMin": -0.9,
+      "xMax": 0.9,
+      "zMin": 0.3,
+      "zMax": 0.6
+    },
+    {
+      "kind": "bush",
+      "xMin": -0.9,
+      "xMax": 0.9,
+      "zMin": 0.5,
+      "zMax": 0.95
+    },
+    {
+      "kind": "cloud",
+      "xMin": -0.9,
+      "xMax": 0.9,
+      "zMin": -0.8,
+      "zMax": 0.8
+    },
+    {
+      "kind": "airplane",
+      "xMin": -0.9,
+      "xMax": 0.9,
+      "zMin": -0.8,
+      "zMax": 0.8
+    }
   ],
   "scenery": [
-    { "kind": "tree", "count": 18 },
-    { "kind": "conifer", "count": 14 },
-    { "kind": "bush", "count": 20 },
-    { "kind": "cloud", "count": 3 },
-    { "kind": "airplane", "count": 2 },
-    { "kind": "car", "count": 8 }
+    {
+      "kind": "tree",
+      "count": 18
+    },
+    {
+      "kind": "conifer",
+      "count": 14
+    },
+    {
+      "kind": "bush",
+      "count": 20
+    },
+    {
+      "kind": "cloud",
+      "count": 3
+    },
+    {
+      "kind": "airplane",
+      "count": 2
+    },
+    {
+      "kind": "car",
+      "count": 8
+    }
   ],
-  "budget": { "instancesPerKind": 1000 },
-  "fx": { "particles": "dust", "bloom": 0.8, "beatPulse": true, "chordLinks": "none" }
+  "budget": {
+    "instancesPerKind": 1000
+  },
+  "fx": {
+    "particles": "dust",
+    "bloom": 0.8,
+    "beatPulse": true,
+    "chordLinks": "none"
+  },
+  "recipes": [
+    {
+      "schema": "music-world.shape.v1",
+      "name": "billboard",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "post_l",
+          "name": "Post left",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": -0.3,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.05,
+            "y": 0.56,
+            "z": 0.05
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#3a3d45",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "post_r",
+          "name": "Post right",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0.3,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.05,
+            "y": 0.56,
+            "z": 0.05
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#3a3d45",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "frame",
+          "name": "Frame",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.5,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.92,
+            "y": 0.44,
+            "z": 0.06
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#2b2d33",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "panel",
+          "name": "Panel",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.54,
+            "z": 0.035
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.84,
+            "y": 0.36,
+            "z": 0.02
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#ffffff",
+            "colorRole": null,
+            "emissive": 0.5,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "stripe",
+          "name": "Stripe",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.54,
+            "z": 0.045
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.84,
+            "y": 0.07,
+            "z": 0.02
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#f4f1e6",
+            "colorRole": null,
+            "emissive": 0.7,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "lamp_l",
+          "name": "Lamp left",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": -0.28,
+            "y": 0.94,
+            "z": 0.07
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.06,
+            "y": 0.05,
+            "z": 0.16
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#fff2b8",
+            "colorRole": null,
+            "emissive": 1,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "lamp_m",
+          "name": "Lamp middle",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.94,
+            "z": 0.07
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.06,
+            "y": 0.05,
+            "z": 0.16
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#fff2b8",
+            "colorRole": null,
+            "emissive": 1,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "lamp_r",
+          "name": "Lamp right",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0.28,
+            "y": 0.94,
+            "z": 0.07
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.06,
+            "y": 0.05,
+            "z": 0.16
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#fff2b8",
+            "colorRole": null,
+            "emissive": 1,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "walk",
+          "name": "Catwalk",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.48,
+            "z": -0.07
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.92,
+            "y": 0.02,
+            "z": 0.1
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#5a5e68",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        }
+      ],
+      "variants": [],
+      "budget": {
+        "maxTriangles": 500
+      },
+      "footprint": 0.5,
+      "heightScale": 1.15
+    },
+    {
+      "schema": "music-world.shape.v1",
+      "name": "road_sign",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "pole",
+          "name": "Pole",
+          "primitive": "cylinder",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.05,
+            "y": 0.7,
+            "z": 0.05
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#9096a0",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "rim",
+          "name": "Rim",
+          "primitive": "cylinder",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.8,
+            "z": 0.03
+          },
+          "rotation": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.4,
+            "y": 0.03,
+            "z": 0.4
+          },
+          "sides": 12,
+          "taper": 1,
+          "material": {
+            "color": "#ffffff",
+            "colorRole": null,
+            "emissive": 0.3,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "face",
+          "name": "Face",
+          "primitive": "cylinder",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.8,
+            "z": 0.045
+          },
+          "rotation": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.32,
+            "y": 0.03,
+            "z": 0.32
+          },
+          "sides": 12,
+          "taper": 1,
+          "material": {
+            "color": "#e8e8ea",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "bar",
+          "name": "Bar",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.78,
+            "z": 0.07
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.2,
+            "y": 0.05,
+            "z": 0.02
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#ffffff",
+            "colorRole": null,
+            "emissive": 0.4,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        }
+      ],
+      "variants": [],
+      "budget": {
+        "maxTriangles": 500
+      },
+      "footprint": 0.3,
+      "heightScale": 0.9
+    },
+    {
+      "schema": "music-world.shape.v1",
+      "name": "street_sign",
+      "parts": [],
+      "nodes": [
+        {
+          "id": "pole",
+          "name": "Pole",
+          "primitive": "cylinder",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.05,
+            "y": 0.62,
+            "z": 0.05
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#9096a0",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "board",
+          "name": "Board",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.6,
+            "z": 0.03
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.7,
+            "y": 0.24,
+            "z": 0.03
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#ffffff",
+            "colorRole": null,
+            "emissive": 0.25,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "edge",
+          "name": "Edge",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0,
+            "y": 0.58,
+            "z": 0.02
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.74,
+            "y": 0.28,
+            "z": 0.02
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#eef2ee",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "arrow",
+          "name": "Arrow",
+          "primitive": "box",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": -0.05,
+            "y": 0.69,
+            "z": 0.055
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "size": {
+            "x": 0.42,
+            "y": 0.06,
+            "z": 0.02
+          },
+          "sides": 8,
+          "taper": 1,
+          "material": {
+            "color": "#2b2d33",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        },
+        {
+          "id": "head",
+          "name": "Arrow head",
+          "primitive": "prism",
+          "parent": null,
+          "hidden": false,
+          "position": {
+            "x": 0.22,
+            "y": 0.66,
+            "z": 0.055
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": -90
+          },
+          "size": {
+            "x": 0.14,
+            "y": 0.12,
+            "z": 0.02
+          },
+          "sides": 3,
+          "taper": 0,
+          "material": {
+            "color": "#2b2d33",
+            "colorRole": null,
+            "emissive": 0,
+            "roughness": null,
+            "texture": "none"
+          },
+          "bevel": 0,
+          "profile": [],
+          "operation": "add"
+        }
+      ],
+      "variants": [],
+      "budget": {
+        "maxTriangles": 500
+      },
+      "footprint": 0.45,
+      "heightScale": 0.8
+    }
+  ]
 }

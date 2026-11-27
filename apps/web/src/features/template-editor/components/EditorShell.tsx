@@ -14,6 +14,7 @@ import { createDraftStore, type DraftStore } from '../store/template-draft.store
 import { EditorActions } from './EditorActions';
 import { EditorForm } from './EditorForm';
 import { InventoryPanel } from './InventoryPanel';
+import { ObjectCatalog } from './ObjectCatalog';
 import { ObjectWorkspace } from './ObjectWorkspace';
 import { WorldPreview } from './WorldPreview';
 
@@ -67,6 +68,7 @@ function Editor({ source, projectId }: { source: Template; projectId: string | n
         <p className="text-sm opacity-80">{t('source', { name: state.source.name })}</p>
         <EditorActions state={state} signedIn={session.user !== null} saver={saver} onReset={store.reset} />
         <InventoryPanel draft={state.draft} selected={selected} onSelect={setSelected} update={store.update} />
+        <ObjectCatalog draft={state.draft} onSelect={setSelected} update={store.update} />
         
         <EditorForm draft={state.draft} errors={state.errors} update={store.update} />
       </aside>
