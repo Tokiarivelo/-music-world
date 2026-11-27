@@ -28,7 +28,7 @@
     {
       "when": {
         "stem": "vocals",
-        "velocity": ">0.85"
+        "velocity": ">0.9"
       },
       "spawn": "recipe:village_windmill",
       "heightFrom": "velocity"
@@ -36,7 +36,7 @@
     {
       "when": {
         "stem": "other",
-        "velocity": ">0.9"
+        "velocity": ">0.92"
       },
       "spawn": "recipe:stone_fountain",
       "heightFrom": "velocity"
@@ -44,7 +44,7 @@
     {
       "when": {
         "stem": "other",
-        "velocity": ">0.78"
+        "velocity": ">0.82"
       },
       "spawn": "recipe:market_stall",
       "heightFrom": "velocity"
@@ -52,7 +52,7 @@
     {
       "when": {
         "stem": "other",
-        "velocity": "<0.15"
+        "velocity": "<0.1"
       },
       "spawn": "recipe:picket_fence",
       "heightFrom": "velocity"
@@ -60,7 +60,7 @@
     {
       "when": {
         "stem": "other",
-        "pitch": ">78"
+        "pitch": ">86"
       },
       "spawn": "recipe:park_bench",
       "heightFrom": "velocity"
@@ -68,15 +68,15 @@
     {
       "when": {
         "stem": "other",
-        "pitch": "<46"
+        "pitch": "<40"
       },
       "spawn": "recipe:boxwood_hedge",
       "heightFrom": "velocity"
     },
     {
       "when": {
-        "stem": "other",
-        "pitch": "50-54"
+        "chord": true,
+        "velocity": "<0.3"
       },
       "spawn": "recipe:flower_planter",
       "heightFrom": "velocity"
@@ -84,7 +84,7 @@
     {
       "when": {
         "stem": "drums",
-        "velocity": ">0.6"
+        "velocity": ">0.7"
       },
       "spawn": "recipe:village_well",
       "heightFrom": "velocity"
@@ -92,7 +92,7 @@
     {
       "when": {
         "chord": true,
-        "velocity": ">0.75"
+        "velocity": ">0.8"
       },
       "spawn": "recipe:village_tavern",
       "heightFrom": "velocity"
@@ -115,7 +115,7 @@
     {
       "when": {
         "stem": "other",
-        "pitch": ">76"
+        "pitch": ">88"
       },
       "spawn": "conifer",
       "heightFrom": "velocity"

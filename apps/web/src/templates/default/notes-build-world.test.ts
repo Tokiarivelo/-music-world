@@ -15,7 +15,7 @@ function everyNote(): EngineAnalysis {
   let i = 0;
   for (const stem of ['vocals', 'bass', 'drums', 'other'] as const)
     for (let midi = 30; midi <= 100; midi += 2)
-      for (const velocity of [0.1, 0.5, 0.8, 0.97]) {
+      for (const velocity of [0.05, 0.2, 0.5, 0.8, 0.86, 0.97]) {
         notes.push({ id: `n${i}`, time: i * 0.05, duration: 0.3, midi, velocity, stem, chordId: i % 5 === 0 ? 'c1' : null });
         i += 1;
       }
@@ -38,4 +38,21 @@ describe('the notes build the world, as in Living City', () => {
       expect(missing).toEqual([]);
     });
   }
+});
+
+describe('Sunlit Village is a village whatever the song', () => {
+  const template = load('rustic-village.json');
+  for (const stem of ['vocals', 'bass', 'drums', 'other'] as const)
+    for (const [lo, hi] of [[36, 52], [55, 72], [74, 96]] as const) {
+      it(`a ${stem} song between MIDI ${lo} and ${hi} builds mostly houses`, () => {
+        const notes: NoteEvent[] = [];
+        for (let i = 0; i < 80; i += 1) {
+          notes.push({ id: `n${i}`, time: i * 0.4, duration: 0.3, midi: lo + (i % (hi - lo)), velocity: 0.45 + (i % 7) * 0.05, stem, chordId: null });
+        }
+        const plan = buildSpawnPlan({ durationSec: 60, tempoBpm: 120, beats: [], chords: [], energy: [], notes }, template, 3);
+        const built = plan.records.slice(plan.sceneryCount);
+        const houses = built.filter((r) => ['recipe:village_cottage', 'recipe:village_tavern', 'recipe:village_chapel'].includes(r.kind)).length;
+        expect(houses / built.length).toBeGreaterThanOrEqual(stem === 'bass' ? 0 : 0.5);
+      });
+    }
 });

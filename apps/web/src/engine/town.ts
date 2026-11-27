@@ -108,7 +108,7 @@ export function templateKeepsPlate(template: Pick<WorldTemplate, 'id'>): boolean
 /** Lots per block side: a literal city packs 4 small lots per side (`city.ts`), a town 2 lots twice as wide. */
 export const TOWN_CELLS = 2;
 /** How much bigger the built-in trees and bushes are in a town than in a literal city, to stand next to its houses. */
-export const TOWN_GARDEN_GROW = 2;
+export const TOWN_GARDEN_GROW = 1.2;
 
 /** Size factor of the built-in garden pieces (trees, bushes) of a template: 1 in a literal city, `TOWN_GARDEN_GROW` in a town. */
 export function gardenGrowOf(template: Pick<WorldTemplate, 'mappings'>): number {
