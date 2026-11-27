@@ -32,9 +32,13 @@ export function plateWidthM(mode: ScaleMode): number {
 
 /** Scale of the scene root: plate metres (template units) to world metres. */
 export function rootScale(mode: ScaleMode, terrainSize: number): number {
-  const wide = mode === 'immersive' ? 1 : span; // the big world keeps the object size; the table-top diorama fits the whole city
+  // The big world keeps the object size; the table-top diorama frames the middle of the world and lets the rest run out past the frame.
+  const wide = mode === 'immersive' ? 1 : Math.min(span, DIORAMA_FRAME_SPAN);
   return plateWidthM(mode) / ((terrainSize > 0 ? terrainSize : 1) * wide);
 }
+
+/** Plates of the world the table-top diorama fits in its frame; a wider world (a town) runs on beyond it, toward the horizon. */
+export const DIORAMA_FRAME_SPAN = 4;
 
 /** How many plates wide the world is (a city is wider than its plate); set when a scene is loaded. */
 let span = 1;

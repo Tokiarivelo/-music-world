@@ -72,6 +72,16 @@ const DEG = Math.PI / 180;
 export const PITCH_MIN = NAV_PITCH_MIN_DEG * DEG;
 export const PITCH_MAX = NAV_PITCH_MAX_DEG * DEG;
 const EPSILON = 1e-4;
+/** Far from the world the camera looks down at it: at the horizon the world would be a dot floating in the sky. */
+const FAR_PITCH_MIN = 40 * DEG;
+/** A phone in portrait needs about 8 m to fit the world: the camera only tips down past that. */
+const FAR_FROM_M = 8;
+
+/** Lowest pitch allowed at a distance: the usual minimum up close, `FAR_PITCH_MIN` at the farthest zoom. */
+export function minPitchAt(distance: number): number {
+  const t = clamp((distance - FAR_FROM_M) / (NAV_DISTANCE_MAX_M - FAR_FROM_M), 0, 1);
+  return PITCH_MIN + (FAR_PITCH_MIN - PITCH_MIN) * t * t * (3 - 2 * t);
+}
 
 const clamp = (v: number, lo: number, hi: number): number =>
   Math.min(hi, Math.max(lo, v));
@@ -96,6 +106,7 @@ export function clampPose(pose: OrbitPose): OrbitPose {
     pose.distance,
   ];
   if (!values.every(Number.isFinite)) return cinematicPose();
+  const distance = clamp(pose.distance, NAV_DISTANCE_MIN_M, NAV_DISTANCE_MAX_M);
   return {
     target: {
       x: clamp(target.x, c.x - NAV_TARGET_RADIUS_M, c.x + NAV_TARGET_RADIUS_M),
@@ -103,8 +114,8 @@ export function clampPose(pose: OrbitPose): OrbitPose {
       z: clamp(target.z, c.z - NAV_TARGET_RADIUS_M, c.z + NAV_TARGET_RADIUS_M),
     },
     yaw: wrapAngle(pose.yaw),
-    pitch: clamp(pose.pitch, PITCH_MIN, PITCH_MAX),
-    distance: clamp(pose.distance, NAV_DISTANCE_MIN_M, NAV_DISTANCE_MAX_M),
+    pitch: clamp(pose.pitch, minPitchAt(distance), PITCH_MAX),
+    distance,
   };
 }
 

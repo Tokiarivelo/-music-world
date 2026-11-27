@@ -13,7 +13,7 @@ stand on it and *how they look* (palette, recipes, models). Never add a template
 
 | Part | Where | Rule |
 |---|---|---|
-| World size | `engine/city.ts` `worldSpan` | Town 4x the plate, reef / open world 2x. Everything is placed, drawn and walked inside `worldSize`. |
+| World size | `engine/city.ts` `worldSpan` | Town and city 6x the plate (`CITY_SPAN`, capped at 84 m), reef / open world 2x; the table-top view frames the middle 4 plates (`DIORAMA_FRAME_SPAN`) and the rest runs on past the frame; horizon trees are the lit authored models, placed from the world edge outward (`horizon-view.ts`); lakes are bridged wherever the asphalt touches them. Everything is placed, drawn and walked inside `worldSize`. |
 | Spots | `engine/city.ts` (lots, gardens, monuments, streets), `engine/world-plan.ts` (`reefOf`, patches) | Ranked from the centre outwards: the music builds the world. |
 | Kind class | `engine/town.ts` | A recipe is a `building` (lot), `garden` (garden spot) or `monument` (park); anything else keeps its own motion. |
 | Open worlds | `engine/town.ts` `groundedKindsOf` + `world-plan.ts` `openReefOf` | A template with no town and no reef (sky, space, air) lays its objects in patches over the whole world. A kind that has a `zones` entry stays in its zone. |

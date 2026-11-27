@@ -129,9 +129,9 @@ export function templateHasCity(template: WorldTemplate): boolean {
 }
 
 /** A city fills a world this many times wider than the template's plate: the plate no longer limits the world. */
-export const CITY_SPAN = 4;
+export const CITY_SPAN = 6;
 /** Largest world of a city, in plate metres. */
-export const CITY_MAX_SIZE = 64;
+export const CITY_MAX_SIZE = 84;
 
 /** A reef or a realm (I41): objects grow in patches, so the world is wider than the plate too, less than a city. */
 export const GROUNDED_SPAN = 2;
@@ -230,7 +230,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     for (let u = -half; u <= half + step; u += step) {
       const x = street.axis === 'x' ? u : street.at;
       const z = street.axis === 'x' ? street.at : u;
-      const wet = lakes.some((l) => lakeLevel(l, x, z, 0.08) < 1);
+      const wet = lakes.some((l) => lakeLevel(l, x, z, STREET_HALF + 0.08) < 1); // the asphalt is 2 * STREET_HALF wide: a street that only grazes a lake is bridged too, never laid over the water
       if (wet && from === null) from = u;
       if ((!wet || u > half) && from !== null) {
         bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1 });
