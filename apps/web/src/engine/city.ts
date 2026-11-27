@@ -10,7 +10,7 @@
  */
 import { BENTHIC_THEME } from './benthic';
 import { PLATE_INSET } from './constants';
-import { TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, townClassOf } from './town';
+import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
 import type { ShapeKind, WorldTemplate } from './types';
@@ -163,7 +163,7 @@ export function worldSize(template: WorldTemplate): number {
 
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  return buildCity(seed, worldSize(template), false); // the street grid is the only road network of a city
+  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
@@ -194,8 +194,8 @@ export function inLake(city: Pick<City, 'lakes'>, x: number, z: number, margin =
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true): City {
-  const key = `${seed}:${size}:${rings}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS): City {
+  const key = `${seed}:${size}:${rings}:${cells}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -256,10 +256,10 @@ export function buildCity(seed: number, size: number, rings = true): City {
       const far = Math.hypot(mx, mz) / reach;
       const park = far > 0.12 && blockRng() < 0.16;
       blocks.push({ x0, x1, z0, z1, park });
-      const w = (x1 - x0 - 2 * inner) / CELLS;
-      const d = (z1 - z0 - 2 * inner) / CELLS;
-      for (let a = 0; a < CELLS; a += 1) {
-        for (let b = 0; b < CELLS; b += 1) {
+      const w = (x1 - x0 - 2 * inner) / cells;
+      const d = (z1 - z0 - 2 * inner) / cells;
+      for (let a = 0; a < cells; a += 1) {
+        for (let b = 0; b < cells; b += 1) {
           const x = x0 + inner + (a + 0.5) * w;
           const z = z0 + inner + (b + 0.5) * d;
           if (lakes.some((l) => lakeLevel(l, x, z, 0.35) < 1)) continue;
@@ -279,8 +279,8 @@ export function buildCity(seed: number, size: number, rings = true): City {
             }
             continue;
           }
-          const facesX = a === 0 || a === CELLS - 1;
-          const facesZ = b === 0 || b === CELLS - 1;
+          const facesX = a === 0 || a === cells - 1;
+          const facesZ = b === 0 || b === cells - 1;
           const faceX = facesX && (!facesZ || cellRng() < 0.5);
           lots.push({ x, z, yaw: faceX ? Math.PI / 2 : 0, district, variant: pickVariant(district, cellRng()), key: ragged });
         }

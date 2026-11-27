@@ -33,7 +33,7 @@ import {
     templateHasCity,
 } from './city';
 import { noteStream, uniform } from './prng';
-import { TOWN_RECIPE_SCALE, groundedKindsOf, templateIsCity } from './town';
+import { TOWN_RECIPE_SCALE, gardenGrowOf, groundedKindsOf, templateIsCity } from './town';
 import { layoutOf, reefKind, rotationOf, reefOf, reefSpot, themeOf, worldPlanKind } from './world-plan';
 import { jitterHex, recipeScale, variantLook } from './recipe-scale';
 import { applyEdits, linesOf, staffUOfSnapped, MAIN_LINE_ID, type LayoutEdits, type StaffLine } from './edits';
@@ -279,7 +279,7 @@ function placerFor(
       target: { x: spot.x, y: 0, z: spot.z },
       yaw: lot ? lot.yaw : authored ? (ordinal * 2.399963) % (Math.PI * 2) : 0,
       variant: lot && !authored ? lot.variant : 0,
-      heightMul: authored ? TOWN_RECIPE_SCALE : lot ? (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1) : 1,
+      heightMul: authored ? TOWN_RECIPE_SCALE : lot ? (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1) : cls === 'garden' ? gardenGrowOf(template) : 1,
       minGrowSec: cls === 'building' && !authored ? CONSTRUCTION_SEC : 0,
       siteFrom: from,
       siteTo: to,

@@ -21,6 +21,7 @@ import {
 import { isRecordShown } from '@/engine/layers';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
+import { gardenGrowOf } from '@/engine/town';
 import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
@@ -130,7 +131,9 @@ export class StructureView implements WorldView {
   /** Footprint of a kind here: smaller cars and trees in a city, where they must fit the streets and the houses. */
   private footprintIn(kind: ShapeKind): number {
     if (!this.cityMode) return footprintOf(kind, this.plan.template);
-    return CITY_FOOTPRINT[kind] ?? townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
+    const own = CITY_FOOTPRINT[kind];
+    if (own !== undefined) return kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template); // trees and bushes stand next to the houses of their world
+    return townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
   readonly object = new Group();
