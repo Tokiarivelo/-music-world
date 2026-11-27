@@ -1,0 +1,143 @@
+{
+  "schema": "music-world.template.v1",
+  "id": "rustic-village",
+  "name": "Sunlit Village",
+  "license": "CC-BY-4.0",
+  "palette": {
+    "background": "#142238",
+    "terrain": "#4a6b40",
+    "primary": "#d97a4a",
+    "accent": "#ffd166",
+    "secondary": "#6cc4a1",
+    "staff": "#fff9eb"
+  },
+  "terrain": {
+    "style": "smooth_plate",
+    "mountains": "edges",
+    "size": 14
+  },
+  "staff": {
+    "style": "glowing_lines",
+    "path": "diagonal_curve",
+    "clef": "treble",
+    "glow": 1.2,
+    "lookahead": 5.0,
+    "fallDuration": 1.2
+  },
+  "mappings": [
+    {
+      "when": { "stem": "drums" },
+      "spawn": "recipe:village_well",
+      "colorRole": "secondary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "chord": true },
+      "spawn": "recipe:village_tavern",
+      "colorRole": "primary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "pitch": "<48" },
+      "spawn": "recipe:village_chapel",
+      "colorRole": "primary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "pitch": "48-62" },
+      "spawn": "recipe:village_cottage",
+      "colorRole": "primary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "pitch": "63-74" },
+      "spawn": "tree",
+      "colorRole": "secondary",
+      "heightFrom": "duration"
+    },
+    {
+      "when": { "pitch": ">74" },
+      "spawn": "conifer",
+      "colorRole": "secondary",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {},
+      "spawn": "recipe:village_cottage",
+      "colorRole": "primary"
+    }
+  ],
+  "zones": [],
+  "scenery": [
+    { "kind": "recipe:village_chapel", "count": 2 },
+    { "kind": "recipe:village_windmill", "count": 2 },
+    { "kind": "recipe:village_tavern", "count": 3 },
+    { "kind": "recipe:village_cottage", "count": 10 },
+    { "kind": "recipe:village_well", "count": 3 },
+    { "kind": "tree", "count": 14 },
+    { "kind": "conifer", "count": 8 },
+    { "kind": "bush", "count": 12 },
+    { "kind": "cloud", "count": 4 }
+  ],
+  "recipes": [
+    {
+      "name": "village_cottage",
+      "parts": [
+        { "op": "box", "width": 0.9, "depth": 0.75, "height": 0.65, "y": 0 },
+        { "op": "prism", "width": 0.9, "height": 0.45, "y": 0.65, "sides": 4, "taper": 0 }
+      ],
+      "budget": { "maxTriangles": 400 },
+      "footprint": 1.15,
+      "heightScale": 1.35
+    },
+    {
+      "name": "village_tavern",
+      "parts": [
+        { "op": "box", "width": 0.95, "depth": 0.8, "height": 0.85, "y": 0 },
+        { "op": "prism", "width": 0.95, "height": 0.5, "y": 0.85, "sides": 4, "taper": 0 }
+      ],
+      "budget": { "maxTriangles": 400 },
+      "footprint": 1.3,
+      "heightScale": 1.6
+    },
+    {
+      "name": "village_chapel",
+      "parts": [
+        { "op": "box", "width": 0.85, "depth": 0.75, "height": 0.8, "y": 0 },
+        { "op": "spike", "width": 0.45, "height": 0.8, "y": 0.8 }
+      ],
+      "budget": { "maxTriangles": 400 },
+      "footprint": 1.25,
+      "heightScale": 2.0
+    },
+    {
+      "name": "village_windmill",
+      "parts": [
+        { "op": "prism", "width": 0.8, "height": 1.0, "y": 0, "sides": 8, "taper": 0.65 },
+        { "op": "spike", "width": 0.7, "height": 0.4, "y": 1.0 }
+      ],
+      "budget": { "maxTriangles": 400 },
+      "footprint": 1.0,
+      "heightScale": 2.0
+    },
+    {
+      "name": "village_well",
+      "parts": [
+        { "op": "prism", "width": 0.75, "height": 0.45, "y": 0, "sides": 8, "taper": 1.0 },
+        { "op": "spike", "width": 0.7, "height": 0.35, "y": 0.65 }
+      ],
+      "budget": { "maxTriangles": 400 },
+      "footprint": 0.65,
+      "heightScale": 0.95
+    }
+  ],
+  "budget": { "instancesPerKind": 2000 },
+  "fx": {
+    "particles": "dust",
+    "bloom": 0.55,
+    "beatPulse": true,
+    "chordLinks": "light_arc",
+    "material": "polished",
+    "environment": "land"
+  }
+}

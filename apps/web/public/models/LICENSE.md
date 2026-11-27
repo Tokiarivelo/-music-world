@@ -52,6 +52,18 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `magic_tree.glb` | `recipe:magic_tree` (fantasy, polished templates) | see `build_fantasy.py` |
 | `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | see `build_fantasy.py` |
 | `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | see `build_fantasy.py` |
+| `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | see `build_village.py` |
+| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | see `build_village.py` |
+| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | see `build_village.py` |
+| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | see `build_village.py` |
+| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | see `build_village.py` |
+| `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
+| `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | see `build_halloween.py` |
+| `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |
+| `halloween_monster.glb` | `recipe:halloween_monster` (Halloween, polished templates) | see `build_halloween.py` |
+| `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |
+| `gothic_tombstone.glb` | `recipe:gothic_tombstone` (Halloween, polished templates) | see `build_halloween.py` |
+| `witch_cauldron.glb` | `recipe:witch_cauldron` (Halloween, polished templates) | see `build_halloween.py` |
 
 Fantasy models come from `scripts/blender/build_fantasy.py` (`make fantasy-models`).
 

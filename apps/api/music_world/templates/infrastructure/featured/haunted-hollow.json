@@ -21,10 +21,22 @@
     "path": "diagonal_curve",
     "clef": "treble",
     "glow": 1.5,
-    "lookahead": 4.5,
+    "lookahead": 5.0,
     "fallDuration": 1.2
   },
   "mappings": [
+    {
+      "when": { "stem": "vocals" },
+      "spawn": "recipe:halloween_ghost",
+      "colorRole": "staff",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": { "stem": "bass" },
+      "spawn": "recipe:halloween_monster",
+      "colorRole": "primary",
+      "heightFrom": "velocity"
+    },
     {
       "when": { "stem": "drums" },
       "spawn": "recipe:witch_cauldron",
@@ -77,6 +89,8 @@
   ],
   "scenery": [
     { "kind": "recipe:haunted_manor", "count": 3 },
+    { "kind": "recipe:halloween_ghost", "count": 6 },
+    { "kind": "recipe:halloween_monster", "count": 4 },
     { "kind": "recipe:spooky_tree", "count": 10 },
     { "kind": "recipe:jack_o_lantern", "count": 14 },
     { "kind": "recipe:gothic_tombstone", "count": 10 },
@@ -475,6 +489,33 @@
       "budget": { "maxTriangles": 250 },
       "footprint": 0.75,
       "heightScale": 1.05
+    },
+    {
+      "name": "halloween_ghost",
+      "parts": [],
+      "nodes": [
+        { "id": "shroud", "name": "Shroud", "primitive": "cone", "position": { "x": 0, "y": 0.1, "z": 0 }, "size": { "x": 0.6, "y": 0.9, "z": 0.6 }, "sides": 8, "material": { "color": "#eef2ff", "emissive": 0.4 } },
+        { "id": "head", "name": "Head", "primitive": "sphere", "parent": "shroud", "position": { "x": 0, "y": 0.92, "z": 0 }, "size": { "x": 0.36, "y": 0.36, "z": 0.36 }, "material": { "color": "#eef2ff", "emissive": 0.4 } },
+        { "id": "eye_l", "name": "Left eye", "primitive": "sphere", "parent": "head", "position": { "x": -0.07, "y": 0.2, "z": 0.15 }, "size": { "x": 0.06, "y": 0.08, "z": 0.06 }, "material": { "color": "#141226" } },
+        { "id": "eye_r", "name": "Right eye", "primitive": "sphere", "parent": "head", "position": { "x": 0.07, "y": 0.2, "z": 0.15 }, "size": { "x": 0.06, "y": 0.08, "z": 0.06 }, "material": { "color": "#141226" } }
+      ],
+      "budget": { "maxTriangles": 300 },
+      "footprint": 0.55,
+      "heightScale": 1.1
+    },
+    {
+      "name": "halloween_monster",
+      "parts": [],
+      "nodes": [
+        { "id": "plinth", "name": "Plinth", "primitive": "box", "position": { "x": 0, "y": 0, "z": 0 }, "size": { "x": 0.65, "y": 0.2, "z": 0.65 }, "material": { "color": "#3b3747", "texture": "stone" } },
+        { "id": "torso", "name": "Torso", "primitive": "sphere", "parent": "plinth", "position": { "x": 0, "y": 0.3, "z": 0 }, "size": { "x": 0.45, "y": 0.5, "z": 0.45 }, "material": { "color": "#2d2738" } },
+        { "id": "head", "name": "Head", "primitive": "sphere", "parent": "torso", "position": { "x": 0, "y": 0.48, "z": 0.08 }, "size": { "x": 0.3, "y": 0.3, "z": 0.3 }, "material": { "color": "#2d2738" } },
+        { "id": "eye_l", "name": "Left eye", "primitive": "sphere", "parent": "head", "position": { "x": -0.06, "y": 0.16, "z": 0.13 }, "size": { "x": 0.05, "y": 0.05, "z": 0.05 }, "material": { "color": "#ff6a1a", "emissive": 1.0 } },
+        { "id": "eye_r", "name": "Right eye", "primitive": "sphere", "parent": "head", "position": { "x": 0.06, "y": 0.16, "z": 0.13 }, "size": { "x": 0.05, "y": 0.05, "z": 0.05 }, "material": { "color": "#ff6a1a", "emissive": 1.0 } }
+      ],
+      "budget": { "maxTriangles": 400 },
+      "footprint": 0.65,
+      "heightScale": 1.2
     }
   ],
   "budget": {
@@ -484,6 +525,7 @@
     "particles": "arcs",
     "bloom": 1.0,
     "beatPulse": true,
-    "chordLinks": "light_arc"
+    "chordLinks": "light_arc",
+    "material": "polished"
   }
 }

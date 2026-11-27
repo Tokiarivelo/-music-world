@@ -17,8 +17,8 @@ describe('enchanted-realm store template', () => {
     for (const r of REALM.recipes) expect(isNaturalModel(`recipe:${r.name}`), r.name).toBe(true);
   });
 
-  it('plans a realm: a keep at the middle, then villages, forests and crystal fields', () => {
-    expect(worldPlanKind(REALM)).toBe('realm');
+  it('stands on the town base and still groups its objects: a keep, villages, forests and crystal fields', () => {
+    expect(worldPlanKind(REALM)).toBe('city');
     const reef = reefOf(REALM, 5);
     expect(new Set(reef.patches.map((p) => p.theme))).toEqual(new Set(['keep', 'village', 'forest', 'crystal']));
     expect(reef.patches[0]!.theme).toBe('keep');

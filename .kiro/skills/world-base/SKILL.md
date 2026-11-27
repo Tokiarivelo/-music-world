@@ -1,0 +1,51 @@
+---
+name: world-base
+description: The one base every Music World template stands on (land, sea, air, sky, space), and how a template builds its own objects on top of it. Use before creating or restyling any template, when a world shows a square slab, objects scattered on a plate, objects of the wrong size (a ghost taller than a house), or when a template "does its own thing" compared with Living City. Invoke automatically when this applies, without being asked, whatever the agent.
+---
+
+# World base
+
+Living City is the reference: a wide world with no visible edge, objects built **from the centre outwards** on ready-made
+spots, one scale for everything, one timing. Every template uses that same base; a template only decides *which objects*
+stand on it and *how they look* (palette, recipes, models). Never add a template-specific placement path.
+
+## The base (engine, do not fork per template)
+
+| Part | Where | Rule |
+|---|---|---|
+| World size | `engine/city.ts` `worldSpan` | Town 4x the plate, reef / open world 2x. Everything is placed, drawn and walked inside `worldSize`. |
+| Spots | `engine/city.ts` (lots, gardens, monuments, streets), `engine/world-plan.ts` (`reefOf`, patches) | Ranked from the centre outwards: the music builds the world. |
+| Kind class | `engine/town.ts` | A recipe is a `building` (lot), `garden` (garden spot) or `monument` (park); anything else keeps its own motion. |
+| Open worlds | `engine/town.ts` `groundedKindsOf` + `world-plan.ts` `openReefOf` | A template with no town and no reef (sky, space, air) lays its objects in patches over the whole world. A kind that has a `zones` entry stays in its zone. |
+| Size | `town.ts` `TOWN_RECIPE_SCALE`, `TOWN_MAX_FOOTPRINT` | One factor for **every** recipe of a town, so relative sizes written in the recipes survive. |
+| Ground | `xr/views/terrain-view.ts` (unchanged) | Every template keeps the Living City ground: the plate and the environment ground. Never add a ground mesh of your own (a big flat square under the world showed as a rectangle in Living City and had to be removed). |
+| Timing | template `staff` | `lookahead` 5.0, `fallDuration` 1.2, `path: diagonal_curve` (Living City). Do not use 0.45 or 1.5. |
+
+## Choosing the domain
+
+| World | Environment | What stands on the base |
+|---|---|---|
+| Land (village, city, haunted, realm) | `land` | Classed recipes: buildings on lots, trees and props in gardens, monuments in parks. Streets, lakes and lights come with the town base. |
+| Sea | `underwater` | Seabed life in patches (`BENTHIC_THEME`), swimmers above. |
+| Sky, air, space | `land` (the schema has only `land` and `underwater`) | Floating objects (islands, planets, balloons) with no `zones` entry: laid out in patches. Flyers (clouds, planes, dragons) keep their motion. |
+
+A new environment value (`sky`, `space`) is a schema change (`music_world/schemas/template.py`, then `make schemas`) and
+a colour set in `xr/palette.ts` and `environment-view.ts`; do it only when the sky or space look needs it.
+
+## Adding a template (checklist)
+
+1. Start from the nearest sibling in `apps/api/music_world/templates/infrastructure/featured/`, not from scratch.
+2. Class each building / prop recipe in `engine/town.ts` `TOWN_RECIPE_CLASS` (land towns). A recipe that flies or walks by itself goes in `NOT_GROUNDED`.
+3. Write real relative sizes in the recipes: `footprint` and `heightScale` of a ghost smaller than a house, a tower taller than a cottage. The base scales them all alike.
+4. `staff`: copy Living City (`lookahead` 5.0, `fallDuration` 1.2). `terrain.size` 14, `budget.instancesPerKind` 1000-2000.
+5. No `zones` for classed kinds (lots decide); `zones` only for kinds you want in a fixed corner.
+6. Mappings: pitch picks the building, stem picks the prop; end with a catch-all.
+7. Check: tsc, `pnpm -C apps/web exec vitest run src/engine src/templates src/xr`, then a screenshot at `/play/demo?template=<store id>` after 20 s of playing.
+
+## Look checklist (what a reviewer must see)
+
+- [ ] The ground looks like Living City's: no extra rectangle under the world, no second ground layer.
+- [ ] Objects appear from the centre outwards, on spots (lots, gardens, patches), never on a regular grid of a plate.
+- [ ] Nothing out of scale: the biggest creature is not taller than the biggest building of the same world, no object is smaller than a lamp post.
+- [ ] Colours come from the palette roles; the ground, the sky and the objects belong together (no black blobs, no neon on a daylight village).
+- [ ] Notes fall in the same time and curve as in Living City.

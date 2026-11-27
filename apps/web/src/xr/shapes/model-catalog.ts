@@ -67,6 +67,20 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:magic_tree': { file: 'magic_tree', forward: 'x', natural: true },
   'recipe:dragon': { file: 'dragon', forward: 'x', natural: true, scale: 1.5 },
   'recipe:glow_flower': { file: 'glow_flower', forward: 'x', natural: true },
+  // Realistic village (`scripts/blender/build_village.py`): used by polished village templates.
+  'recipe:village_cottage': { file: 'village_cottage', forward: 'x', natural: true },
+  'recipe:village_tavern': { file: 'village_tavern', forward: 'x', natural: true, scale: 1.15 },
+  'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.35 },
+  'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.4 },
+  'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.7 },
+  // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
+  'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
+  'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.25 },
+  'recipe:halloween_ghost': { file: 'halloween_ghost', forward: 'x', natural: true },
+  'recipe:halloween_monster': { file: 'halloween_monster', forward: 'x', natural: true },
+  'recipe:spooky_tree': { file: 'spooky_tree', forward: 'x', natural: true },
+  'recipe:gothic_tombstone': { file: 'gothic_tombstone', forward: 'x', natural: true },
+  'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true },
 };
 
 /**

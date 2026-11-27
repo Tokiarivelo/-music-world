@@ -12,7 +12,7 @@ const HOLLOW = TemplateSchema.parse(JSON.parse(readFileSync(FILE, 'utf8')));
 describe('haunted-hollow featured Halloween template', () => {
   it('validates against music-world.template.v1 and builds every custom recipe within budget', () => {
     expect(HOLLOW.id).toBe('haunted-hollow');
-    expect(HOLLOW.recipes).toHaveLength(7);
+    expect(HOLLOW.recipes).toHaveLength(9);
     for (const recipe of HOLLOW.recipes) {
       const geo = buildRecipeGeometry(recipe, HOLLOW.palette);
       expect(geo).not.toBeNull();

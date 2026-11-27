@@ -21,7 +21,7 @@ import {
 import { isRecordShown } from '@/engine/layers';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
-import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, templateHasCity, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
+import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -129,7 +129,8 @@ function nominalHeightOf(kind: ShapeKind, template: WorldTemplate): number {
 export class StructureView implements WorldView {
   /** Footprint of a kind here: smaller cars and trees in a city, where they must fit the streets and the houses. */
   private footprintIn(kind: ShapeKind): number {
-    return (this.cityMode ? CITY_FOOTPRINT[kind] : undefined) ?? footprintOf(kind, this.plan.template);
+    if (!this.cityMode) return footprintOf(kind, this.plan.template);
+    return CITY_FOOTPRINT[kind] ?? townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
   readonly object = new Group();
@@ -303,7 +304,7 @@ export class StructureView implements WorldView {
           growth,
           position: { x: spot.x, y: 0, z: spot.z },
           yaw: lot ? lot.yaw : h * Math.PI * 2,
-          variant: lot ? lot.variant : 0,
+          variant: lot && r.kind === 'building' ? lot.variant : 0,
           height: 0,
           emissive: r.emissive,
           colorRole: r.colorRole,

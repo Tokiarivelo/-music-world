@@ -1,6 +1,6 @@
 ---
 name: review-change
-description: Review a Music World change (uncommitted diff, branch or PR) against the project rules — architecture boundaries, determinism and sync, data-only LLM and templates, security, performance budget, tests and docs. Use when asked to review, audit or check changes before a commit, PR or handoff.
+description: Review a Music World change (uncommitted diff, branch or PR) against the project rules — architecture boundaries, determinism and sync, data-only LLM and templates, security, performance budget, tests and docs. Use when asked to review, audit or check changes before a commit, PR or handoff. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Review a change

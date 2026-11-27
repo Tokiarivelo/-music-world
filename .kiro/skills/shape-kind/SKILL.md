@@ -1,11 +1,12 @@
 ---
 name: shape-kind
-description: Add a 3D shape kind (building, spike, crystal, terrain ridge…) or a ShapeRecipe op end to end — schema enum, engine mapping and layout zone, Three.js builder with InstancedMesh, triangle budget, default template, director prompt enums, tests and docs. Use whenever the world needs a new kind of object generated from notes.
+description: Add a 3D shape kind (building, spike, crystal, terrain ridge…) or a ShapeRecipe op end to end — schema enum, engine mapping and layout zone, Three.js builder with InstancedMesh, triangle budget, default template, director prompt enums, tests and docs. Use whenever the world needs a new kind of object generated from notes. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # New shape kind or recipe op
 
 Rules: `tech.md` (templates are data, perf budget), `xr-iwsdk.md`. Spec: `03-world-engine-core`.
+For realistic authored 3D models (animals, plants, vehicles, realistic village buildings, props) beyond procedural primitives, use the **`blender-3d-models`** skill (headless Blender `bpy 5` → vertex-colored GLB in `apps/web/public/models/`, wired in `model-catalog.ts` with procedural fallback).
 
 1. **Schema**: add the value to the closed enum in `schemas/template.py` (`ShapeKind` or `RecipeOp` with its
    parameters and ranges); `make schemas`.

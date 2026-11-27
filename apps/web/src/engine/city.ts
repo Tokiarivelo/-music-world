@@ -10,6 +10,7 @@
  */
 import { BENTHIC_THEME } from './benthic';
 import { PLATE_INSET } from './constants';
+import { TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
 import type { ShapeKind, WorldTemplate } from './types';
@@ -122,9 +123,9 @@ export interface City {
   readonly maxRadius: number;
 }
 
-/** Does the template want a city: notes make buildings (Neon Nocturne, Living City). */
+/** Does the template stand on the town base: notes make buildings (Neon Nocturne, Living City) or a recipe is a building (village, manor, realm). */
 export function templateHasCity(template: WorldTemplate): boolean {
-  return (template.mappings ?? []).some((m) => m.spawn === 'building');
+  return templateHasTown(template);
 }
 
 /** A city fills a world this many times wider than the template's plate: the plate no longer limits the world. */
@@ -150,7 +151,8 @@ function hasGroundedLife(template: WorldTemplate): boolean {
 export function worldSpan(template: WorldTemplate): number {
   // Capped: the plan has thousands of spots per 10 000 square units, so a template with a big plate is not widened as much.
   if (templateHasCity(template)) return Math.max(1, Math.min(CITY_SPAN, CITY_MAX_SIZE / Math.max(1, template.terrain.size)));
-  if (hasGroundedLife(template)) return Math.max(1, Math.min(GROUNDED_SPAN, GROUNDED_MAX_SIZE / Math.max(1, template.terrain.size)));
+  // A reef, a realm, or any open world (sky, space, air): objects stand in patches over a wider world than the plate.
+  if (hasGroundedLife(template) || groundedKindsOf(template).length > 0) return Math.max(1, Math.min(GROUNDED_SPAN, GROUNDED_MAX_SIZE / Math.max(1, template.terrain.size)));
   return 1;
 }
 
@@ -169,6 +171,8 @@ const MONUMENT_KINDS: ReadonlySet<string> = new Set(['spike', 'terrain_ridge', '
 
 export function isCityKind(kind: ShapeKind): 'building' | 'garden' | 'monument' | null {
   if (kind === 'building') return 'building';
+  const town = townClassOf(kind);
+  if (town) return town;
   if (MONUMENT_KINDS.has(kind)) return 'monument';
   return kind === 'tree' || kind === 'conifer' || kind === 'bush' ? 'garden' : null;
 }
@@ -385,4 +389,11 @@ export function beatPosition(beats: readonly number[], t: number): number {
     else hi = mid;
   }
   return lo + (t - beats[lo]!) / (beats[hi]! - beats[lo]!);
+}
+
+/** Footprint of a recipe on the town base (`town.ts`): the recipe's own width scaled down to a lot, a garden spot or a park. */
+export function townFootprint(kind: ShapeKind, recipeFootprint: number): number | undefined {
+  if (!kind.startsWith('recipe:')) return undefined;
+  // Every recipe of a town shrinks by the same factor, so a ghost stays smaller than the house it haunts.
+  return Math.min(TOWN_MAX_FOOTPRINT[townClassOf(kind) ?? 'free'], recipeFootprint * TOWN_RECIPE_SCALE);
 }

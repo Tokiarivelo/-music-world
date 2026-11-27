@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Write the Music World handoff so another agent or session can continue — verify, tick spec tasks, archive the previous session, rewrite docs/handoff.md (6 fixed sections, ≤ 150 lines), update KIRO_USAGE.md, give the resume line. Use at the end of a session, when context reaches ~70–80 %, before switching agent, or before a risky operation.
+description: Write the Music World handoff so another agent or session can continue — verify, tick spec tasks, archive the previous session, rewrite docs/handoff.md (6 fixed sections, ≤ 150 lines), update KIRO_USAGE.md, give the resume line. Use at the end of a session, when context reaches ~70–80 %, before switching agent, or before a risky operation. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Write the handoff

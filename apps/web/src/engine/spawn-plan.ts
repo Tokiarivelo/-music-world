@@ -33,6 +33,7 @@ import {
     templateHasCity,
 } from './city';
 import { noteStream, uniform } from './prng';
+import { TOWN_RECIPE_SCALE, groundedKindsOf, templateIsCity } from './town';
 import { layoutOf, reefKind, rotationOf, reefOf, reefSpot, themeOf, worldPlanKind } from './world-plan';
 import { jitterHex, recipeScale, variantLook } from './recipe-scale';
 import { applyEdits, linesOf, staffUOfSnapped, MAIN_LINE_ID, type LayoutEdits, type StaffLine } from './edits';
@@ -218,7 +219,16 @@ function placerFor(
   themeTotals: ReadonlyMap<string, number> = new Map(),
 ): Placer {
   const settle = roadSettler(template, seed);
-  const plain = (kind: ShapeKind, at: () => Vec3): Placed => ({ target: settle(kind, at()), yaw: 0, variant: 0, heightMul: 1, minGrowSec: 0, siteFrom: 0, siteTo: 0 });
+  const town = templateHasCity(template);
+  const plain = (kind: ShapeKind, at: () => Vec3): Placed => ({
+    target: settle(kind, at()),
+    yaw: 0,
+    variant: 0,
+    heightMul: town && kind.startsWith('recipe:') ? TOWN_RECIPE_SCALE : 1, // one scale for every recipe of a town: ghosts do not tower over houses
+    minGrowSec: 0,
+    siteFrom: 0,
+    siteTo: 0,
+  });
   if (['reef', 'realm'].includes(worldPlanKind(template))) {
     // Seabed life grows in the patches of the reef plan (kelp forests, coral gardens, sandy flats, the wreck), from the centre out.
     const reef = reefOf(template, seed);
@@ -234,7 +244,20 @@ function placerFor(
       return { ...plain(kind, () => spot ?? at()), yaw: spot ? (ordinal * 2.399963) % (Math.PI * 2) : 0 };
     };
   }
-  if (!templateHasCity(template)) return plain;
+  if (!templateHasCity(template)) {
+    // Any other world (sky, space, air): its objects stand in patches over the whole world, from the centre outwards.
+    const open = groundedKindsOf(template);
+    if (open.length === 0) return plain;
+    const world = reefOf(template, seed);
+    const seen = new Map<string, number>();
+    return (kind, at) => {
+      if (!open.includes(kind)) return plain(kind, at);
+      const ordinal = seen.get(kind) ?? 0;
+      seen.set(kind, ordinal + 1);
+      const spot = reefSpot(world, kind, ordinal, themeTotals.get(kind) ?? 1, seed, `${kind}:${ordinal}`);
+      return { ...plain(kind, () => spot ?? at()), yaw: spot ? (ordinal * 2.399963) % (Math.PI * 2) : 0 };
+    };
+  }
   const city = cityOf(template, seed);
   const seen = { building: 0, garden: 0, monument: 0 };
   const pools = { building: city.lots, garden: city.gardens, monument: city.monuments } as const;
@@ -251,12 +274,13 @@ function placerFor(
     const to = total < pool.length ? Math.max(from + 1, Math.floor(((ordinal + 1) * pool.length) / total)) : from + 1;
     const spot = pool[from]!;
     const lot = cls === 'building' ? (spot as (typeof city.lots)[number]) : null;
+    const authored = kind.startsWith('recipe:'); // a recipe of the template stands on the base at the size of the base
     return {
       target: { x: spot.x, y: 0, z: spot.z },
-      yaw: lot ? lot.yaw : 0,
-      variant: lot ? lot.variant : 0,
-      heightMul: lot ? (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1) : 1,
-      minGrowSec: cls === 'building' ? CONSTRUCTION_SEC : 0,
+      yaw: lot ? lot.yaw : authored ? (ordinal * 2.399963) % (Math.PI * 2) : 0,
+      variant: lot && !authored ? lot.variant : 0,
+      heightMul: authored ? TOWN_RECIPE_SCALE : lot ? (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1) : 1,
+      minGrowSec: cls === 'building' && !authored ? CONSTRUCTION_SEC : 0,
       siteFrom: from,
       siteTo: to,
     };
@@ -277,11 +301,17 @@ const PLAN_MIX: readonly (readonly [ShapeKind, number])[] = [
 /** Share of the notes that are rainbow notes. */
 const RAINBOW_SHARE = 0.14;
 
+/** Kinds the plan of this template places on its base: the built-ins of a city, the classed recipes of a town. */
+function isPlanned(template: WorldTemplate, kind: ShapeKind): boolean {
+  return templateIsCity(template) ? PLAN_KINDS.has(kind) : isCityKind(kind) !== null;
+}
+
 function plannedKind(template: WorldTemplate, seed: number, noteId: string, mapped: ShapeKind, index: number): ShapeKind {
-  if (!PLAN_KINDS.has(mapped)) return mapped; // clouds, planes, needles and hills keep their rule
+  if (!isPlanned(template, mapped)) return mapped; // clouds, planes, needles, hills, ghosts and dragons keep their rule
   // The director's mix, in order, when it wrote one for this city (kinds the plan places only).
-  const rotation = rotationOf(template)?.filter((k) => PLAN_KINDS.has(k));
+  const rotation = rotationOf(template)?.filter((k) => isPlanned(template, k));
   if (rotation && rotation.length > 0) return rotation[index % rotation.length]!;
+  if (!templateIsCity(template)) return mapped; // a town keeps the choice of its own rules: pitch picks the building
   const u = noteStream(seed, `${noteId}:plan`)();
   let acc = 0;
   for (const [kind, weight] of PLAN_MIX) {
@@ -302,7 +332,7 @@ function sceneryRecords(
   const records: Omit<SpawnRecord, 'index' | 'slot'>[] = [];
   let n = 0;
   for (const item of template.scenery) {
-    if (templateHasCity(template) && PLAN_KINDS.has(item.kind)) continue; // a city starts empty: the notes build it
+    if (templateIsCity(template) && PLAN_KINDS.has(item.kind)) continue; // a city starts empty: the notes build it
     for (let i = 0; i < item.count; i += 1, n += 1) {
       const id = `scenery:${n}:${item.kind}`;
       const rng = noteStream(seed, `${id}:attributes`);
@@ -424,12 +454,13 @@ export function buildSpawnPlan(
     themeTotals.set(theme, (themeTotals.get(theme) ?? 0) + n);
     themeTotals.set(kind, (themeTotals.get(kind) ?? 0) + n); // the director's layout fills patches kind by kind
   };
-  if (reefMode) for (const item of template.scenery) countTheme(item.kind, item.count);
-  for (const item of template.scenery) if (!(cityMode && PLAN_KINDS.has(item.kind))) count(item.kind, item.count);
+  const openMode = !cityMode && !reefMode && groundedKindsOf(template).length > 0;
+  if (reefMode || openMode) for (const item of template.scenery) countTheme(item.kind, item.count);
+  for (const item of template.scenery) if (!(templateIsCity(template) && PLAN_KINDS.has(item.kind))) count(item.kind, item.count);
   for (const [i, note] of notes.entries()) {
     const planned = kindOf(note, mapNote(note, template, edited?.lineOf.get(note.id) ?? MAIN_LINE_ID).kind, i);
     count(planned, 1);
-    if (reefMode) countTheme(planned, 1);
+    if (reefMode || openMode) countTheme(planned, 1);
   }
   const claimSlot = (kind: ShapeKind, index: number): number => {
     const indices = trackIndices.get(kind) ?? [];

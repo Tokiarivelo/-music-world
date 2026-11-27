@@ -1,6 +1,6 @@
 ---
 name: blender-3d-models
-description: Model, preview, budget, export and wire authored 3D models (animals, plants, props, vehicles) for Music World with headless Blender (bpy 5) — setup, the Builder/loft helpers, the real-world quality checklist, vertex-color pitfalls, GLB export, the model catalog, natural colours, swimming and body-motion hooks, tests and docs. Use whenever a world object looks crude and must become a proper authored model, or a new creature, plant or object has to be made.
+description: Model, preview, budget, export and wire authored 3D models (animals, plants, props, vehicles, realistic village buildings) for Music World with headless Blender (bpy 5) — setup, the Builder/loft helpers, the real-world quality checklist, vertex-color pitfalls, GLB export, the model catalog, natural colours, swimming and body-motion hooks, tests and docs. Use whenever a world object or village looks crude and must become a proper authored model, or a new creature, plant, building or object has to be made. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Authored 3D models with Blender
@@ -85,7 +85,7 @@ Judge from the 3q, side and top previews. Every line must pass:
       to 3200; the catalog test caps at 4300). Spend triangles on the silhouette (loft sections, rounded ends), not on
       hidden detail.
 - [ ] **Smooth shading looks smooth**: at least 9 to 12 sides on round parts, 5 to 6 on thin ones (stalks, spines).
-- [ ] **Scale in context**: footprint and `heightScale` of the recipe (see §6) keep it believable next to its neighbours
+- [ ] **Scale in context** (the town base shrinks every recipe by the same `TOWN_RECIPE_SCALE`, so only the *relative* sizes you write count; see `world-base`): footprint and `heightScale` of the recipe (see §6) keep it believable next to its neighbours
       (whale ≫ shark > dolphin > turtle ≫ clownfish).
 - [ ] **File**: one mesh, `COLOR_0` present, a few tens of KB (under 130 KB), no material, no texture.
 

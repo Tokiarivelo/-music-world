@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: The current Music World UI design system — tokens, page layout, buttons, cards, forms, alerts, overlays over the 3D world, focus, responsive and i18n rules — so every agent builds screens that look like the existing app. Use before creating or restyling any page or component in apps/web (features, pages, overlays, the editor, the store, the moderation queue), and when reviewing UI.
+description: The current Music World UI design system — tokens, page layout, buttons, cards, forms, alerts, overlays over the 3D world, focus, responsive and i18n rules — so every agent builds screens that look like the existing app. Use before creating or restyling any page or component in apps/web (features, pages, overlays, the editor, the store, the moderation queue), and when reviewing UI. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Design system

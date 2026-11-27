@@ -1,6 +1,6 @@
 ---
 name: llm-provider
-description: Add or change an LLM provider (Meta Muse, Claude on Amazon Bedrock, mock), a model id, a director prompt or the fallback chain of the Music World AI World Director, with schema validation, caching, spend cap and privacy rules. Use for any change in apps/api/music_world/director.
+description: Add or change an LLM provider (Meta Muse, Claude on Amazon Bedrock, mock), a model id, a director prompt or the fallback chain of the Music World AI World Director, with schema validation, caching, spend cap and privacy rules. Use for any change in apps/api/music_world/director. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # LLM provider / director prompt

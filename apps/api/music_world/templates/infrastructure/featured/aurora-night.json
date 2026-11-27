@@ -18,7 +18,7 @@
     "clef": "treble",
     "glow": 1.3,
     "lookahead": 5.0,
-    "fallDuration": 1.4
+    "fallDuration": 1.2
   },
   "mappings": [
     { "when": { "chord": true }, "spawn": "cluster", "heightFrom": "velocity", "colorRole": "accent" },

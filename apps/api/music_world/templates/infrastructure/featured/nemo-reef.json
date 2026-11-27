@@ -21,8 +21,8 @@
     "path": "diagonal_curve",
     "clef": "treble",
     "glow": 1.0,
-    "lookahead": 4.0,
-    "fallDuration": 0.5
+    "lookahead": 5.0,
+    "fallDuration": 1.2
   },
   "mappings": [
     {

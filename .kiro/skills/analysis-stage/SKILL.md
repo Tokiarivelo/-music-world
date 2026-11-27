@@ -1,6 +1,6 @@
 ---
 name: analysis-stage
-description: Add or change a stage of the Music World audio analysis pipeline (decode, Demucs separation, Basic Pitch notes, librosa rhythm/key/energy/sections, chords, lyrics via Muse Voice or .lrc) while keeping AnalysisResult valid, jobs resumable and CPU budget under control. Use for any change in apps/api/music_world/analysis.
+description: Add or change a stage of the Music World audio analysis pipeline (decode, Demucs separation, Basic Pitch notes, librosa rhythm/key/energy/sections, chords, lyrics via Muse Voice or .lrc) while keeping AnalysisResult valid, jobs resumable and CPU budget under control. Use for any change in apps/api/music_world/analysis. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Analysis stage

@@ -31,6 +31,11 @@ for the area they touch.
 
 ## Skills (`.kiro/skills/`, also visible to Claude Code through `.claude/skills`)
 
+**Skills are invoked automatically, by every agent, without the user asking.** Before the first edit of a task, match the
+task to the table below; if a skill matches, load it (Claude Code: the Skill tool; Kiro: skill; any other agent: read
+`.kiro/skills/<name>/SKILL.md`) and follow it. Several skills can apply: load each. A skill that does not apply costs
+nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form is only a shortcut for the user.
+
 | Skill | Use when |
 |---|---|
 | `start` | Beginning of every session, after a context reset, "what's next?" |
@@ -42,6 +47,7 @@ for the area they touch.
 | `llm-provider` | Adding or changing an LLM provider, prompts or the fallback chain |
 | `shape-kind` | Adding a 3D shape kind or a ShapeRecipe op end to end |
 | `blender-3d-models` | Modelling, previewing, budgeting and wiring an authored 3D model (animal, plant, prop) with headless Blender; motion and natural colours |
+| `world-base` | **Before any template work** (create, restyle, fix a world): the one base every template stands on — land, sea, air, sky, space; wide world, spots, one scale, one timing; fixes slabs, scattered objects, wrong sizes |
 | `world-template` | Creating or checking a world template (incl. default look fidelity) |
 | `xr-verify` | Verifying any XR change in IWER and on a Quest, perf budget |
 | `deploy-ovh` | Deploying to the OVHcloud instance |

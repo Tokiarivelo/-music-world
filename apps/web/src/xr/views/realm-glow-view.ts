@@ -24,7 +24,13 @@ import { worldSize } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
-import { worldPlanKind } from '@/engine/world-plan';
+import { inventoryOf } from '@/engine/world-plan';
+import type { WorldTemplate } from '@/engine/types';
+
+/** A land world with enchanted ground life (a realm): it gets fairy lights and mist, whatever base it stands on. */
+function isEnchantedLand(template: WorldTemplate): boolean {
+  return template.fx.environment !== 'underwater' && inventoryOf(template).some((i) => i.role === 'benthic');
+}
 import type { WorldView } from './world-view';
 
 const LIGHT_COUNT = 140;
@@ -87,7 +93,7 @@ export class RealmGlowView implements WorldView {
     this.object.name = 'realm-glow';
     this.size = worldSize(plan.template);
     this.home = new Float32Array(LIGHT_COUNT * 3);
-    if (worldPlanKind(plan.template) !== 'realm') return;
+    if (!isEnchantedLand(plan.template)) return;
     const rng = mulberry32(hashSeed(plan.seed, 'realm-glow'));
     const half = this.size / 2;
     const palette = plan.template.palette;
