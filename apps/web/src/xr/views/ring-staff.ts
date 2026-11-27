@@ -41,7 +41,7 @@ const BURST_BEFORE_END_SEC = 3;
 /** Angle of the playhead on the ring (radians), and the arc the upcoming notes spread over. */
 const PLAYHEAD_ANGLE = Math.PI / 2;
 const ARC = Math.PI * 1.7;
-const FIREFLIES = 72;
+const FIREFLIES = 150;
 const CLEFS = 4;
 
 const FIREFLY_VERTEX = /* glsl */ `
@@ -62,15 +62,17 @@ void main() {
   vec3 end = vec3(aTarget.x * uHalf, aTarget.y * uHalf, aTarget.z * uHalf);
   vec3 p = mix(start, end, q);
   float ph = aSeed * 40.0;
-  // A firefly never rests: it drifts in small loops round its spot, wider while it travels.
-  p += vec3(sin(uT * 0.7 + ph), sin(uT * 1.1 + ph * 1.7) * 0.5, cos(uT * 0.6 + ph * 1.3)) * uHalf * (0.012 + 0.03 * q);
+  // A firefly never rests: it wanders over the world in slow looping paths, a little wider once it has left the ring.
+  float sp = 0.5 + aSeed * 0.9;
+  vec3 wander = vec3(sin(uT * 0.31 * sp + ph) + 0.5 * sin(uT * 0.77 * sp + ph * 2.3), 0.35 * sin(uT * 0.9 * sp + ph * 1.7), cos(uT * 0.27 * sp + ph * 1.3) + 0.5 * cos(uT * 0.69 * sp + ph * 0.7));
+  p += wander * uHalf * (0.02 + 0.1 * q);
   vTwinkle = 0.55 + 0.45 * sin(uT * (3.0 + aSeed * 4.0) + ph);
   vColor = color;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float on = step(0.0, uT);
   // Small and capped in pixels: a few sparks of light, never a blot, however close the camera.
-  gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 9.0);
+  gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 13.0);
 }`;
 
 const FIREFLY_FRAGMENT = /* glsl */ `
@@ -81,7 +83,7 @@ void main() {
   if (d > 1.0) discard;
   float core = exp(-d * d * 18.0);
   float halo = pow(1.0 - d, 3.0) * 0.25;
-  gl_FragColor = vec4(vColor * (core * 1.3 + halo), (core + halo) * vTwinkle * 0.9);
+  gl_FragColor = vec4(vColor * (core * 2.0 + halo), (core + halo) * vTwinkle);
   #include <colorspace_fragment>
 }`;
 
@@ -193,7 +195,7 @@ export class RingStaff {
     this.fireflies = new ShaderMaterial({
       vertexShader: FIREFLY_VERTEX,
       fragmentShader: FIREFLY_FRAGMENT,
-      uniforms: { uT: { value: -1 }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 2.2 } },
+      uniforms: { uT: { value: -1 }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 2.8 } },
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false,
