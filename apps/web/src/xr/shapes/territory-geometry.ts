@@ -150,33 +150,94 @@ class Soup {
   }
 }
 
-/** Height of a mountain of height `h` and base radius `r` at distance `d` from its axis (two slopes: foot and crest). */
-function profile(h: number, r: number, d: number): number {
-  const f = Math.min(1, d / r);
-  return f >= 0.55 ? 0.5 * h * (1 - f) / 0.45 : 0.5 * h + 0.5 * h * (1 - f / 0.55);
+/** Smooth deterministic noise in [0, 1) from a seed and a 2D point. */
+function noise(seed: number, x: number, z: number): number {
+  const cell = (i: number, j: number): number => {
+    const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const i = Math.floor(x), j = Math.floor(z);
+  const fx = x - i, fz = z - j;
+  const u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz);
+  return (cell(i, j) * (1 - u) + cell(i + 1, j) * u) * (1 - w) + (cell(i, j + 1) * (1 - u) + cell(i + 1, j + 1) * u) * w;
 }
 
-function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, base: Color, peak: Color, snow: Color | null, sides: number, rng: () => number): void {
-  const rot = rng() * Math.PI;
-  const ring = (f: number, y: number, a: number): number[] => {
-    const wob = 1 + (rng() - 0.5) * 0.22;
-    return [cx + Math.cos(a + rot) * r * f * wob, y, cz + Math.sin(a + rot) * r * f * wob];
+interface Summit {
+  readonly x: number;
+  readonly z: number;
+  readonly h: number;
+  readonly r: number;
+}
+
+/**
+ * A real mountain: a main summit with shoulders and lesser peaks, sharp ridges running down its flanks (ridged noise),
+ * not a cone. Height of the ground at a local point; `smooth` makes soft dunes instead.
+ */
+function heightField(summits: readonly Summit[], seed: number, smooth: boolean): (x: number, z: number) => number {
+  return (x, z) => {
+    let best = 0;
+    for (const m of summits) {
+      const d = Math.hypot(x - m.x, z - m.z) / m.r;
+      if (d >= 1) continue;
+      const cone = smooth ? (1 - d * d) ** 1.4 : (1 - d) ** 1.35;
+      const ridge = smooth ? 0 : (1 - Math.abs(noise(seed, x * 5 / m.r, z * 5 / m.r) * 2 - 1)) * 0.28 + noise(seed + 3, x * 11 / m.r, z * 11 / m.r) * 0.1;
+      best = Math.max(best, m.h * Math.max(0, cone * (1 + ridge * (1 - d * 0.5)) - ridge * 0.12));
+    }
+    return best;
   };
-  const crest = [cx + (rng() - 0.5) * r * 0.1, h, cz + (rng() - 0.5) * r * 0.1];
-  const low: number[][] = [];
-  const mid: number[][] = [];
-  for (let i = 0; i < sides; i += 1) {
-    const a = (i / sides) * Math.PI * 2;
-    low.push(ring(1, 0, a));
-    mid.push(ring(0.55, h * 0.5, a + 0.2));
+}
+
+interface Rocks {
+  readonly forest: Color;
+  readonly rock: Color;
+  readonly rockDark: Color;
+  readonly snow: Color | null;
+  readonly haze: Color;
+  readonly fade: number;
+}
+
+function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, c: Rocks, seed: number, smooth: boolean, rng: () => number): (x: number, z: number) => number {
+  const summits: Summit[] = [{ x: 0, z: 0, h, r: r * 0.95 }];
+  const extra = smooth ? 1 : 2 + Math.floor(rng() * 2);
+  for (let i = 0; i < extra; i += 1) {
+    const a = rng() * Math.PI * 2;
+    const d = r * (0.35 + rng() * 0.25);
+    summits.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h: h * (0.5 + rng() * 0.3), r: r * (0.45 + rng() * 0.25) });
   }
-  const rock = base.clone().lerp(peak, 0.55);
-  for (let i = 0; i < sides; i += 1) {
-    const j = (i + 1) % sides;
-    soup.tri(low[i]!, low[j]!, mid[j]!, base);
-    soup.tri(low[i]!, mid[j]!, mid[i]!, base);
-    soup.tri(mid[i]!, mid[j]!, crest, snow && h > r * 0.9 ? snow : rock);
+  const field = heightField(summits, seed, smooth);
+  const N = 18;
+  const step = (2 * r) / N;
+  const grid: number[][] = [];
+  for (let i = 0; i <= N; i += 1) {
+    const row: number[] = [];
+    for (let j = 0; j <= N; j += 1) row.push(field(-r + i * step, -r + j * step));
+    grid.push(row);
   }
+  const color = new Color();
+  const colorOf = (y: number, ny: number, x: number, z: number): Color => {
+    const f = y / h;
+    const n = noise(seed + 9, x * 6, z * 6) * 0.14;
+    color.copy(smooth ? c.rock : f < 0.2 + n * 0.5 ? c.forest : c.rock);
+    if (!smooth && ny < 0.55 && f > 0.2) color.copy(c.rockDark);
+    if (c.snow && f + n > 0.58 && ny > 0.35) color.copy(c.snow);
+    return color.lerp(c.haze, c.fade);
+  };
+  for (let i = 0; i < N; i += 1) {
+    for (let j = 0; j < N; j += 1) {
+      const p = (a: number, b: number): number[] => [cx - r + a * step, grid[a]![b]!, cz - r + b * step];
+      const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
+      if (q.every((v) => v[1]! < 0.01)) continue;
+      for (const t of [[0, 1, 2], [0, 2, 3]] as const) {
+        const [a, b, d] = [q[t[0]]!, q[t[1]]!, q[t[2]]!];
+        const ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!;
+        const vx = d[0]! - a[0]!, vy = d[1]! - a[1]!, vz = d[2]! - a[2]!;
+        const ny = Math.abs(uz * vx - ux * vz) / (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) || 1);
+        const y = (a[1]! + b[1]! + d[1]!) / 3;
+        soup.tri(a, b, d, colorOf(y, ny, (a[0]! + b[0]! + d[0]!) / 3, (a[2]! + b[2]! + d[2]!) / 3));
+      }
+    }
+  }
+  return (x, z) => field(x - cx, z - cz);
 }
 
 function pine(soup: Soup, x: number, y: number, z: number, s: number): void {
@@ -194,9 +255,14 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
   const desert = isDesertLook(look.terrain);
   const terrain = new Color(look.terrain);
   const dark = new Color(look.background);
-  const base = desert ? new Color('#c9a86a') : terrain.clone().lerp(dark, 0.45);
-  const peak = desert ? new Color('#e8cf95') : new Color('#8a8f98').lerp(terrain, 0.18);
-  const snow = desert ? null : new Color('#f1f4f8');
+  const rocks: Rocks = {
+    forest: desert ? new Color('#d8b878') : new Color('#2f5a3a').lerp(terrain, 0.2),
+    rock: desert ? new Color('#e6cb8f') : new Color('#7c7770'),
+    rockDark: desert ? new Color('#b8935a') : new Color('#4d4a50'),
+    snow: desert ? null : new Color('#f1f5fa'),
+    haze: new Color('#8fb3c9').lerp(dark, 0.25),
+    fade: 0,
+  };
   const exits = exitsOf(city);
   const soup = new Soup();
   const water = new Soup();
@@ -205,10 +271,11 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
   // Mountains: three rows, bigger and taller outward, with a pass wherever a road leaves.
   let outer = half;
   const rows = [
-    { start: 1.0, size: 0.075, tall: 0.55, step: 1.25 },
-    { start: 1.12, size: 0.1, tall: 0.8, step: 1.35 },
-    { start: 1.3, size: 0.13, tall: 1.0, step: 1.5 },
+    { start: 1.0, size: 0.09, tall: 0.6, step: 1.1, fade: 0 },
+    { start: 1.14, size: 0.12, tall: 0.9, step: 1.2, fade: 0.2 },
+    { start: 1.34, size: 0.16, tall: 1.25, step: 1.3, fade: 0.42 },
   ];
+  let serial = 0;
   for (const row of rows) {
     let angle = rng() * 0.4;
     while (angle < Math.PI * 2 - 0.2) {
@@ -218,17 +285,19 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;
       if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
-      const h = half * 0.1 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.55 : 1);
-      mountain(soup, x, z, r * (desert ? 1.35 : 1), h, base, peak, snow, 8, rng);
+      const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1);
+      serial += 1;
+      const field = mountain(soup, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng);
       outer = Math.max(outer, dist + r);
       if (desert) continue;
-      for (let k = 0; k < 7; k += 1) {
+      for (let k = 0; k < 16; k += 1) {
         const a = rng() * Math.PI * 2;
-        const f = 0.55 + rng() * 0.4;
-        const px = x + Math.cos(a) * r * f;
-        const pz = z + Math.sin(a) * r * f;
+        const px = x + Math.cos(a) * r * (0.35 + rng() * 0.6);
+        const pz = z + Math.sin(a) * r * (0.35 + rng() * 0.6);
+        const py = field(px, pz);
+        if (py > h * 0.3 || py < 0.01) continue; // pines stand on the lower slopes only
         if (exits.some((e) => roadDistance(e, px, pz) < STREET_HALF * 6)) continue;
-        pine(soup, px, profile(h, r, r * f) - 0.02, pz, 0.7 + rng() * 0.8);
+        pine(soup, px, py - 0.02, pz, (0.8 + rng() * 1.0) * (1 - row.fade * 0.5));
       }
     }
   }
