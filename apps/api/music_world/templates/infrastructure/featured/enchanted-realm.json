@@ -35,6 +35,14 @@
     },
     {
       "when": {
+        "stem": "vocals",
+        "velocity": ">0.85"
+      },
+      "spawn": "recipe:dragon",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
         "stem": "drums"
       },
       "spawn": "recipe:crystal_cluster",
@@ -95,14 +103,6 @@
       },
       "spawn": "recipe:glow_flower",
       "colorRole": "secondary",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "vocals",
-        "velocity": ">0.85"
-      },
-      "spawn": "recipe:dragon",
       "heightFrom": "velocity"
     },
     {

@@ -27,6 +27,14 @@
   "mappings": [
     {
       "when": {
+        "stem": "other",
+        "velocity": ">0.8"
+      },
+      "spawn": "recipe:iron_gate",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
         "stem": "vocals"
       },
       "spawn": "recipe:halloween_ghost",
@@ -88,14 +96,6 @@
       },
       "spawn": "recipe:gothic_tombstone",
       "colorRole": "secondary",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "velocity": ">0.8"
-      },
-      "spawn": "recipe:iron_gate",
       "heightFrom": "velocity"
     },
     {

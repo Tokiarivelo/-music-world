@@ -27,6 +27,62 @@
   "mappings": [
     {
       "when": {
+        "stem": "vocals",
+        "velocity": ">0.85"
+      },
+      "spawn": "recipe:village_windmill",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": ">0.9"
+      },
+      "spawn": "recipe:stone_fountain",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": ">0.78"
+      },
+      "spawn": "recipe:market_stall",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "velocity": "<0.15"
+      },
+      "spawn": "recipe:picket_fence",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">78"
+      },
+      "spawn": "recipe:park_bench",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": "<46"
+      },
+      "spawn": "recipe:boxwood_hedge",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": "50-54"
+      },
+      "spawn": "recipe:flower_planter",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
         "stem": "drums"
       },
       "spawn": "recipe:village_well",
@@ -35,7 +91,8 @@
     },
     {
       "when": {
-        "chord": true
+        "chord": true,
+        "velocity": ">0.75"
       },
       "spawn": "recipe:village_tavern",
       "colorRole": "primary",
@@ -51,7 +108,7 @@
     },
     {
       "when": {
-        "pitch": "48-62"
+        "pitch": "48-70"
       },
       "spawn": "recipe:village_cottage",
       "colorRole": "primary",
@@ -59,7 +116,7 @@
     },
     {
       "when": {
-        "pitch": "63-74"
+        "pitch": "71-76"
       },
       "spawn": "tree",
       "colorRole": "secondary",
@@ -67,65 +124,10 @@
     },
     {
       "when": {
-        "pitch": ">74"
+        "pitch": ">76"
       },
       "spawn": "conifer",
       "colorRole": "secondary",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "vocals",
-        "velocity": ">0.75"
-      },
-      "spawn": "recipe:village_windmill",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "velocity": ">0.88"
-      },
-      "spawn": "recipe:stone_fountain",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "velocity": ">0.7"
-      },
-      "spawn": "recipe:market_stall",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "velocity": "<0.2"
-      },
-      "spawn": "recipe:picket_fence",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "pitch": ">76"
-      },
-      "spawn": "recipe:park_bench",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "pitch": "<50"
-      },
-      "spawn": "recipe:boxwood_hedge",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other"
-      },
-      "spawn": "recipe:flower_planter",
       "heightFrom": "velocity"
     },
     {
