@@ -20,16 +20,16 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
-import { worldSize } from '@/engine/city';
+import { cityFront, worldSize } from '@/engine/city';
+import { templateKeepsPlate } from '@/engine/town';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
-import { inventoryOf } from '@/engine/world-plan';
 import type { WorldTemplate } from '@/engine/types';
 
-/** A land world with enchanted ground life (a realm): it gets fairy lights and mist, whatever base it stands on. */
-function isEnchantedLand(template: WorldTemplate): boolean {
-  return template.fx.environment !== 'underwater' && inventoryOf(template).some((i) => i.role === 'benthic');
+/** Every land world that stands on the ground of its environment (not the default plate, not the sea) gets fairy lights and mist. */
+function hasGroundGlow(template: WorldTemplate): boolean {
+  return template.fx.environment !== 'underwater' && !templateKeepsPlate(template);
 }
 import type { WorldView } from './world-view';
 
@@ -45,6 +45,8 @@ function inDisc(rng: () => number, r: number): [number, number] {
 const LIGHT_VERTEX = /* glsl */ `
 attribute vec3 color;
 attribute float flicker;
+attribute float aR; // distance of the light from the centre of the world
+uniform float uFront; // radius the world has reached: the lights appear as it grows
 uniform float uTime;
 uniform float uPixel;
 varying vec3 vColor;
@@ -53,7 +55,8 @@ void main() {
   vColor = color;
   vGlow = 0.55 + 0.45 * sin(uTime * (1.2 + flicker) + flicker * 40.0);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = uPixel * (0.6 + vGlow * 0.6) / max(0.2, -mv.z);
+  float reached = smoothstep(uFront, uFront - 4.0, aR);
+  gl_PointSize = reached * uPixel * (0.6 + vGlow * 0.6) / max(0.2, -mv.z);
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -90,6 +93,7 @@ export class RealmGlowView implements WorldView {
   private readonly mist?: InstancedMesh<PlaneGeometry, ShaderMaterial>;
   private readonly mistBase: Array<{ x: number; z: number; r: number; speed: number; phase: number }> = [];
   private readonly size: number;
+  private duration = 1;
   private readonly m = new Matrix4();
   private readonly q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
   private readonly pos = new Vector3();
@@ -99,7 +103,8 @@ export class RealmGlowView implements WorldView {
     this.object.name = 'realm-glow';
     this.size = worldSize(plan.template);
     this.home = new Float32Array(LIGHT_COUNT * 3);
-    if (!isEnchantedLand(plan.template)) return;
+    if (!hasGroundGlow(plan.template)) return;
+    this.duration = Math.max(1, plan.durationSec);
     const rng = mulberry32(hashSeed(plan.seed, 'realm-glow'));
     const half = this.size / 2;
     const palette = plan.template.palette;
@@ -108,11 +113,13 @@ export class RealmGlowView implements WorldView {
     const positions = new Float32Array(LIGHT_COUNT * 3);
     const colors = new Float32Array(LIGHT_COUNT * 3);
     const flicker = new Float32Array(LIGHT_COUNT);
+    const radius = new Float32Array(LIGHT_COUNT);
     for (let i = 0; i < LIGHT_COUNT; i += 1) {
       // Spread over the whole disc of the world, not a square at its centre.
       const [x, z] = inDisc(rng, half * 0.98);
       this.home[i * 3] = x;
-      this.home[i * 3 + 1] = 0.2 + rng() * this.size * 0.08;
+      this.home[i * 3 + 1] = 0.15 + rng() * Math.min(2.5, this.size * 0.03);
+      radius[i] = Math.hypot(x, z);
       this.home[i * 3 + 2] = z;
       const tint = tints[Math.floor(rng() * tints.length)]!;
       colors.set([tint.r, tint.g, tint.b], i * 3);
@@ -122,10 +129,11 @@ export class RealmGlowView implements WorldView {
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
     geometry.setAttribute('color', new BufferAttribute(colors, 3));
     geometry.setAttribute('flicker', new BufferAttribute(flicker, 1));
+    geometry.setAttribute('aR', new BufferAttribute(radius, 1));
     const material = new ShaderMaterial({
       vertexShader: LIGHT_VERTEX,
       fragmentShader: LIGHT_FRAGMENT,
-      uniforms: { uTime: { value: 0 }, uPixel: { value: 90 * Math.max(1, this.size / 12) } },
+      uniforms: { uTime: { value: 0 }, uFront: { value: 0 }, uPixel: { value: 90 * Math.max(1, this.size / 12) } },
       transparent: true,
       depthWrite: false,
       blending: AdditiveBlending,
@@ -158,6 +166,11 @@ export class RealmGlowView implements WorldView {
     this.update({ t: 0 } as WorldState);
   }
 
+  /** Radius of the part of the world that exists at time `t`: the same front as the town. */
+  private front(t: number): number {
+    return cityFront({ maxRadius: this.size / 2 }, t, this.duration);
+  }
+
   update(state: WorldState): void {
     const t = state.t;
     if (this.lights) {
@@ -172,12 +185,15 @@ export class RealmGlowView implements WorldView {
       }
       attr.needsUpdate = true;
       this.lights.material.uniforms.uTime!.value = t;
+      this.lights.material.uniforms.uFront!.value = this.front(t);
     }
     if (this.mist) {
       for (let i = 0; i < MIST_COUNT; i += 1) {
         const b = this.mistBase[i]!;
         this.pos.set(b.x + Math.sin(t * b.speed + b.phase) * b.r * 0.6, 0.35 + 0.15 * Math.sin(t * 0.1 + b.phase), b.z + Math.cos(t * b.speed * 0.8 + b.phase) * b.r * 0.6);
-        this.sc.set(b.r * 2.4, b.r * 2.4, 1);
+        // A patch of mist appears when the growing world reaches it.
+        const grown = Math.min(1, Math.max(0, (this.front(t) - Math.hypot(b.x, b.z)) / 4));
+        this.sc.set(b.r * 2.4 * grown, b.r * 2.4 * grown, 1);
         this.m.compose(this.pos, this.q, this.sc);
         this.mist.setMatrixAt(i, this.m);
       }
