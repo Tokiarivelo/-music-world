@@ -71,7 +71,7 @@ void main() {
   float sp = 0.5 + aSeed * 0.9;
   float along = sin(uFree * 0.23 * sp + ph) + 0.4 * sin(uFree * 0.61 * sp + ph * 2.3);
   vec2 side = vec2(-aDir.y, aDir.x);
-  vec3 wander = vec3(aDir.x * along * uSpan + side.x * sin(uFree * 0.8 * sp + ph * 1.7) * 0.05, 0.05 * sin(uFree * 1.3 * sp + ph * 0.7), aDir.y * along * uSpan + side.y * sin(uFree * 0.8 * sp + ph * 1.7) * 0.05);
+  vec3 wander = vec3(aDir.x * along * uSpan + side.x * sin(uFree * 0.8 * sp + ph * 1.7) * 0.01, 0.05 * sin(uFree * 1.3 * sp + ph * 0.7), aDir.y * along * uSpan + side.y * sin(uFree * 0.8 * sp + ph * 1.7) * 0.01);
   p += wander * q;
   ${pool ? 'p.y = mix(p.y, 0.12, q);' : ''}
   // The pools breathe like a real firefly: they shrink almost to nothing, then swell again, each on its own beat.
@@ -81,7 +81,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   float on = step(0.0, uT);
   // Small and capped in pixels: a few sparks of light, never a blot, however close the camera.
-  ${pool ? 'gl_PointSize = on * min(uSize * 11.0 * (0.7 + 0.6 * aSeed) * (0.12 + 0.88 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 90.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 13.0);'}
+  ${pool ? 'gl_PointSize = on * min(uSize * 2.6 * (0.7 + 0.6 * aSeed) * (0.12 + 0.88 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 26.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 7.0);'}
 }`;
 
 const POOL_FRAGMENT = /* glsl */ `
@@ -90,7 +90,7 @@ varying float vTwinkle;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  float a = pow(1.0 - d, 2.2) * 0.34 * (0.2 + 0.8 * vTwinkle);
+  float a = pow(1.0 - d, 2.2) * 0.28 * (0.2 + 0.8 * vTwinkle);
   gl_FragColor = vec4(vColor * 1.4, a);
   #include <colorspace_fragment>
 }`;
@@ -234,7 +234,7 @@ export class RingStaff {
     this.fireflies = new ShaderMaterial({
       vertexShader: fireflyVertex(false),
       fragmentShader: FIREFLY_FRAGMENT,
-      uniforms: { uT: { value: -1 }, uFree: { value: 0 }, uSpan: { value: Math.max(0.6, this.half * 0.045) }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 2.8 } },
+      uniforms: { uT: { value: -1 }, uFree: { value: 0 }, uSpan: { value: Math.max(0.6, this.half * 0.045) }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 1.6 } },
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false,
