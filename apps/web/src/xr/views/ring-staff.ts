@@ -42,7 +42,7 @@ const BURST_BEFORE_END_SEC = 3;
 /** Angle of the playhead on the ring (radians), and the arc the upcoming notes spread over. */
 const PLAYHEAD_ANGLE = Math.PI / 2;
 const ARC = Math.PI * 1.7;
-const FIREFLIES = 60;
+const FIREFLIES = 140;
 const CLEFS = 4;
 
 const fireflyVertex = (pool: boolean): string => /* glsl */ `
@@ -81,7 +81,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   float on = step(0.0, uT);
   // Small and capped in pixels: a few sparks of light, never a blot, however close the camera.
-  ${pool ? 'gl_PointSize = on * min(uSize * 2.6 * (0.7 + 0.6 * aSeed) * (0.12 + 0.88 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 26.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 7.0);'}
+  ${pool ? 'gl_PointSize = on * min(uSize * 4.6 * (0.7 + 0.6 * aSeed) * (0.12 + 0.88 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 46.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 7.0);'}
 }`;
 
 const POOL_FRAGMENT = /* glsl */ `
@@ -90,8 +90,8 @@ varying float vTwinkle;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  float a = pow(1.0 - d, 2.2) * 0.28 * (0.2 + 0.8 * vTwinkle);
-  gl_FragColor = vec4(vColor * 1.4, a);
+  float a = pow(1.0 - d, 2.2) * 0.36 * (0.2 + 0.8 * vTwinkle);
+  gl_FragColor = vec4(vColor * 2.2, a);
   #include <colorspace_fragment>
 }`;
 
@@ -103,7 +103,7 @@ void main() {
   if (d > 1.0) discard;
   float core = exp(-d * d * 18.0);
   float halo = pow(1.0 - d, 3.0) * 0.25;
-  gl_FragColor = vec4(vColor * (core * 2.0 + halo), (core + halo) * vTwinkle);
+  gl_FragColor = vec4(vColor * (core * 2.6 + halo * 1.5), (core + halo) * vTwinkle);
   #include <colorspace_fragment>
 }`;
 
@@ -221,7 +221,7 @@ export class RingStaff {
         const d = rng() * Math.PI * 2;
         dir.push(Math.cos(d), Math.sin(d));
       }
-      hue.setHSL(rng(), 1, 0.6);
+      hue.setHSL(rng(), 1, 0.55); // every colour of the rainbow, fully saturated: fluorescent
       colors.push(hue.r, hue.g, hue.b);
     }
     const points = new BufferGeometry();
