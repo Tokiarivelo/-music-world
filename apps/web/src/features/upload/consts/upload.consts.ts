@@ -28,5 +28,5 @@ export const POLL_INTERVAL_MS = 1500;
 export const PLAY_PATH = (projectId: string, templateRef: string | null = null): string =>
   `/play/${encodeURIComponent(projectId)}${templateRef ? `?template=${encodeURIComponent(templateRef)}` : ''}`;
 
-/** Store templates offered at upload. */
-export const UPLOAD_TEMPLATE_LIMIT = 24;
+/** Second step of the upload: the page where the user picks the template of an analysed song. */
+export const CHOOSE_PATH = (projectId: string): string => `/choose/${encodeURIComponent(projectId)}`;

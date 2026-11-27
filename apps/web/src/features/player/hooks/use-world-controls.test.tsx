@@ -13,6 +13,7 @@ function fakePlayer(): SongPlayer {
     duration: 120,
     run: 1,
     toggle: vi.fn(),
+    restart: vi.fn(),
     seek: vi.fn(),
     seekBy: vi.fn(),
     setMuted: vi.fn(),

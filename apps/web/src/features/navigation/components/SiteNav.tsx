@@ -1,6 +1,6 @@
 "use client";
 
-import { GLASS_PILL } from '@/lib/glass';
+import { GLASS_PILL } from "@/lib/glass";
 import Link from "next/link";
 import { useState } from "react";
 import { ModerationLink } from "@/features/moderation";
@@ -15,10 +15,12 @@ const LINK = `rounded-full px-3 py-1 text-sm hover:bg-white/10 ${FOCUS}`;
 
 interface SiteNavProps {
   template?: Template | null;
+  /** When set, "Templates" opens this (a picker over the 3D view) instead of leaving for `/templates`. */
+  onTemplates?: () => void;
 }
 
 /** Compact top-left bar of the play pages: inline links on wide screens, one menu button on a phone. */
-export function SiteNav({ template }: SiteNavProps = {}) {
+export function SiteNav({ template, onTemplates }: SiteNavProps = {}) {
   const t = useT("common");
   const [open, setOpen] = useState(false);
   return (
@@ -42,13 +44,27 @@ export function SiteNav({ template }: SiteNavProps = {}) {
       >
         {NAV_LINKS.map(({ href, key }) => (
           <li key={href}>
-            <Link
-              className={`block ${LINK}`}
-              href={href}
-              onClick={() => setOpen(false)}
-            >
-              {t(key)}
-            </Link>
+            {href === "/templates" && onTemplates ? (
+              <button
+                aria-haspopup="dialog"
+                className={`block ${LINK}`}
+                onClick={() => {
+                  setOpen(false);
+                  onTemplates();
+                }}
+                type="button"
+              >
+                {t(key)}
+              </button>
+            ) : (
+              <Link
+                className={`block ${LINK}`}
+                href={href}
+                onClick={() => setOpen(false)}
+              >
+                {t(key)}
+              </Link>
+            )}
           </li>
         ))}
         {template && (

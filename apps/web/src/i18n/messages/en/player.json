@@ -11,5 +11,8 @@
   "errors.PROJECT_NOT_FOUND": "Boo! This world vanished into thin air. Open the demo or upload a new song.",
   "errors.ANALYSIS_NOT_READY": "The ghost is still counting your notes. Check back in a minute.",
   "errors.NETWORK": "The ghost lost the signal. Check your connection and try again.",
-  "errors.UNKNOWN": "Something spooked this world. Reload the page or try the demo."
+  "errors.UNKNOWN": "Something spooked this world. Reload the page or try the demo.",
+  "picker.title": "Choose a template",
+  "picker.cancel": "Cancel",
+  "picker.replay": "Apply and play again"
 }

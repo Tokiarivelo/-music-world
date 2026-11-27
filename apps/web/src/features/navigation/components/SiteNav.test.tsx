@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NEON_NOCTURNE } from "@/templates/default";
 import { SiteNav } from "./SiteNav";
 
@@ -43,5 +43,15 @@ describe("SiteNav", () => {
     render(<SiteNav template={NEON_NOCTURNE} />);
     const link = screen.getByRole("link", { name: "Edit a copy" });
     expect(link.getAttribute("href")).toBe("/editor?from=neon-nocturne");
+  });
+});
+
+describe("SiteNav templates picker", () => {
+  it("opens the picker instead of leaving for /templates", () => {
+    const onTemplates = vi.fn();
+    render(<SiteNav onTemplates={onTemplates} />);
+    expect(screen.queryByRole("link", { name: "Templates" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Templates" }));
+    expect(onTemplates).toHaveBeenCalledOnce();
   });
 });

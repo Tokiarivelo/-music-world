@@ -11,5 +11,8 @@
   "errors.PROJECT_NOT_FOUND": "Cette chanson n'existe pas.",
   "errors.ANALYSIS_NOT_READY": "Cette chanson est encore en cours d'analyse. Revenez dans une minute.",
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
-  "errors.UNKNOWN": "Ce monde n'a pas pu être chargé."
+  "errors.UNKNOWN": "Ce monde n'a pas pu être chargé.",
+  "picker.title": "Choisir un modèle",
+  "picker.cancel": "Annuler",
+  "picker.replay": "Appliquer et rejouer"
 }

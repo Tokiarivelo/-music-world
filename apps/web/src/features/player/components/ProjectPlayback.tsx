@@ -22,6 +22,7 @@ import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
 import { PlayerBar } from "./PlayerBar";
+import { TemplatePickerDialog } from "./TemplatePickerDialog";
 
 interface ProjectWorldProps {
   projectId: string;
@@ -54,6 +55,7 @@ function ProjectWorld({
   const director = useDirector(source);
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, store);
+  const [picking, setPicking] = useState(false);
   const controls = useWorldControls(player, t("projectTitle"), choice);
   const { clock } = player;
   const template = useDirectedLayout(source, choice.template);
@@ -79,9 +81,10 @@ function ProjectWorld({
     <div className="relative h-dvh w-full">
       <WorldView controls={controls} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
-        <SiteNav template={template} />
+        <SiteNav template={template} onTemplates={() => setPicking(true)} />
       </div>
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
+      {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
         <PlayerBar player={player} />
         {extended && (

@@ -8,3 +8,6 @@ export { usePublishTemplate, type PublishApi, type PublishState } from './hooks/
 export { useStoreTemplates, type StoreTemplatesApi, type StoreTemplatesState } from './hooks/use-store-templates';
 export { TemplatePreview } from "./components/TemplatePreview";
 export { MyTemplates } from './components/MyTemplates';
+
+export { TemplateThumbnail } from './components/TemplateThumbnail';
+export { useGallery } from './hooks/use-gallery';

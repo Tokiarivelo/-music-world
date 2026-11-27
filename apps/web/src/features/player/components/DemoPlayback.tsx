@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePlaylist } from "@/features/playlist";
 import {
   useDirectedLayout,
@@ -21,6 +21,7 @@ import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { synthesizeSong } from "../lib/synth-song";
 import { PlayerBar } from "./PlayerBar";
+import { TemplatePickerDialog } from "./TemplatePickerDialog";
 
 const { analysis } = DEMO_SONG;
 const DEMO_SOURCE: DirectorSource = { kind: "demo", analysis };
@@ -46,6 +47,7 @@ export function DemoPlayback({
   const director = useDirector(DEMO_SOURCE);
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, store);
+  const [picking, setPicking] = useState(false);
   const controls = useWorldControls(player, DEMO_SONG.title, choice);
   const { clock } = player;
   const template = useDirectedLayout(DEMO_SOURCE, choice.template);
@@ -64,10 +66,11 @@ export function DemoPlayback({
     <div className="relative h-dvh w-full">
       <WorldView controls={controls} editsKey={analysis.audioHash} onScoreMode={player.setMuted} scene={scene} />
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
-        <SiteNav template={template} />
+        <SiteNav template={template} onTemplates={() => setPicking(true)} />
       </div>
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
+      {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
         <PlayerBar player={player} />
         <p className="pb-2 text-center text-xs opacity-60">
