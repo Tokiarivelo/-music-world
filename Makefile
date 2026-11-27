@@ -1,5 +1,5 @@
 # Music World — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: ocean-models help install garage-init garage-up \
+.PHONY: town-props ocean-models help install garage-init garage-up \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
@@ -156,6 +156,9 @@ check-api: test-api ## Lint, format check, types and tests of the API
 
 ocean-models: ## Rebuild the ocean life models (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_ocean.py --out apps/web/public/models
+
+town-props: ## Rebuild the street and garden props of the towns (same bpy setup as `make models`)
+	$(or $(PYTHON),python3) -I scripts/blender/build_town_props.py --out apps/web/public/models
 
 fantasy-models: ## Rebuild the Enchanted Realm models (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_fantasy.py --out apps/web/public/models

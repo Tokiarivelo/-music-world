@@ -71,3 +71,16 @@ Ocean models come from `scripts/blender/build_ocean.py` (`make ocean-models`); t
 
 Each file is one mesh with its colors baked into vertex colors (`COLOR_0`), a baked ambient occlusion, no material and no
 texture.
+
+## Town props (`scripts/blender/build_town_props.py`, `make town-props`)
+
+MIT, modelled from primitives; reference photographs were only read for proportions and colours.
+
+| File | Kind | Budget |
+|---|---|---|
+| `park_bench.glb` | `recipe:park_bench` | 1500 |
+| `stone_fountain.glb` | `recipe:stone_fountain` | 1800 |
+| `market_stall.glb` | `recipe:market_stall` | 2200 |
+| `picket_fence.glb` | `recipe:picket_fence` | 1400 |
+| `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
+| `flower_planter.glb` | `recipe:flower_planter` | 1300 |

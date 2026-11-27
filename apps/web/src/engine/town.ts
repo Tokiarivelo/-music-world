@@ -18,6 +18,13 @@ export const TOWN_RECIPE_CLASS: Readonly<Record<string, TownClass>> = {
   village_chapel: 'building',
   village_windmill: 'building',
   village_well: 'garden',
+  // Street and garden furniture (any polished town)
+  park_bench: 'roadside',
+  market_stall: 'roadside',
+  flower_planter: 'roadside',
+  stone_fountain: 'monument',
+  picket_fence: 'garden',
+  boxwood_hedge: 'garden',
   // Haunted Hollow
   haunted_manor: 'building',
   spooky_tree: 'garden',

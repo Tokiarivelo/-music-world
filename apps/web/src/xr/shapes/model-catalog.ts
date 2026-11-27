@@ -73,6 +73,13 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:village_chapel': { file: 'village_chapel', forward: 'x', natural: true, scale: 1.35 },
   'recipe:village_windmill': { file: 'village_windmill', forward: 'x', natural: true, scale: 1.4 },
   'recipe:village_well': { file: 'village_well', forward: 'x', natural: true, scale: 0.7 },
+  // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
+  'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true },
+  'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },
+  'recipe:market_stall': { file: 'market_stall', forward: 'x', natural: true },
+  'recipe:picket_fence': { file: 'picket_fence', forward: 'x', natural: true },
+  'recipe:boxwood_hedge': { file: 'boxwood_hedge', forward: 'x', natural: true },
+  'recipe:flower_planter': { file: 'flower_planter', forward: 'x', natural: true },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
   'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
   'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.25 },
