@@ -33,8 +33,14 @@ function isEnchantedLand(template: WorldTemplate): boolean {
 }
 import type { WorldView } from './world-view';
 
-const LIGHT_COUNT = 140;
-const MIST_COUNT = 18;
+const LIGHT_COUNT = 320;
+const MIST_COUNT = 40;
+/** A uniformly random point of the disc of radius `r` (never the corners of a square). */
+function inDisc(rng: () => number, r: number): [number, number] {
+  const a = rng() * Math.PI * 2;
+  const d = Math.sqrt(rng()) * r;
+  return [Math.cos(a) * d, Math.sin(a) * d];
+}
 
 const LIGHT_VERTEX = /* glsl */ `
 attribute vec3 color;
@@ -103,9 +109,11 @@ export class RealmGlowView implements WorldView {
     const colors = new Float32Array(LIGHT_COUNT * 3);
     const flicker = new Float32Array(LIGHT_COUNT);
     for (let i = 0; i < LIGHT_COUNT; i += 1) {
-      this.home[i * 3] = (rng() * 2 - 1) * half * 0.95;
-      this.home[i * 3 + 1] = 0.2 + rng() * this.size * 0.22;
-      this.home[i * 3 + 2] = (rng() * 2 - 1) * half * 0.95;
+      // Spread over the whole disc of the world, not a square at its centre.
+      const [x, z] = inDisc(rng, half * 0.98);
+      this.home[i * 3] = x;
+      this.home[i * 3 + 1] = 0.2 + rng() * this.size * 0.08;
+      this.home[i * 3 + 2] = z;
       const tint = tints[Math.floor(rng() * tints.length)]!;
       colors.set([tint.r, tint.g, tint.b], i * 3);
       flicker[i] = rng();
@@ -143,7 +151,8 @@ export class RealmGlowView implements WorldView {
     this.mist.frustumCulled = false;
     this.mist.renderOrder = 3;
     for (let i = 0; i < MIST_COUNT; i += 1) {
-      this.mistBase.push({ x: (rng() * 2 - 1) * half, z: (rng() * 2 - 1) * half, r: half * (0.25 + rng() * 0.3), speed: 0.03 + rng() * 0.05, phase: rng() * 6.28 });
+      const [mx, mz] = inDisc(rng, half * 0.95);
+      this.mistBase.push({ x: mx, z: mz, r: half * (0.12 + rng() * 0.2), speed: 0.03 + rng() * 0.05, phase: rng() * 6.28 });
     }
     this.object.add(this.mist);
     this.update({ t: 0 } as WorldState);

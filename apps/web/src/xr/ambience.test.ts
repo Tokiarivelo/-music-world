@@ -13,18 +13,14 @@ describe('ambience', () => {
     expect(tailAt(plan, 100)).toBe(1);
     expect(tailAt(plan, 92)).toBeGreaterThan(0);
     expect(tailAt(plan, 92)).toBeLessThan(1);
-    expect(ambienceAt(plan, 50, 'clear')).toEqual({ crickets: 0, rain: 0, thunder: 0, strike: -1 });
+    expect(ambienceAt(plan, 50, 'clear')).toEqual({ rain: 0, thunder: 0, strike: -1 });
   });
 
-  it('makes crickets in fair weather, rain in rain, and thunder in a storm', () => {
+  it('stays quiet in fair weather, makes rain in rain and thunder in a storm', () => {
     const fair = ambienceAt(plan, 100, 'clear');
-    expect(fair.crickets).toBeGreaterThan(0.5);
     expect(fair.rain).toBe(0);
-    const rain = ambienceAt(plan, 100, 'rain');
-    expect(rain.rain).toBeGreaterThan(0.3);
-    expect(rain.crickets).toBeLessThan(0.1);
-    const storm = ambienceAt(plan, 100, 'storm');
-    expect(storm.thunder).toBeGreaterThan(0.3);
-    expect(storm.crickets).toBe(0);
+    expect(fair.thunder).toBe(0);
+    expect(ambienceAt(plan, 100, 'rain').rain).toBeGreaterThan(0.3);
+    expect(ambienceAt(plan, 100, 'storm').thunder).toBeGreaterThan(0.3);
   });
 });

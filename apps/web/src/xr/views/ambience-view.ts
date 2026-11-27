@@ -1,5 +1,5 @@
 /**
- * Sound of the weather at the end of the song (`xr/ambience.ts`): crickets in fair weather, rain and thunder otherwise.
+ * Sound of the weather at the end of the song (`xr/ambience.ts`): rain and thunder when the weather calls for them.
  * No geometry: it only listens to the world state. Plays only while the song time moves (a pause is silent).
  */
 import { Group } from 'three';

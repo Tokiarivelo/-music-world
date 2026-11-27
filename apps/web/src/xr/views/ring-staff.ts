@@ -22,7 +22,8 @@ import {
   ShaderMaterial,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { cityFront, worldSize } from '@/engine/city';
+import { cityFront, cityOf, templateHasCity, worldSize } from '@/engine/city';
+import { GLASS_LIGHT } from '../shapes/city-materials';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { staffPoint } from '@/engine/staff';
@@ -41,15 +42,18 @@ const BURST_BEFORE_END_SEC = 3;
 /** Angle of the playhead on the ring (radians), and the arc the upcoming notes spread over. */
 const PLAYHEAD_ANGLE = Math.PI / 2;
 const ARC = Math.PI * 1.7;
-const FIREFLIES = 150;
+const FIREFLIES = 220;
 const CLEFS = 4;
 
-const FIREFLY_VERTEX = /* glsl */ `
+const fireflyVertex = (pool: boolean): string => /* glsl */ `
 attribute float aSeed;
 attribute float aAngle;
-attribute vec3 aTarget; // x, z: where it settles in the world (world radii), y: height
+attribute vec3 aTarget; // where it settles: a street of the town (plate metres), a little above the road
+attribute vec2 aDir; // the direction of that street
 attribute vec3 color;
 uniform float uT;
+uniform float uFree;
+uniform float uSpan;
 uniform float uRadius;
 uniform float uBase;
 uniform float uHalf;
@@ -59,20 +63,35 @@ varying float vTwinkle;
 void main() {
   float q = smoothstep(0.0, 1.0, uT / (3.5 + aSeed * 5.0));
   vec3 start = vec3(cos(aAngle) * uRadius, uBase, sin(aAngle) * uRadius);
-  vec3 end = vec3(aTarget.x * uHalf, aTarget.y * uHalf, aTarget.z * uHalf);
+  vec3 end = aTarget;
   vec3 p = mix(start, end, q);
   float ph = aSeed * 40.0;
-  // A firefly never rests: it wanders over the world in slow looping paths, a little wider once it has left the ring.
+  // A firefly never rests, even when the song has ended (uFree runs on): it flows back and forth along its street,
+  // drifting a little to the sides and up and down, each at its own pace.
   float sp = 0.5 + aSeed * 0.9;
-  vec3 wander = vec3(sin(uT * 0.31 * sp + ph) + 0.5 * sin(uT * 0.77 * sp + ph * 2.3), 0.35 * sin(uT * 0.9 * sp + ph * 1.7), cos(uT * 0.27 * sp + ph * 1.3) + 0.5 * cos(uT * 0.69 * sp + ph * 0.7));
-  p += wander * uHalf * (0.02 + 0.1 * q);
-  vTwinkle = 0.55 + 0.45 * sin(uT * (3.0 + aSeed * 4.0) + ph);
+  float along = sin(uFree * 0.23 * sp + ph) + 0.4 * sin(uFree * 0.61 * sp + ph * 2.3);
+  vec2 side = vec2(-aDir.y, aDir.x);
+  vec3 wander = vec3(aDir.x * along * uSpan + side.x * sin(uFree * 0.8 * sp + ph * 1.7) * 0.05, 0.05 * sin(uFree * 1.3 * sp + ph * 0.7), aDir.y * along * uSpan + side.y * sin(uFree * 0.8 * sp + ph * 1.7) * 0.05);
+  p += wander * q;
+  ${pool ? 'p.y = mix(p.y, 0.12, q);' : ''}
+  vTwinkle = 0.55 + 0.45 * sin(uFree * (3.0 + aSeed * 4.0) + ph);
   vColor = color;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float on = step(0.0, uT);
   // Small and capped in pixels: a few sparks of light, never a blot, however close the camera.
-  gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 13.0);
+  ${pool ? 'gl_PointSize = on * min(uSize * 11.0 * (0.7 + 0.6 * aSeed) * (0.7 + 0.3 * vTwinkle) * (320.0 / max(0.1, -mv.z)), 90.0);' : 'gl_PointSize = on * min(uSize * (0.6 + 0.8 * aSeed) * vTwinkle * (320.0 / max(0.1, -mv.z)), 13.0);'}
+}`;
+
+const POOL_FRAGMENT = /* glsl */ `
+varying vec3 vColor;
+varying float vTwinkle;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0) discard;
+  float a = pow(1.0 - d, 2.2) * 0.3 * (0.6 + 0.4 * vTwinkle);
+  gl_FragColor = vec4(vColor * 1.4, a);
+  #include <colorspace_fragment>
 }`;
 
 const FIREFLY_FRAGMENT = /* glsl */ `
@@ -135,7 +154,12 @@ export class RingStaff {
   private readonly lineMaterial: MeshBasicMaterial;
   private readonly glowMaterial: MeshBasicMaterial;
   private readonly fireflies: ShaderMaterial;
+  private readonly pools: ShaderMaterial;
   private readonly disposables: Array<{ dispose(): void }> = [];
+  /** Seconds the song has stood still at its end: the fireflies go on, so their time goes on with it. */
+  private extra = 0;
+  private lastFree = Number.NaN;
+  private lastT = Number.NaN;
 
   constructor(private readonly plan: SpawnPlan, color: Color) {
     this.half = worldSize(plan.template) / 2;
@@ -175,14 +199,27 @@ export class RingStaff {
     const angle: number[] = [];
     const seed: number[] = [];
     const target: number[] = [];
+    const dir: number[] = [];
+    const streets = templateHasCity(plan.template) ? cityOf(plan.template, plan.seed).streets : [];
     const colors: number[] = [];
     const hue = new Color();
     for (let i = 0; i < FIREFLIES; i += 1) {
       angle.push(rng() * Math.PI * 2);
       seed.push(rng());
-      const a = rng() * Math.PI * 2;
-      const r = Math.sqrt(rng()) * 0.95;
-      target.push(Math.cos(a) * r, 0.015 + rng() * 0.12, Math.sin(a) * r);
+      // They come down into the streets of the town, a little above the road; elsewhere they settle low over the world.
+      const street = streets.length > 0 ? streets[Math.floor(rng() * streets.length)]! : null;
+      const reach = this.half * 0.92;
+      if (street) {
+        const along = (rng() * 2 - 1) * Math.sqrt(Math.max(0, reach * reach - street.at * street.at));
+        target.push(street.axis === 'x' ? along : street.at, 0.08 + rng() * 0.5, street.axis === 'x' ? street.at : along);
+        dir.push(street.axis === 'x' ? 1 : 0, street.axis === 'x' ? 0 : 1);
+      } else {
+        const a = rng() * Math.PI * 2;
+        const r = Math.sqrt(rng()) * reach;
+        target.push(Math.cos(a) * r, 0.1 + rng() * 0.6, Math.sin(a) * r);
+        const d = rng() * Math.PI * 2;
+        dir.push(Math.cos(d), Math.sin(d));
+      }
       hue.setHSL(rng(), 1, 0.6);
       colors.push(hue.r, hue.g, hue.b);
     }
@@ -191,16 +228,32 @@ export class RingStaff {
     points.setAttribute('aAngle', new Float32BufferAttribute(angle, 1));
     points.setAttribute('aSeed', new Float32BufferAttribute(seed, 1));
     points.setAttribute('aTarget', new Float32BufferAttribute(target, 3));
+    points.setAttribute('aDir', new Float32BufferAttribute(dir, 2));
     points.setAttribute('color', new Float32BufferAttribute(colors, 3));
     this.fireflies = new ShaderMaterial({
-      vertexShader: FIREFLY_VERTEX,
+      vertexShader: fireflyVertex(false),
       fragmentShader: FIREFLY_FRAGMENT,
-      uniforms: { uT: { value: -1 }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 2.8 } },
+      uniforms: { uT: { value: -1 }, uFree: { value: 0 }, uSpan: { value: Math.max(0.6, this.half * 0.045) }, uRadius: { value: this.half }, uBase: { value: 0 }, uHalf: { value: this.half }, uSize: { value: 2.8 } },
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false,
       fog: false,
     });
+    // The glow they leave on the ground and in the air around them: a soft pool of light under each firefly.
+    this.pools = new ShaderMaterial({
+      vertexShader: fireflyVertex(true),
+      fragmentShader: POOL_FRAGMENT,
+      uniforms: this.fireflies.uniforms,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const glowCloud = new Points(points, this.pools);
+    glowCloud.frustumCulled = false;
+    glowCloud.renderOrder = 2;
+    this.object.add(glowCloud);
+    this.disposables.push(this.pools);
     const cloud = new Points(points, this.fireflies);
     cloud.frustumCulled = false;
     cloud.renderOrder = 3;
@@ -271,8 +324,19 @@ export class RingStaff {
     this.lineMaterial.opacity = fade;
     this.glowMaterial.opacity = 0.4 * fade;
     this.lines.visible = fade > 0.001;
+    // Decorative motion runs on its own time: the song clock stops at the end but the fireflies never do.
+    const free = (typeof performance === 'undefined' ? 0 : performance.now()) / 1000;
+    const dt = Number.isFinite(this.lastFree) ? Math.min(0.25, Math.max(0, free - this.lastFree)) : 0;
+    this.lastFree = free;
+    if (t < this.duration - 1) this.extra = 0;
+    else if (t === this.lastT) this.extra += dt; // standing still at the end
+    this.lastT = t;
+    const age = burst + this.extra;
+    // The town shines while they come down.
+    GLASS_LIGHT.shine.value = burst < 0 ? 0 : Math.min(1, age / 6) ** 1.5;
     const u = this.fireflies.uniforms;
-    u.uT!.value = burst;
+    u.uT!.value = age >= 0 || burst < 0 ? (burst < 0 ? burst : age) : burst;
+    u.uFree!.value = free;
     u.uRadius!.value = r;
     u.uBase!.value = this.baseAt(t) + this.gap * 2;
   }

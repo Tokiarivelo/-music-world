@@ -22,7 +22,7 @@ const f = (v: number) => v.toFixed(4);
  * The light the glass of the buildings reflects: the colour of the aurora (set by the sky view, following the music) and
  * how hard the last beat hit. One shared object, read by every building material, so the windows pick up the sky live.
  */
-export const GLASS_LIGHT = { color: new Color('#5dffb4'), pulse: { value: 0 } };
+export const GLASS_LIGHT = { color: new Color('#5dffb4'), pulse: { value: 0 }, shine: { value: 0 } };
 const GLASS_COLOR_UNIFORM = { value: GLASS_LIGHT.color };
 
 export const WINDOW_VERTEX_HEAD = /* glsl */ `
@@ -65,6 +65,7 @@ varying vec3 vMwWorldPos;
 varying vec3 vMwWorldNormal;
 uniform vec3 uMwGlass;
 uniform float uMwPulse;
+uniform float uMwShine;
 float mwHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 `;
 
@@ -80,10 +81,11 @@ export function windowFragmentBody(): string {
   vec2 g = fract(cell);
   float inside = step(0.2, g.x) * step(g.x, 0.8) * step(0.22, g.y) * step(g.y, 0.78);
   float h = mwHash(vec3(id, dot(vMwNormal, vec3(1.0, 2.0, 3.0))) + vMwSeed * 7.31);
-  float lit = step(${f(1 - BUILDING_WINDOW_LIT_RATE)}, h) * inside * (1.0 - roof);
+  // The town shines when the fireflies come down: more windows light up and they all burn brighter.
+  float lit = step(${f(1 - BUILDING_WINDOW_LIT_RATE)} - uMwShine * 0.45, h) * inside * (1.0 - roof);
   float up = clamp(vMwLocal.y / max(vMwHeight, 0.001), 0.0, 1.0);
   vec3 wall = mix(tint, vec3(0.35, 0.33, 0.55), 0.5) * ${f(BUILDING_WALL_LIGHT)} * (0.6 + 0.8 * up);
-  vec3 win = mix(tint, vec3(1.0), ${f(BUILDING_WINDOW_WHITE)}) * (0.75 + 0.5 * h);
+  vec3 win = mix(tint, vec3(1.0), ${f(BUILDING_WINDOW_WHITE)}) * (0.75 + 0.5 * h) * (1.0 + 0.9 * uMwShine);
   // Glass: unlit windows mirror the sky (the aurora, lit by the music) with a fresnel edge and a sharp glint; lit ones glow.
   vec3 mwN = normalize(vMwWorldNormal);
   vec3 mwV = normalize(cameraPosition - vMwWorldPos);
@@ -106,6 +108,7 @@ export function buildingMaterial(): MeshBasicMaterial {
     const uniforms = (shader.uniforms ??= {});
     uniforms.uMwGlass = GLASS_COLOR_UNIFORM;
     uniforms.uMwPulse = GLASS_LIGHT.pulse;
+    uniforms.uMwShine = GLASS_LIGHT.shine;
     shader.vertexShader =
       WINDOW_VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', WINDOW_VERTEX_BODY);
     shader.fragmentShader =
