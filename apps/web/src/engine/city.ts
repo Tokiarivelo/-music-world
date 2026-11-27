@@ -434,3 +434,31 @@ export function townFootprint(kind: ShapeKind, recipeFootprint: number): number 
 export function poolOf(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
   return cls === 'building' ? city.lots : cls === 'garden' ? city.gardens : cls === 'monument' ? city.monuments : city.roadside;
 }
+
+/** Share of the lots, monument and garden spots a town really uses: the rest stays open (a square, a lawn), so houses never stand wall to wall. */
+const USED_SHARE: Readonly<Record<'building' | 'garden' | 'monument' | 'roadside', number>> = { building: 0.55, garden: 0.8, monument: 0.5, roadside: 1 };
+const sparseCache = new WeakMap<object, unknown[]>();
+/** The spots a town uses, in their original order: a fixed, well-spread share (no two spots in a row are both dropped). */
+function sparse<T extends { readonly x: number; readonly z: number }>(pool: readonly T[], cls: keyof typeof USED_SHARE): readonly T[] {
+  const share = USED_SHARE[cls];
+  if (share >= 1) return pool;
+  const cached = sparseCache.get(pool);
+  if (cached) return cached as T[];
+  const kept: T[] = [];
+  let credit = 0.5;
+  for (const spot of pool) {
+    credit += share;
+    if (credit >= 1) {
+      credit -= 1;
+      kept.push(spot);
+    }
+  }
+  sparseCache.set(pool, kept);
+  return kept;
+}
+
+
+/** The spots a town really uses for a class (a share of `poolOf`): the notes, the companions and the sites all index this pool. */
+export function townPool(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
+  return sparse(poolOf(city, cls), cls);
+}

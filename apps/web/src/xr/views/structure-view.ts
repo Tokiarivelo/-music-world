@@ -22,7 +22,7 @@ import { isRecordShown } from '@/engine/layers';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
 import { gardenGrowOf, townClassOf } from '@/engine/town';
-import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, poolOf, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
+import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, townPool, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -269,7 +269,7 @@ export class StructureView implements WorldView {
   private capacityOf(kind: ShapeKind, records: number): number {
     const cls = this.city ? isCityKind(kind) : null;
     if (!this.city || cls === null) return Math.min(this.plan.budget, records);
-    return Math.max(1, poolOf(this.city, cls).length);
+    return Math.max(1, townPool(this.city, cls).length);
   }
 
   /**
@@ -287,7 +287,7 @@ export class StructureView implements WorldView {
       const r = this.plan.records[s.index]!;
       if (r.siteTo - r.siteFrom < 2) continue;
       const cls = isCityKind(r.kind);
-      const pool = poolOf(this.city, cls!);
+      const pool = townPool(this.city, cls!);
       const baseHeight = r.height / (cls === 'building' ? (BUILDING_VARIANT_HEIGHT[r.variant] ?? 1) : 1);
       const span = r.siteTo - r.siteFrom;
       for (let j = r.siteFrom + 1; j < r.siteTo; j += 1) {
