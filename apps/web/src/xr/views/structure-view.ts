@@ -113,8 +113,6 @@ const unitHash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
-/** Walls and roofs never blink: houses, manors, towers and monuments keep a steady colour (the rainbow of a touch is for the rest). */
-const isSolidBuilding = (kind: string): boolean => kind === 'building' || townClassOf(kind) === 'building' || townClassOf(kind) === 'monument';
 const FLAT = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 const ZERO = new Matrix4().makeScale(0, 0, 0);
 const WHITE = new Color(1, 1, 1);
@@ -385,6 +383,8 @@ export class StructureView implements WorldView {
       geometry.computeBoundingBox();
       const height = material.userData.mwHeight as { value: number } | undefined;
       if (height) height.value = geometry.boundingBox!.max.y; // the body motion of ocean life is relative to it
+      const aspect = material.userData.mwAspect as { value: number } | undefined;
+      if (aspect) aspect.value = this.footprintIn(kind) / nominalHeightOf(kind, this.plan.template); // y is stretched by this before the instance scale undoes it
       material.needsUpdate = true;
       this.lastT = Number.NaN; // redraw at once, even while paused
     });
@@ -520,6 +520,18 @@ export class StructureView implements WorldView {
     }
   }
 
+  /**
+   * Every house of a town has its own colours: a facade tone from the real-world palette, a little lighter or darker,
+   * blended into the template colour so the village keeps its mood. Instance colour multiplies the model's own colours.
+   */
+  private varyHouse(seed: number): void {
+    const u = unitHash(seed);
+    const f = FACADES[Math.floor(u * FACADES.length)]!;
+    const light = 0.82 + 0.36 * unitHash(seed * 3.7 + 1);
+    const tone = this.rainbowColor.setRGB(f[0], f[1], f[2]).lerp(WHITE, 0.3).multiplyScalar(light);
+    this.color.multiply(tone).multiplyScalar(1.5);
+  }
+
   /** Marks an object as touched when a falling note passes through it. */
   private touch(s: { index: number }, state: WorldState, x: number, y: number, z: number, footprint: number): void {
     const r = footprint * 0.5 + TOUCH_MARGIN;
@@ -616,15 +628,16 @@ export class StructureView implements WorldView {
         this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
-        const rainbow = isSolidBuilding(s.kind) ? null : this.rainbow(s.index, state.t);
+        const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
         mesh.setColorAt(s.slot, this.color);
       } else {
         if (s.structureHex) this.color.set(s.structureHex).multiplyScalar(s.emissive);
         else structureColor(palette, s.colorRole, s.colorT, s.emissive, this.color);
+        if (!s.structureHex && (townClassOf(s.kind) === 'building' || townClassOf(s.kind) === 'monument')) this.varyHouse(s.index * 131 + s.slot);
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
-        const rainbow = isSolidBuilding(s.kind) ? null : this.rainbow(s.index, state.t);
+        const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.
