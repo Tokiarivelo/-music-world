@@ -59,6 +59,7 @@ export class SkyNotesView implements WorldView {
       const curtain = createAuroraCurtain(path, { primary: AURORA_GREENS[i % AURORA_GREENS.length]!, accent: next, secondary: AURORA_TOPS[i % AURORA_TOPS.length]! }, gap * SKY_HEIGHT_GAPS / 0.22, 0.55, reduced, true);
       const side = (i - (SKY_CURTAINS - 1) / 2) * SKY_CURTAIN_SPACING_GAPS * gap;
       curtain.mesh.position.set(nx * side, 0, nz * side);
+      curtain.mesh.visible = false; // the arcs above the town are gone; the notes still light them, the horizon rings stay
       this.curtains.push(curtain);
       this.object.add(curtain.mesh);
     }

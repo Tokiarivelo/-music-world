@@ -185,7 +185,7 @@ export const NAV_PITCH_MAX_DEG = 85;
 export const NAV_DISTANCE_MIN_M = 0.15;
 export const NAV_DISTANCE_MAX_M = 9;
 /** Farthest the table-top camera goes: the world (disc) fills the screen width with its mountains (the frame of the reference view), whatever the aspect (distance = this / aspect). */
-export const NAV_FIT_WORLD_WIDTH = 11;
+export const NAV_FIT_WORLD_WIDTH = 5;
 /** In the big world the explore camera stops inside the sky dome: 73 x 3.8 = 277 m from the target. */
 export const NAV_DISTANCE_MAX_WORLD_M = 3.8;
 /** The orbit target stays within this horizontal distance of the plate centre (per axis). */

@@ -323,7 +323,7 @@ export class StaffView implements WorldView {
     const staffOn = !hidden.has('staff');
     for (const part of this.staffParts) part.visible = staffOn && !sky;
     for (const part of this.classicParts) part.visible = staffOn && !sky;
-    if (this.curtain) this.curtain.mesh.visible = staffOn && !sky;
+    if (this.curtain) this.curtain.mesh.visible = false; // no aurora arc above the town: the aurora is only the rings on the horizons
     for (const ribbon of this.lineCurtains) ribbon.mesh.visible = false; // in the aurora the notes hang in the sky curtains
     this.haloMaterial.color.copy(sky ? AURORA_HALO : this.haloColor);
     const noteHalo = this.halos.material as MeshBasicMaterial;
