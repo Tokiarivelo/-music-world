@@ -8,6 +8,7 @@
   "analysing": "Analyse de votre chanson",
   "progressLabel": "Progression de l'analyse",
   "ready": "Analyse terminée — ouverture du monde…",
+  "ghostHint": "Bouh ! Déposez un MP3, WAV ou FLAC ici et je le hante en un monde 3D.",
   "royaltyNote": "N'envoyez que de la musique que vous avez le droit d'utiliser.",
   "dataNote": "Pour concevoir votre monde, un résumé textuel de votre chanson (tonalité, tempo, notes, paroles) est envoyé au modèle Muse de Meta, que Meta peut utiliser pour entraîner ses modèles.",
   "stage.decode": "Décodage de l'audio",

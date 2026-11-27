@@ -27,7 +27,7 @@
   "navPlaylist": "My songs",
   "playlist.title": "My songs",
   "playlist.private": "The songs you played. They are saved in this browser for your account only; nobody else can see them.",
-  "playlist.empty": "Nothing played yet. Open the demo or upload a song.",
+  "playlist.empty": "Boo! Your stage is empty. Open the demo or upload a song to build your first world.",
   "playlist.plays": "{count} plays",
   "playlist.play": "Play",
   "playlist.remove": "Remove {title} from my songs",

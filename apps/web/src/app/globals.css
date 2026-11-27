@@ -47,3 +47,19 @@ body {
     background-color: rgb(255 255 255 / 0.45);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mw-ghost-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  .mw-ghost-float {
+    animation: mw-ghost-bob 3.2s ease-in-out infinite;
+  }
+}

@@ -41,6 +41,9 @@ describe('TemplateGallery', () => {
 
   it('shows an empty store and errors', async () => {
     render(<TemplateGallery list={vi.fn(async () => ({ items: [], nextCursor: null }))} />);
-    expect(await screen.findByText('No template has been published yet.')).toBeTruthy();
+    expect(
+      await screen.findByText('No worlds have materialized here yet. Open the template editor to craft the first one!'),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open template editor' }).getAttribute('href')).toBe('/editor');
   });
 });

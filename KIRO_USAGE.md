@@ -5,6 +5,8 @@ part is the dated session log it was built from (updated with the manual hook "U
 history (one commit per spec task, 7 merged phase PRs), the specs' `tasks.md` checkboxes and the session log below.
 Numbers are only those recorded in the repository.
 
+**Why Kiro made this possible.** Music World stitches together four very different stacks (Python ML/DSP, FastAPI Clean Architecture, a deterministic 3D engine, and WebXR on Meta Quest). Building and keeping all four coherent solo or across sessions would not have been possible before Kiro: spec-first development (`.kiro/specs/`, one commit per task), shared steering and hooks, multi-agent handoff (`docs/handoff.md`) without losing context, and property-based tests that caught real data-loss bugs turned a sprawling Frankenstein into a single shippable app.
+
 **How the work ran.** The `.kiro/` folder (specs, steering, skills, custom agents, hooks) is the project's operating
 system. The logged coding sessions ran in a terminal agent (Claude Code) that loads the same files: `CLAUDE.md` and
 `AGENTS.md` only point to `.kiro/steering/rules.md`, and `.claude/skills` is a symlink to `.kiro/skills`. Every

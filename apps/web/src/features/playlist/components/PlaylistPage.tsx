@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { GhostGuide } from '@/features/onboarding';
 import { useT } from '@/i18n';
 import { usePlaylist } from '../hooks/use-playlist';
 import type { PlaylistEntry } from '../lib/playlist-store';
@@ -22,7 +23,9 @@ export function PlaylistPage() {
         <h1 className="text-3xl font-semibold text-[var(--mw-primary)]">{t('playlist.title')}</h1>
         <p className="text-sm opacity-70">{t('playlist.private')}</p>
       </header>
-      {ready && entries.length === 0 && <p className="opacity-80">{t('playlist.empty')}</p>}
+      {ready && entries.length === 0 && (
+        <GhostGuide variant="empty" message={t('playlist.empty')} action={{ label: t('openDemo'), href: '/play/demo' }} />
+      )}
       <ul className="space-y-2">
         {entries.map((e) => (
           <li key={e.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">

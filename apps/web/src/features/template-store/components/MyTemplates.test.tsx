@@ -29,6 +29,6 @@ describe('MyTemplates', () => {
 
   it('shows an alert when the list cannot be loaded', async () => {
     render(<MyTemplates list={async () => Promise.reject(new ApiError('NETWORK', 0))} />);
-    expect((await screen.findByRole('alert')).textContent).toContain('could not be reached');
+    expect((await screen.findByRole('alert')).textContent).toContain("couldn't reach the store");
   });
 });

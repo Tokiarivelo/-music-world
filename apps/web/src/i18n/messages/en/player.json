@@ -2,14 +2,14 @@
   "play": "Play",
   "pause": "Pause",
   "seek": "Song position",
-  "loading": "Preparing the demo song…",
+  "loading": "The ghost is tuning the demo world…",
   "demoNote": "Demo song “{title}”, composed for Music World",
   "genericTail": "Only the first {minutes} minutes are analysed; the rest of the song plays with generic notes.",
   "demoStats": "{key} · {bpm} BPM · {count, plural, one {# note} other {# notes}}",
-  "loadingProject": "Loading the world of your song…",
+  "loadingProject": "The ghost is counting your notes and building the world…",
   "projectTitle": "Your song",
-  "errors.PROJECT_NOT_FOUND": "This song does not exist.",
-  "errors.ANALYSIS_NOT_READY": "This song is still being analysed. Come back in a minute.",
-  "errors.NETWORK": "The server could not be reached. Try again.",
-  "errors.UNKNOWN": "This world could not be loaded."
+  "errors.PROJECT_NOT_FOUND": "Boo! This world vanished into thin air. Open the demo or upload a new song.",
+  "errors.ANALYSIS_NOT_READY": "The ghost is still counting your notes. Check back in a minute.",
+  "errors.NETWORK": "The ghost lost the signal. Check your connection and try again.",
+  "errors.UNKNOWN": "Something spooked this world. Reload the page or try the demo."
 }

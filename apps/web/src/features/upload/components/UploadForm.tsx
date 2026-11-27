@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { GhostGuide } from '@/features/onboarding';
 import { listStoreTemplates } from '@/features/template-store';
 import { usePlaylist } from '@/features/playlist';
 import { useT } from '@/i18n';
@@ -68,6 +69,7 @@ export function UploadForm({ deps }: { deps?: Partial<UploadDeps> }) {
         <h1 className="text-3xl font-semibold text-[var(--mw-primary)] sm:text-4xl">{t('title')}</h1>
         <p className="text-sm opacity-80">{t('intro')}</p>
       </header>
+      <GhostGuide message={t('ghostHint')} />
       <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-6">
         <label className="block space-y-1 text-sm">
           <span>{t('audioLabel')}</span>
@@ -122,9 +124,7 @@ export function UploadForm({ deps }: { deps?: Partial<UploadDeps> }) {
       {upload.phase.kind === 'analysing' && <AnalysisProgress job={upload.job} />}
       {upload.phase.kind === 'ready' && <p role="status">{t('ready')}</p>}
       {upload.phase.kind === 'error' && (
-        <p role="alert" className="text-[var(--mw-accent)]">
-          {t.error(upload.phase.messageKey)}
-        </p>
+        <GhostGuide variant="alert" message={t.error(upload.phase.messageKey)} />
       )}
     </div>
   );
