@@ -5,23 +5,28 @@
  */
 import {
   BoxGeometry,
+  CanvasTexture,
   Color,
+  DoubleSide,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
   Quaternion,
   Vector3,
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cityFront, cityOf, signalColor, type City } from '@/engine/city';
+import { templateKeepsPlate } from '@/engine/town';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
+import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
 import type { WorldView } from './world-view';
 
@@ -44,6 +49,27 @@ function toneOf(plan: SpawnPlan): CityTone {
   return { gain: luminance < 0.08 ? 0.62 : 1, tint: new Color(terrain), tintAmount: luminance < 0.08 ? 0.22 : 0.08 };
 }
 
+/** A sign board with its text, drawn once; null where there is no canvas (tests, workers). */
+function signTexture(text: string): CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  g.fillStyle = '#1f7a4d';
+  g.fillRect(0, 0, 512, 192);
+  g.strokeStyle = '#e8f2e8';
+  g.lineWidth = 10;
+  g.strokeRect(8, 8, 496, 176);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 76px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 256, 100);
+  return new CanvasTexture(canvas);
+}
+
 export class CityView implements WorldView {
   readonly object = new Group();
   readonly city: City;
@@ -54,6 +80,9 @@ export class CityView implements WorldView {
   private readonly materials: MeshBasicMaterial[];
   private readonly tint = new Color();
   private lastT = Number.NaN;
+  /** Mountains, roads out of the town, river and signs round the world (not on a plate world). */
+  private readonly territory = new Group();
+  private readonly territoryDisposables: { dispose(): void }[] = [];
 
   constructor(private readonly plan: SpawnPlan) {
     this.city = cityOf(plan.template, plan.seed);
@@ -84,10 +113,41 @@ export class CityView implements WorldView {
       mesh.frustumCulled = false;
       this.object.add(mesh);
     }
+    if (!templateKeepsPlate(plan.template)) this.addTerritory();
+  }
+
+  private addTerritory(): void {
+    const { background, terrain } = this.plan.template.palette;
+    const t = buildTerritory(this.city, this.plan.seed, { terrain, background });
+    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    const wet = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    this.territoryDisposables.push(t.geometry, t.water, solid, wet);
+    this.territory.name = 'city:territory';
+    for (const [geometry, material] of [[t.geometry, solid], [t.water, wet]] as const) {
+      const mesh = new Mesh(geometry, material);
+      mesh.frustumCulled = false;
+      this.territory.add(mesh);
+    }
+    const textures = new Map<string, CanvasTexture | null>();
+    const plane = new PlaneGeometry(1.5, 0.56);
+    this.territoryDisposables.push(plane);
+    const hang = (sign: TerritorySign): void => {
+      if (!textures.has(sign.text)) textures.set(sign.text, signTexture(sign.text));
+      const map = textures.get(sign.text);
+      if (!map) return;
+      const board = new Mesh(plane, new MeshBasicMaterial({ map }));
+      this.territoryDisposables.push(board.material as MeshBasicMaterial);
+      board.position.set(sign.x + sign.nx * 0.04, sign.y, sign.z + sign.nz * 0.04);
+      board.rotation.y = Math.atan2(sign.nx, sign.nz);
+      this.territory.add(board);
+    };
+    t.signs.forEach(hang);
+    for (const map of textures.values()) if (map) this.territoryDisposables.push(map);
+    this.object.add(this.territory);
   }
 
   drawCalls(): number {
-    return 4;
+    return 4 + this.territory.children.length;
   }
 
   update(state: WorldState): void {
@@ -104,5 +164,6 @@ export class CityView implements WorldView {
   dispose(): void {
     for (const mesh of [this.ground, this.water, this.poles, this.lamps]) mesh.geometry.dispose();
     for (const material of this.materials) material.dispose();
+    for (const d of this.territoryDisposables) d.dispose();
   }
 }

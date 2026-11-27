@@ -1,0 +1,303 @@
+/**
+ * The edge of a town world: no cut disc. A ring of mountains (rock, or sand dunes in a warm palette) with a few pines on
+ * their slopes closes the territory, and the main streets do not stop at it: they run on through passes to the horizon,
+ * with a bridge over a river, road posts, direction plaques and a "safe travels" sign at the gate. Pure geometry in plate
+ * metres, one merged BufferGeometry with vertex colors (flat shaded by baked light), built from the same `City` the
+ * placement uses so every road leaves the grid exactly where a street does.
+ */
+import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { STREET_HALF, type City } from '@/engine/city';
+import { hashSeed, mulberry32 } from '@/engine/prng';
+
+export interface TerritoryLook {
+  readonly terrain: string;
+  readonly background: string;
+}
+
+/** A sign to hang on a post: its text and where it faces (a unit vector on the ground). */
+export interface TerritorySign {
+  readonly text: 'SAFE TRAVELS' | 'WELCOME';
+  readonly x: number;
+  readonly z: number;
+  readonly y: number;
+  readonly nx: number;
+  readonly nz: number;
+}
+
+export interface Territory {
+  readonly geometry: BufferGeometry;
+  readonly water: BufferGeometry;
+  readonly signs: readonly TerritorySign[];
+  /** Radius where the mountains end, plate metres. */
+  readonly outer: number;
+}
+
+/** A road that leaves the grid: along `axis` at `at`, outward in the direction `dir`, from `start` to `end`. */
+interface Exit {
+  readonly axis: 'x' | 'z';
+  readonly at: number;
+  readonly dir: 1 | -1;
+  readonly start: number;
+  readonly end: number;
+}
+
+const LIGHT = [-0.45, 0.8, 0.35] as const;
+const ASPHALT = new Color('#43454e');
+const DASH = new Color('#e8e4d0');
+const CONCRETE = new Color('#b4b6bd');
+const CONCRETE_DARK = new Color('#6c6f78');
+const POST = new Color('#eceae0');
+const BOARD = new Color('#1f7a4d');
+const BOARD_EDGE = new Color('#e8f2e8');
+const PINE = new Color('#2f6b3b');
+const PINE_DARK = new Color('#1f4d2c');
+const RIVER = new Color('#2f87b8');
+const Y_ROAD = 0.009;
+const Y_MARK = 0.0115;
+const Y_WATER = 0.007;
+const DECK_Y = 0.05;
+
+/** Is this palette warm and dry (sand, dunes) rather than green or cold (rock)? */
+export function isDesertLook(terrain: string): boolean {
+  const hsl = { h: 0, s: 0, l: 0 };
+  new Color(terrain).getHSL(hsl);
+  return hsl.s > 0.18 && hsl.h >= 0.05 && hsl.h <= 0.17;
+}
+
+/** The central street and one more of each axis leave the town, both ways. */
+export function exitsOf(city: City): Exit[] {
+  const half = city.half;
+  const exits: Exit[] = [];
+  for (const axis of ['x', 'z'] as const) {
+    const lines = city.streets.filter((s) => s.axis === axis).map((s) => s.at);
+    if (lines.length === 0) continue;
+    const near = (target: number): number => lines.reduce((best, at) => (Math.abs(at - target) < Math.abs(best - target) ? at : best), lines[0]!);
+    const picks = [...new Set([near(0), near(half * 0.5)])];
+    for (const at of picks) {
+      const start = Math.sqrt(Math.max(0, half * half - at * at)) - 0.2;
+      for (const dir of [1, -1] as const) exits.push({ axis, at, dir, start, end: half * 3.2 });
+    }
+  }
+  return exits;
+}
+
+function pointOn(e: Exit, u: number): [number, number] {
+  return e.axis === 'x' ? [e.dir * u, e.at] : [e.at, e.dir * u];
+}
+
+/** Distance from a ground point to the road of an exit (from its start outward). */
+function roadDistance(e: Exit, x: number, z: number): number {
+  const along = e.axis === 'x' ? x * e.dir : z * e.dir;
+  const across = e.axis === 'x' ? z - e.at : x - e.at;
+  return along < e.start ? Math.hypot(along - e.start, across) : Math.abs(across);
+}
+
+class Soup {
+  readonly positions: number[] = [];
+  readonly colors: number[] = [];
+  private readonly scratch = new Color();
+
+  /** One flat triangle, shaded by its normal against the baked light. */
+  tri(a: readonly number[], b: readonly number[], c: readonly number[], color: Color, shade = true): void {
+    let k = 1;
+    if (shade) {
+      const ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!;
+      const vx = c[0]! - a[0]!, vy = c[1]! - a[1]!, vz = c[2]! - a[2]!;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+      const d = Math.abs(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+      k = 0.62 + 0.55 * d;
+    }
+    this.scratch.copy(color).multiplyScalar(k);
+    for (const p of [a, b, c]) {
+      this.positions.push(p[0]!, p[1]!, p[2]!);
+      this.colors.push(this.scratch.r, this.scratch.g, this.scratch.b);
+    }
+  }
+
+  /** Both sides, so a flat piece is never culled. */
+  quad(a: readonly number[], b: readonly number[], c: readonly number[], d: readonly number[], color: Color, shade = false): void {
+    this.tri(a, b, c, color, shade);
+    this.tri(a, c, d, color, shade);
+    this.tri(a, c, b, color, shade);
+    this.tri(a, d, c, color, shade);
+  }
+
+  rect(x0: number, z0: number, x1: number, z1: number, y: number, color: Color): void {
+    this.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], color);
+  }
+
+  box(cx: number, cz: number, hx: number, hz: number, y0: number, y1: number, color: Color): void {
+    this.rect(cx - hx, cz - hz, cx + hx, cz + hz, y1, color);
+    this.quad([cx - hx, y0, cz - hz], [cx + hx, y0, cz - hz], [cx + hx, y1, cz - hz], [cx - hx, y1, cz - hz], color, true);
+    this.quad([cx - hx, y0, cz + hz], [cx + hx, y0, cz + hz], [cx + hx, y1, cz + hz], [cx - hx, y1, cz + hz], color, true);
+    this.quad([cx - hx, y0, cz - hz], [cx - hx, y0, cz + hz], [cx - hx, y1, cz + hz], [cx - hx, y1, cz - hz], color, true);
+    this.quad([cx + hx, y0, cz - hz], [cx + hx, y0, cz + hz], [cx + hx, y1, cz + hz], [cx + hx, y1, cz - hz], color, true);
+  }
+
+  /** An upright board (one quad each way) centred at (cx, cy, cz), width along the direction (dx, dz). */
+  board(cx: number, cy: number, cz: number, w: number, h: number, dx: number, dz: number, color: Color): void {
+    this.quad([cx - dx * w / 2, cy - h / 2, cz - dz * w / 2], [cx + dx * w / 2, cy - h / 2, cz + dz * w / 2], [cx + dx * w / 2, cy + h / 2, cz + dz * w / 2], [cx - dx * w / 2, cy + h / 2, cz - dz * w / 2], color);
+  }
+
+  geometry(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+
+/** Height of a mountain of height `h` and base radius `r` at distance `d` from its axis (two slopes: foot and crest). */
+function profile(h: number, r: number, d: number): number {
+  const f = Math.min(1, d / r);
+  return f >= 0.55 ? 0.5 * h * (1 - f) / 0.45 : 0.5 * h + 0.5 * h * (1 - f / 0.55);
+}
+
+function mountain(soup: Soup, cx: number, cz: number, r: number, h: number, base: Color, peak: Color, snow: Color | null, sides: number, rng: () => number): void {
+  const rot = rng() * Math.PI;
+  const ring = (f: number, y: number, a: number): number[] => {
+    const wob = 1 + (rng() - 0.5) * 0.22;
+    return [cx + Math.cos(a + rot) * r * f * wob, y, cz + Math.sin(a + rot) * r * f * wob];
+  };
+  const crest = [cx + (rng() - 0.5) * r * 0.1, h, cz + (rng() - 0.5) * r * 0.1];
+  const low: number[][] = [];
+  const mid: number[][] = [];
+  for (let i = 0; i < sides; i += 1) {
+    const a = (i / sides) * Math.PI * 2;
+    low.push(ring(1, 0, a));
+    mid.push(ring(0.55, h * 0.5, a + 0.2));
+  }
+  const rock = base.clone().lerp(peak, 0.55);
+  for (let i = 0; i < sides; i += 1) {
+    const j = (i + 1) % sides;
+    soup.tri(low[i]!, low[j]!, mid[j]!, base);
+    soup.tri(low[i]!, mid[j]!, mid[i]!, base);
+    soup.tri(mid[i]!, mid[j]!, crest, snow && h > r * 0.9 ? snow : rock);
+  }
+}
+
+function pine(soup: Soup, x: number, y: number, z: number, s: number): void {
+  const tiers: [number, number, number][] = [[0.32 * s, 0.5 * s, 0.05 * s], [0.24 * s, 0.45 * s, 0.38 * s], [0.15 * s, 0.4 * s, 0.7 * s]];
+  for (const [rr, hh, up] of tiers) {
+    const top = [x, y + up + hh, z];
+    const ring = Array.from({ length: 5 }, (_, i) => [x + Math.cos((i / 5) * Math.PI * 2) * rr, y + up, z + Math.sin((i / 5) * Math.PI * 2) * rr]);
+    for (let i = 0; i < 5; i += 1) soup.tri(ring[i]!, ring[(i + 1) % 5]!, top, up > 0.3 * s ? PINE : PINE_DARK);
+  }
+}
+
+export function buildTerritory(city: City, seed: number, look: TerritoryLook): Territory {
+  const half = city.half;
+  const rng = mulberry32(hashSeed(seed, 'territory'));
+  const desert = isDesertLook(look.terrain);
+  const terrain = new Color(look.terrain);
+  const dark = new Color(look.background);
+  const base = desert ? new Color('#c9a86a') : terrain.clone().lerp(dark, 0.45);
+  const peak = desert ? new Color('#e8cf95') : new Color('#8a8f98').lerp(terrain, 0.18);
+  const snow = desert ? null : new Color('#f1f4f8');
+  const exits = exitsOf(city);
+  const soup = new Soup();
+  const water = new Soup();
+  const signs: TerritorySign[] = [];
+
+  // Mountains: three rows, bigger and taller outward, with a pass wherever a road leaves.
+  let outer = half;
+  const rows = [
+    { start: 1.0, size: 0.075, tall: 0.55, step: 1.25 },
+    { start: 1.12, size: 0.1, tall: 0.8, step: 1.35 },
+    { start: 1.3, size: 0.13, tall: 1.0, step: 1.5 },
+  ];
+  for (const row of rows) {
+    let angle = rng() * 0.4;
+    while (angle < Math.PI * 2 - 0.2) {
+      const r = half * row.size * (0.8 + rng() * 0.5);
+      const dist = half * row.start + r * 0.9;
+      const x = Math.cos(angle) * dist;
+      const z = Math.sin(angle) * dist;
+      angle += (r * row.step) / dist;
+      if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
+      const h = half * 0.1 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.55 : 1);
+      mountain(soup, x, z, r * (desert ? 1.35 : 1), h, base, peak, snow, 8, rng);
+      outer = Math.max(outer, dist + r);
+      if (desert) continue;
+      for (let k = 0; k < 7; k += 1) {
+        const a = rng() * Math.PI * 2;
+        const f = 0.55 + rng() * 0.4;
+        const px = x + Math.cos(a) * r * f;
+        const pz = z + Math.sin(a) * r * f;
+        if (exits.some((e) => roadDistance(e, px, pz) < STREET_HALF * 6)) continue;
+        pine(soup, px, profile(h, r, r * f) - 0.02, pz, 0.7 + rng() * 0.8);
+      }
+    }
+  }
+
+  // Roads that leave the town.
+  for (const e of exits) {
+    const riverAt = half * 1.95;
+    const riverW = 1.4;
+    const strip = (from: number, to: number): void => {
+      const [x0, z0] = pointOn(e, from);
+      const [x1, z1] = pointOn(e, to);
+      const wx = e.axis === 'x' ? 0 : STREET_HALF;
+      const wz = e.axis === 'x' ? STREET_HALF : 0;
+      soup.rect(Math.min(x0, x1) - wx, Math.min(z0, z1) - wz, Math.max(x0, x1) + wx, Math.max(z0, z1) + wz, Y_ROAD, ASPHALT);
+    };
+    strip(e.start, riverAt - riverW / 2);
+    strip(riverAt + riverW / 2, e.end);
+    for (let u = e.start + 0.2; u < e.end; u += 0.6) {
+      if (Math.abs(u - riverAt) < riverW) continue;
+      const [x0, z0] = pointOn(e, u);
+      const [x1, z1] = pointOn(e, u + 0.3);
+      soup.rect(Math.min(x0, x1) - (e.axis === 'x' ? 0 : 0.008), Math.min(z0, z1) - (e.axis === 'x' ? 0.008 : 0), Math.max(x0, x1) + (e.axis === 'x' ? 0 : 0.008), Math.max(z0, z1) + (e.axis === 'x' ? 0.008 : 0), Y_MARK, DASH);
+    }
+    // The river across the road, a bridge over it.
+    const [rx, rz] = pointOn(e, riverAt);
+    const long = half * 0.4;
+    if (e.axis === 'x') water.rect(rx - riverW / 2, rz - long, rx + riverW / 2, rz + long, Y_WATER, RIVER);
+    else water.rect(rx - long, rz - riverW / 2, rx + long, rz + riverW / 2, Y_WATER, RIVER);
+    const [bx0, bz0] = pointOn(e, riverAt - riverW / 2 - 0.1);
+    const [bx1, bz1] = pointOn(e, riverAt + riverW / 2 + 0.1);
+    const ox = e.axis === 'x' ? 0 : STREET_HALF + 0.02;
+    const oz = e.axis === 'x' ? STREET_HALF + 0.02 : 0;
+    soup.rect(Math.min(bx0, bx1) - ox, Math.min(bz0, bz1) - oz, Math.max(bx0, bx1) + ox, Math.max(bz0, bz1) + oz, DECK_Y, ASPHALT);
+    for (const s of [-1, 1]) {
+      soup.quad([bx0 + s * ox, 0, bz0 + s * oz], [bx1 + s * ox, 0, bz1 + s * oz], [bx1 + s * ox, DECK_Y + 0.05, bz1 + s * oz], [bx0 + s * ox, DECK_Y + 0.05, bz0 + s * oz], CONCRETE, true);
+    }
+    // Road posts and direction plaques.
+    for (let u = e.start + 0.6; u < e.end; u += 1.2) {
+      if (Math.abs(u - riverAt) < riverW) continue;
+      for (const s of [-1, 1]) {
+        const [px, pz] = pointOn(e, u);
+        soup.box(px + (e.axis === 'x' ? 0 : s * (STREET_HALF + 0.05)), pz + (e.axis === 'x' ? s * (STREET_HALF + 0.05) : 0), 0.012, 0.012, 0, 0.09, POST);
+      }
+    }
+    for (let u = e.start + half * 0.35; u < e.end - 1; u += half * 0.4) {
+      if (Math.abs(u - riverAt) < riverW * 1.5) continue;
+      const s = Math.floor(u / half) % 2 === 0 ? 1 : -1;
+      const [px, pz] = pointOn(e, u);
+      const cx = px + (e.axis === 'x' ? 0 : s * (STREET_HALF + 0.3));
+      const cz = pz + (e.axis === 'x' ? s * (STREET_HALF + 0.3) : 0);
+      soup.box(cx, cz, 0.018, 0.018, 0, 0.5, CONCRETE_DARK);
+      // The plaque faces the traveller on the road: its width runs across the road.
+      soup.board(cx, 0.52, cz, 0.42, 0.2, e.axis === 'x' ? 0 : 1, e.axis === 'x' ? 1 : 0, BOARD);
+      soup.board(cx, 0.52, cz, 0.46, 0.24, e.axis === 'x' ? 0 : 1, e.axis === 'x' ? 1 : 0, BOARD_EDGE);
+    }
+    // The gate: one tall sign on each side of the main roads, back to back (what the traveller reads, and the welcome).
+    if (Math.abs(e.at) < half * 0.1) {
+      const u = e.start + 0.9;
+      const [px, pz] = pointOn(e, u);
+      const off = STREET_HALF + 0.55;
+      const cx = px + (e.axis === 'x' ? 0 : off);
+      const cz = pz + (e.axis === 'x' ? off : 0);
+      soup.box(cx, cz, 0.03, 0.03, 0, 0.95, CONCRETE_DARK);
+      const nx = e.axis === 'x' ? -e.dir : 0;
+      const nz = e.axis === 'x' ? 0 : -e.dir;
+      signs.push({ text: 'SAFE TRAVELS', x: cx, z: cz, y: 1.05, nx, nz });
+      signs.push({ text: 'WELCOME', x: cx, z: cz, y: 1.05, nx: -nx, nz: -nz });
+    }
+  }
+
+  return { geometry: soup.geometry(), water: water.geometry(), signs, outer };
+}
