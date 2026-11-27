@@ -83,10 +83,10 @@
     },
     {
       "when": {
-        "stem": "drums"
+        "stem": "drums",
+        "velocity": ">0.6"
       },
       "spawn": "recipe:village_well",
-      "colorRole": "secondary",
       "heightFrom": "velocity"
     },
     {
@@ -95,45 +95,35 @@
         "velocity": ">0.75"
       },
       "spawn": "recipe:village_tavern",
-      "colorRole": "primary",
       "heightFrom": "velocity"
     },
     {
       "when": {
+        "stem": "bass",
         "pitch": "<48"
       },
       "spawn": "recipe:village_chapel",
-      "colorRole": "primary",
       "heightFrom": "velocity"
     },
     {
       "when": {
-        "pitch": "48-70"
-      },
-      "spawn": "recipe:village_cottage",
-      "colorRole": "primary",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "pitch": "71-76"
+        "stem": "bass"
       },
       "spawn": "tree",
-      "colorRole": "secondary",
-      "heightFrom": "duration"
+      "heightFrom": "velocity"
     },
     {
       "when": {
+        "stem": "other",
         "pitch": ">76"
       },
       "spawn": "conifer",
-      "colorRole": "secondary",
       "heightFrom": "velocity"
     },
     {
       "when": {},
       "spawn": "recipe:village_cottage",
-      "colorRole": "primary"
+      "heightFrom": "velocity"
     }
   ],
   "zones": [],
