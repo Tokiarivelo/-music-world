@@ -11,11 +11,29 @@ import { staffPoint } from '@/engine/staff';
 import type { WorldState } from '@/engine/world-state';
 import { objectScale, scaleStore } from '../scale';
 import { skyStore } from '../sky-store';
+import { GLASS_LIGHT } from '../shapes/city-materials';
 import { AURORA_COLORS, AURORA_GREENS, AURORA_TOPS } from './aurora-colors';
 import { buildRingGeometry, createAuroraCurtain, NOTE_LIGHTS, type AuroraCurtain } from './aurora-curtain';
 import type { WorldView } from './world-view';
 
 export { AURORA_COLORS } from './aurora-colors';
+
+/** Beats for the aurora to turn through the whole colour wheel. */
+const BEATS_PER_TURN = 48;
+
+/** Position in beats at time `t` (fractional between two beats), by binary search over the beat times. */
+export function beatPosition(beats: readonly number[], t: number): number {
+  if (beats.length === 0) return t * 2;
+  let lo = 0, hi = beats.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (beats[mid]! <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  const prev = beats[lo - 1] ?? 0;
+  const next = beats[lo] ?? prev + 0.5;
+  return Math.max(0, lo - 1) + (next > prev ? Math.min(1, Math.max(0, (t - prev) / (next - prev))) : 0);
+}
 
 export class SkyNotesView implements WorldView {
   readonly object = new Group();
@@ -48,10 +66,11 @@ export class SkyNotesView implements WorldView {
     // with drifting patches of light between dark gaps. Plate units: the landscape reaches about 55 of them.
     const size = plan.template.terrain.size;
     const rings = [
-      { radius: size * 2.1, bottom: size * 0.22, height: size * 0.55, bands: 4 },
-      { radius: size * 3.8, bottom: size * 0.4, height: size * 1.2, bands: 3 },
-      { radius: size * 5.4, bottom: size * 0.5, height: size * 1.5, bands: 4 },
-      { radius: size * 7.0, bottom: size * 0.8, height: size * 2.0, bands: 5 },
+      // On the horizons, round the world: low bases far out, never an arc over the town.
+      { radius: size * 6.0, bottom: size * 0.04, height: size * 1.3, bands: 4 },
+      { radius: size * 7.6, bottom: size * 0.05, height: size * 1.7, bands: 3 },
+      { radius: size * 9.2, bottom: size * 0.06, height: size * 2.1, bands: 4 },
+      { radius: size * 11.0, bottom: size * 0.08, height: size * 2.6, bands: 5 },
     ];
     rings.forEach((r, i) => {
       const colors = { primary: AURORA_GREENS[i % AURORA_GREENS.length]!, accent: AURORA_COLORS[(i + 1) % AURORA_COLORS.length]!, secondary: AURORA_TOPS[i % AURORA_TOPS.length]! };
@@ -78,6 +97,11 @@ export class SkyNotesView implements WorldView {
     if (!on || state.t === this.lastT) return;
     this.lastT = state.t;
     for (const c of this.curtains) c.update(state.t);
+    // The colours turn with the beats, one full turn every `BEATS_PER_TURN`; the glass of the buildings mirrors them.
+    const hue = (beatPosition(this.plan.beats, state.t) / BEATS_PER_TURN) * Math.PI * 2;
+    this.curtains.forEach((c, i) => c.setRhythm(hue + i * 0.35, state.pulses.beat));
+    GLASS_LIGHT.color.set(AURORA_COLORS[0]).offsetHSL(hue / (Math.PI * 2), 0, 0);
+    GLASS_LIGHT.pulse.value = state.pulses.beat;
     // The notes hang in the three curtains: each curtain glows around the notes that sit on it, at their own height.
     for (let i = 0; i < SKY_CURTAINS; i += 1) {
       const lights = state.skyNotes

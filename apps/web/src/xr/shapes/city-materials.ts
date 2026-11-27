@@ -7,7 +7,7 @@
  *   multiview and color chunks.
  * - Spikes: additive, depth-write off, vertex colors fading toward the top of each needle (equalizer glow).
  */
-import { AdditiveBlending, DataTexture, LinearFilter, MeshBasicMaterial, RedFormat, type IUniform } from 'three';
+import { AdditiveBlending, Color, DataTexture, LinearFilter, MeshBasicMaterial, RedFormat, type IUniform } from 'three';
 import {
   BUILDING_ROOF_LIGHT,
   BUILDING_WALL_LIGHT,
@@ -18,11 +18,20 @@ import {
 
 const f = (v: number) => v.toFixed(4);
 
+/**
+ * The light the glass of the buildings reflects: the colour of the aurora (set by the sky view, following the music) and
+ * how hard the last beat hit. One shared object, read by every building material, so the windows pick up the sky live.
+ */
+export const GLASS_LIGHT = { color: new Color('#5dffb4'), pulse: { value: 0 } };
+const GLASS_COLOR_UNIFORM = { value: GLASS_LIGHT.color };
+
 export const WINDOW_VERTEX_HEAD = /* glsl */ `
 varying vec3 vMwLocal;
 varying vec3 vMwNormal;
 varying vec3 vMwSeed;
 varying float vMwHeight;
+varying vec3 vMwWorldPos;
+varying vec3 vMwWorldNormal;
 `;
 
 export const WINDOW_VERTEX_BODY = /* glsl */ `
@@ -37,6 +46,14 @@ export const WINDOW_VERTEX_BODY = /* glsl */ `
 vMwLocal = position * mwScale;
 vMwNormal = normal;
 vMwHeight = mwScale.y;
+#ifdef USE_INSTANCING
+  mat4 mwWorld = modelMatrix * instanceMatrix;
+  vMwWorldNormal = normalize(mat3(mwWorld) * (normal / mwScale));
+#else
+  mat4 mwWorld = modelMatrix;
+  vMwWorldNormal = normalize(mat3(mwWorld) * normal);
+#endif
+vMwWorldPos = (mwWorld * vec4(position, 1.0)).xyz;
 `;
 
 export const WINDOW_FRAGMENT_HEAD = /* glsl */ `
@@ -44,6 +61,10 @@ varying vec3 vMwLocal;
 varying vec3 vMwNormal;
 varying vec3 vMwSeed;
 varying float vMwHeight;
+varying vec3 vMwWorldPos;
+varying vec3 vMwWorldNormal;
+uniform vec3 uMwGlass;
+uniform float uMwPulse;
 float mwHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 `;
 
@@ -63,7 +84,17 @@ export function windowFragmentBody(): string {
   float up = clamp(vMwLocal.y / max(vMwHeight, 0.001), 0.0, 1.0);
   vec3 wall = mix(tint, vec3(0.35, 0.33, 0.55), 0.5) * ${f(BUILDING_WALL_LIGHT)} * (0.6 + 0.8 * up);
   vec3 win = mix(tint, vec3(1.0), ${f(BUILDING_WINDOW_WHITE)}) * (0.75 + 0.5 * h);
-  diffuseColor.rgb = mix(mix(wall, win, lit), tint * ${f(BUILDING_ROOF_LIGHT)}, roof);
+  // Glass: unlit windows mirror the sky (the aurora, lit by the music) with a fresnel edge and a sharp glint; lit ones glow.
+  vec3 mwN = normalize(vMwWorldNormal);
+  vec3 mwV = normalize(cameraPosition - vMwWorldPos);
+  vec3 mwR = reflect(-mwV, mwN);
+  float fres = pow(1.0 - max(dot(mwN, mwV), 0.0), 3.0);
+  vec3 skyCol = mix(vec3(0.03, 0.05, 0.1), uMwGlass, smoothstep(-0.15, 0.85, mwR.y));
+  float glint = pow(max(mwR.y, 0.0), 6.0) * (0.5 + 0.5 * sin(mwR.x * 9.0 + mwR.z * 7.0));
+  vec3 mirror = skyCol * (0.55 + 1.2 * fres) * (1.0 + 0.6 * uMwPulse) + uMwGlass * glint * 0.9;
+  float pane = inside * (1.0 - roof) * (1.0 - lit);
+  vec3 body = mix(wall, mix(wall * 0.45, mirror, 0.7), pane);
+  diffuseColor.rgb = mix(mix(body, win + uMwGlass * fres * 0.25, lit), tint * ${f(BUILDING_ROOF_LIGHT)}, roof);
 }
 `;
 }
@@ -72,12 +103,15 @@ export function windowFragmentBody(): string {
 export function buildingMaterial(): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
+    const uniforms = (shader.uniforms ??= {});
+    uniforms.uMwGlass = GLASS_COLOR_UNIFORM;
+    uniforms.uMwPulse = GLASS_LIGHT.pulse;
     shader.vertexShader =
       WINDOW_VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', WINDOW_VERTEX_BODY);
     shader.fragmentShader =
       WINDOW_FRAGMENT_HEAD + shader.fragmentShader.replace('#include <color_fragment>', windowFragmentBody());
   };
-  material.customProgramCacheKey = () => 'mw-building-windows-v1';
+  material.customProgramCacheKey = () => 'mw-building-windows-v2';
   return material;
 }
 
