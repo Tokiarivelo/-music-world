@@ -1,6 +1,8 @@
 """Lyrics lookup on LRCLIB (https://lrclib.net), a free community catalog of synced lyrics. One short request per song,
 only artist, title and duration leave the server; the answer is validated and never logged."""
 
+import re
+
 import httpx
 import structlog
 
@@ -50,6 +52,18 @@ class LrclibLookup:
         if search.status_code != 200 or not isinstance(search.json(), list):
             return None
         candidates = [found for item in search.json()[:10] if (found := _read(item, duration_sec)) is not None]
+        if not candidates:
+            # Fallback: catalogs often file songs under the primary artist only (strip "ft. ...", "feat. ...", "& ...").
+            primary = re.split(
+                r"\s*(?:ft\.?|feat\.?|featuring|&|,|\bx\b)\s*", params["artist_name"], flags=re.IGNORECASE
+            )[0].strip()
+            if primary and primary.casefold() != params["artist_name"].casefold():
+                search_alt = await client.get(
+                    f"{self._base}/api/search",
+                    params={"artist_name": primary, "track_name": params["track_name"]},
+                )
+                if search_alt.status_code == 200 and isinstance(search_alt.json(), list):
+                    candidates = [found for item in search_alt.json()[:10] if (found := _read(item, duration_sec)) is not None]
         # The closest length first: an exact version beats a near one whose timings have to be stretched.
         candidates.sort(key=lambda found: abs((found.duration or duration_sec) - duration_sec))
         return candidates[0] if candidates else None

@@ -24,6 +24,7 @@ API_PORT ?= 8000
 # `make dev-local` (no Docker): SQLite file under apps/api/.data instead of Postgres.
 LOCAL_DB ?= sqlite+aiosqlite:///.data/dev.db
 HAS_REDIS := $(shell command -v redis-server 2>/dev/null)
+export PYTHONUNBUFFERED := 1
 
 help: ## List targets
 	@grep -hE "^[a-z0-9-]+:.*## " $(MAKEFILE_LIST) | sed -E "s/:.*## /\t/" | expand -t 16
@@ -65,12 +66,12 @@ kill-all: kill-web ## Stop every host dev process of the project (web, api, work
 dev-all: ## Everything in one terminal: Postgres, Redis and Garage in Docker, then API, worker and web on the host (Ctrl+C stops the three)
 	@$(MAKE) --no-print-directory kill-all
 	@$(MAKE) --no-print-directory dev-infra garage-up
-	$(MAKE) -j3 --output-sync=line dev-api dev-worker dev-web
+	$(MAKE) -j3 dev-api dev-worker dev-web
 
 dev-local: ## Everything on the host, no Docker: API (SQLite) + web, plus Redis and the worker when redis-server is installed
 	@mkdir -p $(API)/.data
 	@test -n "$(HAS_REDIS)" || echo "make dev-local: redis-server not found: uploads are not analysed (demo, editor, store, sign-in work). Install redis-server or use make dev-infra"
-	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j4 --output-sync=line dev-api dev-web $(if $(HAS_REDIS),dev-redis dev-worker)
+	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j4 dev-api dev-web $(if $(HAS_REDIS),dev-redis dev-worker)
 
 dev-redis: ## Redis on the host (needs redis-server): 127.0.0.1:6379, no persistence
 	redis-server --bind 127.0.0.1 --port 6379 --save "" --appendonly no
