@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-11-27 · **Last updated by:** Antigravity (judges checklist + Haunted Hollow, branch `phase-J1-judges-checklist`)
+> **Date:** 2026-11-29 · **Last updated by:** Antigravity (merge `phase-J1-judges-checklist` into `main`)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,11 +12,10 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-J1-judges-checklist` from `main` (uncommitted/ready to commit). Push with gh credentials:
+- Branch `phase-J1-judges-checklist` merging into `main`. Push with gh credentials:
   `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
-- Checks on 2026-11-26: web vitest 904 passed (157 files), tsc and eslint clean; API untouched this phase (last run: shape/template/schema 150 passed); `validate-architecture.sh`: 2 pre-existing violations in `engine/sky.ts` (imports `three`, a flagged word in a comment).
-- No server left running. A Compose stack (old images) and another project's containers may run; leave them alone.
-- **Nothing is deployed**: no OVHcloud instance, domain, bucket or `infra/.env` exists yet. The repo is public.
+- Fixes: Next.js proxy client max body size 30 MB for large song uploads (`apps/web/next.config.ts`), `make dev-all` unbuffered streaming logs (`Makefile`), lyrics lookup primary artist fallback and glued-feature parsing.
+- Checks: all analysis unit tests passed (69 passed), web tsc clean.
 
 ## 2. Last session (2026-11-27, Claude Code, phase I53 `phase-I53-city-colours`)
 
