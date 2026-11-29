@@ -17,16 +17,18 @@ describe('enchanted-realm store template', () => {
     for (const r of REALM.recipes) expect(isNaturalModel(`recipe:${r.name}`), r.name).toBe(true);
   });
 
-  it('plans a realm: a keep at the middle, then villages, forests and crystal fields', () => {
-    expect(worldPlanKind(REALM)).toBe('realm');
+  it('stands on the town base and still groups its objects: a keep, villages, forests and crystal fields', () => {
+    expect(worldPlanKind(REALM)).toBe('city');
     const reef = reefOf(REALM, 5);
     expect(new Set(reef.patches.map((p) => p.theme))).toEqual(new Set(['keep', 'village', 'forest', 'crystal']));
     expect(reef.patches[0]!.theme).toBe('keep');
   });
 
-  it('builds the castle once and keeps dragons rare', () => {
+  it('lets a low note build a castle and keeps castles and dragons rare', () => {
     const plan = buildSpawnPlan(demo, REALM, 5);
-    expect(plan.records.filter((r) => r.kind === 'recipe:castle')).toHaveLength(1);
+    const castles = plan.records.filter((r) => r.kind === 'recipe:castle').length;
+    expect(castles).toBeGreaterThanOrEqual(1); // a low note builds a castle
+    expect(castles).toBeLessThanOrEqual(1 + Math.ceil(plan.records.length * 0.08)); // and they stay rare
     const dragons = plan.records.filter((r) => r.kind === 'recipe:dragon').length;
     expect(dragons).toBeLessThanOrEqual(2 + Math.ceil(plan.records.length * 0.08));
   });

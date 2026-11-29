@@ -12,6 +12,7 @@ import { noteStream, hashSeed, mulberry32 } from './prng';
 import { BENTHIC_THEME, type ReefTheme } from './benthic';
 import { isEngineRecipeName, templateHasCity } from './city';
 import { worldSize } from './city';
+import { groundedKindsOf } from './town';
 import type { ShapeKind, Vec3, WorldTemplate } from './types';
 
 export type ObjectRole = 'building' | 'flora' | 'vehicle' | 'sky' | 'landmark' | 'terrain' | 'benthic' | 'swimmer' | 'giant' | 'effect' | 'other';
@@ -111,6 +112,7 @@ export function reefOf(template: WorldTemplate, seed: number): Reef {
   const layout = layoutOf(template);
   if (layout && layout.patches.length > 0) return reefFromLayout(layout, size);
   const items = inventoryOf(template).filter((i) => i.role === 'benthic');
+  if (items.length === 0) return openReefOf(template, seed, size);
   const key = `${seed}:${size}:${items.map((i) => i.kind).join(',')}`;
   const cached = reefCache.get(key);
   if (cached) return cached;
@@ -144,6 +146,41 @@ export function reefOf(template: WorldTemplate, seed: number): Reef {
   return reef;
 }
 
+/** Patches an open world gets (sky, space, air, anything that is not a town or a reef): the objects of the template in clusters. */
+const OPEN_PATCHES = { min: 3, max: 9 } as const;
+
+function openReefOf(template: WorldTemplate, seed: number, size: number): Reef {
+  const kinds = groundedKindsOf(template);
+  if (kinds.length === 0) return { patches: [] };
+  const key = `open:${seed}:${size}:${kinds.join(',')}`;
+  const cached = reefCache.get(key);
+  if (cached) return cached;
+  const rng = mulberry32(hashSeed(seed, 'open-world'));
+  const half = size / 2;
+  const count = Math.min(OPEN_PATCHES.max, Math.max(OPEN_PATCHES.min, kinds.length));
+  const patches: ReefPatch[] = [];
+  for (let n = 0; n < count; n += 1) {
+    const radius = half * (0.17 + rng() * 0.07);
+    for (let tries = 0; tries < 40; tries += 1) {
+      const a = (n + tries * 0.37) * 2.399963 + rng() * 0.6;
+      const d = half * (0.12 + 0.68 * Math.sqrt((n + 0.5 + tries * 0.15) / (count + 1)));
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      const ok = Math.hypot(x, z) + radius < half * 0.96 && patches.every((p) => Math.hypot(p.x - x, p.z - z) > (p.radius + radius) * 0.85);
+      if (ok || tries === 39) {
+        // Each patch carries two kinds of the template, so neighbouring patches differ and every kind has a few homes.
+        const mine = [...new Set([kinds[n % kinds.length]!, kinds[(n + 1) % kinds.length]!])];
+        patches.push({ theme: 'forest', x, z, radius, kinds: mine });
+        break;
+      }
+    }
+  }
+  patches.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  const reef = { patches };
+  reefCache.set(key, reef);
+  return reef;
+}
+
 export function themeOf(kind: ShapeKind): ReefTheme | null {
   return BENTHIC_THEME[kind] ?? null;
 }
@@ -156,7 +193,7 @@ export function reefSpot(reef: Reef, kind: ShapeKind, ordinal: number, total: nu
   const theme = themeOf(kind);
   const byKind = reef.patches.filter((p) => p.kinds.includes(kind));
   const mine = byKind.length > 0 ? byKind : reef.patches.filter((p) => p.theme === theme);
-  if (!theme || mine.length === 0) return null;
+  if (mine.length === 0) return null;
   const per = Math.max(1, Math.ceil(Math.max(1, total) / mine.length));
   const patch = mine[Math.min(mine.length - 1, Math.floor(ordinal / per))]!;
   const rng = noteStream(seed, `${noteId}:reef`);

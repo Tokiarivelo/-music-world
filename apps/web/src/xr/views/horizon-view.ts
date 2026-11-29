@@ -5,7 +5,8 @@
  * `MAX_KINDS`), unlit (colors baked in the vertices), fogged with the environment. Fixed in the world like the environment and
  * scaled with the plate (`plateWidthM`), so on the table-top diorama it is a miniature backdrop.
  */
-import { templateHasCity } from '@/engine/city';
+import { worldSpan } from '@/engine/city';
+import { templateKeepsPlate, townClassOf } from '@/engine/town';
 import {
   Color,
   DynamicDrawUsage,
@@ -25,8 +26,12 @@ import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { ShapeKind } from '@/engine/types';
 import { IMMERSIVE_OBJECT_SCALE, IMMERSIVE_PLATE_M, KIND_FOOTPRINT, RECIPE_FOOTPRINT, ENV_GROUND_RADIUS_M, IMMERSIVE_ENV_SCALE } from '../constants';
 import { roleColor } from '../palette';
-import { anchorPlacement, plateWidthM, rootScale, scaleStore, type ScaleMode } from '../scale';
+import { anchorPlacement, rootScale, scaleStore, type ScaleMode } from '../scale';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
+import { withLitAttributes } from '../shapes/lit-geometry';
+import { fitModel, hasModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import { applyDetailMaps, applySky, isPolishedKind, loadDetailMaps, loadSkyEnvironment, polishedMaterial, TEXTURE_SET } from '../shapes/polished-materials';
+import type { MeshStandardMaterial } from 'three';
 import type { WorldView } from './world-view';
 
 /** Instances over all kinds, and the most kinds drawn (one draw call each). */
@@ -53,7 +58,8 @@ const OUTER_M = Math.min(ENV_GROUND_RADIUS_M * IMMERSIVE_ENV_SCALE - 60, 260);
 const CLUMPS = 16;
 
 export function horizonKinds(plan: SpawnPlan): ShapeKind[] {
-  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k));
+  // Buildings stay on the lots of the town; trees, bushes and props go on to the horizon.
+  const kinds = [...new Set(plan.template.scenery.map((s) => s.kind))].filter((k) => !SKIPPED.has(k) && townClassOf(k) !== 'building');
   return (kinds.length ? kinds : [...FALLBACK_KINDS]).slice(0, HORIZON_BUDGET.kinds);
 }
 
@@ -67,7 +73,12 @@ function sizeOf(kind: ShapeKind, plan: SpawnPlan): { width: number; height: numb
 }
 
 /** One position of the ring: clumps with gaussian spread plus a lighter uniform sprinkle, outside the plate square. */
-export function horizonPosition(rng: Rng, clumps: readonly { x: number; z: number; r: number }[]): { x: number; z: number } {
+export function horizonPosition(
+  rng: Rng,
+  clumps: readonly { x: number; z: number; r: number }[],
+  inner = INNER_M,
+  outer = OUTER_M,
+): { x: number; z: number } {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     let x: number;
     let z: number;
@@ -79,16 +90,16 @@ export function horizonPosition(rng: Rng, clumps: readonly { x: number; z: numbe
       z = c.z + Math.sin(a) * d;
     } else {
       const a = rng() * Math.PI * 2;
-      const d = INNER_M + (OUTER_M - INNER_M) * Math.sqrt(rng());
+      const d = inner + (outer - inner) * Math.sqrt(rng());
       x = Math.cos(a) * d;
       z = Math.sin(a) * d;
     }
     const r = Math.hypot(x, z);
     // `z` is relative to the plate centre; keep out of the plate square and inside the landscape.
-    if (Math.max(Math.abs(x), Math.abs(z)) >= INNER_M && r <= OUTER_M) return { x, z };
+    if (Math.max(Math.abs(x), Math.abs(z)) >= inner && r <= outer) return { x, z };
   }
   const a = rng() * Math.PI * 2;
-  return { x: Math.cos(a) * OUTER_M * 0.8, z: Math.sin(a) * OUTER_M * 0.8 };
+  return { x: Math.cos(a) * outer * 0.8, z: Math.sin(a) * outer * 0.8 };
 }
 
 /**
@@ -103,21 +114,35 @@ export function foliageTint(kind: string, rng: Rng, target: Color): Color {
   return target.setRGB(0.36 + 0.35 * v, 0.72 + 0.2 * (1 - v), 0.24 + 0.1 * rng());
 }
 
+/** Lit materials are shaded darker than unlit colours: the same lift as the structures of the world. */
+const POLISH_GAIN = 1.9;
+const POLISH_REFLECTION = 2.2;
+
 export class HorizonView implements WorldView {
   readonly object = new Group();
   private readonly meshes: InstancedMesh[] = [];
   private readonly geometries: BufferGeometry[] = [];
   private readonly material = new MeshBasicMaterial({ vertexColors: true });
   private readonly off: () => void;
+  private readonly litMaterials: MeshStandardMaterial[] = [];
+  private disposed = false;
+  private readonly terrainSize: number;
+  private readonly template: SpawnPlan['template'];
 
   constructor(plan: SpawnPlan) {
     this.object.name = 'horizon';
-    const kinds = templateHasCity(plan.template) ? [] : horizonKinds(plan); // a city fills the world to the horizon
+    this.terrainSize = plan.template.terrain.size;
+    this.template = plan.template;
+    const kinds = templateKeepsPlate(plan.template) ? [] : horizonKinds(plan); // the default plate world is a stage; any other world goes on to the horizon
     const underwater = plan.template.fx.environment === 'underwater';
+    const polished = plan.template.fx.material === 'polished';
     const rng = mulberry32(hashSeed(plan.seed, 'horizon'));
+    // Without a plate the horizon starts where the world ends (a town is several plates wide), not under it.
+    const inner = templateKeepsPlate(plan.template) ? INNER_M : Math.max(INNER_M, (worldSpan(plan.template) * IMMERSIVE_PLATE_M) / 2 * 1.08);
+    const outer = Math.min(ENV_GROUND_RADIUS_M * IMMERSIVE_ENV_SCALE - 60, Math.max(OUTER_M, inner + 200));
     const clumps = Array.from({ length: CLUMPS }, () => {
       const a = rng() * Math.PI * 2;
-      const d = INNER_M + (OUTER_M - INNER_M) * (0.15 + 0.8 * rng());
+      const d = inner + (outer - inner) * (0.15 + 0.8 * rng());
       return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 9 + 16 * rng() };
     });
     const per = Math.floor(HORIZON_BUDGET.instances / kinds.length);
@@ -129,16 +154,22 @@ export class HorizonView implements WorldView {
     const color = new Color();
     const roles = ['primary', 'secondary', 'accent'] as const;
     for (const kind of kinds) {
-      const geometry = buildShapeGeometry(kind, plan.template.recipes, plan.template.palette);
+      const built = buildShapeGeometry(kind, plan.template.recipes, plan.template.palette);
+      // The same lit, authored trees as the world itself (polished worlds), not flat unlit blobs.
+      const lit = polished && isPolishedKind(kind);
+      const geometry = lit ? withLitAttributes(built) : built;
+      if (geometry !== built) built.dispose();
       this.geometries.push(geometry);
-      const mesh = new InstancedMesh(geometry, this.material, per);
+      const material = lit ? polishedMaterial(kind, geometry.hasAttribute('color'), null, POLISH_REFLECTION, undefined) : this.material;
+      if (lit) this.litMaterials.push(material as MeshStandardMaterial);
+      const mesh = new InstancedMesh(geometry, material, per);
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.frustumCulled = false;
       const { width, height } = sizeOf(kind, plan);
       const swims = underwater && SWIMMERS.has(kind);
       const tinted = kind.startsWith('recipe:') || !['tree', 'conifer', 'bush'].includes(kind);
       for (let i = 0; i < per; i += 1) {
-        const { x, z } = horizonPosition(rng, clumps);
+        const { x, z } = horizonPosition(rng, clumps, inner, outer);
         const size = 0.7 + 0.7 * rng();
         q.setFromAxisAngle(up, rng() * Math.PI * 2);
         pos.set(x, swims ? 4 + 22 * rng() : 0, z);
@@ -148,29 +179,64 @@ export class HorizonView implements WorldView {
         mesh.setMatrixAt(i, m);
         if (underwater && CORAL_KINDS.has(kind)) color.set(REEF_PALETTE[Math.floor(rng() * REEF_PALETTE.length)]!);
         else if (tinted) roleColor(plan.template.palette, roles[Math.floor(rng() * roles.length)]!, color);
-        else foliageTint(kind, rng, color).multiplyScalar(0.95);
+        else foliageTint(kind, rng, color).multiplyScalar(lit ? 0.62 * POLISH_GAIN : 0.95);
         mesh.setColorAt(i, color);
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.meshes.push(mesh);
       this.object.add(mesh);
+      if (lit && hasModel(kind)) this.useModel(kind, mesh, material as MeshStandardMaterial, width, height);
+    }
+    if (this.litMaterials.length > 0) {
+      void loadSkyEnvironment().then((sky) => {
+        if (!sky || this.disposed) return;
+        for (const m of this.litMaterials) applySky(m, sky);
+      });
     }
     this.apply(scaleStore.mode);
     this.off = scaleStore.subscribe((mode) => this.apply(mode));
   }
 
+  /** Swaps the procedural fallback for the authored model of the kind, fitted like the instances of the world. */
+  private useModel(kind: ShapeKind, mesh: InstancedMesh, material: MeshStandardMaterial, width: number, height: number): void {
+    mesh.visible = false; // no old shape shows before (or inside) the model
+    const set = TEXTURE_SET[kind];
+    if (set) {
+      void loadDetailMaps(set).then((maps) => {
+        if (maps && !this.disposed) applyDetailMaps(material, maps);
+      });
+    }
+    void loadModelGeometry(kind).then((raw) => {
+      mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
+      if (!raw || this.disposed) return;
+      const fitted = fitModel(raw, MODELS[kind]!, width, height);
+      const geometry = withLitAttributes(fitted);
+      if (geometry !== fitted) fitted.dispose();
+      const old = mesh.geometry;
+      mesh.geometry = geometry;
+      old.dispose();
+      this.geometries.push(geometry);
+      material.vertexColors = geometry.hasAttribute('color');
+      material.needsUpdate = true;
+    });
+  }
+
   /** Same centre and ratio as the plate: the backdrop is part of the world at whatever scale it is shown. */
   private apply(mode: ScaleMode): void {
     const at = anchorPlacement(mode);
-    this.object.position.set(at.x, 0, at.z); // on the ground, whatever the height of the table
-    this.object.scale.setScalar(plateWidthM(mode) / IMMERSIVE_PLATE_M);
+    this.object.position.set(at.x, templateKeepsPlate(this.template) ? 0 : at.y, at.z); // on the ground: a plate world stands on a table, any other world on the ground itself
+    // Horizon positions are in immersive metres around a world `span` plates wide; the diorama frames only the middle of it.
+    const ts = this.terrainSize;
+    this.object.scale.setScalar(rootScale(mode, ts) / rootScale('immersive', ts));
   }
 
   update(): void {}
 
   dispose(): void {
+    this.disposed = true;
     this.off();
+    for (const m of this.litMaterials) m.dispose();
     for (const mesh of this.meshes) mesh.dispose();
     for (const geometry of this.geometries) geometry.dispose();
     this.material.dispose();

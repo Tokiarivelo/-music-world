@@ -4,6 +4,7 @@ import { makeTemplate } from './__fixtures__/templates';
 import { LAYOUT_CELL_MARGIN, LAYOUT_CELL_SIZE, PLATE_INSET } from './constants';
 import { LAYOUT_MODES, isLayoutMode, pitchFraction, placeNote, zonesFor, type ZoneRect } from './layout';
 import { parseRange } from './mapping';
+import { worldSize } from './city';
 
 const KINDS = ['terrain_ridge', 'building', 'spike', 'crystal', 'cluster', 'recipe:tower'] as const;
 
@@ -36,7 +37,7 @@ describe('zonesFor', () => {
       terrain: { size: 10 },
       zones: [{ kind: 'building', xMin: -1, xMax: 0, zMin: 0.5, zMax: 1 }],
     });
-    const half = 5 * PLATE_INSET;
+    const half = (worldSize(tpl) / 2) * PLATE_INSET;
     expect(zonesFor('building', tpl)).toEqual([{ xMin: -half, xMax: 0, zMin: 0.5 * half, zMax: half }]);
     expect(zonesFor('spike', tpl)).toEqual([{ xMin: -half, xMax: half, zMin: -half, zMax: half }]);
   });
@@ -49,7 +50,7 @@ describe('zonesFor', () => {
         { kind: 'spike', xMin: 0.2, xMax: 0.2, zMin: 0, zMax: 1 },
       ],
     });
-    const h = 2 * PLATE_INSET;
+    const h = (worldSize(tpl) / 2) * PLATE_INSET;
     expect(zonesFor('spike', tpl)).toEqual([{ xMin: -0.5 * h, xMax: 0.5 * h, zMin: 0, zMax: h }]);
   });
 });
@@ -71,7 +72,7 @@ describe('placeNote (requirement 1.4)', () => {
           const p = placeNote(seed, `n_${n}`, midi, range, rects);
           expect(p.y).toBe(0);
           expect(rects.some((r) => inside(p, r))).toBe(true);
-          const half = (size / 2) * PLATE_INSET;
+          const half = (worldSize(tpl) / 2) * PLATE_INSET;
           expect(Math.abs(p.x) <= half && Math.abs(p.z) <= half).toBe(true);
         },
       ),

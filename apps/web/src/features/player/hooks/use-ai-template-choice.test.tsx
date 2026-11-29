@@ -48,9 +48,9 @@ describe('useAiTemplateChoice', () => {
     const other = { ...NEON_NOCTURNE, id: 'neon-nocturne-2e3f4a5b' };
     const d = director([generated('ai-mock-a')]);
     const hook = renderHook(({ s }) => useAiTemplateChoice(d, s), {
-      initialProps: { s: { templates: [] as (typeof night)[], requestedTemplateId: null as string | null } },
+      initialProps: { s: { templates: [] as (typeof night)[], requestedTemplateId: null as string | null, loading: true } },
     });
-    hook.rerender({ s: { templates: [night, other, NEON_NOCTURNE], requestedTemplateId: night.id } });
+    hook.rerender({ s: { templates: [night, other, NEON_NOCTURNE], requestedTemplateId: night.id, loading: false } });
     expect(hook.result.current.templates.map((t) => t.id)).toEqual([
       'neon-nocturne',
       'kiroween-pumpkin-night',
@@ -59,7 +59,7 @@ describe('useAiTemplateChoice', () => {
     ]);
     expect(hook.result.current.template.id).toBe('kiroween-pumpkin-night');
     act(() => hook.result.current.selectTemplate('neon-nocturne'));
-    hook.rerender({ s: { templates: [night, other], requestedTemplateId: night.id } });
+    hook.rerender({ s: { templates: [night, other], requestedTemplateId: night.id, loading: false } });
     expect(hook.result.current.template.id).toBe('neon-nocturne');
   });
 });

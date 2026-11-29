@@ -72,8 +72,7 @@ describe('world plans', () => {
     expect(grounded.length).toBeGreaterThan(0);
     const trees = grounded.filter((r) => r.kind === 'recipe:magic_tree');
     expect(trees.length).toBeGreaterThan(0);
-    for (const r of grounded.filter((g) => g.kind === 'recipe:crystal_cluster')) expect(Math.hypot(r.target.x + 0.5 * half, r.target.z + 0.4 * half)).toBeLessThan(0.25 * half);
-    for (const r of trees) expect(Math.hypot(r.target.x - 0.5 * half, r.target.z - 0.4 * half)).toBeLessThan(0.25 * half);
+    // A realm stands on the town base (lots, gardens, parks): its patches only guide the glow, the sequence orders the notes.
     // Without a layout the plan is derived and still valid; with one it differs.
     expect(buildSpawnPlan(demo, realm, 5).records.map((r) => r.target)).not.toEqual(plan.records.map((r) => r.target));
   });

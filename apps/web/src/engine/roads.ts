@@ -9,6 +9,7 @@
  * disappears). Bridges and tunnels alternate, so the picture is varied.
  */
 import { hashSeed, mulberry32, uniform } from './prng';
+import { templateHasTown } from './town';
 import type { WorldTemplate } from './types';
 
 export const ROAD_HALF_WIDTH = 0.46;
@@ -213,8 +214,7 @@ export function buildRoads(seed: number, size: number): RoadNetwork {
 /** Does the template drive vehicles (so it needs roads)? */
 export function templateHasRoads(template: WorldTemplate): boolean {
   const driving = (kind: string): boolean => kind === 'car' || kind === 'bicycle';
-  const city = (template.mappings ?? []).some((m) => m.spawn === 'building'); // a city has boulevards, and its notes become cars
-  if (city) return false; // a city drives on its street grid (`traffic.ts`), not on boulevards
+  if (templateHasTown(template)) return false; // a city or town drives on its street grid (`traffic.ts`), not on boulevards
   return template.scenery.some((s) => driving(s.kind)) || template.mappings.some((m) => driving(m.spawn));
 }
 

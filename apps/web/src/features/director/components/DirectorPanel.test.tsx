@@ -51,11 +51,13 @@ describe('DirectorPanel', () => {
 
   it('shows progress and errors, and disables the button while generating', () => {
     const { rerender } = render(<DirectorPanel director={state({ status: 'generating' })} template={NEON_NOCTURNE} />);
-    expect(screen.getByRole('status').textContent).toBe('Generating your world…');
+    expect(screen.getByRole('status').textContent).toBe('The ghost is painting a new world…');
     expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
     rerender(
       <DirectorPanel director={state({ status: 'error', errorKey: 'RATE_LIMITED' })} template={NEON_NOCTURNE} />,
     );
-    expect(screen.getByRole('alert').textContent).toBe('Too many worlds generated. Try again later.');
+    expect(screen.getByRole('alert').textContent).toBe(
+      'The ghost needs a breather — too many worlds generated. Try again in a moment.',
+    );
   });
 });

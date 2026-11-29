@@ -37,6 +37,7 @@ uniform float uTime;
 uniform float uGlow;
 uniform float uSky;
 uniform float uBands;
+uniform float uHue;
 uniform vec3 uNotes[${NOTE_LIGHTS}]; // x: along the curtain (0..1), y: strength, z: height up the curtain (0..1), or -1 for a column at the foot
 varying vec2 vGrid;
 void main() {
@@ -62,6 +63,13 @@ void main() {
   lit = min(lit, 1.0) * mix(1.0, rays, 0.5);
   alpha = clamp(alpha * (1.0 + 0.9 * lit) + 0.18 * lit * uGlow, 0.0, 0.65);
   col = mix(col, vec3(0.85, 1.0, 0.95), 0.18 * lit);
+  // Rhythm: the hue turns slowly with the beats (YIQ rotation), so the colours change progressively with the music.
+  float hc = cos(uHue), hs = sin(uHue);
+  mat3 toYiq = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
+  mat3 toRgb = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
+  vec3 yiq = toYiq * col;
+  yiq.yz = mat2(hc, -hs, hs, hc) * yiq.yz;
+  col = clamp(toRgb * yiq, 0.0, 1.0);
   gl_FragColor = vec4(col, alpha);
   #include <colorspace_fragment>
 }`;
@@ -138,6 +146,8 @@ export interface AuroraCurtain {
   /** Song time in seconds; with `reducedMotion` the curtain stays still. */
   update(t: number): void;
   /** Lights the ribbon under the given notes: `x` along the staff (0..1), `strength` 0..1. At most `NOTE_LIGHTS`. */
+  /** Turns the colours of the curtain by `hue` radians and swells its glow by `pulse` (0..1, the last beat). */
+  setRhythm(hue: number, pulse: number): void;
   setNotes(notes: readonly { x: number; strength: number; y?: number }[]): void;
   dispose(): void;
 }
@@ -160,6 +170,7 @@ export function createAuroraCurtain(
       uAmplitude: { value: reducedMotion ? 0 : plateSize * (sky ? 0.09 : 0.035) },
       uSky: { value: sky ? 1 : 0 },
       uBands: { value: ring?.bands ?? 0 },
+      uHue: { value: 0 },
       uNotes: { value: Array.from({ length: NOTE_LIGHTS }, () => new Vector3(0, 0, -1)) },
       uGlow: { value: glow },
       uColorA: { value: new Color(palette.primary) },
@@ -180,6 +191,10 @@ export function createAuroraCurtain(
     mesh,
     update(t) {
       material.uniforms.uTime!.value = reducedMotion ? 0 : t;
+    },
+    setRhythm(hue, pulse) {
+      material.uniforms.uHue!.value = hue;
+      material.uniforms.uGlow!.value = glow * (1 + 0.35 * pulse);
     },
     setNotes(notes) {
       const lights = material.uniforms.uNotes!.value as Vector3[];

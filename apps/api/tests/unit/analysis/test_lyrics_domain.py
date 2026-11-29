@@ -3,7 +3,7 @@
 from hypothesis import given
 from hypothesis import strategies as st
 
-from music_world.analysis.domain.lyrics import LAST_LINE_SEC, LyricLine, fit_lyrics, parse_lrc
+from music_world.analysis.domain.lyrics import LAST_LINE_SEC, LyricLine, fit_lyrics, guess_artist_title, parse_lrc
 
 SONG = """﻿[ar:Someone]
 [ti:Demo]
@@ -62,3 +62,11 @@ def test_generated_lrc_round_trips_start_times(entries: list[tuple[int, int, int
     text = "\n".join(f"[{m:02d}:{s:02d}.{c:02d}]{words}" for m, s, c, words in entries)
     expected = sorted(m * 60 + s + c / 100 for m, s, c, words in entries if words.strip())
     assert [round(line.start, 6) for line in parse_lrc(text)] == [round(t, 6) for t in expected]
+
+
+def test_guess_artist_title_handles_glued_features_and_brackets() -> None:
+    assert guess_artist_title("David_Guettaft._Sia_-_Titanium_(mp3.pm).mp3") == (
+        "David Guetta ft. Sia",
+        "Titanium",
+    )
+    assert guess_artist_title("01 - Queen - Bohemian Rhapsody.mp3") == ("Queen", "Bohemian Rhapsody")

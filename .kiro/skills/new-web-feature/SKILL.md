@@ -1,6 +1,6 @@
 ---
 name: new-web-feature
-description: Scaffold or extend a feature-first module in apps/web/src/features (components, hooks, store, api, consts, interfaces, barrel) following Music World frontend rules. Use when adding UI such as upload, player, world-view, director, template-store, template-editor or auth.
+description: Scaffold or extend a feature-first module in apps/web/src/features (components, hooks, store, api, consts, interfaces, barrel) following Music World frontend rules. Use when adding UI such as upload, player, world-view, director, template-store, template-editor or auth. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # New web feature

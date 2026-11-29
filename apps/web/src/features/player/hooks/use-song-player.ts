@@ -18,6 +18,8 @@ export interface SongPlayer {
   /** Number of times the song was started from its beginning (first Play, or Play after the end): 0 before. */
   run: number;
   toggle(): void;
+  /** Starts the song again from 0 as a new run (a new play seed), whether it was playing, paused or finished. */
+  restart(): void;
   seek(sec: number): void;
   seekBy(deltaSec: number): void;
   /** Mutes the song, keeping its clock ("Play my edits"). */
@@ -83,6 +85,16 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
     }
   }, []);
 
+  const restart = useCallback(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    void ctxRef.current?.resume();
+    player.seek(0);
+    setRun((r) => r + 1);
+    player.play();
+    setPlaying(true);
+  }, []);
+
   const seek = useCallback((sec: number) => playerRef.current?.seek(sec), []);
   const seekBy = useCallback((delta: number) => {
     const player = playerRef.current;
@@ -91,5 +103,5 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
 
   const setMuted = useCallback((muted: boolean) => playerRef.current?.setMuted(muted), []);
 
-  return { clock, ready, playing, duration, run, toggle, seek, seekBy, setMuted };
+  return { clock, ready, playing, duration, run, toggle, restart, seek, seekBy, setMuted };
 }

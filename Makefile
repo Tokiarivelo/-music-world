@@ -1,5 +1,5 @@
 # Music World — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: ocean-models help install garage-init garage-up \
+.PHONY: town-props ocean-models help install garage-init garage-up \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
@@ -24,6 +24,7 @@ API_PORT ?= 8000
 # `make dev-local` (no Docker): SQLite file under apps/api/.data instead of Postgres.
 LOCAL_DB ?= sqlite+aiosqlite:///.data/dev.db
 HAS_REDIS := $(shell command -v redis-server 2>/dev/null)
+export PYTHONUNBUFFERED := 1
 
 help: ## List targets
 	@grep -hE "^[a-z0-9-]+:.*## " $(MAKEFILE_LIST) | sed -E "s/:.*## /\t/" | expand -t 16
@@ -65,12 +66,12 @@ kill-all: kill-web ## Stop every host dev process of the project (web, api, work
 dev-all: ## Everything in one terminal: Postgres, Redis and Garage in Docker, then API, worker and web on the host (Ctrl+C stops the three)
 	@$(MAKE) --no-print-directory kill-all
 	@$(MAKE) --no-print-directory dev-infra garage-up
-	$(MAKE) -j3 --output-sync=line dev-api dev-worker dev-web
+	$(MAKE) -j3 dev-api dev-worker dev-web
 
 dev-local: ## Everything on the host, no Docker: API (SQLite) + web, plus Redis and the worker when redis-server is installed
 	@mkdir -p $(API)/.data
 	@test -n "$(HAS_REDIS)" || echo "make dev-local: redis-server not found: uploads are not analysed (demo, editor, store, sign-in work). Install redis-server or use make dev-infra"
-	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j4 --output-sync=line dev-api dev-web $(if $(HAS_REDIS),dev-redis dev-worker)
+	DATABASE_URL=$(LOCAL_DB) $(MAKE) -j4 dev-api dev-web $(if $(HAS_REDIS),dev-redis dev-worker)
 
 dev-redis: ## Redis on the host (needs redis-server): 127.0.0.1:6379, no persistence
 	redis-server --bind 127.0.0.1 --port 6379 --save "" --appendonly no
@@ -156,6 +157,9 @@ check-api: test-api ## Lint, format check, types and tests of the API
 
 ocean-models: ## Rebuild the ocean life models (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_ocean.py --out apps/web/public/models
+
+town-props: ## Rebuild the street and garden props of the towns (same bpy setup as `make models`)
+	$(or $(PYTHON),python3) -I scripts/blender/build_town_props.py --out apps/web/public/models
 
 fantasy-models: ## Rebuild the Enchanted Realm models (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_fantasy.py --out apps/web/public/models

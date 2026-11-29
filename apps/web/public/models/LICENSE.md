@@ -52,6 +52,18 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `magic_tree.glb` | `recipe:magic_tree` (fantasy, polished templates) | see `build_fantasy.py` |
 | `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | see `build_fantasy.py` |
 | `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | see `build_fantasy.py` |
+| `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | see `build_village.py` |
+| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | see `build_village.py` |
+| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | see `build_village.py` |
+| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | see `build_village.py` |
+| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | see `build_village.py` |
+| `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
+| `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | see `build_halloween.py` |
+| `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |
+| `halloween_monster.glb` | `recipe:halloween_monster` (Halloween, polished templates) | see `build_halloween.py` |
+| `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |
+| `gothic_tombstone.glb` | `recipe:gothic_tombstone` (Halloween, polished templates) | see `build_halloween.py` |
+| `witch_cauldron.glb` | `recipe:witch_cauldron` (Halloween, polished templates) | see `build_halloween.py` |
 
 Fantasy models come from `scripts/blender/build_fantasy.py` (`make fantasy-models`).
 
@@ -59,3 +71,16 @@ Ocean models come from `scripts/blender/build_ocean.py` (`make ocean-models`); t
 
 Each file is one mesh with its colors baked into vertex colors (`COLOR_0`), a baked ambient occlusion, no material and no
 texture.
+
+## Town props (`scripts/blender/build_town_props.py`, `make town-props`)
+
+MIT, modelled from primitives; reference photographs were only read for proportions and colours.
+
+| File | Kind | Budget |
+|---|---|---|
+| `park_bench.glb` | `recipe:park_bench` | 1500 |
+| `stone_fountain.glb` | `recipe:stone_fountain` | 1800 |
+| `market_stall.glb` | `recipe:market_stall` | 2200 |
+| `picket_fence.glb` | `recipe:picket_fence` | 1400 |
+| `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
+| `flower_planter.glb` | `recipe:flower_planter` | 1300 |

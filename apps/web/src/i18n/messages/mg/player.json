@@ -11,5 +11,8 @@
   "errors.PROJECT_NOT_FOUND": "Tsy misy ity hira ity.",
   "errors.ANALYSIS_NOT_READY": "Mbola andalam-panadihadiana ity hira ity. Miverena afaka minitra.",
   "errors.NETWORK": "Tsy azo tratra ny serivera. Andramo indray.",
-  "errors.UNKNOWN": "Tsy azo nampidirina ity tontolo ity."
+  "errors.UNKNOWN": "Tsy azo nampidirina ity tontolo ity.",
+  "picker.title": "Misafidiana môdely",
+  "picker.cancel": "Foano",
+  "picker.replay": "Ampiharo ary alefaso indray"
 }

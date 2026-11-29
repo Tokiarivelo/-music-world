@@ -150,8 +150,9 @@ function addSway(material: MeshStandardMaterial): void {
  *   wing    the wings of a manta flap, more toward the tips
  *   pulse   the bell of a jellyfish contracts and relaxes, the tentacles trail
  *   plant   the plant leans and sways with the current, more toward the top
+ *   spin    the sails of a windmill turn round the hub on the front of the tower
  */
-export type SwimMode = 'tail' | 'fluke' | 'wing' | 'pulse' | 'plant';
+export type SwimMode = 'tail' | 'fluke' | 'wing' | 'pulse' | 'plant' | 'spin';
 
 export const SWIM_MODES: Readonly<Record<string, { mode: SwimMode; speed: number; amount: number }>> = {
   'recipe:shark': { mode: 'tail', speed: 3.4, amount: 0.07 },
@@ -164,6 +165,7 @@ export const SWIM_MODES: Readonly<Record<string, { mode: SwimMode; speed: number
   'recipe:manta_ray': { mode: 'wing', speed: 2.2, amount: 0.12 },
   'recipe:dragon': { mode: 'wing', speed: 3.2, amount: 0.1 },
   'recipe:jellyfish': { mode: 'pulse', speed: 2.6, amount: 1 },
+  'recipe:village_windmill': { mode: 'spin', speed: 0.9, amount: 1 },
   'recipe:kelp': { mode: 'plant', speed: 1.1, amount: 0.3 },
   'recipe:seagrass': { mode: 'plant', speed: 1.5, amount: 0.3 },
   'recipe:sea_anemone': { mode: 'plant', speed: 1.8, amount: 0.07 },
@@ -171,6 +173,12 @@ export const SWIM_MODES: Readonly<Record<string, { mode: SwimMode; speed: number
 };
 
 const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
+  spin: `float hubY = mwHeight * 0.608;
+  float sail = step(0.24, position.x) * step(0.2, position.y / max(mwHeight, 0.001));
+  float dy = (position.y - hubY) / max(mwAspect, 0.001);
+  float ang = (mwTime * mwSpeed + mwPhase) * sail;
+  transformed.y = hubY + (dy * cos(ang) - position.z * sin(ang)) * mwAspect;
+  transformed.z = dy * sin(ang) + position.z * cos(ang);`,
   tail: `float w = pow(clamp(0.5 - position.x, 0.0, 1.0), 1.5);
   transformed.z += sin(mwTime * mwSpeed - position.x * 5.0 + mwPhase) * mwAmount * w;`,
   fluke: `float w = pow(clamp(0.5 - position.x, 0.0, 1.0), 1.5);
@@ -191,13 +199,16 @@ const SWIM_BODY: Readonly<Record<SwimMode, string>> = {
 function addSwim(material: MeshStandardMaterial, mode: SwimMode, speed: number, amount: number): void {
   const time = { value: 0 };
   const height = { value: 1 };
+  const aspect = { value: 1 };
+  material.userData.mwAspect = aspect;
   material.userData.mwTime = time;
   material.userData.mwHeight = height;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.mwTime = time;
     shader.uniforms.mwHeight = height;
+    shader.uniforms.mwAspect = aspect;
     shader.vertexShader =
-      'uniform float mwTime;\nuniform float mwHeight;\n' +
+      'uniform float mwTime;\nuniform float mwHeight;\nuniform float mwAspect;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>

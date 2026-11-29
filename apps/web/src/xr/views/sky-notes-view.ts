@@ -6,16 +6,34 @@
  */
 import { Group } from 'three';
 import type { SpawnPlan } from '@/engine/spawn-plan';
-import { SKY_CURTAINS, SKY_CURTAIN_SPACING_GAPS, SKY_HEIGHT_GAPS, skyHeightFraction, skyPath, skyU } from '@/engine/sky';
+import { SKY_RINGS, SKY_CURTAINS, SKY_CURTAIN_SPACING_GAPS, SKY_HEIGHT_GAPS, skyHeightFraction, skyPath, skyU } from '@/engine/sky';
 import { staffPoint } from '@/engine/staff';
 import type { WorldState } from '@/engine/world-state';
 import { objectScale, scaleStore } from '../scale';
 import { skyStore } from '../sky-store';
+import { GLASS_LIGHT } from '../shapes/city-materials';
 import { AURORA_COLORS, AURORA_GREENS, AURORA_TOPS } from './aurora-colors';
 import { buildRingGeometry, createAuroraCurtain, NOTE_LIGHTS, type AuroraCurtain } from './aurora-curtain';
 import type { WorldView } from './world-view';
 
 export { AURORA_COLORS } from './aurora-colors';
+
+/** Beats for the aurora to turn through the whole colour wheel. */
+const BEATS_PER_TURN = 48;
+
+/** Position in beats at time `t` (fractional between two beats), by binary search over the beat times. */
+export function beatPosition(beats: readonly number[], t: number): number {
+  if (beats.length === 0) return t * 2;
+  let lo = 0, hi = beats.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (beats[mid]! <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  const prev = beats[lo - 1] ?? 0;
+  const next = beats[lo] ?? prev + 0.5;
+  return Math.max(0, lo - 1) + (next > prev ? Math.min(1, Math.max(0, (t - prev) / (next - prev))) : 0);
+}
 
 export class SkyNotesView implements WorldView {
   readonly object = new Group();
@@ -41,18 +59,14 @@ export class SkyNotesView implements WorldView {
       const curtain = createAuroraCurtain(path, { primary: AURORA_GREENS[i % AURORA_GREENS.length]!, accent: next, secondary: AURORA_TOPS[i % AURORA_TOPS.length]! }, gap * SKY_HEIGHT_GAPS / 0.22, 0.55, reduced, true);
       const side = (i - (SKY_CURTAINS - 1) / 2) * SKY_CURTAIN_SPACING_GAPS * gap;
       curtain.mesh.position.set(nx * side, 0, nz * side);
+      curtain.mesh.visible = false; // the arcs above the town are gone; the notes still light them, the horizon rings stay
       this.curtains.push(curtain);
       this.object.add(curtain.mesh);
     }
     // The real thing fills the sky: three curtains all the way round the horizon, at different distances and heights,
     // with drifting patches of light between dark gaps. Plate units: the landscape reaches about 55 of them.
     const size = plan.template.terrain.size;
-    const rings = [
-      { radius: size * 2.1, bottom: size * 0.22, height: size * 0.55, bands: 4 },
-      { radius: size * 3.8, bottom: size * 0.4, height: size * 1.2, bands: 3 },
-      { radius: size * 5.4, bottom: size * 0.5, height: size * 1.5, bands: 4 },
-      { radius: size * 7.0, bottom: size * 0.8, height: size * 2.0, bands: 5 },
-    ];
+    const rings = SKY_RINGS.map((r) => ({ radius: size * r.radius, bottom: size * r.bottom, height: size * r.height, bands: r.bands }));
     rings.forEach((r, i) => {
       const colors = { primary: AURORA_GREENS[i % AURORA_GREENS.length]!, accent: AURORA_COLORS[(i + 1) % AURORA_COLORS.length]!, secondary: AURORA_TOPS[i % AURORA_TOPS.length]! };
       const ring = createAuroraCurtain(path, colors, r.height / 0.22, 0.5, reduced, true, { geometry: buildRingGeometry(r.radius, r.bottom, r.height), bands: r.bands });
@@ -78,6 +92,11 @@ export class SkyNotesView implements WorldView {
     if (!on || state.t === this.lastT) return;
     this.lastT = state.t;
     for (const c of this.curtains) c.update(state.t);
+    // The colours turn with the beats, one full turn every `BEATS_PER_TURN`; the glass of the buildings mirrors them.
+    const hue = (beatPosition(this.plan.beats, state.t) / BEATS_PER_TURN) * Math.PI * 2;
+    this.curtains.forEach((c, i) => c.setRhythm(hue + i * 0.35, state.pulses.beat));
+    GLASS_LIGHT.color.set(AURORA_COLORS[0]).offsetHSL(hue / (Math.PI * 2), 0, 0);
+    GLASS_LIGHT.pulse.value = state.pulses.beat;
     // The notes hang in the three curtains: each curtain glows around the notes that sit on it, at their own height.
     for (let i = 0; i < SKY_CURTAINS; i += 1) {
       const lights = state.skyNotes

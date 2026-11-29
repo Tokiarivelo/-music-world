@@ -45,3 +45,11 @@ def test_parse_layout_keeps_only_kinds_of_the_template_and_rejects_nonsense() ->
     assert layout is not None and [s.kind for s in layout.sequence] == ["recipe:magic_tree"]
     assert parse_layout({"patches": [], "sequence": []}, template) is None
     assert parse_layout({**raw, "sequence": [{"kind": "recipe:magic_tree", "patch": "zz"}]}, template) is None
+
+
+def test_mock_layout_of_a_town_keeps_its_houses_and_a_city_keeps_its_mix() -> None:
+    village = json.loads((FEATURED / "rustic-village.json").read_text())
+    assert mock_layout(village, "sha256:abc")["sequence"] == []  # the town's own rules build the houses
+    city = json.loads((FEATURED / "living-city.json").read_text())
+    kinds = {s["kind"] for s in mock_layout(city, "sha256:abc")["sequence"]}
+    assert {"building", "tree"} <= kinds

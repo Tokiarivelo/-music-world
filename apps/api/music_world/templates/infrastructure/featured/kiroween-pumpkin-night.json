@@ -17,8 +17,8 @@
     "path": "diagonal_curve",
     "clef": "treble",
     "glow": 1.0,
-    "lookahead": 4.0,
-    "fallDuration": 0.45
+    "lookahead": 5.0,
+    "fallDuration": 1.2
   },
   "mappings": [
     { "when": { "chord": true, "pitch": "<60" }, "spawn": "cluster", "heightFrom": "velocity", "colorRole": "accent" },

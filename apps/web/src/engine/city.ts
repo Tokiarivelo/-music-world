@@ -10,6 +10,7 @@
  */
 import { BENTHIC_THEME } from './benthic';
 import { PLATE_INSET } from './constants';
+import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
 import type { ShapeKind, WorldTemplate } from './types';
@@ -67,6 +68,15 @@ export interface Garden {
   readonly key: number;
 }
 
+/** A spot on a sidewalk for street furniture (billboards, signs): it faces the road it stands beside. */
+export interface Roadside {
+  readonly x: number;
+  readonly z: number;
+  /** Yaw that turns the front (+z) of the object toward the road. */
+  readonly yaw: number;
+  readonly key: number;
+}
+
 export interface Street {
   readonly axis: 'x' | 'z'; // 'x': runs along x, at `at` on z
   readonly at: number;
@@ -117,20 +127,22 @@ export interface City {
   readonly gardens: readonly Garden[]; // sorted by key
   /** Spots of the big things (needles, hills) in the parks, sorted by key. */
   readonly monuments: readonly Garden[];
+  /** Sidewalk spots of the street furniture, sorted by key. */
+  readonly roadside: readonly Roadside[];
   readonly lights: readonly TrafficLight[];
   /** Radius of the furthest thing, plate metres. */
   readonly maxRadius: number;
 }
 
-/** Does the template want a city: notes make buildings (Neon Nocturne, Living City). */
+/** Does the template stand on the town base: notes make buildings (Neon Nocturne, Living City) or a recipe is a building (village, manor, realm). */
 export function templateHasCity(template: WorldTemplate): boolean {
-  return (template.mappings ?? []).some((m) => m.spawn === 'building');
+  return templateHasTown(template);
 }
 
 /** A city fills a world this many times wider than the template's plate: the plate no longer limits the world. */
-export const CITY_SPAN = 4;
+export const CITY_SPAN = 6;
 /** Largest world of a city, in plate metres. */
-export const CITY_MAX_SIZE = 64;
+export const CITY_MAX_SIZE = 84;
 
 /** A reef or a realm (I41): objects grow in patches, so the world is wider than the plate too, less than a city. */
 export const GROUNDED_SPAN = 2;
@@ -150,7 +162,8 @@ function hasGroundedLife(template: WorldTemplate): boolean {
 export function worldSpan(template: WorldTemplate): number {
   // Capped: the plan has thousands of spots per 10 000 square units, so a template with a big plate is not widened as much.
   if (templateHasCity(template)) return Math.max(1, Math.min(CITY_SPAN, CITY_MAX_SIZE / Math.max(1, template.terrain.size)));
-  if (hasGroundedLife(template)) return Math.max(1, Math.min(GROUNDED_SPAN, GROUNDED_MAX_SIZE / Math.max(1, template.terrain.size)));
+  // A reef, a realm, or any open world (sky, space, air): objects stand in patches over a wider world than the plate.
+  if (hasGroundedLife(template) || groundedKindsOf(template).length > 0) return Math.max(1, Math.min(GROUNDED_SPAN, GROUNDED_MAX_SIZE / Math.max(1, template.terrain.size)));
   return 1;
 }
 
@@ -161,14 +174,16 @@ export function worldSize(template: WorldTemplate): number {
 
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  return buildCity(seed, worldSize(template), false); // the street grid is the only road network of a city
+  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
 const MONUMENT_KINDS: ReadonlySet<string> = new Set(['spike', 'terrain_ridge', 'crystal', 'cluster']);
 
-export function isCityKind(kind: ShapeKind): 'building' | 'garden' | 'monument' | null {
+export function isCityKind(kind: ShapeKind): 'building' | 'garden' | 'monument' | 'roadside' | null {
   if (kind === 'building') return 'building';
+  const town = townClassOf(kind);
+  if (town) return town;
   if (MONUMENT_KINDS.has(kind)) return 'monument';
   return kind === 'tree' || kind === 'conifer' || kind === 'bush' ? 'garden' : null;
 }
@@ -190,8 +205,8 @@ export function inLake(city: Pick<City, 'lakes'>, x: number, z: number, margin =
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true): City {
-  const key = `${seed}:${size}:${rings}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS): City {
+  const key = `${seed}:${size}:${rings}:${cells}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -213,6 +228,7 @@ export function buildCity(seed: number, size: number, rings = true): City {
     const cx = uniform(rng, -half + rx + 0.5, half - rx - 0.5);
     const cz = uniform(rng, -half + rx + 0.5, half - rx - 0.5);
     if (Math.hypot(cx, cz) < half * 0.3) continue;
+    if (Math.hypot(cx, cz) > half * 0.92) continue; // the world is a disc: a lake stays inside its rim
     const lake: Lake = { cx, cz, rx, rz, rot: uniform(rng, -0.6, 0.6) };
     const clear = roadDist(cx, cz) > ROAD_HALF_WIDTH + rx + 0.3;
     const apart = lakes.every((o) => Math.hypot(o.cx - cx, o.cz - cz) > o.rx + rx + 0.8);
@@ -226,7 +242,7 @@ export function buildCity(seed: number, size: number, rings = true): City {
     for (let u = -half; u <= half + step; u += step) {
       const x = street.axis === 'x' ? u : street.at;
       const z = street.axis === 'x' ? street.at : u;
-      const wet = lakes.some((l) => lakeLevel(l, x, z, 0.08) < 1);
+      const wet = lakes.some((l) => lakeLevel(l, x, z, STREET_HALF + 0.08) < 1); // the asphalt is 2 * STREET_HALF wide: a street that only grazes a lake is bridged too, never laid over the water
       if (wet && from === null) from = u;
       if ((!wet || u > half) && from !== null) {
         bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1 });
@@ -252,12 +268,13 @@ export function buildCity(seed: number, size: number, rings = true): City {
       const far = Math.hypot(mx, mz) / reach;
       const park = far > 0.12 && blockRng() < 0.16;
       blocks.push({ x0, x1, z0, z1, park });
-      const w = (x1 - x0 - 2 * inner) / CELLS;
-      const d = (z1 - z0 - 2 * inner) / CELLS;
-      for (let a = 0; a < CELLS; a += 1) {
-        for (let b = 0; b < CELLS; b += 1) {
+      const w = (x1 - x0 - 2 * inner) / cells;
+      const d = (z1 - z0 - 2 * inner) / cells;
+      for (let a = 0; a < cells; a += 1) {
+        for (let b = 0; b < cells; b += 1) {
           const x = x0 + inner + (a + 0.5) * w;
           const z = z0 + inner + (b + 0.5) * d;
+          if (Math.hypot(x, z) > half) continue; // the world is a disc, not a square: no lot in the corners
           if (lakes.some((l) => lakeLevel(l, x, z, 0.35) < 1)) continue;
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
@@ -275,8 +292,8 @@ export function buildCity(seed: number, size: number, rings = true): City {
             }
             continue;
           }
-          const facesX = a === 0 || a === CELLS - 1;
-          const facesZ = b === 0 || b === CELLS - 1;
+          const facesX = a === 0 || a === cells - 1;
+          const facesZ = b === 0 || b === cells - 1;
           const faceX = facesX && (!facesZ || cellRng() < 0.5);
           lots.push({ x, z, yaw: faceX ? Math.PI / 2 : 0, district, variant: pickVariant(district, cellRng()), key: ragged });
         }
@@ -309,7 +326,7 @@ export function buildCity(seed: number, size: number, rings = true): City {
         for (const cz of [-1, 1] as const) {
           const x = sx + cx * off;
           const z = sz + cz * off;
-          if (Math.abs(x) > half || Math.abs(z) > half) continue;
+          if (Math.hypot(x, z) > half) continue;
           // The pole stands at the right of the road, past the stop line: the corners with cx * cz < 0 face the x streets.
           lights.push({ x, z, axis: cx * cz < 0 ? 0 : 1, facing: Math.atan2(-cx, -cz), key: Math.hypot(x, z), phase });
         }
@@ -317,7 +334,26 @@ export function buildCity(seed: number, size: number, rings = true): City {
     }
   }
 
-  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, lights, maxRadius: reach };
+  // Street furniture: two spots per block side, on the sidewalk away from the crossings, turned toward the road.
+  const roadside: Roadside[] = [];
+  const sidewalk = STREET_HALF + SIDEWALK * 0.45;
+  for (const block of blocks) {
+    for (const t of [0.3, 0.7] as const) {
+      const sides: Array<[number, number, number]> = [
+        [block.x0 + sidewalk, block.z0 + (block.z1 - block.z0) * t, -Math.PI / 2],
+        [block.x1 - sidewalk, block.z0 + (block.z1 - block.z0) * t, Math.PI / 2],
+        [block.x0 + (block.x1 - block.x0) * t, block.z0 + sidewalk, Math.PI],
+        [block.x0 + (block.x1 - block.x0) * t, block.z1 - sidewalk, 0],
+      ];
+      for (const [x, z, yaw] of sides) {
+        if (Math.hypot(x, z) > half * 0.97 || lakes.some((l) => lakeLevel(l, x, z, 0.4) < 1)) continue;
+        roadside.push({ x, z, yaw, key: Math.hypot(x, z) + (yaw + 4) * 1e-3 });
+      }
+    }
+  }
+  roadside.sort((p, q) => p.key - q.key);
+
+  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }
@@ -385,4 +421,44 @@ export function beatPosition(beats: readonly number[], t: number): number {
     else hi = mid;
   }
   return lo + (t - beats[lo]!) / (beats[hi]! - beats[lo]!);
+}
+
+/** Footprint of a recipe on the town base (`town.ts`): the recipe's own width scaled down to a lot, a garden spot or a park. */
+export function townFootprint(kind: ShapeKind, recipeFootprint: number): number | undefined {
+  if (!kind.startsWith('recipe:')) return undefined;
+  // Every recipe of a town shrinks by the same factor, so a ghost stays smaller than the house it haunts.
+  return Math.min(TOWN_MAX_FOOTPRINT[townClassOf(kind) ?? 'free'], recipeFootprint * TOWN_RECIPE_SCALE);
+}
+
+/** The spots of a town class: lots for buildings, garden spots, park spots, sidewalk spots. */
+export function poolOf(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
+  return cls === 'building' ? city.lots : cls === 'garden' ? city.gardens : cls === 'monument' ? city.monuments : city.roadside;
+}
+
+/** Share of the lots, monument and garden spots a town really uses: the rest stays open (a square, a lawn), so houses never stand wall to wall. */
+const USED_SHARE: Readonly<Record<'building' | 'garden' | 'monument' | 'roadside', number>> = { building: 0.55, garden: 0.8, monument: 0.5, roadside: 1 };
+const sparseCache = new WeakMap<object, unknown[]>();
+/** The spots a town uses, in their original order: a fixed, well-spread share (no two spots in a row are both dropped). */
+function sparse<T extends { readonly x: number; readonly z: number }>(pool: readonly T[], cls: keyof typeof USED_SHARE): readonly T[] {
+  const share = USED_SHARE[cls];
+  if (share >= 1) return pool;
+  const cached = sparseCache.get(pool);
+  if (cached) return cached as T[];
+  const kept: T[] = [];
+  let credit = 0.5;
+  for (const spot of pool) {
+    credit += share;
+    if (credit >= 1) {
+      credit -= 1;
+      kept.push(spot);
+    }
+  }
+  sparseCache.set(pool, kept);
+  return kept;
+}
+
+
+/** The spots a town really uses for a class (a share of `poolOf`): the notes, the companions and the sites all index this pool. */
+export function townPool(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
+  return sparse(poolOf(city, cls), cls);
 }

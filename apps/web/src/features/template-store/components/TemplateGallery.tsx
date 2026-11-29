@@ -1,5 +1,6 @@
 'use client';
 
+import { GhostGuide } from '@/features/onboarding';
 import { useT } from '@/i18n';
 import { listStoreTemplates, type StorePage } from '../api/template-store.api';
 import { useGallery } from '../hooks/use-gallery';
@@ -28,7 +29,9 @@ export function TemplateGallery({ list = listStoreTemplates, signedIn = false }:
         ))}
       </div>
       {status === 'loading' && <p role="status">{t('loading')}</p>}
-      {status === 'ready' && items.length === 0 && <p>{t('empty')}</p>}
+      {status === 'ready' && items.length === 0 && (
+        <GhostGuide variant="empty" message={t('empty')} action={{ label: t('createFirst'), href: '/editor' }} />
+      )}
       {status === 'error' && (
         <p role="alert" className="text-[var(--mw-accent)]">
           {t.error(errorKey)}

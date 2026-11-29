@@ -140,7 +140,7 @@ describe("Superman landing", () => {
     expect(first.eye.y).toBeGreaterThan(30); // starts high in the sky
     c.step(5, false, 800, 60);
     const last = c.consumeWalkCamera()!;
-    expect(last.eye.y).toBeCloseTo(1.6, 1);
+    expect(last.eye.y).toBeCloseTo(0.75, 1);
     c.landAt(10, 10);
     const p = c.walkPose!;
     expect(Math.hypot(p.x - 10, p.z - 10)).toBeGreaterThanOrEqual(5.4 - 1e-6);

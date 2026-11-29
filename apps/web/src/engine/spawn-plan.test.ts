@@ -5,6 +5,7 @@ import { analysisArb } from './__fixtures__/analyses';
 import { makeTemplate, templateArb } from './__fixtures__/templates';
 import { cityOf, isCityKind, templateHasCity, CONSTRUCTION_SEC, inLake } from './city';
 import { zonesFor } from './layout';
+import { groundedKindsOf } from './town';
 import { mapNote } from './mapping';
 import { foldMidi } from './edits';
 import { buildSpawnPlan, glyphOf, staffUOf } from './spawn-plan';
@@ -68,7 +69,7 @@ describe('buildSpawnPlan properties', () => {
         const plan = buildSpawnPlan(analysis, tpl, seed);
         expect(plan.records.map((r) => r.noteId).sort()).toEqual(analysis.notes.map((n) => n.id).sort());
         for (const r of plan.records) {
-          if (templateHasCity(tpl)) continue; // a city places objects on its lots and keeps the others off its roads, see below
+          if (templateHasCity(tpl) || groundedKindsOf(tpl).includes(r.kind)) continue; // a city places objects on its lots and keeps the others off its roads, see below
           const zones = zonesFor(r.kind, tpl);
           expect(
             zones.some(

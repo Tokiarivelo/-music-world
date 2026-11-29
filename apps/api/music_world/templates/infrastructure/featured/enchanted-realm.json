@@ -21,10 +21,26 @@
     "path": "diagonal_curve",
     "clef": "treble",
     "glow": 1.4,
-    "lookahead": 4.5,
-    "fallDuration": 1.5
+    "lookahead": 5.0,
+    "fallDuration": 1.2
   },
   "mappings": [
+    {
+      "when": {
+        "stem": "bass",
+        "pitch": "<43"
+      },
+      "spawn": "recipe:castle",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "vocals",
+        "velocity": ">0.85"
+      },
+      "spawn": "recipe:dragon",
+      "heightFrom": "velocity"
+    },
     {
       "when": {
         "stem": "drums"
@@ -97,22 +113,6 @@
   ],
   "zones": [],
   "scenery": [
-    {
-      "kind": "recipe:castle",
-      "count": 1
-    },
-    {
-      "kind": "recipe:dragon",
-      "count": 2
-    },
-    {
-      "kind": "recipe:wizard_tower",
-      "count": 4
-    },
-    {
-      "kind": "recipe:mushroom_house",
-      "count": 8
-    },
     {
       "kind": "recipe:giant_mushroom",
       "count": 10

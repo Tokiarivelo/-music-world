@@ -103,7 +103,7 @@ make disk && make prune               # disk usage, then safe Docker clean-up
 | World engine | `worldStateAt(plan, t)` is a pure function of playback time, driven only by the audio clock: pause, seek and replay always show the same world. Seeded PRNG per note. | `apps/web/src/engine` |
 | Default look | *Neon Nocturne*: isometric cracked plate, diagonal glowing staff with Bravura clefs and notes, lit-window city and equalizer spikes, light arcs, particles — matched to the reference image above. | `apps/web/src/templates/default`, `apps/web/src/xr` |
 | AI World Director | Summarizes the analysis (no raw notes, never full lyrics in logs), asks the model for a template, then sanitizes, clamps and validates it. Providers: Meta Muse Spark, Claude on Amazon Bedrock, deterministic mock; fallback chain, cache, per-song spend cap. LLM output is data, never code. | `apps/api/music_world/director`, `apps/web/src/features/director` |
-| Template store | E-mail magic-link accounts, publish an AI-generated template (re-validated, 32 KB, built-in shapes only), public gallery, reports that hide a template at a threshold. Launch templates: Halloween **Kiroween Pumpkin Night** and the ocean **Nemo Reef** (21 kinds of sea objects — fish, shark, whale, jellyfish, octopus, turtle, shipwreck, treasure chest, coral… — all standing on the plate before the first note, more of them growing as notes land). | `apps/api/music_world/templates`, `/templates` |
+| Template store | E-mail magic-link accounts, publish an AI-generated template (re-validated, 32 KB, built-in shapes only), public gallery, reports that hide a template at a threshold. Launch templates: Halloween **Kiroween Pumpkin Night** and the richer **Haunted Hollow** (7 custom 3D recipes: jack-o'-lantern, haunted manor…), and the ocean **Nemo Reef** (21 kinds of sea objects — fish, shark, whale, jellyfish, octopus, turtle, shipwreck, treasure chest, coral… — all standing on the plate before the first note, more of them growing as notes land). | `apps/api/music_world/templates`, `/templates` |
 | Full-screen world | The 3D view fills the whole screen on every aspect ratio (phone portrait to ultra-wide); the plate floats in a sky dome with horizon glow, stars, a fogged ground and two rings of hills, all derived from the template palette and drawn in 3 calls. The cinematic camera backs off on narrow screens to keep the plate in view. | `apps/web/src/xr/views/environment-view.ts`, `scripts/blank-ratio.mjs` |
 | Layers | **Layers** popover: Drums, Bass, Vocals, Other instruments, Chords, Lyrics, Particles and effects, Staff, each switchable with a live meter, and presets (Everything, Rhythm only, Melody only, Voice and lyrics); karaoke lyrics line when the song has an `.lrc` or lyrics found online (artist and title can be typed when the file has no tags). View only: the audio and the world state are unchanged. | `apps/web/src/engine/layers.ts`, `features/world-view` |
 | Onboarding | The home page leads to the demo in one click; a four-step guided tour (play, layers, notes, VR) opens on the first visit to `/play/demo`, can be skipped and replayed (`localStorage`, nothing sent). | `apps/web/src/features/onboarding` |
@@ -196,11 +196,14 @@ curl -k https://localhost/api/templates?limit=5          # {"items":[…],"nextC
 
 ## Built with Kiro
 
-- **Specs** — 7 specs in `.kiro/specs/` (EARS requirements, design, tasks), one per roadmap phase.
+Music World stitches together Python ML/DSP, FastAPI, a deterministic 3D world engine, and WebXR — a scope we could
+not have built before Kiro:
+
+- **Specs** — spec-first development in `.kiro/specs/` (EARS requirements, design, tasks), one commit per task.
 - **Steering** — `.kiro/steering/rules.md` is the single source of project rules for every agent.
 - **Skills** — `.kiro/skills/` · **Custom agents** — `.kiro/agents/` · **Hooks** — `.kiro/hooks/`.
-- **Property-based testing** — fast-check (engine) and Hypothesis (analysis, director, store), checked by mutation.
-- **Handoff between agents** — `docs/handoff.md`.
+- **Property-based testing** — fast-check (engine) and Hypothesis (analysis, director, store), checked by mutation (caught real data-loss bugs).
+- **Handoff between agents** — `docs/handoff.md` lets multiple agents resume without losing context.
 - Full write-up: [`KIRO_USAGE.md`](KIRO_USAGE.md).
 
 ## Languages
@@ -229,6 +232,7 @@ folder (e.g. `es/`), translate the values (keep the `{parameters}` and plural fo
 ## Documentation
 
 - Design document (French): [`PROJECT.md`](PROJECT.md) · Roadmap: [`docs/roadmap.md`](docs/roadmap.md)
+- Create and publish your own template: [`docs/create-template.md`](docs/create-template.md)
 - Current status and next steps: [`docs/handoff.md`](docs/handoff.md)
 - Security review: [`docs/security-review.md`](docs/security-review.md) · ADRs: [`docs/decisions/`](docs/decisions/)
 - Submission drafts (video, Devpost, social): [`docs/submission.md`](docs/submission.md)

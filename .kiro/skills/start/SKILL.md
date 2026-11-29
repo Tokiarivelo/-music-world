@@ -1,6 +1,6 @@
 ---
 name: start
-description: Begin a work session on Music World — load docs/handoff.md and only the spec section it names, claim the task, then state the plan. Use at the start of every session, after a context reset, or when asked "what's next", "continue", or "Read docs/handoff.md and continue".
+description: Begin a work session on Music World — load docs/handoff.md and only the spec section it names, claim the task, then state the plan. Use at the start of every session, after a context reset, or when asked "what's next", "continue", or "Read docs/handoff.md and continue". Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # Start a session

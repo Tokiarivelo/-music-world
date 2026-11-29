@@ -11,6 +11,7 @@ import {
   cityOf,
   isCityKind,
   templateHasCity,
+  poolOf,
 } from "@/engine/city";
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from "@/engine/crowd";
 import type { SpawnPlan } from "@/engine/spawn-plan";
@@ -268,12 +269,7 @@ export function obstaclesAt(
     }
     const cls = city ? isCityKind(record.kind) : null;
     if (city && cls && record.siteTo - record.siteFrom >= 1) {
-      const pool =
-        cls === "building"
-          ? city.lots
-          : cls === "garden"
-            ? city.gardens
-            : city.monuments;
+      const pool = poolOf(city, cls);
       const span = record.siteTo - record.siteFrom;
       for (let j = record.siteFrom; j < record.siteTo; j += 1) {
         const spot = pool[j];

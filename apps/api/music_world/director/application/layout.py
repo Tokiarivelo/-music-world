@@ -120,7 +120,15 @@ def mock_layout(template: dict[str, Any], audio_hash: str = "") -> dict[str, Any
     inventory = inventory_of(template)
     grounded = [i["kind"] for i in inventory if i["role"] == "benthic"]
     if not grounded:
-        city = [{"kind": i["kind"], "weight": _CITY_MIX[i["kind"]]} for i in inventory if i["kind"] in _CITY_MIX]
+        # Only a literal city (it builds the built-in `building`) takes this mix. A town builds its houses from recipes
+        # (`recipe:village_cottage`…): a mix of trees and bushes alone would replace every one of them, so it keeps its
+        # own rules and the sequence stays empty (no layout).
+        kinds = {i["kind"] for i in inventory}
+        city = (
+            [{"kind": i["kind"], "weight": _CITY_MIX[i["kind"]]} for i in inventory if i["kind"] in _CITY_MIX]
+            if "building" in kinds
+            else []
+        )
         return {"inventory": inventory, "patches": [], "sequence": city}
     themes = [t for t in THEME_ORDER if any(_THEME_OF[k] == t for k in grounded)]
     offset = int(hashlib.sha256(audio_hash.encode()).hexdigest()[:6], 16) / 0xFFFFFF * 2 * math.pi

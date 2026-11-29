@@ -21,7 +21,8 @@ import {
 import { isRecordShown } from '@/engine/layers';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
-import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, templateHasCity, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
+import { gardenGrowOf, townClassOf } from '@/engine/town';
+import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, townPool, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -105,7 +106,9 @@ const FACADES = [
   [0.72, 0.45, 0.3], [0.83, 0.74, 0.58], [0.55, 0.68, 0.5], [0.8, 0.55, 0.55], [0.45, 0.4, 0.5], [0.9, 0.8, 0.4],
   [0.35, 0.55, 0.55], [0.68, 0.3, 0.32], [0.3, 0.32, 0.3], [0.78, 0.78, 0.7], [0.85, 0.6, 0.4], [0.5, 0.6, 0.8],
 ] as const;
-const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building']);
+const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building', 'recipe:billboard', 'recipe:road_sign', 'recipe:street_sign']);
+/** Brand colours of the advertising boards: each board its own, not the palette accent for all. */
+const AD_COLORS = [[0.9, 0.25, 0.2], [0.2, 0.5, 0.9], [0.95, 0.75, 0.15], [0.25, 0.7, 0.4], [0.9, 0.9, 0.9], [0.6, 0.3, 0.8], [0.95, 0.5, 0.15], [0.15, 0.7, 0.75]] as const;
 const unitHash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
@@ -129,7 +132,10 @@ function nominalHeightOf(kind: ShapeKind, template: WorldTemplate): number {
 export class StructureView implements WorldView {
   /** Footprint of a kind here: smaller cars and trees in a city, where they must fit the streets and the houses. */
   private footprintIn(kind: ShapeKind): number {
-    return (this.cityMode ? CITY_FOOTPRINT[kind] : undefined) ?? footprintOf(kind, this.plan.template);
+    if (!this.cityMode) return footprintOf(kind, this.plan.template);
+    const own = CITY_FOOTPRINT[kind];
+    if (own !== undefined) return kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template); // trees and bushes stand next to the houses of their world
+    return townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
   readonly object = new Group();
@@ -263,8 +269,7 @@ export class StructureView implements WorldView {
   private capacityOf(kind: ShapeKind, records: number): number {
     const cls = this.city ? isCityKind(kind) : null;
     if (!this.city || cls === null) return Math.min(this.plan.budget, records);
-    const pool = cls === 'building' ? this.city.lots : cls === 'garden' ? this.city.gardens : this.city.monuments;
-    return Math.max(1, pool.length);
+    return Math.max(1, townPool(this.city, cls).length);
   }
 
   /**
@@ -276,13 +281,13 @@ export class StructureView implements WorldView {
     const out = this.drawn;
     out.length = 0;
     let used = 0;
-    const { lots, gardens, monuments } = this.city;
+    type Lot = City['lots'][number];
     for (const s of state.structures) {
       out.push(s);
       const r = this.plan.records[s.index]!;
       if (r.siteTo - r.siteFrom < 2) continue;
       const cls = isCityKind(r.kind);
-      const pool = cls === 'building' ? lots : cls === 'garden' ? gardens : monuments;
+      const pool = townPool(this.city, cls!);
       const baseHeight = r.height / (cls === 'building' ? (BUILDING_VARIANT_HEIGHT[r.variant] ?? 1) : 1);
       const span = r.siteTo - r.siteFrom;
       for (let j = r.siteFrom + 1; j < r.siteTo; j += 1) {
@@ -292,7 +297,8 @@ export class StructureView implements WorldView {
         const elapsed = state.t - r.landAt - delay;
         if (elapsed < 0) continue;
         const h = Math.abs(Math.sin(j * 12.9898 + r.index * 78.233) * 43758.5453) % 1;
-        const lot = cls === 'building' ? (spot as (typeof lots)[number]) : null;
+        const lot = cls === 'building' ? (spot as Lot) : null;
+        const side = cls === 'roadside' ? (spot as unknown as { yaw: number }) : null;
         const growth = smooth(elapsed / r.growSec);
         const companion: StructureState = (this.companions[used] ??= {} as StructureState);
         Object.assign(companion, {
@@ -302,8 +308,8 @@ export class StructureView implements WorldView {
           phase: elapsed < r.growSec ? 'growing' : 'alive',
           growth,
           position: { x: spot.x, y: 0, z: spot.z },
-          yaw: lot ? lot.yaw : h * Math.PI * 2,
-          variant: lot ? lot.variant : 0,
+          yaw: lot ? lot.yaw : side ? side.yaw : h * Math.PI * 2,
+          variant: lot && r.kind === 'building' ? lot.variant : 0,
           height: 0,
           emissive: r.emissive,
           colorRole: r.colorRole,
@@ -377,6 +383,8 @@ export class StructureView implements WorldView {
       geometry.computeBoundingBox();
       const height = material.userData.mwHeight as { value: number } | undefined;
       if (height) height.value = geometry.boundingBox!.max.y; // the body motion of ocean life is relative to it
+      const aspect = material.userData.mwAspect as { value: number } | undefined;
+      if (aspect) aspect.value = this.footprintIn(kind) / nominalHeightOf(kind, this.plan.template); // y is stretched by this before the instance scale undoes it
       material.needsUpdate = true;
       this.lastT = Number.NaN; // redraw at once, even while paused
     });
@@ -497,13 +505,31 @@ export class StructureView implements WorldView {
       // Every building gets its own tone: the palette colour, a little lighter or darker and warmer or cooler.
       const light = 0.78 + 0.4 * j;
       const warm = (unitHash(seed * 5.1 + 2) - 0.5) * 0.14;
+      // Steady: a building keeps its colour whatever the music does (only glass, water and shiny things react to it).
+      void emissive;
+      const hue = (unitHash(seed * 9.3 + 4) - 0.5) * 0.3;
       this.color
-        .setRGB(f[0] * (1 + warm), f[1], f[2] * (1 - warm))
-        .multiplyScalar(light * (0.8 + 0.5 * Math.min(1, emissive)));
+        .setRGB(f[0] * (1 + warm + hue), f[1] * (1 + hue * 0.3), f[2] * (1 - warm - hue))
+        .multiplyScalar(light);
+    } else if (kind.startsWith('recipe:')) {
+      const a = AD_COLORS[Math.floor(u * AD_COLORS.length)]!;
+      this.color.setRGB(a[0], a[1], a[2]).lerp(WHITE, 0.35);
     } else {
       let n = 0;
       foliageTint(kind, () => unitHash(seed + ++n * 7.7), this.color).multiplyScalar(0.62);
     }
+  }
+
+  /**
+   * Every house of a town has its own colours: a facade tone from the real-world palette, a little lighter or darker,
+   * blended into the template colour so the village keeps its mood. Instance colour multiplies the model's own colours.
+   */
+  private varyHouse(seed: number): void {
+    const u = unitHash(seed);
+    const f = FACADES[Math.floor(u * FACADES.length)]!;
+    const light = 0.82 + 0.36 * unitHash(seed * 3.7 + 1);
+    const tone = this.rainbowColor.setRGB(f[0], f[1], f[2]).lerp(WHITE, 0.3).multiplyScalar(light);
+    this.color.multiply(tone).multiplyScalar(1.5);
   }
 
   /** Marks an object as touched when a falling note passes through it. */
@@ -602,15 +628,16 @@ export class StructureView implements WorldView {
         this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
-        const rainbow = this.rainbow(s.index, state.t);
+        const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
         mesh.setColorAt(s.slot, this.color);
       } else {
         if (s.structureHex) this.color.set(s.structureHex).multiplyScalar(s.emissive);
         else structureColor(palette, s.colorRole, s.colorT, s.emissive, this.color);
+        if (!s.structureHex && (townClassOf(s.kind) === 'building' || townClassOf(s.kind) === 'monument')) this.varyHouse(s.index * 131 + s.slot);
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
-        const rainbow = this.rainbow(s.index, state.t);
+        const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
         else if (this.litKinds.has(s.kind) && isNaturalModel(s.kind)) {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.

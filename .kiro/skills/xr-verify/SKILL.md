@@ -1,6 +1,6 @@
 ---
 name: xr-verify
-description: Verify a Music World XR or rendering change in the IWER emulator and on a Meta Quest — enter VR, controls, sync after pause/seek, draw calls, fps, memory, dispose. Use after any change in apps/web/src/xr, the engine rendering path, templates or shapes, and before a demo or deployment.
+description: Verify a Music World XR or rendering change in the IWER emulator and on a Meta Quest — enter VR, controls, sync after pause/seek, draw calls, fps, memory, dispose. Use after any change in apps/web/src/xr, the engine rendering path, templates or shapes, and before a demo or deployment. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # XR verification

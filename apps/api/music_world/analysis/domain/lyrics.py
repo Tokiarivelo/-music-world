@@ -123,6 +123,7 @@ def guess_artist_title(file_name: str) -> tuple[str, str] | None:
     """`Artist - Title` out of an upload's file name (extension, track number and bracketed noise dropped); None when
     the name does not have that shape. Only a guess: it feeds the catalog lookup, which then checks the duration."""
     stem = file_name.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0].replace("_", " ")
+    stem = re.sub(r"(?<=[a-zA-Z0-9])(ft\.?|feat\.?|featuring)\b", r" \1", stem, flags=re.IGNORECASE)
     stem = _TRACK_NUMBER.sub("", _NOISE.sub(" ", stem))
     artist, sep, title = stem.partition(" - ")
     artist, title = " ".join(artist.split()), " ".join(title.split())

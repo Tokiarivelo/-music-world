@@ -17,6 +17,7 @@ import {
   HORIZON_FOV_DEG,
   WALK_FOV_DEG,
   NAV_DISTANCE_MAX_M,
+  NAV_FIT_WORLD_WIDTH,
   NAV_DISTANCE_MAX_WORLD_M,
   DESKTOP_CAMERA_TARGET_OFFSET,
   DESKTOP_REFERENCE_ASPECT,
@@ -475,7 +476,8 @@ async function buildWorld(
     // `viewToWorld`, so the whole landscape around the plate is in the frame.
     const big = inSession || nav.mode === "walk" || domeStore.enabled;
     scene.setScaleMode(big ? "immersive" : "diorama");
-    nav.maxDistance = big ? NAV_DISTANCE_MAX_WORLD_M : NAV_DISTANCE_MAX_M;
+    // The table-top world: never zoom out past the frame of the world (the aspect decides: a portrait phone needs more).
+    nav.maxDistance = big ? NAV_DISTANCE_MAX_WORLD_M : Math.min(NAV_DISTANCE_MAX_M, NAV_FIT_WORLD_WIDTH / Math.max(0.5, world.camera.aspect));
     if (nav.state.preset === "horizon") wide = true;
     else if (nav.state.preset !== null || nav.mode === "cinematic")
       wide = false;

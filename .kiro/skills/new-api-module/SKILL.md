@@ -1,6 +1,6 @@
 ---
 name: new-api-module
-description: Add a bounded context or a use case to the Music World FastAPI backend with Clean Architecture layers (domain, application ports and use cases, infrastructure adapters, interfaces routers and jobs), wiring, tests and docs. Use when adding backend capabilities such as projects, templates store, accounts, or a new endpoint.
+description: Add a bounded context or a use case to the Music World FastAPI backend with Clean Architecture layers (domain, application ports and use cases, infrastructure adapters, interfaces routers and jobs), wiring, tests and docs. Use when adding backend capabilities such as projects, templates store, accounts, or a new endpoint. Invoke automatically when this applies, without being asked, whatever the agent.
 ---
 
 # New API module or use case

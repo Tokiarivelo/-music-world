@@ -1,3 +1,4 @@
+import { SKY_RINGS } from '@/engine/sky';
 import { describe, expect, it } from 'vitest';
 import { makeTemplate } from '@/engine/__fixtures__/templates';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
@@ -41,12 +42,12 @@ describe('Aurora Mountain Horizon and Rainbow Descent', () => {
     for (const r of plan.records) {
       const { position } = skyPosition(plan, r, 0);
       const radius = Math.hypot(position.x, position.z);
-      // Located at the mountain ridges surrounding the plate (> 1.5 * terrain size)
-      expect(radius).toBeGreaterThan(size * 1.5);
-      expect(radius).toBeLessThan(size * 2.8);
-      // Height sits gracefully above the mountains
+      // Hangs on one of the aurora rings round the horizons
+      expect(SKY_RINGS.some((ring) => Math.abs(radius - size * ring.radius * 0.985) < 1e-6)).toBe(true);
+      // Height stays inside the band of the ring
+      const top = Math.max(...SKY_RINGS.map((ring) => ring.bottom + ring.height));
       expect(position.y).toBeGreaterThanOrEqual(plan.staff.baseY);
-      expect(position.y).toBeLessThan(size * 0.7);
+      expect(position.y).toBeLessThan(size * top);
     }
   });
 

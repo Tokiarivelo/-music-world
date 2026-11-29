@@ -16,6 +16,8 @@ AURORA_STORE_ID = "00000000-0000-7000-8000-000000000003"
 LIVING_CITY_STORE_ID = "00000000-0000-7000-8000-000000000004"
 ABYSSAL_STORE_ID = "00000000-0000-7000-8000-000000000005"
 ENCHANTED_STORE_ID = "00000000-0000-7000-8000-000000000006"
+HAUNTED_HOLLOW_STORE_ID = "00000000-0000-7000-8000-000000000007"
+RUSTIC_VILLAGE_STORE_ID = "00000000-0000-7000-8000-000000000008"
 FEATURED_AT = datetime(2026, 11, 26, tzinfo=UTC)
 # Store id → file. Fixed UUIDv7-shaped ids so links to a launch template never change.
 FEATURED_FILES: dict[str, str] = {
@@ -25,6 +27,8 @@ FEATURED_FILES: dict[str, str] = {
     LIVING_CITY_STORE_ID: "living-city.json",  # trees, clouds, cars and planes (I8)
     ABYSSAL_STORE_ID: "abyssal-currents.json",  # ocean world whose notes ride sea currents (staff style current)
     ENCHANTED_STORE_ID: "enchanted-realm.json",  # fantasy world: castle, dragons, towers, mushrooms (I40)
+    HAUNTED_HOLLOW_STORE_ID: "haunted-hollow.json",  # rich Halloween world with custom 3D recipes
+    RUSTIC_VILLAGE_STORE_ID: "rustic-village.json",  # realistic Blender-modelled village
 }
 
 

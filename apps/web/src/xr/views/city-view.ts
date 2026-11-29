@@ -5,35 +5,60 @@
  */
 import {
   BoxGeometry,
+  CanvasTexture,
+  CylinderGeometry,
   Color,
+  DoubleSide,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
   Quaternion,
   Vector3,
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cityFront, cityOf, signalColor, type City } from '@/engine/city';
+import { templateKeepsPlate } from '@/engine/town';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
+import { buildTerritory, type TerritorySign } from '../shapes/territory-geometry';
 import { resolvePoleGeometry } from '../shapes/site-recipes';
+import { StreetLamps } from './street-lamps';
 import type { WorldView } from './world-view';
 
 const POLE_HEIGHT = 0.34;
 const COLORS = [new Color('#ff3b30'), new Color('#ffc233'), new Color('#35e06b')] as const;
+const DARK = new Color('#2a1a1a');
 const Y_AXIS = new Vector3(0, 1, 0);
 
+/** Lens positions on the signal head, red on top, then amber, then green (as on every real signal), metres up the pole. */
+const LENS_Y = [POLE_HEIGHT - 0.035, POLE_HEIGHT - 0.075, POLE_HEIGHT - 0.115] as const;
+
+/** A real signal: a base plate, a slim pole, a mast arm over the road, a black head with a backplate and a visor over each lens. */
 function poleGeometry(plan: SpawnPlan): BufferGeometry {
-  const pole = new BoxGeometry(0.018, POLE_HEIGHT, 0.018).translate(0, POLE_HEIGHT / 2, 0);
-  const head = new BoxGeometry(0.055, 0.13, 0.04).translate(0, POLE_HEIGHT - 0.04, 0.012);
-  const builtin = mergeGeometries([pole.toNonIndexed(), head.toNonIndexed()]) ?? pole;
+  const parts: BufferGeometry[] = [
+    new CylinderGeometry(0.02, 0.026, 0.012, 8).translate(0, 0.006, 0),
+    new CylinderGeometry(0.009, 0.013, POLE_HEIGHT - 0.04, 8).translate(0, (POLE_HEIGHT - 0.04) / 2 + 0.012, 0),
+    new BoxGeometry(0.012, 0.012, 0.085).translate(0, POLE_HEIGHT - 0.012, 0.04), // the arm over the road
+    new BoxGeometry(0.052, 0.14, 0.03).translate(0, POLE_HEIGHT - 0.075, 0.085), // the head
+    new BoxGeometry(0.07, 0.158, 0.006).translate(0, POLE_HEIGHT - 0.075, 0.068), // the backplate
+    new BoxGeometry(0.028, 0.045, 0.02).translate(0.045, 0.2, 0.0), // pedestrian head on the pole
+  ];
+  for (const y of LENS_Y) parts.push(new BoxGeometry(0.044, 0.005, 0.022).translate(0, y + 0.02, 0.1)); // visors
+  const builtin = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))) ?? parts[0]!;
+  for (const g of parts) g.dispose();
   return resolvePoleGeometry(plan.template.recipes as Parameters<typeof resolvePoleGeometry>[0], builtin, plan.template.palette);
+}
+
+/** One round lens facing along +z, in the head. */
+function lensGeometry(index: number): BufferGeometry {
+  return new CylinderGeometry(0.014, 0.014, 0.006, 14).rotateX(Math.PI / 2).translate(0, LENS_Y[index]!, 0.1);
 }
 
 /** Night palettes get a darker ground that leans toward the template's terrain color. */
@@ -44,16 +69,41 @@ function toneOf(plan: SpawnPlan): CityTone {
   return { gain: luminance < 0.08 ? 0.62 : 1, tint: new Color(terrain), tintAmount: luminance < 0.08 ? 0.22 : 0.08 };
 }
 
+/** A sign board with its text, drawn once; null where there is no canvas (tests, workers). */
+function signTexture(text: string): CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  g.fillStyle = '#1f7a4d';
+  g.fillRect(0, 0, 512, 192);
+  g.strokeStyle = '#e8f2e8';
+  g.lineWidth = 10;
+  g.strokeRect(8, 8, 496, 176);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 76px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 256, 100);
+  return new CanvasTexture(canvas);
+}
+
 export class CityView implements WorldView {
   readonly object = new Group();
   readonly city: City;
   private readonly ground: Mesh;
   private readonly water: Mesh;
   private readonly poles: InstancedMesh;
-  private readonly lamps: InstancedMesh;
+  private readonly lamps: InstancedMesh[];
   private readonly materials: MeshBasicMaterial[];
   private readonly tint = new Color();
   private lastT = Number.NaN;
+  private readonly lanterns: StreetLamps;
+  /** Mountains, roads out of the town, river and signs round the world (not on a plate world). */
+  private readonly territory = new Group();
+  private readonly territoryDisposables: { dispose(): void }[] = [];
 
   constructor(private readonly plan: SpawnPlan) {
     this.city = cityOf(plan.template, plan.seed);
@@ -62,6 +112,7 @@ export class CityView implements WorldView {
     const waterMat = waterMaterial({ vertexColors: true });
     const poleMaterial = revealMaterial({ color: 0x3a3d45 });
     const lampMaterial = revealMaterial({ color: 0xffffff });
+    poleMaterial.color.set(0x23252b);
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial];
     this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan)), groundMaterial);
     this.ground.name = 'city:ground';
@@ -70,24 +121,59 @@ export class CityView implements WorldView {
     this.water.onBeforeRender = () => syncWater(waterMat);
     const n = this.city.lights.length;
     this.poles = new InstancedMesh(poleGeometry(plan), poleMaterial, n);
-    this.lamps = new InstancedMesh(new BoxGeometry(0.03, 0.03, 0.02).translate(0, POLE_HEIGHT - 0.04, 0.04), lampMaterial, n);
+    this.lamps = [0, 1, 2].map((k) => new InstancedMesh(lensGeometry(k), lampMaterial, n));
     const m = new Matrix4();
     const q = new Quaternion();
     this.city.lights.forEach((light, i) => {
       q.setFromAxisAngle(Y_AXIS, light.facing);
       m.compose(new Vector3(light.x, 0.01, light.z), q, new Vector3(1, 1, 1));
       this.poles.setMatrixAt(i, m);
-      this.lamps.setMatrixAt(i, m);
-      this.lamps.setColorAt(i, COLORS[0]);
+      for (const lamp of this.lamps) {
+        lamp.setMatrixAt(i, m);
+        lamp.setColorAt(i, DARK);
+      }
     });
-    for (const mesh of [this.ground, this.water, this.poles, this.lamps]) {
+    for (const mesh of [this.ground, this.water, this.poles, ...this.lamps]) {
       mesh.frustumCulled = false;
       this.object.add(mesh);
     }
+    this.lanterns = new StreetLamps(this.city, plan.durationSec);
+    this.object.add(this.lanterns.object);
+    if (!templateKeepsPlate(plan.template)) this.addTerritory();
+  }
+
+  private addTerritory(): void {
+    const { background, terrain } = this.plan.template.palette;
+    const t = buildTerritory(this.city, this.plan.seed, { terrain, background });
+    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    const wet = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    this.territoryDisposables.push(t.geometry, t.water, solid, wet);
+    this.territory.name = 'city:territory';
+    for (const [geometry, material] of [[t.geometry, solid], [t.water, wet]] as const) {
+      const mesh = new Mesh(geometry, material);
+      mesh.frustumCulled = false;
+      this.territory.add(mesh);
+    }
+    const textures = new Map<string, CanvasTexture | null>();
+    const plane = new PlaneGeometry(1.5, 0.56);
+    this.territoryDisposables.push(plane);
+    const hang = (sign: TerritorySign): void => {
+      if (!textures.has(sign.text)) textures.set(sign.text, signTexture(sign.text));
+      const map = textures.get(sign.text);
+      if (!map) return;
+      const board = new Mesh(plane, new MeshBasicMaterial({ map }));
+      this.territoryDisposables.push(board.material as MeshBasicMaterial);
+      board.position.set(sign.x + sign.nx * 0.04, sign.y, sign.z + sign.nz * 0.04);
+      board.rotation.y = Math.atan2(sign.nx, sign.nz);
+      this.territory.add(board);
+    };
+    t.signs.forEach(hang);
+    for (const map of textures.values()) if (map) this.territoryDisposables.push(map);
+    this.object.add(this.territory);
   }
 
   drawCalls(): number {
-    return 4;
+    return 9 + this.territory.children.length;
   }
 
   update(state: WorldState): void {
@@ -95,14 +181,19 @@ export class CityView implements WorldView {
     this.lastT = state.t;
     const front = cityFront(this.city, state.t, this.plan.durationSec);
     for (const material of this.materials) setReveal(material, front);
+    this.lanterns.update(state.t);
     this.city.lights.forEach((light, i) => {
-      this.lamps.setColorAt(i, this.tint.copy(COLORS[signalColor(light.axis, state.t, light.phase)]!).multiplyScalar(light.key < front ? 1.6 : 0));
+      // Only the lens of the current colour shines: red on top, amber in the middle, green at the foot.
+      const active: number = light.key < front ? signalColor(light.axis, state.t, light.phase) : -1;
+      this.lamps.forEach((lamp, k) => lamp.setColorAt(i, k === active ? this.tint.copy(COLORS[k]!).multiplyScalar(1.9) : this.tint.copy(COLORS[k]!).multiplyScalar(light.key < front ? 0.1 : 0)));
     });
-    if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
+    for (const lamp of this.lamps) if (lamp.instanceColor) lamp.instanceColor.needsUpdate = true;
   }
 
   dispose(): void {
-    for (const mesh of [this.ground, this.water, this.poles, this.lamps]) mesh.geometry.dispose();
+    for (const mesh of [this.ground, this.water, this.poles, ...this.lamps]) mesh.geometry.dispose();
     for (const material of this.materials) material.dispose();
+    for (const d of this.territoryDisposables) d.dispose();
+    this.lanterns.dispose();
   }
 }

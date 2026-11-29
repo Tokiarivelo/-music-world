@@ -125,49 +125,106 @@ function skyLoaded(id: SkyId): boolean {
 }
 
 const BIRD_VERTEX = /* glsl */ `
-attribute float aWing; // -1 left tip, 0 body, 1 right tip
+attribute float aWing; // 0 on the body, rising to 1 at the wing tips
+attribute vec3 color;
 uniform float uTime;
 uniform float uFlap;
+varying vec3 vColor;
 void main() {
   float phase = instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2] * 0.3;
+  float beat = sin(uTime * 7.0 + phase);
   vec3 p = position;
-  p.y += aWing * aWing * (sin(uTime * 8.0 + phase) * 0.5 + 0.15) * uFlap; // tips beat up and down, the elbow follows
+  // The wing beats from the shoulder: the tip lags behind the elbow, and the body rises a little on the down-stroke.
+  p.y += aWing * aWing * (beat * 0.55 + 0.12 - 0.25 * aWing * cos(uTime * 7.0 + phase)) * uFlap;
+  p.z += aWing * 0.05 * beat * uFlap;
+  p.y += 0.02 * beat * uFlap * (1.0 - aWing);
+  vColor = color;
   gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
 }`;
 const BIRD_FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
+varying vec3 vColor;
 void main() {
-  gl_FragColor = vec4(uColor, 1.0);
+  gl_FragColor = vec4(vColor * uColor, 1.0);
   #include <colorspace_fragment>
 }`;
 
+// A barn swallow (reference photo): glossy blue-black back, chestnut throat, buff belly, grey-brown wings, long tail streamers.
+const BIRD_BACK = new Color('#1b2535');
+const BIRD_BACK_LIGHT = new Color('#4a4a52');
+const BIRD_BELLY = new Color('#e3c79c');
+const BIRD_THROAT = new Color('#a24f2a');
+const BIRD_TIP = new Color('#15171d');
+const BIRD_BEAK = new Color('#e8a23a');
+
 /**
- * Bird shape: a tapered body with a tail and two wings of two segments each (a gull-like "M" when the tips flap up), 8
- * triangles. `aWing` is 0 on the body and rises to 1 at the wing tip, so the vertex shader bends the outer part most.
+ * Bird shape (a swallow or gull in flight): a spindle body with a rounded head, a beak, a belly paler than the back, a
+ * forked tail, and wings of three parts (arm, hand and five splayed primary feathers with dark tips). About 90
+ * triangles, per-vertex colour, no texture. `aWing` is 0 on the body and 1 at the wing tips: the vertex shader beats the
+ * outer part most.
  */
 function birdGeometry(): BufferGeometry {
   const g = new BufferGeometry();
   const s = BIRD_SPAN_M;
   const v: number[] = [];
   const w: number[] = [];
-  const tri = (a: number[], wa: number, b: number[], wb: number, c: number[], wc: number): void => {
-    v.push(...a, ...b, ...c);
-    w.push(wa, wb, wc);
+  const c: number[] = [];
+  const tri = (a: readonly number[], wa: number, ca: Color, b: readonly number[], wb: number, cb: Color, d: readonly number[], wd: number, cd: Color): void => {
+    v.push(...a, ...b, ...d);
+    w.push(wa, wb, wd);
+    c.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cd.r, cd.g, cd.b);
   };
-  for (const side of [-1, 1]) {
-    const shoulderF: number[] = [side * 0.06 * s, 0, 0.1 * s];
-    const shoulderB: number[] = [side * 0.06 * s, 0, -0.18 * s];
-    const elbowF: number[] = [side * 0.5 * s, 0, 0.12 * s];
-    const elbowB: number[] = [side * 0.5 * s, 0, -0.22 * s];
-    const tip: number[] = [side * 1.0 * s, 0, -0.34 * s];
-    tri(shoulderF, 0, elbowF, 0.5, shoulderB, 0);
-    tri(shoulderB, 0, elbowF, 0.5, elbowB, 0.5);
-    tri(elbowF, 0.5, tip, 1, elbowB, 0.5);
+  // Body: rings along z (head to tail), lower vertices pale, upper dark.
+  const profile: Array<[number, number]> = [[0.3, 0.012], [0.24, 0.05], [0.12, 0.08], [-0.05, 0.075], [-0.2, 0.045], [-0.3, 0.018]];
+  const SIDES = 6;
+  const ring = (z: number, r: number, k: number): number[] => {
+    const a = (k / SIDES) * Math.PI * 2;
+    return [Math.cos(a) * r * s, Math.sin(a) * r * s * 0.85, z * s];
+  };
+  const shade = (k: number, i: number): Color => (Math.sin((k / SIDES) * Math.PI * 2) > -0.2 ? BIRD_BACK : i < 2 ? BIRD_THROAT : BIRD_BELLY);
+  for (let i = 0; i < profile.length - 1; i += 1) {
+    const [z0, r0] = profile[i]!;
+    const [z1, r1] = profile[i + 1]!;
+    for (let k = 0; k < SIDES; k += 1) {
+      const cA = shade(k, i);
+      const cB = shade(k + 1, i);
+      tri(ring(z0, r0, k), 0, cA, ring(z1, r1, k), 0, cA, ring(z1, r1, k + 1), 0, cB);
+      tri(ring(z0, r0, k), 0, cA, ring(z1, r1, k + 1), 0, cB, ring(z0, r0, k + 1), 0, cB);
+    }
   }
-  tri([0, 0, 0.3 * s], 0, [-0.06 * s, 0, 0.05 * s], 0, [0.06 * s, 0, 0.05 * s], 0); // head
-  tri([0, 0, -0.18 * s], 0, [-0.1 * s, 0, -0.5 * s], 0, [0.1 * s, 0, -0.5 * s], 0); // tail
+  // Beak: a short cone at the head.
+  const nose = [0, 0, 0.4 * s];
+  for (let k = 0; k < 3; k += 1) {
+    const a0 = (k / 3) * Math.PI * 2;
+    const a1 = ((k + 1) / 3) * Math.PI * 2;
+    tri(nose, 0, BIRD_BEAK, [Math.cos(a0) * 0.018 * s, Math.sin(a0) * 0.018 * s, 0.3 * s], 0, BIRD_BEAK, [Math.cos(a1) * 0.018 * s, Math.sin(a1) * 0.018 * s, 0.3 * s], 0, BIRD_BEAK);
+  }
+  // Forked tail: two long feathers and a notch.
+  tri([0, 0, -0.26 * s], 0, BIRD_BACK, [-0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT, [-0.02 * s, 0, -0.4 * s], 0, BIRD_BACK);
+  tri([0, 0, -0.26 * s], 0, BIRD_BACK, [0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT);
+  tri([-0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [-0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT, [0.0, 0, -0.34 * s], 0, BIRD_BACK);
+  tri([0.02 * s, 0, -0.4 * s], 0, BIRD_BACK, [0.0, 0, -0.34 * s], 0, BIRD_BACK, [0.1 * s, 0, -0.78 * s], 0, BIRD_BACK_LIGHT);
+  // Wings, each of two parts (arm, hand) and five primary feathers splayed from the wrist.
+  for (const side of [-1, 1]) {
+    const P = (x: number, z: number): number[] => [side * x * s, 0, z * s];
+    const shoulderF = P(0.07, 0.12), shoulderB = P(0.07, -0.16);
+    const elbowF = P(0.42, 0.14), elbowB = P(0.42, -0.2);
+    const wristF = P(0.68, 0.08), wristB = P(0.68, -0.24);
+    tri(shoulderF, 0, BIRD_BACK, elbowF, 0.45, BIRD_BACK_LIGHT, shoulderB, 0, BIRD_BACK);
+    tri(shoulderB, 0, BIRD_BACK, elbowF, 0.45, BIRD_BACK_LIGHT, elbowB, 0.45, BIRD_BACK);
+    tri(elbowF, 0.45, BIRD_BACK_LIGHT, wristF, 0.75, BIRD_BACK, elbowB, 0.45, BIRD_BACK);
+    tri(elbowB, 0.45, BIRD_BACK, wristF, 0.75, BIRD_BACK, wristB, 0.75, BIRD_BACK);
+    const tips: Array<[number, number]> = [[0.98, -0.04], [1.03, -0.14], [1.02, -0.24], [0.96, -0.34], [0.86, -0.42]];
+    tips.forEach(([x, z], k) => {
+      const f = k / (tips.length - 1);
+      const baseF = P(0.68, 0.08 - 0.32 * f);
+      const baseB = P(0.68, 0.08 - 0.32 * Math.min(1, f + 0.28));
+      tri(baseF, 0.75, BIRD_BACK, P(x, z), 1, BIRD_TIP, baseB, 0.75, BIRD_BACK);
+    });
+  }
   g.setAttribute('position', new Float32BufferAttribute(v, 3));
   g.setAttribute('aWing', new Float32BufferAttribute(w, 1));
+  g.setAttribute('color', new Float32BufferAttribute(c, 3));
   return g;
 }
 
@@ -341,7 +398,7 @@ export class WeatherView implements WorldView {
     const birdMaterial = new ShaderMaterial({
       vertexShader: BIRD_VERTEX,
       fragmentShader: BIRD_FRAGMENT,
-      uniforms: { uTime: { value: 0 }, uFlap: { value: this.reduced ? 0 : 1 }, uColor: { value: new Color(this.dark ? '#aab6d0' : '#1c1f26') } },
+      uniforms: { uTime: { value: 0 }, uFlap: { value: this.reduced ? 0 : 1 }, uColor: { value: new Color(this.dark ? '#8d98b8' : '#ffffff') } },
       side: DoubleSide,
       fog: false,
     });

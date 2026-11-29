@@ -38,8 +38,8 @@ export const IMMERSIVE_START_Z_M = 35;
  * Objects maintain their full calibrated size so they fill the landscape with presence and architectural volume,
  * rather than shrinking into miniatures.
  */
-export const IMMERSIVE_OBJECT_SCALE = 1;
-export const EYE_HEIGHT_M = 1.6;
+export const IMMERSIVE_OBJECT_SCALE = 1.8;
+export const EYE_HEIGHT_M = 0.75;
 export const IMMERSIVE_ENV_SCALE = 3;
 export const IMMERSIVE_CAMERA_FAR_M = 1600;
 export const WALK_MARGIN_M = 60;
@@ -104,7 +104,7 @@ export const CLEF_SCALE = 1.25;
 /** Bravura note glyph size: metres per staff space = line gap × this. */
 export const GLYPH_SCALE = 1.2;
 /** Halo quad behind each note glyph: opacity × `staff.glow`. */
-export const GLYPH_HALO_OPACITY = 0.55;
+export const GLYPH_HALO_OPACITY = 0.16;
 export const GLYPH_CAPACITY_MAX = 512;
 
 /** Footprint (x and z scale) of one structure instance per kind. */
@@ -182,8 +182,10 @@ export const PINCH_RELEASE = 0.6;
  */
 export const NAV_PITCH_MIN_DEG = 5;
 export const NAV_PITCH_MAX_DEG = 85;
-export const NAV_DISTANCE_MIN_M = 0.35;
+export const NAV_DISTANCE_MIN_M = 0.01;
 export const NAV_DISTANCE_MAX_M = 9;
+/** Farthest the table-top camera goes: the world (disc) fills the screen width with its mountains (the frame of the reference view), whatever the aspect (distance = this / aspect). */
+export const NAV_FIT_WORLD_WIDTH = 5;
 /** In the big world the explore camera stops inside the sky dome: 73 x 3.8 = 277 m from the target. */
 export const NAV_DISTANCE_MAX_WORLD_M = 3.8;
 /** The orbit target stays within this horizontal distance of the plate centre (per axis). */
