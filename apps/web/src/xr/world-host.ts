@@ -472,7 +472,6 @@ async function buildWorld(
   const { position, target } = desktopCameraPose(
     aspect > 0 ? aspect : undefined,
   );
-  world.camera.near = 0.02;
   world.camera.fov = DESKTOP_CAMERA_FOV_DEG;
   world.camera.updateProjectionMatrix();
   world.camera.position.set(position.x, position.y, position.z);
