@@ -32,6 +32,7 @@ import {
   TextureLoader,
   Vector3,
 } from 'three';
+import { templateHasCity } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { SKY_IDS, resolveTime, skyWeights, weatherAt, type SkyId, type Weather } from '@/engine/weather';
@@ -266,7 +267,7 @@ export class WeatherView implements WorldView {
     const bg = new Color(plan.template.palette.background);
     this.luminance = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b;
     this.dark = this.luminance < 0.05;
-    this.polished = plan.template.fx.material === 'polished';
+    this.polished = plan.template.fx.material === 'polished' || templateHasCity(plan.template); // towns and cities stand under the photographic sky too, not a flat palette gradient
     const rng = mulberry32(hashSeed(plan.seed, 'weather'));
     const puff = radialAlphaTexture(64);
     this.disposables.push(puff);
