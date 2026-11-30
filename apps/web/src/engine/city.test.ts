@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { beatPosition, buildCity, cityFront, inLake, rankedSpot, SIGNAL_CYCLE, signalColor } from './city';
+import { beatPosition, buildCity, cityFront, inLake, rankedSpot, SIGNAL_CYCLE, signalColor, STREET_HALF } from './city';
+import { TOWN_CELLS } from './town';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH } from './roads';
 
 describe('city plan', () => {
@@ -58,5 +59,17 @@ describe('city plan', () => {
     expect(signalColor(0, 1, 3)).toBe(signalColor(0, 1 + SIGNAL_CYCLE, 3));
     expect(beatPosition([0, 1, 2, 3], 1.5)).toBeCloseTo(1.5);
     expect(beatPosition([], 2)).toBe(4);
+  });
+
+  it('gives town lots sufficient clearance from street asphalt', () => {
+    const town = buildCity(7, 84, false, TOWN_CELLS);
+    expect(town.lots.length).toBeGreaterThan(20);
+    // Every lot center in a town must be at least 1.0m away from the nearest street line,
+    // ensuring even the largest village building (windmill/chapel) remains clear of the asphalt.
+    for (const lot of town.lots) {
+      const nearestStreetDist = Math.min(...town.streets.map((s) => (s.axis === 'x' ? Math.abs(lot.z - s.at) : Math.abs(lot.x - s.at))));
+      expect(nearestStreetDist).toBeGreaterThanOrEqual(1.0);
+      expect(nearestStreetDist - STREET_HALF).toBeGreaterThanOrEqual(0.85);
+    }
   });
 });

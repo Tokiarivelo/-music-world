@@ -18,7 +18,9 @@ import type { ShapeKind, WorldTemplate } from './types';
 export const STREET_HALF = 0.15;
 export const SIDEWALK = 0.1;
 /** Target distance between two streets (plate metres); the real pitch divides the plate into whole blocks. */
-const BLOCK_PITCH = 2.1;
+export const BLOCK_PITCH = 2.1;
+/** Wider block pitch for towns and villages, giving generous lots where rustic houses sit cleanly off the street. */
+export const TOWN_BLOCK_PITCH = 4.6;
 const CELLS = 4; // lots per block side
 /** Share of the cells of a district that hold a building. */
 const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0.7, mid: 0.4, edge: 0.2 };
@@ -213,7 +215,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const rng = mulberry32(hashSeed(seed, 'city'));
   const roads: RoadNetwork | null = rings ? buildRoads(seed, size) : null;
   const roadDist = (x: number, z: number): number => (roads ? nearestRoad(roads, x, z).dist : Infinity);
-  const cellsPerSide = Math.max(2, Math.round((2 * half) / BLOCK_PITCH));
+  const blockPitch = cells === TOWN_CELLS ? TOWN_BLOCK_PITCH : BLOCK_PITCH;
+  const cellsPerSide = Math.max(2, Math.round((2 * half) / blockPitch));
   const edge = half - STREET_HALF - 0.04;
   const pitch = (2 * edge) / cellsPerSide;
   const lines = Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch);

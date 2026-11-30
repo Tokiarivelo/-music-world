@@ -68,7 +68,7 @@ export interface FlyKeys {
   fast: boolean;
 }
 
-const DEG = Math.PI / 180;
+export const DEG = Math.PI / 180;
 export const PITCH_MIN = NAV_PITCH_MIN_DEG * DEG;
 export const PITCH_MAX = NAV_PITCH_MAX_DEG * DEG;
 const EPSILON = 1e-4;
@@ -93,8 +93,22 @@ export function wrapAngle(a: number): number {
   return w === -Math.PI ? Math.PI : w;
 }
 
+let navTargetRadius = NAV_TARGET_RADIUS_M;
+
+/** Sets the radius the orbit target is allowed to travel from the diorama centre (scales with world size). */
+export function setNavTargetRadius(radius: number): void {
+  navTargetRadius = radius > 0 ? radius : NAV_TARGET_RADIUS_M;
+}
+
+export function getNavTargetRadius(): number {
+  return navTargetRadius;
+}
+
 /** Keeps the pose inside the navigation bounds (requirement 2.2). Non-finite values fall back to the cinematic pose. */
-export function clampPose(pose: OrbitPose): OrbitPose {
+export function clampPose(
+  pose: OrbitPose,
+  targetRadius: number = navTargetRadius,
+): OrbitPose {
   const c = DIORAMA_POSITION;
   const { target } = pose;
   const values = [
@@ -107,11 +121,12 @@ export function clampPose(pose: OrbitPose): OrbitPose {
   ];
   if (!values.every(Number.isFinite)) return cinematicPose();
   const distance = clamp(pose.distance, NAV_DISTANCE_MIN_M, NAV_DISTANCE_MAX_M);
+  const r = targetRadius > 0 ? targetRadius : NAV_TARGET_RADIUS_M;
   return {
     target: {
-      x: clamp(target.x, c.x - NAV_TARGET_RADIUS_M, c.x + NAV_TARGET_RADIUS_M),
+      x: clamp(target.x, c.x - r, c.x + r),
       y: clamp(target.y, c.y, c.y + NAV_TARGET_MAX_LIFT_M),
-      z: clamp(target.z, c.z - NAV_TARGET_RADIUS_M, c.z + NAV_TARGET_RADIUS_M),
+      z: clamp(target.z, c.z - r, c.z + r),
     },
     yaw: wrapAngle(pose.yaw),
     pitch: clamp(pose.pitch, minPitchAt(distance), PITCH_MAX),
@@ -196,12 +211,20 @@ export const VIEW_PRESETS: Readonly<Record<ViewPresetId, OrbitPose>> = {
 };
 
 /** Drag orbit: right drag turns the view around the target, down drag raises the camera. */
-export function orbit(pose: OrbitPose, dxPx: number, dyPx: number): OrbitPose {
-  return clampPose({
-    ...pose,
-    yaw: pose.yaw - dxPx * NAV_ROTATE_RAD_PER_PX,
-    pitch: pose.pitch + dyPx * NAV_ROTATE_RAD_PER_PX,
-  });
+export function orbit(
+  pose: OrbitPose,
+  dxPx: number,
+  dyPx: number,
+  targetRadius: number = navTargetRadius,
+): OrbitPose {
+  return clampPose(
+    {
+      ...pose,
+      yaw: pose.yaw - dxPx * NAV_ROTATE_RAD_PER_PX,
+      pitch: pose.pitch + dyPx * NAV_ROTATE_RAD_PER_PX,
+    },
+    targetRadius,
+  );
 }
 
 /** Ground-plane "grab" pan: the plate follows the pointer (`viewportPx` = canvas height in CSS pixels). */
@@ -211,6 +234,7 @@ export function pan(
   dyPx: number,
   viewportPx: number,
   fovDeg: number,
+  targetRadius: number = navTargetRadius,
 ): OrbitPose {
   const metresPerPx =
     (2 * pose.distance * Math.tan((fovDeg * DEG) / 2)) /
@@ -220,26 +244,41 @@ export function pan(
   // right = (cos, 0, −sin), forward = (−sin, 0, −cos); drag right → target left, drag down → target forward.
   const r = -dxPx * metresPerPx;
   const f = dyPx * metresPerPx;
-  return clampPose({
-    ...pose,
-    target: {
-      x: pose.target.x + r * cos - f * sin,
-      y: pose.target.y,
-      z: pose.target.z - r * sin - f * cos,
+  return clampPose(
+    {
+      ...pose,
+      target: {
+        x: pose.target.x + r * cos - f * sin,
+        y: pose.target.y,
+        z: pose.target.z - r * sin - f * cos,
+      },
     },
-  });
+    targetRadius,
+  );
 }
 
 /** Zoom toward the target: factor < 1 comes closer. */
-export function zoom(pose: OrbitPose, factor: number): OrbitPose {
-  return clampPose({
-    ...pose,
-    distance: pose.distance * (factor > 0 ? factor : 1),
-  });
+export function zoom(
+  pose: OrbitPose,
+  factor: number,
+  targetRadius: number = navTargetRadius,
+): OrbitPose {
+  return clampPose(
+    {
+      ...pose,
+      distance: pose.distance * (factor > 0 ? factor : 1),
+    },
+    targetRadius,
+  );
 }
 
 /** Keyboard fly (requirement 3.1): ground move relative to the view, turn and zoom; `dtSec` capped. */
-export function fly(pose: OrbitPose, keys: FlyKeys, dtSec: number): OrbitPose {
+export function fly(
+  pose: OrbitPose,
+  keys: FlyKeys,
+  dtSec: number,
+  targetRadius: number = navTargetRadius,
+): OrbitPose {
   const dt = clamp(dtSec, 0, NAV_MAX_STEP_SEC);
   const tilt = keys.tilt ?? 0;
   if (
@@ -257,16 +296,19 @@ export function fly(pose: OrbitPose, keys: FlyKeys, dtSec: number): OrbitPose {
   const cos = Math.cos(pose.yaw);
   const r = keys.right * speed;
   const f = keys.forward * speed;
-  return clampPose({
-    target: {
-      x: pose.target.x + r * cos - f * sin,
-      y: pose.target.y,
-      z: pose.target.z - r * sin - f * cos,
+  return clampPose(
+    {
+      target: {
+        x: pose.target.x + r * cos - f * sin,
+        y: pose.target.y,
+        z: pose.target.z - r * sin - f * cos,
+      },
+      yaw: pose.yaw + keys.turn * NAV_TURN_SPEED_RAD * dt,
+      pitch: pose.pitch + tilt * NAV_TURN_SPEED_RAD * 0.6 * dt,
+      distance: pose.distance * Math.exp(-keys.zoom * NAV_KEY_ZOOM_RATE * dt),
     },
-    yaw: pose.yaw + keys.turn * NAV_TURN_SPEED_RAD * dt,
-    pitch: pose.pitch + tilt * NAV_TURN_SPEED_RAD * 0.6 * dt,
-    distance: pose.distance * Math.exp(-keys.zoom * NAV_KEY_ZOOM_RATE * dt),
-  });
+    targetRadius,
+  );
 }
 
 /** True when two poses are the same within a small tolerance (no camera write needed). */
@@ -289,19 +331,23 @@ export function approachPose(
   current: OrbitPose,
   goal: OrbitPose,
   dtSec: number,
+  targetRadius: number = navTargetRadius,
 ): OrbitPose {
   if (posesEqual(current, goal)) return goal;
   const k = 1 - Math.exp(-NAV_EASE_PER_SEC * clamp(dtSec, 0, NAV_MAX_STEP_SEC));
   const mix = (a: number, b: number): number => a + (b - a) * k;
-  const next: OrbitPose = clampPose({
-    target: {
-      x: mix(current.target.x, goal.target.x),
-      y: mix(current.target.y, goal.target.y),
-      z: mix(current.target.z, goal.target.z),
+  const next: OrbitPose = clampPose(
+    {
+      target: {
+        x: mix(current.target.x, goal.target.x),
+        y: mix(current.target.y, goal.target.y),
+        z: mix(current.target.z, goal.target.z),
+      },
+      yaw: current.yaw + wrapAngle(goal.yaw - current.yaw) * k,
+      pitch: mix(current.pitch, goal.pitch),
+      distance: mix(current.distance, goal.distance),
     },
-    yaw: current.yaw + wrapAngle(goal.yaw - current.yaw) * k,
-    pitch: mix(current.pitch, goal.pitch),
-    distance: mix(current.distance, goal.distance),
-  });
+    targetRadius,
+  );
   return posesEqual(next, goal) ? goal : next;
 }

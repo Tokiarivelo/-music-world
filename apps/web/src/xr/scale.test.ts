@@ -5,7 +5,8 @@ import {
   EYE_HEIGHT_M,
   IMMERSIVE_PLATE_M,
 } from './constants';
-import { anchorPlacement, cameraFar, environmentScale, fogRange, plateWidthM, rootScale, scaleStore } from './scale';
+import { anchorPlacement, cameraFar, environmentScale, fogRange, plateWidthM, rootScale, scaleStore, setWorldSpan, targetRadiusM, viewToWorld, worldToView } from './scale';
+import { NAV_TARGET_RADIUS_M } from './constants';
 
 describe('world scale', () => {
   it('keeps the diorama as it was', () => {
@@ -45,5 +46,29 @@ describe('world scale', () => {
     scaleStore.set('immersive');
     scaleStore.set('diorama');
     expect(seen).toEqual(['immersive', 'diorama']);
+  });
+
+  it('maps between diorama and immersive views, scaling with world span', () => {
+    setWorldSpan(4);
+    const dioramaPt = { x: 0.1, y: DIORAMA_POSITION.y, z: -1.2 };
+    const worldPt = viewToWorld(dioramaPt, 'immersive');
+    expect(worldPt.y).toBeCloseTo(0);
+    const roundTrip = worldToView(worldPt, 'immersive');
+    expect(roundTrip.x).toBeCloseTo(dioramaPt.x);
+    expect(roundTrip.y).toBeCloseTo(dioramaPt.y);
+    expect(roundTrip.z).toBeCloseTo(dioramaPt.z);
+
+    // Non-immersive passes through
+    expect(viewToWorld(dioramaPt, 'diorama')).toEqual(dioramaPt);
+    expect(worldToView(dioramaPt, 'diorama')).toEqual(dioramaPt);
+    setWorldSpan(1);
+  });
+
+  it('scales targetRadiusM with world span to allow full exploration', () => {
+    setWorldSpan(1);
+    expect(targetRadiusM()).toBe(NAV_TARGET_RADIUS_M);
+    setWorldSpan(6);
+    expect(targetRadiusM()).toBeGreaterThan(NAV_TARGET_RADIUS_M * 2);
+    setWorldSpan(1);
   });
 });

@@ -77,7 +77,7 @@ export function templateHasTown(template: Pick<WorldTemplate, 'mappings' | 'scen
  */
 export const TOWN_RECIPE_SCALE = 0.85;
 /** Widest a recipe can be in the town, per class (a lot, a garden spot, a park); a recipe with no class (a ghost, a dragon) is capped like a garden piece. */
-export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.95, garden: 0.7, monument: 0.8, roadside: 0.5, free: 0.6 };
+export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.85, garden: 0.7, monument: 0.8, roadside: 0.5, free: 0.6 };
 
 /** Kinds that move or fly by themselves (clouds, traffic, dragons, ghosts): they keep their own motion and zone, not a patch. */
 const NOT_GROUNDED: ReadonlySet<string> = new Set(['cloud', 'car', 'bicycle', 'airplane', 'recipe:dragon', 'recipe:halloween_ghost']);

@@ -96,6 +96,21 @@ describe("NavigationController (08-navigation-mode)", () => {
     c.step(NAV_EASE_MAX_SEC + 1, false, VIEWPORT, FOV);
     expect(c.pose).toEqual(overviewPose(1));
   });
+
+  it("allows target movement up to targetRadius when enlarged", () => {
+    const c = new NavigationController();
+    c.setMode("explore");
+    c.targetRadius = 2.5;
+    expect(c.targetRadius).toBe(2.5);
+    // Move along X with KeyD
+    c.input.key("KeyD", true);
+    for (let i = 0; i < 50; i += 1) {
+      c.step(0.05, false, VIEWPORT, FOV);
+    }
+    c.input.key("KeyD", false);
+    expect(Math.abs(c.pose.target.x)).toBeGreaterThan(0.9);
+    expect(Math.abs(c.pose.target.x)).toBeLessThanOrEqual(2.5);
+  });
 });
 
 describe("walk mode (I7)", () => {
@@ -135,15 +150,55 @@ describe("Superman landing", () => {
     ]);
     c.landAt(30, -20);
     expect(c.mode).toBe("walk");
+    expect(c.isLanding).toBe(true);
     expect(c.walkPose).toMatchObject({ x: 30, z: -20 });
     const first = c.consumeWalkCamera()!;
     expect(first.eye.y).toBeGreaterThan(30); // starts high in the sky
     c.step(5, false, 800, 60);
+    expect(c.isLanding).toBe(false);
     const last = c.consumeWalkCamera()!;
     expect(last.eye.y).toBeCloseTo(0.75, 1);
     c.landAt(10, 10);
     const p = c.walkPose!;
     expect(Math.hypot(p.x - 10, p.z - 10)).toBeGreaterThanOrEqual(5.4 - 1e-6);
+  });
+
+  it("resolves legal landing positions outside obstacles and within bounds", () => {
+    const c = new NavigationController();
+    c.configureWalk({ cx: 0, cz: 0, half: 50 }, () => [
+      { x: 10, z: 10, r: 5 },
+    ]);
+    const free = c.resolveLanding(25, -20);
+    expect(free).toEqual({ x: 25, z: -20 });
+
+    const pushed = c.resolveLanding(10, 10);
+    expect(Math.hypot(pushed.x - 10, pushed.z - 10)).toBeGreaterThanOrEqual(5.4 - 1e-6);
+
+    const clamped = c.resolveLanding(200, 200);
+    expect(clamped.x).toBeLessThanOrEqual(50 + 60);
+    expect(clamped.z).toBeLessThanOrEqual(50 + 60);
+  });
+
+  it("takes off like Superman into the sky over the walk position when switching to explore", () => {
+    const c = new NavigationController();
+    c.configureWalk({ cx: 0, cz: -35, half: 100 }, () => []);
+    c.setMode("walk");
+    c.landAt(15, -25);
+    c.step(5, false, 800, 60); // finish landing
+
+    // Switch to explore mode
+    c.setMode("explore");
+    expect(c.mode).toBe("explore");
+
+    // Starts near ground level at the walker's position
+    const startPose = c.step(0, false, 800, 60)!;
+    expect(startPose.distance).toBeLessThan(0.05);
+
+    // Eases up into the sky like Superman
+    c.step(2, false, 800, 60);
+    const skyPose = c.step(0, false, 800, 60)!;
+    expect(skyPose.distance).toBeGreaterThan(1.5);
+    expect(skyPose.pitch).toBeGreaterThan(0.5); // looking down from the sky
   });
 });
 
