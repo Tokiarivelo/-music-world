@@ -187,7 +187,7 @@ function riverBanks(b: Builder, city: City): void {
         const f = (band + 1) / stops;
         const d0 = river.halfWidth + wide(a0) * f * f * 0.5 + wide(a0) * f * 0.5;
         const d1 = river.halfWidth + wide(a1) * f * f * 0.5 + wide(a1) * f * 0.5;
-        const y = Y_YARD + 0.0014 + band * 0.00004;
+        const y = Y_YARD + 0.0014 + band * 0.0003;
         const p0 = ringPoint(city, a0, side * prev0);
         const p1 = ringPoint(city, a1, side * prev1);
         const q1 = ringPoint(city, a1, side * d1);
@@ -225,7 +225,7 @@ function riverWater(b: Builder, city: City): void {
         const f1 = ringPoint(city, a1, side * river.halfWidth * 0.99);
         const g0 = ringPoint(city, a0, side * river.halfWidth * (0.955 + 0.02 * Math.sin(a0 * 160)));
         const g1 = ringPoint(city, a1, side * river.halfWidth * (0.955 + 0.02 * Math.sin(a1 * 160)));
-        const y = Y_WATER + 0.0006;
+        const y = Y_WATER + 0.002;
         b.quad([[f0[0], y, f0[1]], [f1[0], y, f1[1]], [g1[0], y, g1[1]], [g0[0], y, g0[1]]], FOAM);
       }
     }

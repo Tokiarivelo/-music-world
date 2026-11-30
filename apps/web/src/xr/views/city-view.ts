@@ -159,12 +159,13 @@ export class CityView implements WorldView {
     const { background, terrain } = this.plan.template.palette;
     const t = buildTerritory(this.city, this.plan.seed, { terrain, background });
     const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
-    const wet = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
     this.territoryDisposables.push(t.geometry, t.water, solid, wet);
     this.territory.name = 'city:territory';
     for (const [geometry, material] of [[t.geometry, solid], [t.water, wet]] as const) {
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false;
+      if (material === wet) mesh.onBeforeRender = () => syncWater(wet);
       this.territory.add(mesh);
     }
     const textures = new Map<string, CanvasTexture | null>();
