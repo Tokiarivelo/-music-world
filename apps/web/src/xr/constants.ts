@@ -40,11 +40,12 @@ export const IMMERSIVE_START_Z_M = 35;
  */
 export const IMMERSIVE_OBJECT_SCALE = 1.8;
 export const EYE_HEIGHT_M = 0.75;
-export const IMMERSIVE_ENV_SCALE = 3;
-export const IMMERSIVE_CAMERA_FAR_M = 1600;
+/** The sky, the ground and the hills must enclose the ring of mountains of a town world (radius ~1300 m at this scale), or the mountains stand outside the dome and the weather veil cuts them. */
+export const IMMERSIVE_ENV_SCALE = 7;
+export const IMMERSIVE_CAMERA_FAR_M = 3600;
 /** Near plane: with a far plane of 1600 m a 2 cm near plane leaves ~30 cm of depth resolution at 300 m, so coplanar ground layers z-fight into grey bands. */
 export const CAMERA_NEAR_M = 0.02;
-export const IMMERSIVE_CAMERA_NEAR_M = 0.1;
+export const IMMERSIVE_CAMERA_NEAR_M = 0.15;
 export const WALK_MARGIN_M = 60;
 /** Walk speed (m/s), Shift multiplier, mouse look (rad per px), glide and snap turn in VR. */
 export const WALK_SPEED_MPS = 3;

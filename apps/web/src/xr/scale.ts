@@ -79,7 +79,7 @@ export function environmentScale(mode: ScaleMode): number {
 export function fogRange(mode: ScaleMode): { near: number; far: number } {
   const k = environmentScale(mode);
   // The wide world is walked: the town spans 200 m, so the haze must not eat the houses and trees that are still in it.
-  const reach = mode === 'immersive' ? 3 : 1;
+  const reach = mode === 'immersive' ? 1.5 : 1;
   return { near: ENV_FOG_NEAR_M * k * reach, far: ENV_FOG_FAR_M * k * reach };
 }
 
