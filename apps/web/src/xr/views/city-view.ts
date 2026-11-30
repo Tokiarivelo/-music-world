@@ -158,7 +158,8 @@ export class CityView implements WorldView {
   private addTerritory(): void {
     const { background, terrain } = this.plan.template.palette;
     const t = buildTerritory(this.city, this.plan.seed, { terrain, background });
-    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    // The mountains carry their own haze in their vertex colours; scene fog would turn the far rows into the sky colour and cut the near ones.
+    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
     const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
     this.territoryDisposables.push(t.geometry, t.water, solid, wet);
     this.territory.name = 'city:territory';
