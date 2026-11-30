@@ -409,14 +409,26 @@ export class EnvironmentView implements WorldView {
     const mistColors: number[] = [];
     const mistIndices: number[] = [];
     const MIST_COLUMNS = 64;
+    const MIST_RINGS = 6;
+    const MIST_HEIGHT_M = 12;
     for (let i = 0; i < MIST_COLUMNS; i++) {
       const a = (i / MIST_COLUMNS) * Math.PI * 2;
       const x = Math.cos(a) * (ENV_GROUND_RADIUS_M - 14);
       const z = Math.sin(a) * (ENV_GROUND_RADIUS_M - 14);
-      mistPositions.push(x, 0, z, x, 7, z);
-      mistColors.push(1, 1, 1, 0.5, 1, 1, 1, 0);
+      // Eased fade over six rings: no visible edge where the band starts or ends, and it never covers more than a haze.
+      for (let k = 0; k <= MIST_RINGS; k++) {
+        const u = k / MIST_RINGS;
+        const fade = (1 - u) * (1 - u) * (1 - u);
+        mistPositions.push(x, u * MIST_HEIGHT_M, z);
+        mistColors.push(1, 1, 1, 0.38 * fade);
+      }
       const j = (i + 1) % MIST_COLUMNS;
-      mistIndices.push(i * 2, j * 2, i * 2 + 1, j * 2, j * 2 + 1, i * 2 + 1);
+      const row = MIST_RINGS + 1;
+      for (let k = 0; k < MIST_RINGS; k++) {
+        const a0 = i * row + k;
+        const b0 = j * row + k;
+        mistIndices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+      }
     }
     mistGeometry.setAttribute('position', new Float32BufferAttribute(mistPositions, 3));
     mistGeometry.setAttribute('color', new Float32BufferAttribute(mistColors, 4));

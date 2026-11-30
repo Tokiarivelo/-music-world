@@ -103,7 +103,7 @@ void main() {
   vec3 d = normalize(vDir);
   vec2 uv = vec2(atan(d.z, d.x) / (2.0 * PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5);
   vec3 col = mix(texture2D(uA, uv).rgb, texture2D(uB, uv).rgb, uMix);
-  col = mix(uHaze, col, smoothstep(-0.04, 0.1, d.y)); // below and at the horizon the photo melts into the ground haze
+  col = mix(uHaze, col, smoothstep(-0.12, 0.3, d.y)); // below and at the horizon the photo melts into the ground haze
   col += vec3(0.55, 0.62, 0.8) * uFlash * (0.4 + 0.6 * smoothstep(0.0, 0.5, d.y));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
