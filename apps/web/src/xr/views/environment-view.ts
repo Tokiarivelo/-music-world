@@ -494,7 +494,9 @@ export class EnvironmentView implements WorldView {
     const { near, far } = fogRange(mode);
     const water = (this.underwater ? 0.55 : 1) * scaleStore.fogBoost; // water swallows the distance sooner than air
     // Never past the edge of the ground, so the horizon stays a haze and not a visible disc.
-    const edge = ENV_GROUND_RADIUS_M * environmentScale(mode) * 0.85;
+    // From high above (zoomed out) the slant distance to the mountains exceeds the edge: the cap follows the camera's reach,
+    // otherwise everything farther than the edge turns into one flat haze-coloured plate between the earth and the sky.
+    const edge = ENV_GROUND_RADIUS_M * environmentScale(mode) * 0.85 * (this.underwater ? 1 : scaleStore.fogBoost);
     this.fog.near = Math.min(near * water, edge * 0.4);
     this.fog.far = Math.min(far * water, edge);
     this.sky.scale.setScalar(k);
