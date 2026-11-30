@@ -4,8 +4,9 @@
  * (one draw call); the lake water is a second geometry so it can shimmer. Built from the same `City` the placement
  * uses, so every house stands on its lot and no street crosses a house.
  */
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Color } from 'three';
 import { BRIDGE_END_Y, bridgeDeckY, inLake, SIDEWALK, STREET_HALF, type City, type Lake } from '@/engine/city';
+import { suspensionDecor, towerBridgeDecor } from './landmark-geometry';
 
 const Y_BLOCK = 0.004;
 const Y_YARD = 0.006;
@@ -26,72 +27,8 @@ const CONCRETE_DARK = new Color('#6c6f78');
 const WATER_SHORE = new Color('#5fc7d6');
 const WATER_DEEP = new Color('#1f6fa8');
 
-/** Colors of the ground follow the template: darker and tinted toward its terrain color in a night palette. */
-export interface CityTone {
-  readonly gain: number;
-  readonly tint: Color;
-  readonly tintAmount: number;
-}
-
-export const DAY_TONE: CityTone = { gain: 1, tint: new Color('#ffffff'), tintAmount: 0 };
-
-class Builder {
-  readonly positions: number[] = [];
-  private readonly scratch = new Color();
-
-  constructor(private readonly tone: CityTone) {}
-
-  readonly colors: number[] = [];
-  readonly indices: number[] = [];
-
-  vertex(x: number, y: number, z: number, c: Color): number {
-    const t = this.scratch.copy(c).multiplyScalar(this.tone.gain).lerp(this.tone.tint, this.tone.tintAmount);
-    this.positions.push(x, y, z);
-    this.colors.push(t.r, t.g, t.b);
-    return this.positions.length / 3 - 1;
-  }
-
-  /** Horizontal rectangle, facing up. */
-  rect(x0: number, z0: number, x1: number, z1: number, y: number, c: Color): void {
-    const a = this.vertex(x0, y, z0, c);
-    const b = this.vertex(x0, y, z1, c);
-    const d = this.vertex(x1, y, z1, c);
-    const e = this.vertex(x1, y, z0, c);
-    this.indices.push(a, b, d, a, d, e);
-  }
-
-  /** Vertical wall between two ground points, from `y0` to `y1`, double sided by construction. */
-  wall(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: Color): void {
-    const a = this.vertex(x0, y0, z0, c);
-    const b = this.vertex(x1, y0, z1, c);
-    const d = this.vertex(x1, y1, z1, c);
-    const e = this.vertex(x0, y1, z0, c);
-    this.indices.push(a, b, d, a, d, e, a, d, b, a, e, d);
-  }
-
-  box(cx: number, cz: number, hx: number, hz: number, y0: number, y1: number, c: Color): void {
-    this.rect(cx - hx, cz - hz, cx + hx, cz + hz, y1, c);
-    this.wall(cx - hx, cz - hz, cx + hx, cz - hz, y0, y1, c);
-    this.wall(cx - hx, cz + hz, cx + hx, cz + hz, y0, y1, c);
-    this.wall(cx - hx, cz - hz, cx - hx, cz + hz, y0, y1, c);
-    this.wall(cx + hx, cz - hz, cx + hx, cz + hz, y0, y1, c);
-  }
-
-  /** A quad through four 3D corners, double sided (a sloped deck piece or wall). */
-  quad(p: readonly [number, number, number][], c: Color): void {
-    const [a, b, d, e] = p.map(([x, y, z]) => this.vertex(x, y, z, c)) as [number, number, number, number];
-    this.indices.push(a, b, d, a, d, e, a, d, b, a, e, d);
-  }
-
-  geometry(): BufferGeometry {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
-    geometry.setIndex(this.indices);
-    geometry.computeBoundingSphere();
-    return geometry;
-  }
-}
+export { Builder, DAY_TONE, type CityTone } from './ground-builder';
+import { Builder, DAY_TONE, type CityTone } from './ground-builder';
 
 /** The parts of the line `[-half, half]` that are not inside a bridge. */
 function dryParts(city: City, axis: 'x' | 'z', at: number): [number, number][] {
@@ -167,6 +104,8 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
         b.quad([at(u0, off, y0), at(u1, off, y1), at(u1, off, y1 + PARAPET), at(u0, off, y0 + PARAPET)], CONCRETE); // parapet
       }
     }
+    if (bridge.style === 'suspension') suspensionDecor(b, bridge);
+    else if (bridge.style === 'tower') towerBridgeDecor(b, bridge);
     for (const u of [bridge.from, bridge.to]) {
       const dir = u === bridge.from ? 1 : -1;
       b.box(bridge.axis === 'x' ? u + dir * 0.03 : bridge.at, bridge.axis === 'x' ? bridge.at : u + dir * 0.03, bridge.axis === 'x' ? 0.045 : w, bridge.axis === 'x' ? w : 0.045, 0, BRIDGE_END_Y + 0.01, CONCRETE_DARK); // abutments

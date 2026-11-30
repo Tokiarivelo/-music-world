@@ -12,7 +12,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-J2-town-variety-zoo` (from `main`, after J1). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
+- Branch `phase-J3-landmarks` (from `main`, J2 merged as PR #72). J3: landmark bridges (`BridgeStyle` in `engine/city.ts`, `shapes/landmark-geometry.ts`: Golden Gate suspension, Tower Bridge; the two longest city bridges), elevated metro lines A/B with 2 trains each and stations, a cable car on pylons (`engine/transit.ts`, `shapes/transit-geometry.ts`, `views/transit-view.ts`; metro only in a literal city, cable car in any town or city). Seen in the browser: viaducts and red trains in Living City; bridges, stations and cable car not yet seen. Older: J2 (`phase-J2-town-variety-zoo`). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
 - Previous: `phase-J1-judges-checklist` merged into `main`. Push with gh credentials:
   `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 - Fixes:

@@ -123,7 +123,11 @@ export interface Bridge {
   readonly at: number;
   readonly from: number;
   readonly to: number;
+  /** How it is built: a plain arch, a red suspension bridge (Golden Gate) or a twin-tower bascule bridge (Tower Bridge). */
+  readonly style: BridgeStyle;
 }
+
+export type BridgeStyle = 'arch' | 'suspension' | 'tower';
 
 export interface TrafficLight {
   readonly x: number;
@@ -230,9 +234,20 @@ export const BRIDGE_END_Y = 0.012;
 export const BRIDGE_RISE = 0.075;
 
 /** Height of the deck of a bridge at `u` along its street: a half sine from end to end. Pure. */
-export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'>, u: number): number {
+export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'> & { readonly style?: BridgeStyle }, u: number): number {
   const s = Math.min(1, Math.max(0, (u - bridge.from) / Math.max(1e-6, bridge.to - bridge.from)));
+  if (bridge.style === 'tower') return BRIDGE_END_Y + 0.045 * Math.min(1, Math.sin(Math.PI * s) * 4); // level between the towers, ramps at the ends
+  if (bridge.style === 'suspension') return BRIDGE_END_Y + 0.03 * Math.sin(Math.PI * s); // a long, shallow rise
   return BRIDGE_END_Y + BRIDGE_RISE * Math.sin(Math.PI * s);
+}
+
+/** Longest bridges of a city become landmarks, alternating the Golden Gate and the Tower Bridge; a bridge shorter than this stays an arch. */
+export const LANDMARK_BRIDGE_MIN = 1.8;
+function withLandmarks(bridges: Bridge[]): Bridge[] {
+  const long = bridges.map((b, i) => ({ i, len: b.to - b.from })).filter((e) => e.len >= LANDMARK_BRIDGE_MIN).sort((p, q) => q.len - p.len);
+  const style = new Map<number, BridgeStyle>();
+  long.forEach((e, rank) => style.set(e.i, rank % 2 === 0 ? 'suspension' : 'tower'));
+  return bridges.map((b, i) => ({ ...b, style: style.get(i) ?? 'arch' }));
 }
 
 /** Does the template have a zoo (a recipe named `zoo_gate`)? */
@@ -312,7 +327,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const wet = lakes.some((l) => lakeLevel(l, x, z, STREET_HALF + 0.08) < 1); // the asphalt is 2 * STREET_HALF wide: a street that only grazes a lake is bridged too, never laid over the water
       if (wet && from === null) from = u;
       if ((!wet || u > half) && from !== null) {
-        bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1 });
+        bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1, style: 'arch' });
         from = null;
       }
     }
@@ -491,7 +506,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, blocks, zoo, lakes, bridges, lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, blocks, zoo, lakes, bridges: cells === TOWN_CELLS ? bridges : withLandmarks(bridges), lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }

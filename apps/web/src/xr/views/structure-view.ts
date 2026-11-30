@@ -25,6 +25,7 @@ import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/
 import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, townPool, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
+import { TransitView } from './transit-view';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -169,6 +170,7 @@ export class StructureView implements WorldView {
   private cityView: CityView | null = null;
   private lotFences: LotFences | null = null;
   private zooView: ZooView | null = null;
+  private transit: TransitView | null = null;
   private readonly housed = new Set<number>();
   /** Scaffolding and cranes of the buildings under construction (city templates). */
   private site: { scaffold: InstancedMesh; crane: InstancedMesh } | null = null;
@@ -343,6 +345,10 @@ export class StructureView implements WorldView {
     if (this.city && !templateIsCity(this.plan.template)) {
       this.lotFences = new LotFences(this.city, this.plan.template.id);
       this.object.add(this.lotFences.object);
+    }
+    if (this.city) {
+      this.transit = new TransitView(this.city, { metro: templateIsCity(this.plan.template) });
+      this.object.add(this.transit.object);
     }
     if (this.city?.zoo) {
       this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
@@ -591,7 +597,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += list.length;
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -704,6 +710,7 @@ export class StructureView implements WorldView {
     }
     if (this.lotFences) this.lotFences.update(this.housed);
     this.zooView?.update(state.t);
+    this.transit?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
     if (this.shadows) {
@@ -729,6 +736,7 @@ export class StructureView implements WorldView {
     this.cityView?.dispose();
     this.lotFences?.dispose();
     this.zooView?.dispose();
+    this.transit?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
         mesh.geometry.dispose();
