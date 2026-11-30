@@ -90,5 +90,8 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `giraffe.glb` | `recipe:giraffe` | 2200 |
 | `zebra.glb` | `recipe:zebra` | 2000 |
 | `lion.glb` | `recipe:lion` | 2000 |
+| `metro_head.glb` | `recipe:metro_head` | 2600 |
+| `metro_car.glb` | `recipe:metro_car` | 2000 |
+| `cable_cabin.glb` | `recipe:cable_cabin` | 2200 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |

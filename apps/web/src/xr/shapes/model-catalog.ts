@@ -79,6 +79,10 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:giraffe': { file: 'giraffe', forward: 'x', natural: true },
   'recipe:zebra': { file: 'zebra', forward: 'x', natural: true },
   'recipe:lion': { file: 'lion', forward: 'x', natural: true },
+  // Transit (`scripts/blender/build_transit.py`): the metro cars and the cable car cabin of a town or city.
+  'recipe:metro_head': { file: 'metro_head', forward: 'x', natural: true },
+  'recipe:metro_car': { file: 'metro_car', forward: 'x', natural: true },
+  'recipe:cable_cabin': { file: 'cable_cabin', forward: 'x', natural: true },
   // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
   'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.24 },
   'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },

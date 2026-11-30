@@ -1,11 +1,14 @@
 /**
  * The transit of a city: elevated metro lines with trains that serve their stations, and a cable car across the roofs.
- * Static geometry (viaducts, pylons, cables) is one mesh; each train and cabin is a small mesh moved every frame from the
- * pure functions of `engine/transit.ts`, so a seek or a pause shows the same picture.
+ * Static geometry (viaducts, pylons, cables) is one mesh. The rolling stock are authored models (`build_transit.py`):
+ * a metro train is a cab car at each end of a middle car, a cabin hangs from its sheave carriage on the rope. Until a
+ * model has loaded (or when it cannot) a simple procedural body stands in. Everything moves from the pure functions of
+ * `engine/transit.ts`, so a seek or a pause shows the same picture.
  */
-import { Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three';
+import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { City } from '@/engine/city';
-import { cabinAt, cableCar, metroLines, trainAt, type CableCar, type RailLine } from '@/engine/transit';
+import { cabinAt, cableCar, CAR_LENGTH, metroLines, trainAt, type CableCar, type RailLine } from '@/engine/transit';
+import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR } from '../shapes/transit-geometry';
 
 export interface TransitOptions {
@@ -13,22 +16,32 @@ export interface TransitOptions {
   readonly metro: boolean;
 }
 
+/** Length of a cabin (plate metres), so the hanging cabin with its carrier is about 0.22 high. */
+const CABIN_SIZE = 0.18;
+/** The paint of each line on the authored cars (the livery colours are in the model): line A as made, line B a little greener. */
+const LINE_TINT: Readonly<Record<'A' | 'B', Color>> = { A: new Color(1, 1, 1), B: new Color(0.8, 1, 0.9) };
+
 export class TransitView {
   readonly object = new Object3D();
   private readonly lines: readonly RailLine[];
   private readonly car: CableCar | null;
-  private readonly material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 });
+  private readonly material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
   private readonly meshes: Array<Mesh | InstancedMesh> = [];
-  private trainMesh: InstancedMesh | null = null;
-  private cabinMesh: InstancedMesh | null = null;
   private readonly trains: Array<{ line: RailLine; index: number }> = [];
+  private placeholderTrains: InstancedMesh | null = null;
+  private placeholderCabins: InstancedMesh | null = null;
+  private heads: InstancedMesh | null = null;
+  private cars: InstancedMesh | null = null;
+  private cabins: InstancedMesh | null = null;
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
   private readonly pos = new Vector3();
   private readonly one = new Vector3(1, 1, 1);
-  private readonly tilt = new Euler();
+  private readonly scale = new Vector3();
   private readonly axis = new Vector3(0, 1, 0);
+  private readonly tilt = new Euler();
   private lastT = Number.NaN;
+  private disposed = false;
 
   constructor(city: City, options: TransitOptions) {
     this.object.name = 'transit';
@@ -41,20 +54,58 @@ export class TransitView {
     this.add(fixed);
     for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ line, index });
     if (this.trains.length > 0) {
-      // every train in one draw call: the same model, painted by the colour of its line
-      this.trainMesh = new InstancedMesh(buildTrainGeometry(), this.material, this.trains.length);
-      this.trainMesh.name = 'transit:trains';
-      this.trainMesh.frustumCulled = false;
-      this.trains.forEach(({ line }, i) => this.trainMesh!.setColorAt(i, LINE_COLOR[line.id]));
-      this.add(this.trainMesh);
+      this.placeholderTrains = new InstancedMesh(buildTrainGeometry(), this.material, this.trains.length);
+      this.placeholderTrains.name = 'transit:trains';
+      this.placeholderTrains.frustumCulled = false;
+      this.trains.forEach(({ line }, i) => this.placeholderTrains!.setColorAt(i, LINE_COLOR[line.id]));
+      this.add(this.placeholderTrains);
+      void Promise.all([loadModelGeometry('recipe:metro_head'), loadModelGeometry('recipe:metro_car')]).then(([head, car]) => {
+        if (!head || !car || this.disposed) return;
+        const count = this.trains.length;
+        this.heads = this.stock('transit:heads', fit(head, 'recipe:metro_head'), count * 2);
+        this.cars = this.stock('transit:cars', fit(car, 'recipe:metro_car'), count);
+        this.trains.forEach(({ line }, i) => {
+          for (const mesh of [this.heads!, this.cars!]) {
+            if (mesh === this.heads) {
+              mesh.setColorAt(i * 2, LINE_TINT[line.id]);
+              mesh.setColorAt(i * 2 + 1, LINE_TINT[line.id]);
+            } else mesh.setColorAt(i, LINE_TINT[line.id]);
+          }
+        });
+        this.hide(this.placeholderTrains);
+        this.lastT = Number.NaN;
+      });
     }
     if (this.car) {
-      this.cabinMesh = new InstancedMesh(buildCabinGeometry(), this.material, 2);
-      this.cabinMesh.name = 'transit:cabins';
-      this.cabinMesh.frustumCulled = false;
-      CABIN_COLORS.forEach((c, i) => this.cabinMesh!.setColorAt(i, c));
-      this.add(this.cabinMesh);
+      this.placeholderCabins = new InstancedMesh(buildCabinGeometry(), this.material, 2);
+      this.placeholderCabins.name = 'transit:cabins';
+      this.placeholderCabins.frustumCulled = false;
+      CABIN_COLORS.forEach((c, i) => this.placeholderCabins!.setColorAt(i, c));
+      this.add(this.placeholderCabins);
+      void loadModelGeometry('recipe:cable_cabin').then((raw) => {
+        if (!raw || this.disposed) return;
+        const geometry = fit(raw, 'recipe:cable_cabin');
+        geometry.computeBoundingBox();
+        geometry.translate(0, -geometry.boundingBox!.max.y, 0); // the top of the carriage (on the rope) is the origin
+        this.cabins = this.stock('transit:cabin-models', geometry, 2);
+        for (const i of [0, 1]) this.cabins.setColorAt(i, new Color(1, 1, 1));
+        this.hide(this.placeholderCabins);
+        this.lastT = Number.NaN;
+      });
     }
+  }
+
+  private stock(name: string, geometry: BufferGeometry, count: number): InstancedMesh {
+    const mesh = new InstancedMesh(geometry, this.material, count);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    for (let i = 0; i < count; i += 1) mesh.setColorAt(i, new Color(1, 1, 1));
+    this.add(mesh);
+    return mesh;
+  }
+
+  private hide(mesh: InstancedMesh | null): void {
+    if (mesh) mesh.visible = false;
   }
 
   private add(mesh: Mesh | InstancedMesh): void {
@@ -63,39 +114,58 @@ export class TransitView {
   }
 
   drawCalls(): number {
-    return this.meshes.length;
+    return this.meshes.filter((m) => m.visible).length;
   }
 
   update(t: number): void {
     if (t === this.lastT) return;
     this.lastT = t;
-    if (this.trainMesh) {
-      this.trains.forEach(({ line, index }, i) => {
-        const tr = trainAt(line, index, t);
-        const along = line.axis === 'x';
-        // the model's head is +x: turn it to the direction of travel on the line
-        this.q.setFromAxisAngle(this.axis, along ? (tr.dir > 0 ? 0 : Math.PI) : tr.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+    this.trains.forEach(({ line, index }, i) => {
+      const tr = trainAt(line, index, t);
+      const along = line.axis === 'x';
+      const yaw = along ? (tr.dir > 0 ? 0 : Math.PI) : tr.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+      if (this.heads && this.cars) {
+        // cab car in front, middle car, cab car behind turned round; the cars touch end to end
+        const front = [CAR_LENGTH, 0, -CAR_LENGTH] as const;
+        front.forEach((offset, k) => {
+          const u = tr.u + tr.dir * offset;
+          this.q.setFromAxisAngle(this.axis, yaw + (k === 2 ? Math.PI : 0));
+          this.m.compose(this.pos.set(along ? u : line.at, line.height, along ? line.at : u), this.q, this.scale.setScalar(CAR_LENGTH));
+          if (k === 1) this.cars!.setMatrixAt(i, this.m);
+          else this.heads!.setMatrixAt(i * 2 + (k === 0 ? 0 : 1), this.m);
+        });
+      } else if (this.placeholderTrains) {
+        this.q.setFromAxisAngle(this.axis, yaw);
         this.m.compose(this.pos.set(along ? tr.u : line.at, line.height, along ? line.at : tr.u), this.q, this.one);
-        this.trainMesh!.setMatrixAt(i, this.m);
-      });
-      this.trainMesh.instanceMatrix.needsUpdate = true;
-    }
-    if (this.car && this.cabinMesh) {
-      for (const index of [0, 1] as const) {
-        const c = cabinAt(this.car, index, t);
-        this.q.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.6));
-        this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.one);
-        this.cabinMesh.setMatrixAt(index, this.m);
+        this.placeholderTrains.setMatrixAt(i, this.m);
       }
-      this.cabinMesh.instanceMatrix.needsUpdate = true;
+    });
+    for (const mesh of [this.heads, this.cars, this.placeholderTrains]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    if (this.car) {
+      const target = this.cabins ?? this.placeholderCabins;
+      if (target) {
+        for (const index of [0, 1] as const) {
+          const c = cabinAt(this.car, index, t);
+          this.q.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.6));
+          this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.cabins ? this.scale.setScalar(CABIN_SIZE) : this.one);
+          target.setMatrixAt(index, this.m);
+        }
+        target.instanceMatrix.needsUpdate = true;
+      }
     }
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const mesh of this.meshes) {
       mesh.geometry.dispose();
       if ((mesh as InstancedMesh).isInstancedMesh) (mesh as InstancedMesh).dispose();
     }
     this.material.dispose();
   }
+}
+
+/** A model fitted so its longest horizontal side is 1 (the instance scale then gives its length in plate metres). */
+function fit(raw: BufferGeometry, kind: string): BufferGeometry {
+  return fitModel(raw, MODELS[kind]!, 1, 1);
 }

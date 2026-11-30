@@ -7,6 +7,8 @@ import { BufferGeometry, Color } from 'three';
 import { CABIN_DROP, CAR_LENGTH, METRO_HALF_WIDTH, STATION_LENGTH, TRAIN_CARS, cablePoint, type CableCar, type RailLine } from '@/engine/transit';
 import { Builder, pyramid, ribbon, slab } from './ground-builder';
 
+const shade = (c: Color, k: number): Color => c.clone().multiplyScalar(k);
+
 const CONCRETE = new Color('#b9bbc2');
 const CONCRETE_DARK = new Color('#7d8088');
 const RAIL = new Color('#4a4d55');
@@ -21,6 +23,14 @@ const STATION = new Color('#8a5a3a');
 const STATION_ROOF = new Color('#b0432f');
 export const CABIN_COLORS: readonly Color[] = [new Color('#d03a2f'), new Color('#f0b429')];
 const DECK_THICK = 0.035;
+const BALLAST = new Color('#6b665e');
+const SLEEPER = new Color('#51473d');
+const THIRD_RAIL = new Color('#8a6d3b');
+const GIRDER = new Color('#5f636b');
+const YELLOW = new Color('#f2c200');
+const PAVING = new Color('#a3a5aa');
+const BENCH = new Color('#7b5a3a');
+const RED_WHITE = [new Color('#d9362b'), new Color('#f1f1ee')] as const;
 
 /** Plate coordinates of a point `u` along a line, `off` across it, at height `y`. */
 function onLine(line: RailLine, u: number, off: number): [number, number] {
@@ -44,6 +54,13 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
       box(b, line, line.from, line.to, side * (METRO_HALF_WIDTH - 0.006) - 0.006, side * (METRO_HALF_WIDTH - 0.006) + 0.006, h, h + 0.03, CONCRETE_DARK); // parapets
       box(b, line, line.from, line.to, side * 0.03 - 0.004, side * 0.03 + 0.004, h, h + 0.008, RAIL); // the two rails
     }
+    box(b, line, line.from, line.to, -0.05, 0.05, h, h + 0.007, BALLAST); // the ballast bed between the rails
+    for (let u = line.from + 0.03; u < line.to - 0.02; u += 0.045) box(b, line, u - 0.009, u + 0.009, -0.045, 0.045, h + 0.007, h + 0.011, SLEEPER); // sleepers
+    box(b, line, line.from, line.to, 0.056 - 0.004, 0.056 + 0.004, h + 0.004, h + 0.012, THIRD_RAIL); // the live rail
+    for (const off of [-0.035, 0.035]) box(b, line, line.from, line.to, off - 0.009, off + 0.009, h - DECK_THICK - 0.03, h - DECK_THICK, GIRDER); // girders under the deck
+    for (let u = line.from + 0.15; u < line.to - 0.1; u += 0.3) {
+      for (const side of [-1, 1]) box(b, line, u - 0.008, u + 0.008, side * (METRO_HALF_WIDTH + 0.002) - 0.004, side * (METRO_HALF_WIDTH + 0.002) + 0.004, h - DECK_THICK, h + 0.03, CONCRETE); // pilasters on the parapet
+    }
     for (const u of line.pillars) {
       for (const side of [-1, 1]) box(b, line, u - 0.025, u + 0.025, side * 0.1 - 0.022, side * 0.1 + 0.022, 0, h - DECK_THICK, CONCRETE_DARK);
       box(b, line, u - 0.035, u + 0.035, -0.125, 0.125, h - DECK_THICK - 0.03, h - DECK_THICK, CONCRETE); // the cap beam
@@ -54,7 +71,11 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
       box(b, line, u - half, u + half, -0.13, 0.13, h - DECK_THICK, h, CONCRETE); // wider platform deck
       box(b, line, u - half, u + half, -0.13, 0.13, h + 0.14, h + 0.16, LINE_COLOR[line.id]); // canopy in the colour of the line
       for (const end of [-1, 1]) for (const side of [-1, 1]) box(b, line, u + end * (half - 0.03) - 0.006, u + end * (half - 0.03) + 0.006, side * 0.12 - 0.006, side * 0.12 + 0.006, h, h + 0.14, ROOF); // canopy posts
+      box(b, line, u - half, u + half, -0.13, 0.13, h, h + 0.004, PAVING); // paving
+      for (const side of [-1, 1]) box(b, line, u - half, u + half, side * 0.112 - 0.008, side * 0.112 + 0.008, h + 0.004, h + 0.0065, YELLOW); // the yellow safety line at both platform edges
       box(b, line, u - 0.25, u + 0.25, -0.13, -0.122, h, h + 0.05, GLASS); // a screen along the platform edge
+      for (const dir of [-1, 1]) box(b, line, u + dir * 0.18 - 0.05, u + dir * 0.18 + 0.05, -0.1 - 0.016, -0.1 + 0.016, h + 0.004, h + 0.026, BENCH); // benches
+      box(b, line, u - 0.12, u + 0.12, 0.128 - 0.004, 0.128 + 0.004, h + 0.118, h + 0.14, shade(LINE_COLOR[line.id], 0.85)); // the station name board hanging from the canopy
     }
   }
   if (car) {
@@ -62,10 +83,19 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
     car.pylons.forEach(([x, z], k) => {
       const end = k === 0 || k === car.pylons.length - 1;
       for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) ribbon(b, [x + dx * 0.055, 0, z + dz * 0.055], [x + dx * 0.012, H, z + dz * 0.012], 0.012, PYLON); // four slanted legs
-      for (const f of [0.25, 0.5, 0.75]) {
-        const r = 0.055 - 0.043 * f;
-        slab(b, x, z, r, r, H * f, H * f + 0.01, PYLON); // a ring brace
-      }
+      const radius = (f: number): number => 0.055 - 0.043 * f;
+      const levels = [0, 0.2, 0.4, 0.6, 0.8, 1];
+      levels.slice(1, -1).forEach((f) => slab(b, x, z, radius(f), radius(f), H * f, H * f + 0.008, PYLON)); // ring braces
+      levels.slice(0, -1).forEach((f0, n) => {
+        const f1 = levels[n + 1]!;
+        const flip = n % 2 === 0 ? 1 : -1;
+        // diagonal bracing on all four faces, alternating, as on a steel lattice tower
+        ribbon(b, [x - flip * radius(f0), H * f0, z - radius(f0)], [x + flip * radius(f1), H * f1, z - radius(f1)], 0.006, PYLON);
+        ribbon(b, [x - flip * radius(f0), H * f0, z + radius(f0)], [x + flip * radius(f1), H * f1, z + radius(f1)], 0.006, PYLON);
+        ribbon(b, [x - radius(f0), H * f0, z - flip * radius(f0)], [x - radius(f1), H * f1, z + flip * radius(f1)], 0.006, PYLON);
+        ribbon(b, [x + radius(f0), H * f0, z - flip * radius(f0)], [x + radius(f1), H * f1, z + flip * radius(f1)], 0.006, PYLON);
+      });
+      for (let n = 0; n < 4; n += 1) slab(b, x, z, 0.02, 0.02, H - 0.05 + n * 0.012, H - 0.05 + n * 0.012 + 0.012, RED_WHITE[n % 2]!); // aviation-warning bands under the head
       slab(b, x, z, 0.07, 0.014, H - 0.012, H + 0.004, ROPE); // the cross arm with the cable wheels
       if (end) {
         slab(b, x + 0.2, z, 0.15, 0.12, 0, 0.12, STATION); // a station at each end of the line
