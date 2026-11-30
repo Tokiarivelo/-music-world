@@ -5,7 +5,10 @@
  */
 import {
   DESKTOP_REFERENCE_ASPECT,
+  DIORAMA_POSITION,
   NAV_DISTANCE_MAX_M,
+  NAV_AUTO_WALK_DISTANCE_M,
+  NAV_DISTANCE_MIN_M,
   NAV_EASE_MAX_SEC,
   WALK_MARGIN_M,
 } from "../constants";
@@ -32,15 +35,21 @@ import {
 import {
   VIEW_PRESETS,
   approachPose,
+  cinematicDistance,
   cinematicPose,
-  overviewPose,
+  clampPose,
+  DEG,
   fly,
+  minPitchAt,
   orbit,
+  overviewPose,
   pan,
   zoom,
   type OrbitPose,
   type ViewPresetId,
 } from "./orbit-camera";
+import { NAV_TARGET_RADIUS_M } from "../constants";
+import { viewToWorld, worldToView } from "../scale";
 
 export type CameraMode = "cinematic" | "explore" | "walk";
 
@@ -77,6 +86,16 @@ export class NavigationController {
     this.maxDistanceValue = value;
     this.poseValue = this.capped(this.poseValue);
     this.goal = this.capped(this.goal);
+  }
+
+  private targetRadiusValue = NAV_TARGET_RADIUS_M;
+
+  get targetRadius(): number {
+    return this.targetRadiusValue;
+  }
+
+  set targetRadius(value: number) {
+    this.targetRadiusValue = value > 0 ? value : NAV_TARGET_RADIUS_M;
   }
 
   private capped(pose: OrbitPose): OrbitPose {
@@ -141,6 +160,24 @@ export class NavigationController {
     }
   }
 
+  /** Updates the walk bounds (e.g. when world span or dome mode changes). */
+  updateWalkBounds(patch: Partial<WalkBounds>): void {
+    if (this.walkBounds) this.walkBounds = { ...this.walkBounds, ...patch };
+  }
+
+  /**
+   * Resolves a landing position (x, z in immersive world metres) by clamping to walk bounds
+   * and pushing out of obstacle circles.
+   */
+  resolveLanding(x: number, z: number): { x: number; z: number } {
+    const circles = this.obstaclesOf();
+    const bounds = this.walkBounds;
+    if (!bounds) return { x, z };
+    const inside = clampToBounds(x, z, bounds);
+    const free = pushOut(inside.x, inside.z, WALKER_RADIUS_M, circles);
+    return clampToBounds(free.x, free.z, bounds);
+  }
+
   /**
    * Superman landing: switches to the walk mode and drops the walker from the sky onto (x, z), facing where the
    * explore camera looked. Input is ignored until it has landed (the view does not change before this call).
@@ -148,18 +185,21 @@ export class NavigationController {
   landAt(x: number, z: number): void {
     const bounds = this.walkBounds;
     if (!bounds) return;
-    const circles = this.obstaclesOf(); // first: the host refreshes the size of the world there
     const yaw =
       this.modeValue === "walk" && this.walkPoseValue
         ? this.walkPoseValue.yaw
         : this.poseValue.yaw;
+    // Coming from explore, the walker keeps the tilt of the view: a steep look down lands looking down, a shallow one level.
+    const pitch =
+      this.modeValue === "walk" && this.walkPoseValue
+        ? this.walkPoseValue.pitch
+        : -Math.max(0, this.poseValue.pitch - 10 * DEG) * 0.45;
     this.setMode("walk");
-    const inside = clampToBounds(x, z, bounds);
-    const free = pushOut(inside.x, inside.z, WALKER_RADIUS_M, circles);
-    const ok = clampToBounds(free.x, free.z, bounds);
-    this.walkPoseValue = { x: ok.x, z: ok.z, yaw, pitch: 0 };
+    const ok = this.resolveLanding(x, z);
+    this.walkPoseValue = { x: ok.x, z: ok.z, yaw, pitch };
     this.landingElapsed = this.reducedMotion ? LANDING_SEC : 0;
     this.walkDirty = true;
+    this.emit();
   }
 
   /** Area, walker and structures for the map (any mode: the map also shows while the pegman is dragged). */
@@ -180,6 +220,11 @@ export class NavigationController {
 
   get walkPose(): WalkPose | null {
     return this.walkPoseValue;
+  }
+
+  /** True while the Superman landing animation is playing. */
+  get isLanding(): boolean {
+    return this.modeValue === "walk" && this.landingElapsed < LANDING_SEC;
   }
 
   /** Camera of the walk mode once per change (null when not walking or nothing moved). */
@@ -212,8 +257,37 @@ export class NavigationController {
 
   setMode(mode: CameraMode): void {
     if (mode === this.modeValue) return;
-    if (this.modeValue === "walk" && this.walkPoseValue)
-      this.lastWalkPose = this.walkPoseValue;
+    if (this.modeValue === "walk") {
+      const walkPose = this.walkPoseValue;
+      if (walkPose) this.lastWalkPose = walkPose;
+      if (mode === "explore" && walkPose) {
+        this.modeValue = mode;
+        this.input.clear();
+        this.presetValue = null;
+        // Superman takeoff: fly straight up from the ground above the current walk position into the sky to look down.
+        const targetView = worldToView(
+          { x: walkPose.x, y: 0, z: walkPose.z },
+          "immersive",
+        );
+        const targetY = DIORAMA_POSITION.y + 0.06;
+        const startPose: OrbitPose = {
+          target: { x: targetView.x, y: targetY, z: targetView.z },
+          yaw: walkPose.yaw,
+          pitch: minPitchAt(NAV_DISTANCE_MIN_M),
+          distance: NAV_DISTANCE_MIN_M,
+        };
+        const goalPose: OrbitPose = {
+          target: { x: targetView.x, y: targetY, z: targetView.z },
+          yaw: walkPose.yaw,
+          pitch: 52 * DEG,
+          distance: cinematicDistance(this.aspect) * 1.15,
+        };
+        this.poseValue = this.capped(clampPose(startPose, this.targetRadiusValue));
+        this.moveTo(clampPose(goalPose, this.targetRadiusValue));
+        this.emit();
+        return;
+      }
+    }
     this.modeValue = mode;
     this.input.clear();
     if (mode === "walk") {
@@ -289,6 +363,10 @@ export class NavigationController {
       if (this.landingElapsed < LANDING_SEC) {
         this.landingElapsed += Math.max(0, dtSec);
         this.walkDirty = true;
+      } else if (d.zoom > 1 || d.keys.zoom < 0) {
+        // Zooming out from the ground: the walker takes off back to the explore view.
+        this.setMode("explore");
+        return this.poseValue;
       } else if (bounds && w && d.moved) {
         if (d.orbitX !== 0 || d.orbitY !== 0) w = look(w, d.orbitX, d.orbitY);
         w = walk(w, d.keys, dtSec, bounds, this.obstaclesOf());
@@ -297,14 +375,27 @@ export class NavigationController {
       }
       return null; // the system reads `consumeWalkCamera()`
     }
+    if (
+      this.modeValue === "explore" &&
+      this.walkBounds &&
+      (d.zoom < 1 || d.keys.zoom > 0) &&
+      this.poseValue.distance <= NAV_AUTO_WALK_DISTANCE_M
+    ) {
+      // Zooming in at the lowest distance: drop to the ground under the view target.
+      const t = this.poseValue.target;
+      const at = this.walkBounds.dome ? t : viewToWorld(t, "immersive");
+      this.landAt(at.x, at.z);
+      return null;
+    }
     if (this.modeValue === "explore" && d.moved) {
       // Direct manipulation from the shown pose: no lag behind the pointer, and any running ease stops.
       let p = this.poseValue;
-      if (d.orbitX !== 0 || d.orbitY !== 0) p = orbit(p, d.orbitX, d.orbitY);
+      if (d.orbitX !== 0 || d.orbitY !== 0)
+        p = orbit(p, d.orbitX, d.orbitY, this.targetRadiusValue);
       if (d.panX !== 0 || d.panY !== 0)
-        p = pan(p, d.panX, d.panY, viewportPx, fovDeg);
-      if (d.zoom !== 1) p = zoom(p, d.zoom);
-      p = fly(p, d.keys, dtSec);
+        p = pan(p, d.panX, d.panY, viewportPx, fovDeg, this.targetRadiusValue);
+      if (d.zoom !== 1) p = zoom(p, d.zoom, this.targetRadiusValue);
+      p = fly(p, d.keys, dtSec, this.targetRadiusValue);
       p = this.capped(p);
       this.poseValue = p;
       this.goal = p;
@@ -319,7 +410,7 @@ export class NavigationController {
       this.poseValue =
         this.reducedMotion || this.easeElapsed >= NAV_EASE_MAX_SEC
           ? this.goal
-          : approachPose(this.poseValue, this.goal, dtSec);
+          : approachPose(this.poseValue, this.goal, dtSec, this.targetRadiusValue);
     }
     return this.poseValue;
   }

@@ -279,6 +279,7 @@ export class ObjectStage {
       (line.material as { dispose?(): void } | undefined)?.dispose?.();
     });
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 
   // ---------------------------------------------------------------------------------------------- scene

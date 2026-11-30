@@ -10,7 +10,7 @@
  * The world is a pure function of `(plan, t)`: the whole song is simulated once per plan in fixed steps (a table of
  * poses) and every query reads it, so a seek lands exactly where playing would have been.
  */
-import { CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, STREET_HALF, type City } from './city';
+import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, STREET_HALF, type City } from './city';
 import { hashSeed, mulberry32, uniform } from './prng';
 import type { Pose } from './motion';
 import type { SpawnPlan } from './spawn-plan';
@@ -27,7 +27,6 @@ const BRAKE = 1.1; // comfortable deceleration, plate m/s²
 const ACCEL = 0.7;
 const MIN_GAP = 0.05;
 const LOOK_AHEAD = 0.9;
-const DECK_Y = 0.05;
 
 const SPEED: Readonly<Record<VehicleKind, number>> = { car: 0.62, bicycle: 0.3 };
 const LENGTH: Readonly<Record<VehicleKind, number>> = { car: CITY_FOOTPRINT.car!, bicycle: CITY_FOOTPRINT.bicycle! };
@@ -328,8 +327,18 @@ export function streetTrafficOf(plan: Pick<SpawnPlan, 'seed' | 'template' | 'dur
       const a = sim.traffic.yaw[c]![i]!;
       let d = sim.traffic.yaw[c]![j]! - a;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      const onBridge = city.bridges.some((b) => (b.axis === 'x' ? Math.abs(z - b.at) < 0.25 && x > b.from && x < b.to : Math.abs(x - b.at) < 0.25 && z > b.from && z < b.to));
-      return { x, y: onBridge ? DECK_Y : 0, z, yaw: a + d * k, pitch: 0, roll: 0 };
+      const bridge = city.bridges.find((b) => (b.axis === 'x' ? Math.abs(z - b.at) < 0.25 && x > b.from && x < b.to : Math.abs(x - b.at) < 0.25 && z > b.from && z < b.to));
+      let y = 0;
+      let pitch = 0;
+      if (bridge) {
+        // the car climbs and descends the arch: its height follows the deck, its nose follows the slope
+        const u = bridge.axis === 'x' ? x : z;
+        y = bridgeDeckY(bridge, u);
+        const du = bridge.axis === 'x' ? sim.traffic.x[c]![j]! - sim.traffic.x[c]![i]! : sim.traffic.z[c]![j]! - sim.traffic.z[c]![i]!;
+        const slope = (bridgeDeckY(bridge, u + 0.01) - bridgeDeckY(bridge, u - 0.01)) / 0.02;
+        pitch = Math.atan(slope * Math.sign(du));
+      }
+      return { x, y, z, yaw: a + d * k, pitch, roll: 0 };
     },
   };
   cache.set(plan, traffic);

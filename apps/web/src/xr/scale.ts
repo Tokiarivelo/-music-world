@@ -14,6 +14,7 @@ import {
   IMMERSIVE_OBJECT_SCALE,
   IMMERSIVE_PLATE_M,
   IMMERSIVE_START_Z_M,
+  NAV_TARGET_RADIUS_M,
 } from './constants';
 import type { Vec3 } from './navigation/orbit-camera';
 
@@ -44,6 +45,13 @@ export const DIORAMA_FRAME_SPAN = 4;
 let span = 1;
 export function setWorldSpan(value: number): void {
   span = value >= 1 ? value : 1;
+}
+
+/** Target radius for the diorama navigation clamp; scaled for wider worlds so the whole diorama can be explored. */
+export function targetRadiusM(): number {
+  if (span <= 1) return NAV_TARGET_RADIUS_M;
+  const wide = Math.min(span, DIORAMA_FRAME_SPAN);
+  return NAV_TARGET_RADIUS_M * Math.max(1, (span / wide) * 1.5);
 }
 
 /** Width of the area the viewer can walk, in metres. */
@@ -89,9 +97,27 @@ export function viewToWorld(p: Vec3, mode: ScaleMode, out: Vec3 = { x: 0, y: 0, 
     return out;
   }
   const at = anchorPlacement('immersive');
-  out.x = at.x + (p.x - DIORAMA_POSITION.x) * VIEW_SCALE;
-  out.y = at.y + (p.y - DIORAMA_POSITION.y) * VIEW_SCALE;
-  out.z = at.z + (p.z - DIORAMA_POSITION.z) * VIEW_SCALE;
+  const wide = Math.min(span, DIORAMA_FRAME_SPAN);
+  const k = VIEW_SCALE * wide;
+  out.x = at.x + (p.x - DIORAMA_POSITION.x) * k;
+  out.y = at.y + (p.y - DIORAMA_POSITION.y) * k;
+  out.z = at.z + (p.z - DIORAMA_POSITION.z) * k;
+  return out;
+}
+
+export function worldToView(p: Vec3, mode: ScaleMode, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
+  if (mode !== 'immersive') {
+    out.x = p.x;
+    out.y = p.y;
+    out.z = p.z;
+    return out;
+  }
+  const at = anchorPlacement('immersive');
+  const wide = Math.min(span, DIORAMA_FRAME_SPAN);
+  const k = VIEW_SCALE * wide;
+  out.x = DIORAMA_POSITION.x + (p.x - at.x) / k;
+  out.y = DIORAMA_POSITION.y + (p.y - at.y) / k;
+  out.z = DIORAMA_POSITION.z + (p.z - at.z) / k;
   return out;
 }
 

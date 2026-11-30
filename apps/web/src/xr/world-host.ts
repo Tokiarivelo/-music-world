@@ -25,7 +25,7 @@ import {
   NAV_WHEEL_ZOOM,
 } from "./constants";
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
-import { cinematicDistance } from "./navigation/orbit-camera";
+import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
 import { obstaclesAt, type Circle } from "./navigation/walk-camera";
 import { activityAt, type Activity, type HiddenLayers } from "@/engine/layers";
 import { DEFAULT_LAYOUT, type LayoutMode } from "@/engine/layout";
@@ -48,8 +48,9 @@ import {
   plateWidthM,
   rootScale,
   setWorldSpan,
+  targetRadiusM,
   viewToWorld,
-  VIEW_SCALE,
+  worldToView,
   worldWidthM,
 } from "./scale";
 import { setWaterTime, setWaterWalker } from "./water-store";
@@ -187,7 +188,7 @@ export interface WorldHandle {
 type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   camera: Pick<
     IWSDK.World["camera"],
-    "position" | "lookAt" | "fov" | "aspect" | "updateProjectionMatrix"
+    "position" | "lookAt" | "fov" | "aspect" | "near" | "updateProjectionMatrix"
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
@@ -257,13 +258,27 @@ const defaultDeps: WorldHostDeps = {
     // Landing marker: a flat translucent disc with a brighter rim, drawn over the ground.
     const { Mesh, Group, CircleGeometry, RingGeometry, MeshBasicMaterial, DoubleSide } = await import("three");
     const marker = new Group();
-    const discMaterial = new MeshBasicMaterial({ color: 0xffb000, transparent: true, opacity: 0.35, depthWrite: false, side: DoubleSide });
-    const rimMaterial = new MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.85, depthWrite: false, side: DoubleSide });
+    const discMaterial = new MeshBasicMaterial({
+      color: 0xffb000,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+      depthTest: false,
+      side: DoubleSide,
+    });
+    const rimMaterial = new MeshBasicMaterial({
+      color: 0xffd060,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      depthTest: false,
+      side: DoubleSide,
+    });
     const disc = new Mesh(new CircleGeometry(1, 48), discMaterial);
-    const rim = new Mesh(new RingGeometry(0.9, 1, 48), rimMaterial);
+    const rim = new Mesh(new RingGeometry(0.88, 1, 48), rimMaterial);
     for (const m of [disc, rim]) {
       m.rotation.x = -Math.PI / 2;
-      m.renderOrder = 50;
+      m.renderOrder = 999;
       marker.add(m);
     }
     marker.visible = false;
@@ -332,7 +347,7 @@ const defaultDeps: WorldHostDeps = {
           marker.visible = false;
           return;
         }
-        marker.position.set(at.x, at.y + at.radius * 0.02, at.z);
+        marker.position.set(at.x, at.y + 0.005, at.z);
         marker.scale.setScalar(at.radius);
         marker.visible = true;
       },
@@ -379,8 +394,8 @@ const defaultDeps: WorldHostDeps = {
 };
 
 /** Development-only globals read by the IWER check script (`scripts/xr-check.mjs`). */
-function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown } {
-  return globalThis as { __mwWorld?: unknown; __mwXRDevice?: unknown };
+function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown } {
+  return globalThis as { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown };
 }
 
 /** `VisibilityState.NonImmersive` of IWSDK (kept as a literal so this module does not load IWSDK eagerly). */
@@ -436,7 +451,20 @@ async function buildWorld(
   deps: WorldHostDeps,
 ): Promise<WorldHandle> {
   await deps.installEmulator();
-  const world = await deps.createWorld(container);
+  let world: WorldLike;
+  try {
+    world = await deps.createWorld(container);
+  } catch (err) {
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+    throw err;
+  }
+  const onContextLost = (e: Event): void => {
+    e.preventDefault();
+    console.warn("[world-host] WebGL context lost");
+  };
+  world.renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
   const scene = await deps.installScene(world);
   if (process.env.NODE_ENV === "development") devHooks().__mwWorld = world; // read by scripts/xr-check.mjs
   // Desktop isometric view of the diorama; in XR the headset pose drives the camera (restored on exit by IWSDK).
@@ -444,12 +472,14 @@ async function buildWorld(
   const { position, target } = desktopCameraPose(
     aspect > 0 ? aspect : undefined,
   );
+  world.camera.near = 0.02;
   world.camera.fov = DESKTOP_CAMERA_FOV_DEG;
   world.camera.updateProjectionMatrix();
   world.camera.position.set(position.x, position.y, position.z);
   world.camera.lookAt(target.x, target.y, target.z);
   let disposed = false;
   const nav = scene.navigation;
+  if (process.env.NODE_ENV === "development") devHooks().__mwNav = nav;
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
     const width = container.clientWidth;
@@ -581,6 +611,12 @@ async function buildWorld(
   // `touch-action: none` only while exploring, so the cinematic page scrolls as before (requirement 2.4).
   const offTouch = nav.subscribe((state) => {
     canvas.style.touchAction = state.mode !== "cinematic" ? "none" : "";
+    if (
+      state.mode !== "walk" &&
+      canvas.ownerDocument?.pointerLockElement === canvas
+    ) {
+      canvas.ownerDocument.exitPointerLock();
+    }
   });
 
   let basePlan: SpawnPlan | null = null;
@@ -601,7 +637,12 @@ async function buildWorld(
   nav.configureWalk(walkBounds, () => {
     if (!basePlan || !baseClock) return [];
     setWorldSpan(worldSpan(basePlan.template));
-    walkBounds.half = worldWidthM("immersive") / 2;
+    const radius = targetRadiusM();
+    setNavTargetRadius(radius);
+    nav.targetRadius = radius;
+    const half = worldWidthM("immersive") / 2;
+    walkBounds.half = half;
+    nav.updateWalkBounds({ half });
     const slot = Math.floor(baseClock.now() * 5); // cars and animals move: 5 Hz
     if (cache?.plan !== basePlan || cache.slot !== slot) {
       const scale = rootScale("immersive", basePlan.template.terrain.size);
@@ -613,6 +654,7 @@ async function buildWorld(
     }
     return cache.circles;
   });
+  let landingMarkerActive = false;
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
@@ -626,6 +668,10 @@ async function buildWorld(
         const k = rootScale("immersive", basePlan.template.terrain.size);
         setWaterWalker((w.x - centre.x) / k, (w.z - centre.z) / k, true);
       } else setWaterWalker(0, 0, false);
+      if (landingMarkerActive && !nav.isLanding) {
+        landingMarkerActive = false;
+        scene.setLandingMarker?.(null);
+      }
     },
   });
   let override: PaletteOverride | null = null;
@@ -647,6 +693,13 @@ async function buildWorld(
       loaded = { analysis, template, seed };
       basePlan = buildSpawnPlan(analysis, template, seed, edits, layout);
       baseClock = clock;
+      setWorldSpan(worldSpan(template));
+      const radius = targetRadiusM();
+      setNavTargetRadius(radius);
+      nav.targetRadius = radius;
+      const half = worldWidthM("immersive") / 2;
+      walkBounds.half = half;
+      nav.updateWalkBounds({ half, dome: domeStore.enabled });
       show();
       // A polished world with the photographic sky starts low and far, so the horizon and the dome are in the frame.
       if (
@@ -765,13 +818,21 @@ async function buildWorld(
       return { ...base, ...mapCache.features };
     },
     landAtMap(x, z) {
-      if (!disposed && !world.session) nav.landAt(x, z);
+      if (!disposed && !world.session) {
+        nav.landAt(x, z);
+        const pose = nav.walkPose;
+        if (pose) {
+          scene.setLandingMarker?.({ x: pose.x, y: 0, z: pose.z, radius: 1.6 });
+          landingMarkerActive = true;
+        }
+      }
     },
     showLanding(point) {
       if (disposed || world.session || !point) {
-        scene.setLandingMarker?.(null);
+        if (!landingMarkerActive) scene.setLandingMarker?.(null);
         return;
       }
+      landingMarkerActive = false;
       const big = nav.mode === "walk" || domeStore.enabled;
       const y = big ? 0 : DIORAMA_POSITION.y;
       const ground = scene.groundAt?.(point.x, point.y, y);
@@ -779,8 +840,19 @@ async function buildWorld(
         scene.setLandingMarker?.(null);
         return;
       }
-      // About 2 m wide in the big world, in proportion on the table-top diorama.
-      scene.setLandingMarker?.({ x: ground.x, y, z: ground.z, radius: big ? 1.6 : 1.6 / VIEW_SCALE });
+      const raw = big
+        ? ground
+        : viewToWorld({ x: ground.x, y: 0, z: ground.z }, "immersive");
+      const target = nav.resolveLanding(raw.x, raw.z);
+      const markerPos = big
+        ? { x: target.x, y: 0, z: target.z }
+        : worldToView({ x: target.x, y: 0, z: target.z }, "immersive");
+      scene.setLandingMarker?.({
+        x: markerPos.x,
+        y: big ? 0 : DIORAMA_POSITION.y,
+        z: markerPos.z,
+        radius: big ? 1.6 : 0.07,
+      });
     },
     landAt(clientX, clientY) {
       if (disposed || world.session) return false;
@@ -796,6 +868,11 @@ async function buildWorld(
           ? ground
           : viewToWorld({ x: ground.x, y: 0, z: ground.z }, "immersive");
       nav.landAt(big.x, big.z);
+      const pose = nav.walkPose;
+      if (pose) {
+        scene.setLandingMarker?.({ x: pose.x, y: 0, z: pose.z, radius: 1.6 });
+        landingMarkerActive = true;
+      }
       return true;
     },
     onNavigationChange: (listener) => nav.subscribe(listener),
@@ -823,6 +900,7 @@ async function buildWorld(
       offScale();
       scene.disposeNavigation();
       if (world.session) world.exitXR();
+      world.renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);
       world.destroy();
       world.renderer.dispose();
       world.renderer.forceContextLoss();

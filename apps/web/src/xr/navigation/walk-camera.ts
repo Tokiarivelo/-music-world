@@ -11,8 +11,10 @@ import {
   cityOf,
   isCityKind,
   templateHasCity,
-  poolOf,
+  townPool,
+  townFootprint,
 } from "@/engine/city";
+import { MODELS } from "../shapes/model-catalog";
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from "@/engine/crowd";
 import type { SpawnPlan } from "@/engine/spawn-plan";
 import {
@@ -244,7 +246,7 @@ export function obstaclesAt(
     out.push({
       x: anchor.x + x * scale,
       z: anchor.z + z * scale,
-      r: radius * scale * IMMERSIVE_OBJECT_SCALE,
+      r: radius * scale * (city ? 1 : IMMERSIVE_OBJECT_SCALE),
     });
   };
   for (const record of plan.records) {
@@ -269,7 +271,7 @@ export function obstaclesAt(
     }
     const cls = city ? isCityKind(record.kind) : null;
     if (city && cls && record.siteTo - record.siteFrom >= 1) {
-      const pool = poolOf(city, cls);
+      const pool = townPool(city, cls);
       const span = record.siteTo - record.siteFrom;
       for (let j = record.siteFrom; j < record.siteTo; j += 1) {
         const spot = pool[j];
@@ -280,22 +282,31 @@ export function obstaclesAt(
           t
         )
           continue;
+        const recipeFp = recipeFootprint.get(record.kind) ?? RECIPE_FOOTPRINT;
         const half =
-          cls === "building"
-            ? (BUILDING_VARIANT_FOOTPRINT[
-                (spot as (typeof city.lots)[number]).variant
-              ] ?? 0.4) * 0.6
-            : (CITY_FOOTPRINT[record.kind] ??
-                KIND_FOOTPRINT[record.kind] ??
-                RECIPE_FOOTPRINT) / 2;
+          record.kind.startsWith("recipe:")
+            ? ((townFootprint(record.kind, recipeFp) ?? recipeFp) *
+                (MODELS[record.kind]?.scale ?? 1)) /
+              2
+            : cls === "building"
+              ? (BUILDING_VARIANT_FOOTPRINT[
+                  (spot as (typeof city.lots)[number]).variant
+                ] ?? 0.4) * 0.6
+              : (CITY_FOOTPRINT[record.kind] ??
+                  KIND_FOOTPRINT[record.kind] ??
+                  RECIPE_FOOTPRINT) / 2;
         at(spot.x, spot.z, half);
       }
       continue;
     }
+    const recipeFp = recipeFootprint.get(record.kind) ?? RECIPE_FOOTPRINT;
     const footprint =
-      KIND_FOOTPRINT[record.kind] ??
-      recipeFootprint.get(record.kind) ??
-      RECIPE_FOOTPRINT;
+      record.kind.startsWith("recipe:")
+        ? (townFootprint(record.kind, recipeFp) ?? recipeFp) *
+          (MODELS[record.kind]?.scale ?? 1)
+        : KIND_FOOTPRINT[record.kind] ??
+          recipeFootprint.get(record.kind) ??
+          RECIPE_FOOTPRINT;
     at(record.target.x, record.target.z, footprint / 2);
   }
   return out;

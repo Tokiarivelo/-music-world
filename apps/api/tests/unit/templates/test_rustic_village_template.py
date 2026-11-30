@@ -12,4 +12,4 @@ def test_rustic_village_template_is_featured_valid_and_polished() -> None:
     assert village.featured and template.id == "rustic-village"
     assert store_errors(doc) == [] and template.license == "CC-BY-4.0"
     assert template.fx.material == "polished"
-    assert len(template.recipes) == 11  # five buildings and six pieces of street furniture
+    assert len(template.recipes) == 14  # five village pieces, bench, stall, planter, fountain, and the zoo (gate + four animals)

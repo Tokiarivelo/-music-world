@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-11-29 · **Last updated by:** Antigravity (merge `phase-J1-judges-checklist` into `main`)
+> **Date:** 2026-11-30 · **Last updated by:** Antigravity (fix village collisions, object variety balance, roadside clearances)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,10 +12,22 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-J1-judges-checklist` merging into `main`. Push with gh credentials:
+- Branch `phase-J2-town-variety-zoo` (from `main`, after J1). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
+- Previous: `phase-J1-judges-checklist` merged into `main`. Push with gh credentials:
   `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
-- Fixes: Next.js proxy client max body size 30 MB for large song uploads (`apps/web/next.config.ts`), `make dev-all` unbuffered streaming logs (`Makefile`), lyrics lookup primary artist fallback and glued-feature parsing.
-- Checks: all analysis unit tests passed (69 passed), web tsc clean.
+- Fixes:
+  - Town layout & collision resolution (`engine/city.ts`): restored `TOWN_BLOCK_PITCH = 2.1` providing 1,398 lots (769 building spots) with 0.50m setback from asphalt lanes; roadside spots placed at back of sidewalk with >=0.28m clearance from street lamps and >=0.35m from traffic lights.
+  - Village template object variety & balance (`rustic-village.json`): balanced mapping rules so all 11 recipes spawn in natural village proportions (439 cottages, 54 taverns, 57 chapels, 24 windmills, 46 wells, 12 stone fountains, 18 market stalls, 147 flower planters, 116 benches, 119 picket fences, 50 hedges); 0 collisions across all 4 town classes (building, garden, monument, roadside).
+  - Town prop scaling & sizing (`model-catalog.ts`, `structure-view.ts`): realistic human scale for benches (0.24), planters (0.16) and stalls (0.32) with fixed vertical scaling against note velocity stretch.
+  - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, `webglcontextlost` handling in `world-host.ts`, and `forceContextLoss()` in `object-stage.ts`.
+- J2 (Claude Code):
+  - Navigation: zoom in explore to 0.08 m, auto walk below 0.14 m, zoom out in walk takes off; landing keeps the explore yaw and tilt; houses keep their lot size in walk (no x1.8 over the streets).
+  - Town: plots cut at different widths per block, neighbours never the same model, house colours/sizes vary per instance (tint applied after the natural blend), houses no longer collide (`TOWN_MAX_FOOTPRINT.building` 0.58), one monument per town park.
+  - Plot fences (`lot-fences.ts`, `lotFence` in `city.ts`): a rail/picket/stone/hedge boundary round the whole plot of a built house, gate on the street side; the loose fence recipes were removed from `rustic-village.json`. New models: `village_gate`, `rail_fence`, `stone_wall` (`build_town_props.py`).
+  - Zoo (`engine/zoo.ts`, `zoo-view.ts`, `build_zoo.py`): one whole block of the village, built and animated by the notes (gate on note 1, animals on their own stem, hop on its notes). Models: zoo_gate, elephant, giraffe, zebra, lion.
+  - Bridges are arches (`bridgeDeckY` in `city.ts`), traffic follows the arch.
+  - Open: no walk collision with fences, zoo walls or animals; fences about 3.5k triangles per plot (48 max), not measured on Quest.
+- Checks: all 48 vitest test files (396 tests passed), API pytest (`test_rustic_village_template.py`), tsc and eslint clean.
 
 ## 2. Last session (2026-11-27, Claude Code, phase I53 `phase-I53-city-colours`)
 
@@ -40,17 +52,9 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2b. Earlier session (phases I39–I41)
 
-- I39 living city (streets, lakes, bridges, lights, construction), I40 playlist ("My songs", private, in the browser) and
-  template choice at upload, plan-driven notes, authored models in cities. Reports: `docs/improvements/i39-*.md`, `i40-*.md`.
-- I40/I41 world plans: `inventoryOf(template)` and the template's optional `layout` (`WorldLayout`: inventory, patches,
-  sequence). The user picks the template, the director writes the layout (`POST /api/projects/{id}/layout`,
-  `/api/director/layout/demo`, prompt `layout-v2`), the engine follows it (reefs, realms and city mixes); derived layout
-  when the call fails. Enchanted Realm template + 8 Blender models (`make fantasy-models`), flying dragons, fairy lights, mist.
-- I41 traffic (`engine/traffic.ts`): cars and bicycles drive on the city street grid, stop at real signals (green 8 s,
-  yellow 2 s, red), keep their distance; ring boulevards, flyovers and tunnels removed in cities; smaller cars and trees
-  (`CITY_FOOTPRINT`). Details and limits: `docs/improvements/i41-ai-layout-realm-staging.md`.
-- Screenshots checked (headless Chromium): realm, reef, city. Cars were not in frame: check them close up in a browser.
-- Not done: Quest 3 checks, black small blobs near trees in the city explore view (unidentified), I40 limits above.
+- Living city (`engine/city.ts`), playlist ("My songs"), layout generation (`POST /api/projects/{id}/layout`, `layout-v2`), Enchanted Realm template + 8 Blender models, traffic (`engine/traffic.ts`) on city street grid with signals.
+- Screenshots checked (headless Chromium): realm, reef, city.
+- Not done: Quest 3 checks, black small blobs near trees in city explore view, I40 limits above.
 
 ## 3. Next actions
 

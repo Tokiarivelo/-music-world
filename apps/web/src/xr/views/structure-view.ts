@@ -21,8 +21,10 @@ import {
 import { isRecordShown } from '@/engine/layers';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
-import { gardenGrowOf, townClassOf } from '@/engine/town';
+import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/engine/town';
 import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, townPool, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
+import { LotFences } from './lot-fences';
+import { ZooView } from './zoo-view';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -109,6 +111,7 @@ const FACADES = [
 const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building', 'recipe:billboard', 'recipe:road_sign', 'recipe:street_sign']);
 /** Brand colours of the advertising boards: each board its own, not the palette accent for all. */
 const AD_COLORS = [[0.9, 0.25, 0.2], [0.2, 0.5, 0.9], [0.95, 0.75, 0.15], [0.25, 0.7, 0.4], [0.9, 0.9, 0.9], [0.6, 0.3, 0.8], [0.95, 0.5, 0.15], [0.15, 0.7, 0.75]] as const;
+const pose0 = (poses: Map<number, unknown> | null, index: number): boolean => !!poses?.get(index);
 const unitHash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
@@ -126,7 +129,8 @@ export function footprintOf(kind: ShapeKind, template?: WorldTemplate): number {
 function nominalHeightOf(kind: ShapeKind, template: WorldTemplate): number {
   const { base, extra } = KIND_HEIGHT[kind] ?? RECIPE_HEIGHT;
   const scale = kind.startsWith('recipe:') ? recipeScale(template, kind).heightScale : 1;
-  return (base + extra / 2) * scale;
+  const town = templateHasCity(template);
+  return (base + extra / 2) * scale * (town && kind.startsWith('recipe:') ? TOWN_RECIPE_SCALE : 1);
 }
 
 export class StructureView implements WorldView {
@@ -163,9 +167,16 @@ export class StructureView implements WorldView {
   private lastTouchT = 0;
   private roadMesh: Mesh | null = null;
   private cityView: CityView | null = null;
+  private lotFences: LotFences | null = null;
+  private zooView: ZooView | null = null;
+  private readonly housed = new Set<number>();
   /** Scaffolding and cranes of the buildings under construction (city templates). */
   private site: { scaffold: InstancedMesh; crane: InstancedMesh } | null = null;
   private readonly cityMode: boolean;
+  /** Size factor of instances: a town keeps its lot size in every scale mode, so houses never grow over the streets (roads and lots are not enlarged). */
+  private unitNow(): number {
+    return this.cityMode ? 1 : objectScale(scaleStore.mode);
+  }
   private readonly city: City | null;
   /** Pool of virtual structures: the spots built around a note, reused every frame. */
   private readonly companions: StructureState[] = [];
@@ -181,7 +192,7 @@ export class StructureView implements WorldView {
     this.city = this.cityMode ? cityOf(plan.template, plan.seed) : null;
     const sizeCrowd = (): void => {
       // Collision radii follow the size the instances are drawn at, which depends on the scale mode.
-      const unit = objectScale(scaleStore.mode);
+      const unit = this.unitNow();
       this.crowd = crowdItemsOf(plan, (kind: string) => (this.footprintIn(kind as ShapeKind) / 2) * unit);
     };
     sizeCrowd();
@@ -329,6 +340,14 @@ export class StructureView implements WorldView {
   private addCity(): void {
     this.cityView = new CityView(this.plan);
     this.object.add(this.cityView.object);
+    if (this.city && !templateIsCity(this.plan.template)) {
+      this.lotFences = new LotFences(this.city, this.plan.template.id);
+      this.object.add(this.lotFences.object);
+    }
+    if (this.city?.zoo) {
+      this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
+      this.object.add(this.zooView.object);
+    }
     const base = this.meshes.get('building');
     if (base) {
       const [tower, ...others] = resolveBuildingGeometries(this.plan.template.recipes as Parameters<typeof resolveBuildingGeometries>[0], this.plan.template.palette);
@@ -527,9 +546,20 @@ export class StructureView implements WorldView {
   private varyHouse(seed: number): void {
     const u = unitHash(seed);
     const f = FACADES[Math.floor(u * FACADES.length)]!;
-    const light = 0.82 + 0.36 * unitHash(seed * 3.7 + 1);
-    const tone = this.rainbowColor.setRGB(f[0], f[1], f[2]).lerp(WHITE, 0.3).multiplyScalar(light);
-    this.color.multiply(tone).multiplyScalar(1.5);
+    const light = 0.78 + 0.44 * unitHash(seed * 3.7 + 1);
+    const tone = this.rainbowColor.setRGB(f[0], f[1], f[2]).lerp(WHITE, 0.1).multiplyScalar(light);
+    // A second, independent shift per channel: two houses of one model never share walls and roof.
+    tone.r *= 0.8 + 0.4 * unitHash(seed * 7.1 + 3);
+    tone.g *= 0.8 + 0.4 * unitHash(seed * 11.3 + 7);
+    tone.b *= 0.8 + 0.4 * unitHash(seed * 13.7 + 9);
+    this.color.multiply(tone).multiplyScalar(1.7);
+  }
+
+  /** A gentler version for trees, props and furniture of a town: the same model, a different tint each time. */
+  private varyProp(seed: number): void {
+    this.color.r *= 0.7 + 0.6 * unitHash(seed * 3.1 + 1);
+    this.color.g *= 0.7 + 0.6 * unitHash(seed * 5.3 + 2);
+    this.color.b *= 0.7 + 0.6 * unitHash(seed * 7.9 + 3);
   }
 
   /** Marks an object as touched when a falling note passes through it. */
@@ -561,7 +591,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += list.length;
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -588,12 +618,14 @@ export class StructureView implements WorldView {
     }
     if (state.t < this.lastTouchT) this.touched.clear(); // seek backwards: forget what was touched later
     this.lastTouchT = state.t;
-    const unit = objectScale(scaleStore.mode);
+    const unit = this.unitNow();
     const poses = this.crowd.length > 0 ? crowdPosesAt(this.plan, this.crowd, state.t) : null;
     let shadowCount = 0;
     const siteCounts = { scaffold: 0, crane: 0 };
+    this.housed.clear();
     for (const s of this.withCompanions(state)) {
       if (!isRecordShown(this.plan, s.index, hidden)) continue;
+      if (this.lotFences && s.growth > 0.5 && townClassOf(s.kind) === 'building') this.housed.add(s.slot); // a house stands on this lot: its plot gets its fence
       const own = this.plan.records[s.index];
       if (own?.rainbow && !this.touched.has(s.index)) this.touched.set(s.index, own.landAt); // a rainbow note lights what it builds
       const mesh = this.meshFor(s.kind, s.slot, s.variant);
@@ -602,8 +634,21 @@ export class StructureView implements WorldView {
       const footprint = site
         ? (BUILDING_VARIANT_FOOTPRINT[s.variant] ?? 0.4) * unit
         : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;
-      const built = site ? this.builtHeight(s) : s.height;
-      this.scale.set(footprint, Math.max(MIN_SCALE, built) * unit, footprint);
+      const isFixedProp =
+        townClassOf(s.kind) === 'roadside' ||
+        s.kind === 'recipe:market_stall' ||
+        s.kind === 'recipe:stone_fountain' ||
+        s.kind === 'recipe:village_well';
+      const built = site
+        ? this.builtHeight(s)
+        : isFixedProp
+          ? nominalHeightOf(s.kind, this.plan.template) * (0.6 + 0.4 * s.growth)
+          : s.height;
+      // Every object of a town is a little different: slightly narrower (never wider than its lot) and taller or shorter.
+      const vary = this.cityMode && !pose0(poses, s.index) && s.kind !== RIDGE_KIND;
+      const wk = vary ? 0.84 + 0.16 * unitHash(s.index * 17.3 + s.slot) : 1;
+      const hk = vary ? 0.88 + 0.3 * unitHash(s.index * 29.1 + 5) : 1;
+      this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
       if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
@@ -626,6 +671,7 @@ export class StructureView implements WorldView {
       if (s.kind === RIDGE_KIND) mesh.setColorAt(s.slot, this.color.copy(this.ridgeColor));
       else if (this.cityMode && NATURAL_CITY_KINDS.has(s.kind) && !s.structureHex) {
         this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
+        if (s.kind === 'tree' || s.kind === 'conifer' || s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
@@ -635,7 +681,8 @@ export class StructureView implements WorldView {
       } else {
         if (s.structureHex) this.color.set(s.structureHex).multiplyScalar(s.emissive);
         else structureColor(palette, s.colorRole, s.colorT, s.emissive, this.color);
-        if (!s.structureHex && (townClassOf(s.kind) === 'building' || townClassOf(s.kind) === 'monument')) this.varyHouse(s.index * 131 + s.slot);
+        const townClass = townClassOf(s.kind);
+        const tone = s.structureHex || !this.cityMode ? null : townClass === 'building' || townClass === 'monument' ? 'house' : townClass !== null ? 'prop' : null;
         if (site && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75); // bare concrete until finished
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
@@ -643,6 +690,9 @@ export class StructureView implements WorldView {
           // The animal keeps its own colours; the palette (water hue) tints it a little so it belongs to the scene.
           this.color.lerp(WHITE, 1 - NATURAL_TINT).multiplyScalar(NATURAL_GAIN * (0.85 + 0.15 * Math.min(1.4, s.emissive)));
         } else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
+        // Last, after the natural-colour blend that pulls the colour toward white: each object keeps its own tint.
+        if (!rainbow && tone === 'house') this.varyHouse(s.index * 131 + s.slot);
+        else if (!rainbow && tone === 'prop') this.varyProp(s.index * 131 + s.slot);
         mesh.setColorAt(s.slot, s.kind === 'spike' ? this.color.multiplyScalar(SPIKE_GLOW) : this.color);
       }
     }
@@ -652,6 +702,8 @@ export class StructureView implements WorldView {
         this.site[key].instanceMatrix.needsUpdate = true;
       }
     }
+    if (this.lotFences) this.lotFences.update(this.housed);
+    this.zooView?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
     if (this.shadows) {
@@ -675,6 +727,8 @@ export class StructureView implements WorldView {
     }
     this.shadowMap?.dispose();
     this.cityView?.dispose();
+    this.lotFences?.dispose();
+    this.zooView?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
         mesh.geometry.dispose();

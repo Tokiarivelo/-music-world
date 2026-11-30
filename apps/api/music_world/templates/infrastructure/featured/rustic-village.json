@@ -28,63 +28,23 @@
     {
       "when": {
         "stem": "vocals",
-        "velocity": ">0.9"
+        "velocity": ">0.82"
       },
       "spawn": "recipe:village_windmill",
       "heightFrom": "velocity"
     },
     {
       "when": {
-        "stem": "other",
-        "velocity": ">0.92"
+        "stem": "vocals",
+        "velocity": "<0.48"
       },
-      "spawn": "recipe:stone_fountain",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "velocity": ">0.82"
-      },
-      "spawn": "recipe:market_stall",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "velocity": "<0.1"
-      },
-      "spawn": "recipe:picket_fence",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "pitch": ">86"
-      },
-      "spawn": "recipe:park_bench",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "stem": "other",
-        "pitch": "<40"
-      },
-      "spawn": "recipe:boxwood_hedge",
-      "heightFrom": "velocity"
-    },
-    {
-      "when": {
-        "chord": true,
-        "velocity": "<0.3"
-      },
-      "spawn": "recipe:flower_planter",
+      "spawn": "recipe:village_well",
       "heightFrom": "velocity"
     },
     {
       "when": {
         "stem": "drums",
-        "velocity": ">0.7"
+        "velocity": ">0.65"
       },
       "spawn": "recipe:village_well",
       "heightFrom": "velocity"
@@ -92,22 +52,69 @@
     {
       "when": {
         "chord": true,
-        "velocity": ">0.8"
+        "velocity": ">0.52"
       },
       "spawn": "recipe:village_tavern",
       "heightFrom": "velocity"
     },
     {
       "when": {
+        "stem": "other",
+        "pitch": ">72",
+        "velocity": ">0.52"
+      },
+      "spawn": "recipe:village_tavern",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">80",
+        "velocity": "<0.42"
+      },
+      "spawn": "recipe:stone_fountain",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">66",
+        "velocity": ">0.48"
+      },
+      "spawn": "recipe:market_stall",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">58",
+        "velocity": "<0.44"
+      },
+      "spawn": "recipe:flower_planter",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">48",
+        "velocity": "<0.44"
+      },
+      "spawn": "recipe:park_bench",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
         "stem": "bass",
-        "pitch": "<48"
+        "pitch": "<42",
+        "velocity": ">0.45"
       },
       "spawn": "recipe:village_chapel",
       "heightFrom": "velocity"
     },
     {
       "when": {
-        "stem": "bass"
+        "stem": "bass",
+        "pitch": "<36"
       },
       "spawn": "tree",
       "heightFrom": "velocity"
@@ -115,7 +122,7 @@
     {
       "when": {
         "stem": "other",
-        "pitch": ">88"
+        "pitch": ">82"
       },
       "spawn": "conifer",
       "heightFrom": "velocity"
@@ -281,8 +288,8 @@
       "budget": {
         "maxTriangles": 400
       },
-      "footprint": 0.7,
-      "heightScale": 1
+      "footprint": 0.35,
+      "heightScale": 0.4
     },
     {
       "name": "stone_fountain",
@@ -319,40 +326,6 @@
       "heightScale": 1
     },
     {
-      "name": "picket_fence",
-      "parts": [
-        {
-          "op": "box",
-          "width": 0.8,
-          "depth": 0.8,
-          "height": 0.8,
-          "y": 0
-        }
-      ],
-      "budget": {
-        "maxTriangles": 400
-      },
-      "footprint": 0.9,
-      "heightScale": 1
-    },
-    {
-      "name": "boxwood_hedge",
-      "parts": [
-        {
-          "op": "box",
-          "width": 0.8,
-          "depth": 0.8,
-          "height": 0.8,
-          "y": 0
-        }
-      ],
-      "budget": {
-        "maxTriangles": 400
-      },
-      "footprint": 0.9,
-      "heightScale": 1
-    },
-    {
       "name": "flower_planter",
       "parts": [
         {
@@ -366,7 +339,92 @@
       "budget": {
         "maxTriangles": 400
       },
-      "footprint": 0.6,
+      "footprint": 0.28,
+      "heightScale": 0.3
+    },
+    {
+      "name": "zoo_gate",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.5,
+      "heightScale": 1
+    },
+    {
+      "name": "elephant",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.36,
+      "heightScale": 1
+    },
+    {
+      "name": "giraffe",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.3,
+      "heightScale": 1
+    },
+    {
+      "name": "zebra",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.3,
+      "heightScale": 1
+    },
+    {
+      "name": "lion",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.27,
       "heightScale": 1
     }
   ],

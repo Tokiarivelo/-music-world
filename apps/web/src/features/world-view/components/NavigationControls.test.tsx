@@ -51,6 +51,43 @@ describe("NavigationControls", () => {
     expect(c.selectPreset).toHaveBeenCalledWith("city");
     expect(c.reset).toHaveBeenCalledOnce();
   });
+
+  it("shows landing circle and triggers landAt on drop over the 3D canvas", () => {
+    const c = commands();
+    const handle = {
+      showLanding: vi.fn(),
+      landAt: vi.fn(),
+      landAtMap: vi.fn(),
+      walkMap: vi.fn().mockReturnValue(null),
+    } as unknown as Parameters<typeof NavigationControls>[0]["handle"];
+
+    const canvas = document.createElement("canvas");
+    document.body.appendChild(canvas);
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => canvas;
+
+    render(
+      <NavigationControls
+        commands={c}
+        handle={handle}
+        state={{ mode: "explore", preset: null }}
+      />,
+    );
+
+    const walk = screen.getByRole("button", { name: "Walk" });
+    fireEvent.pointerDown(walk, { clientX: 100, clientY: 100, button: 0 });
+    fireEvent.pointerMove(window, { clientX: 150, clientY: 150 });
+
+    expect(handle?.showLanding).toHaveBeenCalledWith({ x: 150, y: 150 });
+
+    fireEvent.pointerUp(window, { clientX: 150, clientY: 150 });
+    expect(handle?.landAt).toHaveBeenCalledWith(150, 150);
+    expect(handle?.showLanding).toHaveBeenCalledWith(null);
+
+    document.body.removeChild(canvas);
+    if (original) document.elementFromPoint = original;
+    else delete (document as { elementFromPoint?: unknown }).elementFromPoint;
+  });
 });
 
 function Harness({

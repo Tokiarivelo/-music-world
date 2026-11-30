@@ -32,7 +32,9 @@ export function NavigationControls({
   const walking = state.mode === "walk";
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
+  const lastLandingPoint = useRef<{ x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const [swingAngle, setSwingAngle] = useState(0);
 
   // The Walk button is also the pegman: a click toggles the mode, a press and move (> 6 px) starts a drag, and the
   // walk mode only starts at the drop, so a simple click is unchanged.
@@ -43,6 +45,12 @@ export function NavigationControls({
       pressed.current = null;
       suppressClick.current = true;
       setDrag({ x: e.clientX, y: e.clientY });
+      if (handle) {
+        const over = document.elementFromPoint(e.clientX, e.clientY);
+        const on3d = over instanceof HTMLCanvasElement && over.id !== WALK_MAP_ID;
+        if (on3d) lastLandingPoint.current = { x: e.clientX, y: e.clientY };
+        handle.showLanding(on3d ? { x: e.clientX, y: e.clientY } : null);
+      }
     };
     const end = (): void => {
       pressed.current = null;
@@ -57,24 +65,71 @@ export function NavigationControls({
     };
   }, [handle]);
 
-  // Pegman: drag the little person over the 3D world; the view only changes at the drop.
+  // Pegman: drag the little person over the 3D world with swinging motion; the view only changes at the drop.
   useEffect(() => {
     if (!drag || !handle) return;
+    let lastX = drag.x;
+    let lastTime = performance.now();
+    let vx = 0;
+    let angle = 0;
+    let angularVel = 0;
+    let raf = 0;
+
     const move = (e: PointerEvent): void => {
+      const now = performance.now();
+      const dt = Math.max(0.001, (now - lastTime) / 1000);
+      const instantVx = (e.clientX - lastX) / dt;
+      vx = vx * 0.35 + instantVx * 0.65;
+      lastX = e.clientX;
+      lastTime = now;
+
       setDrag({ x: e.clientX, y: e.clientY });
       // The landing circle follows the pointer over the 3D view only (not over the map or the buttons).
       const over = document.elementFromPoint(e.clientX, e.clientY);
       const on3d = over instanceof HTMLCanvasElement && over.id !== WALK_MAP_ID;
+      if (on3d) lastLandingPoint.current = { x: e.clientX, y: e.clientY };
       handle.showLanding(on3d ? { x: e.clientX, y: e.clientY } : null);
     };
+
+    let prevFrame = performance.now();
+    const updatePhysics = (frameTime: number): void => {
+      const dt = Math.min(0.04, Math.max(0.001, (frameTime - prevFrame) / 1000));
+      prevFrame = frameTime;
+
+      // Friction on velocity if pointer is stationary
+      vx *= Math.exp(-6 * dt);
+
+      // Target tilt: moving right swings legs to the left (negative angle)
+      const targetTilt = -Math.max(-28, Math.min(28, vx * 0.055));
+      // Subtle idle dangle sway while suspended
+      const sway = Math.sin(frameTime * 0.008) * (Math.min(8, Math.abs(vx) * 0.01 + 3.5));
+      const target = targetTilt + sway;
+
+      // Damped harmonic oscillator (pendulum)
+      const springK = 38;
+      const damping = 9;
+      const accel = (target - angle) * springK;
+      angularVel += accel * dt;
+      angularVel -= angularVel * damping * dt;
+      angle += angularVel * dt;
+
+      setSwingAngle(angle);
+      raf = requestAnimationFrame(updatePhysics);
+    };
+    raf = requestAnimationFrame(updatePhysics);
+
     const up = (e: PointerEvent): void => {
       // Dropped on the 3D view (not on a button or a panel): land there and start the walk mode.
       const over = document.elementFromPoint(e.clientX, e.clientY);
       if (over instanceof HTMLCanvasElement && over.id === WALK_MAP_ID) {
         const p = mapPoint(handle, over, e.clientX, e.clientY);
         if (p) handle.landAtMap(p.x, p.z);
-      } else if (over instanceof HTMLCanvasElement)
+      } else if (over instanceof HTMLCanvasElement) {
         handle.landAt(e.clientX, e.clientY);
+      } else if (lastLandingPoint.current) {
+        handle.landAt(lastLandingPoint.current.x, lastLandingPoint.current.y);
+      }
+      lastLandingPoint.current = null;
       handle.showLanding(null);
       setDrag(null);
     };
@@ -82,6 +137,8 @@ export function NavigationControls({
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     return () => {
+      cancelAnimationFrame(raf);
+      lastLandingPoint.current = null;
       handle.showLanding(null);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -96,8 +153,13 @@ export function NavigationControls({
       )}
       {drag && (
         <div
-          className="pointer-events-none fixed z-30 -translate-x-1/2 -translate-y-full text-[var(--mw-accent)] drop-shadow-lg"
-          style={{ left: drag.x, top: drag.y }}
+          className="pointer-events-none fixed z-30 text-[var(--mw-accent)] drop-shadow-lg"
+          style={{
+            left: drag.x,
+            top: drag.y,
+            transform: `translate(-50%, -100%) rotate(${swingAngle.toFixed(1)}deg)`,
+            transformOrigin: "50% 15%",
+          }}
         >
           <PegmanIcon className="h-10 w-10" />
         </div>

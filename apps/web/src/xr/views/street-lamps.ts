@@ -20,12 +20,12 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { STREET_HALF, cityFront, type City } from '@/engine/city';
+import { cityFront, lampSpots, type City, type LampSpot } from '@/engine/city';
 import { radialAlphaTexture } from '../glyphs/halo-texture';
 
+export { lampSpots, type LampSpot };
+
 const HEIGHT = 0.3;
-const KERB = STREET_HALF + 0.035;
-const PER_SEGMENT = 2;
 
 const merge = (parts: BufferGeometry[]): BufferGeometry => {
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p))) ?? parts[0]!;
@@ -51,34 +51,6 @@ function postGeometry(): BufferGeometry {
 
 function glassGeometry(): BufferGeometry {
   return new BoxGeometry(0.044, 0.05, 0.044).translate(0, HEIGHT - 0.035, 0);
-}
-
-export interface LampSpot {
-  readonly x: number;
-  readonly z: number;
-  readonly key: number;
-}
-
-/** Where the lamps stand: on the kerb at the middle of every block side, alternating sides. Pure in the city. */
-export function lampSpots(city: City): LampSpot[] {
-  const lines = [...new Set(city.streets.map((s) => s.at))].sort((a, b) => a - b);
-  const spots: LampSpot[] = [];
-  const add = (x: number, z: number): void => {
-    const key = Math.hypot(x, z);
-    if (key < city.half * 0.98) spots.push({ x, z, key });
-  };
-  for (const at of lines) {
-    lines.slice(0, -1).forEach((a, i) => {
-      const b = lines[i + 1]!;
-      for (let k = 0; k < PER_SEGMENT; k += 1) {
-        const along = a + ((b - a) * (k + 1)) / (PER_SEGMENT + 1);
-        const side = (i + k) % 2 === 0 ? 1 : -1;
-        add(along, at + side * KERB); // a street along x
-        add(at - side * KERB, along); // a street along z
-      }
-    });
-  }
-  return spots;
 }
 
 export class StreetLamps {

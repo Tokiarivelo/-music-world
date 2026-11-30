@@ -48,6 +48,7 @@ const MOVE_KEYS: ReadonlySet<string> = new Set([
   "KeyD",
   "KeyQ",
   "KeyE",
+  "KeyZ",
   "Equal",
   "NumpadAdd",
   "Minus",
@@ -162,7 +163,7 @@ export class NavigationInput {
   drain(out: NavigationDelta): NavigationDelta {
     const k = out.keys;
     const has = (code: string): number => (this.held.has(code) ? 1 : 0);
-    k.forward = has("KeyW") - has("KeyS");
+    k.forward = Math.sign(has("KeyW") + has("KeyZ")) - has("KeyS");
     k.right = has("KeyD") - has("KeyA");
     k.turn = has("KeyE") - has("KeyQ") + has("ArrowRight") - has("ArrowLeft");
     k.tilt = has("ArrowUp") - has("ArrowDown");
