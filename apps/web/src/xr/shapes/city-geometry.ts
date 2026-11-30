@@ -5,14 +5,14 @@
  * uses, so every house stands on its lot and no street crosses a house.
  */
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { inLake, SIDEWALK, STREET_HALF, type City, type Lake } from '@/engine/city';
+import { BRIDGE_END_Y, bridgeDeckY, inLake, SIDEWALK, STREET_HALF, type City, type Lake } from '@/engine/city';
 
 const Y_BLOCK = 0.004;
 const Y_YARD = 0.006;
 const Y_STREET = 0.009;
 const Y_MARK = 0.0115;
 const Y_WATER = 0.007;
-const DECK_Y = 0.05;
+const DECK_THICK = 0.03;
 const PARAPET = 0.05;
 const SIDEWALK_COLOR = new Color('#a9a79f');
 const YARD_COLOR = new Color('#7f9a63');
@@ -75,6 +75,12 @@ class Builder {
     this.wall(cx - hx, cz + hz, cx + hx, cz + hz, y0, y1, c);
     this.wall(cx - hx, cz - hz, cx - hx, cz + hz, y0, y1, c);
     this.wall(cx + hx, cz - hz, cx + hx, cz + hz, y0, y1, c);
+  }
+
+  /** A quad through four 3D corners, double sided (a sloped deck piece or wall). */
+  quad(p: readonly [number, number, number][], c: Color): void {
+    const [a, b, d, e] = p.map(([x, y, z]) => this.vertex(x, y, z, c)) as [number, number, number, number];
+    this.indices.push(a, b, d, a, d, e, a, d, b, a, e, d);
   }
 
   geometry(): BufferGeometry {
@@ -141,24 +147,29 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
   }
   for (const lake of city.lakes) shore(b, lake);
   for (const bridge of city.bridges) {
-    const [ax, az, bx, bz] = along(bridge.axis, bridge.at, bridge.from, bridge.to, STREET_HALF + 0.02);
-    b.rect(ax, az, bx, bz, DECK_Y, ASPHALT);
-    for (let u = bridge.from + 0.08; u < bridge.to - 0.16; u += 0.3) {
-      const [dx0, dz0, dx1, dz1] = along(bridge.axis, bridge.at, u, u + 0.14, 0.008);
-      b.rect(dx0, dz0, dx1, dz1, DECK_Y + 0.002, DASH);
-    }
-    for (const side of [-1, 1]) {
-      const off = side * (STREET_HALF + 0.02);
-      const [p0x, p0z] = bridge.axis === 'x' ? [bridge.from, bridge.at + off] : [bridge.at + off, bridge.from];
-      const [p1x, p1z] = bridge.axis === 'x' ? [bridge.to, bridge.at + off] : [bridge.at + off, bridge.to];
-      b.wall(p0x, p0z, p1x, p1z, 0, DECK_Y, CONCRETE_DARK);
-      b.wall(p0x, p0z, p1x, p1z, DECK_Y, DECK_Y + PARAPET, CONCRETE);
-    }
-    for (let u = bridge.from + 0.25; u < bridge.to - 0.2; u += 0.55) {
+    // An arch: the deck rises from both banks to the middle (a half sine), in short sloped pieces with a parapet, a
+    // fascia and a soffit that curve with it; the abutments at both ends stand on the ground.
+    const len = bridge.to - bridge.from;
+    const steps = Math.max(10, Math.ceil(len / 0.06));
+    const w = STREET_HALF + 0.02;
+    const at = (u: number, off: number, y: number): [number, number, number] => (bridge.axis === 'x' ? [u, y, bridge.at + off] : [bridge.at + off, y, u]);
+    for (let k = 0; k < steps; k += 1) {
+      const u0 = bridge.from + (len * k) / steps;
+      const u1 = bridge.from + (len * (k + 1)) / steps;
+      const y0 = bridgeDeckY(bridge, u0);
+      const y1 = bridgeDeckY(bridge, u1);
+      b.quad([at(u0, -w, y0), at(u1, -w, y1), at(u1, w, y1), at(u0, w, y0)], ASPHALT);
+      b.quad([at(u0, -w, y0 - DECK_THICK), at(u1, -w, y1 - DECK_THICK), at(u1, w, y1 - DECK_THICK), at(u0, w, y0 - DECK_THICK)], CONCRETE_DARK); // soffit
+      if (k % 3 === 0 && k + 1 < steps) b.quad([at(u0, -0.008, y0 + 0.002), at(u1, -0.008, y1 + 0.002), at(u1, 0.008, y1 + 0.002), at(u0, 0.008, y0 + 0.002)], DASH);
       for (const side of [-1, 1]) {
-        const off = side * (STREET_HALF - 0.04);
-        b.box(bridge.axis === 'x' ? u : bridge.at + off, bridge.axis === 'x' ? bridge.at + off : u, 0.03, 0.03, 0, DECK_Y, CONCRETE_DARK);
+        const off = side * w;
+        b.quad([at(u0, off, y0 - DECK_THICK), at(u1, off, y1 - DECK_THICK), at(u1, off, y1), at(u0, off, y0)], CONCRETE_DARK); // fascia
+        b.quad([at(u0, off, y0), at(u1, off, y1), at(u1, off, y1 + PARAPET), at(u0, off, y0 + PARAPET)], CONCRETE); // parapet
       }
+    }
+    for (const u of [bridge.from, bridge.to]) {
+      const dir = u === bridge.from ? 1 : -1;
+      b.box(bridge.axis === 'x' ? u + dir * 0.03 : bridge.at, bridge.axis === 'x' ? bridge.at : u + dir * 0.03, bridge.axis === 'x' ? 0.045 : w, bridge.axis === 'x' ? w : 0.045, 0, BRIDGE_END_Y + 0.01, CONCRETE_DARK); // abutments
     }
   }
   return b.geometry();

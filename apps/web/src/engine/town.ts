@@ -20,10 +20,13 @@ export const TOWN_RECIPE_CLASS: Readonly<Record<string, TownClass>> = {
   village_well: 'garden',
   // Street and garden furniture (any polished town)
   park_bench: 'roadside',
-  market_stall: 'roadside',
+  market_stall: 'garden',
   flower_planter: 'roadside',
   stone_fountain: 'monument',
   picket_fence: 'garden',
+  village_gate: 'garden',
+  rail_fence: 'garden',
+  stone_wall: 'garden',
   boxwood_hedge: 'garden',
   // Haunted Hollow
   haunted_manor: 'building',
@@ -77,12 +80,12 @@ export function templateHasTown(template: Pick<WorldTemplate, 'mappings' | 'scen
  */
 export const TOWN_RECIPE_SCALE = 0.85;
 /** Widest a recipe can be in the town, per class (a lot, a garden spot, a park); a recipe with no class (a ghost, a dragon) is capped like a garden piece. */
-export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.85, garden: 0.7, monument: 0.8, roadside: 0.5, free: 0.6 };
+export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.58, garden: 0.7, monument: 0.8, roadside: 0.5, free: 0.6 };
 
 /** Kinds that move or fly by themselves (clouds, traffic, dragons, ghosts): they keep their own motion and zone, not a patch. */
 const NOT_GROUNDED: ReadonlySet<string> = new Set(['cloud', 'car', 'bicycle', 'airplane', 'recipe:dragon', 'recipe:halloween_ghost']);
 /** Recipes the town draws itself (`building_<variant>`, `site_*`, `signal_pole`): not objects to place. */
-const ENGINE_RECIPE = /^recipe:(building_|site_|signal_pole)/;
+const ENGINE_RECIPE = /^recipe:(building_|site_|signal_pole|zoo_|elephant$|giraffe$|zebra$|lion$)/;
 
 /**
  * The objects of a template that stand where the music puts them: what the open plan (any world that is not a town or

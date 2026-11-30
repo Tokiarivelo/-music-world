@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAV_EASE_MAX_SEC } from "../constants";
+import { NAV_DISTANCE_MIN_M, NAV_EASE_MAX_SEC } from "../constants";
 import { NavigationController } from "./navigation-controller";
 import { VIEW_PRESETS, cinematicPose, overviewPose } from "./orbit-camera";
 
@@ -192,7 +192,7 @@ describe("Superman landing", () => {
 
     // Starts near ground level at the walker's position
     const startPose = c.step(0, false, 800, 60)!;
-    expect(startPose.distance).toBeLessThan(0.05);
+    expect(startPose.distance).toBeCloseTo(NAV_DISTANCE_MIN_M, 2);
 
     // Eases up into the sky like Superman
     c.step(2, false, 800, 60);
@@ -214,5 +214,17 @@ describe("walk memory", () => {
     expect(c.walkPose).toMatchObject({ x: 20, z: -15 });
     c.reset();
     expect(c.walkPose).toMatchObject({ x: 0, z: 30 });
+  });
+
+  it("updates walk bounds dynamically and scales limits", () => {
+    const c = new NavigationController();
+    c.configureWalk({ cx: 0, cz: 0, half: 70, dome: true }, () => []);
+    expect(c.walkMapBase()?.limit).toBeCloseTo(70 * 0.85);
+    c.updateWalkBounds({ half: 280 });
+    expect(c.walkMapBase()?.limit).toBeCloseTo(280 * 0.85);
+
+    // Resolves landing inside new expanded bounds beyond the old 70m boundary
+    const landed = c.resolveLanding(0, -150);
+    expect(landed.z).toBeCloseTo(-150);
   });
 });

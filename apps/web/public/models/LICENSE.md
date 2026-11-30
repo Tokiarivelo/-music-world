@@ -82,5 +82,13 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `stone_fountain.glb` | `recipe:stone_fountain` | 1800 |
 | `market_stall.glb` | `recipe:market_stall` | 2200 |
 | `picket_fence.glb` | `recipe:picket_fence` | 1400 |
+| `village_gate.glb` | `recipe:village_gate` | 1700 |
+| `rail_fence.glb` | `recipe:rail_fence` | 1100 |
+| `stone_wall.glb` | `recipe:stone_wall` | 1500 |
+| `zoo_gate.glb` | `recipe:zoo_gate` | 1800 |
+| `elephant.glb` | `recipe:elephant` | 2300 |
+| `giraffe.glb` | `recipe:giraffe` | 2200 |
+| `zebra.glb` | `recipe:zebra` | 2000 |
+| `lion.glb` | `recipe:lion` | 2000 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |

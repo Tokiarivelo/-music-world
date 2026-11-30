@@ -7,6 +7,7 @@ import {
   DESKTOP_REFERENCE_ASPECT,
   DIORAMA_POSITION,
   NAV_DISTANCE_MAX_M,
+  NAV_AUTO_WALK_DISTANCE_M,
   NAV_DISTANCE_MIN_M,
   NAV_EASE_MAX_SEC,
   WALK_MARGIN_M,
@@ -39,16 +40,16 @@ import {
   clampPose,
   DEG,
   fly,
+  minPitchAt,
   orbit,
   overviewPose,
   pan,
-  PITCH_MIN,
   zoom,
   type OrbitPose,
   type ViewPresetId,
 } from "./orbit-camera";
 import { NAV_TARGET_RADIUS_M } from "../constants";
-import { worldToView } from "../scale";
+import { viewToWorld, worldToView } from "../scale";
 
 export type CameraMode = "cinematic" | "explore" | "walk";
 
@@ -159,14 +160,19 @@ export class NavigationController {
     }
   }
 
+  /** Updates the walk bounds (e.g. when world span or dome mode changes). */
+  updateWalkBounds(patch: Partial<WalkBounds>): void {
+    if (this.walkBounds) this.walkBounds = { ...this.walkBounds, ...patch };
+  }
+
   /**
    * Resolves a landing position (x, z in immersive world metres) by clamping to walk bounds
    * and pushing out of obstacle circles.
    */
   resolveLanding(x: number, z: number): { x: number; z: number } {
+    const circles = this.obstaclesOf();
     const bounds = this.walkBounds;
     if (!bounds) return { x, z };
-    const circles = this.obstaclesOf();
     const inside = clampToBounds(x, z, bounds);
     const free = pushOut(inside.x, inside.z, WALKER_RADIUS_M, circles);
     return clampToBounds(free.x, free.z, bounds);
@@ -183,9 +189,14 @@ export class NavigationController {
       this.modeValue === "walk" && this.walkPoseValue
         ? this.walkPoseValue.yaw
         : this.poseValue.yaw;
+    // Coming from explore, the walker keeps the tilt of the view: a steep look down lands looking down, a shallow one level.
+    const pitch =
+      this.modeValue === "walk" && this.walkPoseValue
+        ? this.walkPoseValue.pitch
+        : -Math.max(0, this.poseValue.pitch - 10 * DEG) * 0.45;
     this.setMode("walk");
     const ok = this.resolveLanding(x, z);
-    this.walkPoseValue = { x: ok.x, z: ok.z, yaw, pitch: 0 };
+    this.walkPoseValue = { x: ok.x, z: ok.z, yaw, pitch };
     this.landingElapsed = this.reducedMotion ? LANDING_SEC : 0;
     this.walkDirty = true;
     this.emit();
@@ -258,14 +269,15 @@ export class NavigationController {
           { x: walkPose.x, y: 0, z: walkPose.z },
           "immersive",
         );
+        const targetY = DIORAMA_POSITION.y + 0.06;
         const startPose: OrbitPose = {
-          target: { x: targetView.x, y: DIORAMA_POSITION.y, z: targetView.z },
+          target: { x: targetView.x, y: targetY, z: targetView.z },
           yaw: walkPose.yaw,
-          pitch: PITCH_MIN,
+          pitch: minPitchAt(NAV_DISTANCE_MIN_M),
           distance: NAV_DISTANCE_MIN_M,
         };
         const goalPose: OrbitPose = {
-          target: { x: targetView.x, y: DIORAMA_POSITION.y, z: targetView.z },
+          target: { x: targetView.x, y: targetY, z: targetView.z },
           yaw: walkPose.yaw,
           pitch: 52 * DEG,
           distance: cinematicDistance(this.aspect) * 1.15,
@@ -351,6 +363,10 @@ export class NavigationController {
       if (this.landingElapsed < LANDING_SEC) {
         this.landingElapsed += Math.max(0, dtSec);
         this.walkDirty = true;
+      } else if (d.zoom > 1 || d.keys.zoom < 0) {
+        // Zooming out from the ground: the walker takes off back to the explore view.
+        this.setMode("explore");
+        return this.poseValue;
       } else if (bounds && w && d.moved) {
         if (d.orbitX !== 0 || d.orbitY !== 0) w = look(w, d.orbitX, d.orbitY);
         w = walk(w, d.keys, dtSec, bounds, this.obstaclesOf());
@@ -358,6 +374,18 @@ export class NavigationController {
         this.walkDirty = true;
       }
       return null; // the system reads `consumeWalkCamera()`
+    }
+    if (
+      this.modeValue === "explore" &&
+      this.walkBounds &&
+      (d.zoom < 1 || d.keys.zoom > 0) &&
+      this.poseValue.distance <= NAV_AUTO_WALK_DISTANCE_M
+    ) {
+      // Zooming in at the lowest distance: drop to the ground under the view target.
+      const t = this.poseValue.target;
+      const at = this.walkBounds.dome ? t : viewToWorld(t, "immersive");
+      this.landAt(at.x, at.z);
+      return null;
     }
     if (this.modeValue === "explore" && d.moved) {
       // Direct manipulation from the shown pose: no lag behind the pointer, and any running ease stops.

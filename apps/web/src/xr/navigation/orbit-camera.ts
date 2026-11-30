@@ -72,19 +72,33 @@ export const DEG = Math.PI / 180;
 export const PITCH_MIN = NAV_PITCH_MIN_DEG * DEG;
 export const PITCH_MAX = NAV_PITCH_MAX_DEG * DEG;
 const EPSILON = 1e-4;
+const clamp = (v: number, lo: number, hi: number): number =>
+  Math.min(hi, Math.max(lo, v));
+
+const CLOSE_FROM_M = 1.0;
+const CLOSE_PITCH_MIN = 22 * DEG;
 /** Far from the world the camera looks down at it: at the horizon the world would be a dot floating in the sky. */
 const FAR_PITCH_MIN = 40 * DEG;
 /** A phone in portrait needs about 8 m to fit the world: the camera only tips down past that. */
 const FAR_FROM_M = 8;
 
-/** Lowest pitch allowed at a distance: the usual minimum up close, `FAR_PITCH_MIN` at the farthest zoom. */
+/** Lowest pitch allowed at a distance: rises up close so the camera looks down at the diorama, and rises far away. */
 export function minPitchAt(distance: number): number {
-  const t = clamp((distance - FAR_FROM_M) / (NAV_DISTANCE_MAX_M - FAR_FROM_M), 0, 1);
+  if (distance <= CLOSE_FROM_M) {
+    const t = clamp(
+      (CLOSE_FROM_M - distance) / (CLOSE_FROM_M - NAV_DISTANCE_MIN_M),
+      0,
+      1,
+    );
+    return PITCH_MIN + (CLOSE_PITCH_MIN - PITCH_MIN) * t * t * (3 - 2 * t);
+  }
+  const t = clamp(
+    (distance - FAR_FROM_M) / (NAV_DISTANCE_MAX_M - FAR_FROM_M),
+    0,
+    1,
+  );
   return PITCH_MIN + (FAR_PITCH_MIN - PITCH_MIN) * t * t * (3 - 2 * t);
 }
-
-const clamp = (v: number, lo: number, hi: number): number =>
-  Math.min(hi, Math.max(lo, v));
 
 /** Wraps an angle to (−π, π]. */
 export function wrapAngle(a: number): number {

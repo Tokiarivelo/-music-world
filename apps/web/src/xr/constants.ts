@@ -182,7 +182,9 @@ export const PINCH_RELEASE = 0.6;
  */
 export const NAV_PITCH_MIN_DEG = 5;
 export const NAV_PITCH_MAX_DEG = 85;
-export const NAV_DISTANCE_MIN_M = 0.01;
+export const NAV_DISTANCE_MIN_M = 0.08;
+/** Zooming in further than this in explore lands the walker at the view target (walk mode); zooming out in walk takes off again. */
+export const NAV_AUTO_WALK_DISTANCE_M = 0.14;
 export const NAV_DISTANCE_MAX_M = 9;
 /** Farthest the table-top camera goes: the world (disc) fills the screen width with its mountains (the frame of the reference view), whatever the aspect (distance = this / aspect). */
 export const NAV_FIT_WORLD_WIDTH = 5;

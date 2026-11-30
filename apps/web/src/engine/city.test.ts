@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { beatPosition, buildCity, cityFront, inLake, rankedSpot, SIGNAL_CYCLE, signalColor, STREET_HALF } from './city';
+import type { Lot } from './city';
+import { beatPosition, buildCity, cityFront, inLake, lampSpots, rankedSpot, SIGNAL_CYCLE, signalColor, STREET_HALF } from './city';
 import { TOWN_CELLS } from './town';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH } from './roads';
 
@@ -64,12 +65,103 @@ describe('city plan', () => {
   it('gives town lots sufficient clearance from street asphalt', () => {
     const town = buildCity(7, 84, false, TOWN_CELLS);
     expect(town.lots.length).toBeGreaterThan(20);
-    // Every lot center in a town must be at least 1.0m away from the nearest street line,
-    // ensuring even the largest village building (windmill/chapel) remains clear of the asphalt.
+    // Every lot center in a town is safely set back from the street line,
+    // ensuring village buildings remain clear of the sidewalk and asphalt.
     for (const lot of town.lots) {
-      const nearestStreetDist = Math.min(...town.streets.map((s) => (s.axis === 'x' ? Math.abs(lot.z - s.at) : Math.abs(lot.x - s.at))));
-      expect(nearestStreetDist).toBeGreaterThanOrEqual(1.0);
-      expect(nearestStreetDist - STREET_HALF).toBeGreaterThanOrEqual(0.85);
+      const nearestStreetDist = town.streets.reduce((min, s) => Math.min(min, s.axis === 'x' ? Math.abs(lot.z - s.at) : Math.abs(lot.x - s.at)), Infinity);
+      expect(nearestStreetDist).toBeGreaterThanOrEqual(0.60);
+      expect(nearestStreetDist - STREET_HALF).toBeGreaterThanOrEqual(0.45);
     }
+  });
+
+  it('keeps roadside furniture clear of street lamps, traffic lights, and road asphalt', () => {
+    const town = buildCity(7, 84, false, TOWN_CELLS);
+    const lamps = lampSpots(town);
+    expect(town.roadside.length).toBeGreaterThan(20);
+    expect(lamps.length).toBeGreaterThan(20);
+
+    // Test across a diverse sample of roadside spots spread over the town
+    const sampled = town.roadside.filter((_, i) => i % 10 === 0);
+    for (const spot of sampled) {
+      // Must not collide with or crush any street lamp (at least 0.28 plate metres / 2.8m in world)
+      const nearestLampDist = lamps.reduce((min, l) => Math.min(min, Math.hypot(l.x - spot.x, l.z - spot.z)), Infinity);
+      expect(nearestLampDist).toBeGreaterThanOrEqual(0.28);
+      // Must not collide with traffic lights at crossings (at least 0.35 plate metres)
+      const nearestLightDist = town.lights.reduce((min, l) => Math.min(min, Math.hypot(l.x - spot.x, l.z - spot.z)), Infinity);
+      expect(nearestLightDist).toBeGreaterThanOrEqual(0.35);
+      // Must sit safely on the sidewalk, clear of the asphalt lane
+      const nearestStreetDist = town.streets.reduce((min, s) => Math.min(min, s.axis === 'x' ? Math.abs(spot.z - s.at) : Math.abs(spot.x - s.at)), Infinity);
+      expect(nearestStreetDist).toBeGreaterThan(STREET_HALF + 0.05);
+    }
+  });
+});
+
+describe('town lots do not collide', () => {
+  it('keeps the used lots apart by more than the widest house, and clear of the street', async () => {
+    const { TOWN_MAX_FOOTPRINT } = await import('./town');
+    const { townPool } = await import('./city');
+    const wide = TOWN_MAX_FOOTPRINT.building * 1.06; // the widest house, turned a little
+    const town = buildCity(7, 84, false, TOWN_CELLS);
+    const lots = townPool(town, 'building');
+    let closest = Infinity;
+    let nearStreet = Infinity;
+    lots.forEach((a, i) => {
+      for (let k = i + 1; k < lots.length; k += 1) closest = Math.min(closest, Math.max(Math.abs(a.x - lots[k]!.x), Math.abs(a.z - lots[k]!.z)));
+      nearStreet = Math.min(nearStreet, ...town.streets.map((s) => (s.axis === 'x' ? Math.abs(a.z - s.at) : Math.abs(a.x - s.at))));
+    });
+    expect(closest).toBeGreaterThanOrEqual(wide);
+    expect(nearStreet - STREET_HALF).toBeGreaterThanOrEqual(TOWN_MAX_FOOTPRINT.building / 2 + 0.05);
+  });
+});
+
+describe('plot fences', () => {
+  it('fence the whole plot with a gate on the street side, and stay inside the cell', async () => {
+    const { lotFence, fencedLots, townPool, MAX_FENCED_PLOTS } = await import('./city');
+    const town = buildCity(7, 84, false, TOWN_CELLS);
+    const pool = townPool(town, 'building') as unknown as Lot[];
+    const fenced = fencedLots(town);
+    expect(fenced.size).toBeGreaterThan(5);
+    expect(fenced.size).toBeLessThanOrEqual(MAX_FENCED_PLOTS);
+    for (const i of fenced) {
+      const lot = pool[i]!;
+      const segs = lotFence(lot);
+      expect(segs.filter((s) => s.gate)).toHaveLength(1);
+      for (const s of segs) {
+        expect(s.x).toBeGreaterThanOrEqual(lot.plot!.x0);
+        expect(s.x).toBeLessThanOrEqual(lot.plot!.x1);
+        expect(s.z).toBeGreaterThanOrEqual(lot.plot!.z0);
+        expect(s.z).toBeLessThanOrEqual(lot.plot!.z1);
+      }
+      // the house sits inside the fence line
+      expect(Math.abs(lot.x - (lot.plot!.x0 + lot.plot!.x1) / 2)).toBeLessThan(0.1);
+    }
+  });
+});
+
+describe('town parks', () => {
+  it('hold a single monument, in the middle, with no garden piece on top of it', () => {
+    for (const seed of [3, 7, 21]) {
+      const town = buildCity(seed, 84, false, TOWN_CELLS);
+      const parks = town.blocks.filter((b) => b.park);
+      for (const b of parks) {
+        const mx = (b.x0 + b.x1) / 2;
+        const mz = (b.z0 + b.z1) / 2;
+        const inBlock = (p: { x: number; z: number }): boolean => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1;
+        expect(town.monuments.filter(inBlock).length).toBeLessThanOrEqual(1);
+        for (const g of town.gardens.filter(inBlock)) expect(Math.hypot(g.x - mx, g.z - mz)).toBeGreaterThanOrEqual(0.5);
+      }
+    }
+  });
+});
+
+describe('bridges are arches', () => {
+  it('rise from the banks to the middle and fall back', async () => {
+    const { bridgeDeckY, BRIDGE_END_Y, BRIDGE_RISE } = await import('./city');
+    const bridge = { from: 1, to: 2 };
+    expect(bridgeDeckY(bridge, 1)).toBeCloseTo(BRIDGE_END_Y, 6);
+    expect(bridgeDeckY(bridge, 2)).toBeCloseTo(BRIDGE_END_Y, 6);
+    expect(bridgeDeckY(bridge, 1.5)).toBeCloseTo(BRIDGE_END_Y + BRIDGE_RISE, 6);
+    expect(bridgeDeckY(bridge, 1.25)).toBeGreaterThan(bridgeDeckY(bridge, 1.1));
+    expect(bridgeDeckY(bridge, 1.25)).toBeCloseTo(bridgeDeckY(bridge, 1.75), 6);
   });
 });

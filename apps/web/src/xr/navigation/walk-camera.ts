@@ -11,7 +11,7 @@ import {
   cityOf,
   isCityKind,
   templateHasCity,
-  poolOf,
+  townPool,
   townFootprint,
 } from "@/engine/city";
 import { MODELS } from "../shapes/model-catalog";
@@ -246,7 +246,7 @@ export function obstaclesAt(
     out.push({
       x: anchor.x + x * scale,
       z: anchor.z + z * scale,
-      r: radius * scale * IMMERSIVE_OBJECT_SCALE,
+      r: radius * scale * (city ? 1 : IMMERSIVE_OBJECT_SCALE),
     });
   };
   for (const record of plan.records) {
@@ -271,7 +271,7 @@ export function obstaclesAt(
     }
     const cls = city ? isCityKind(record.kind) : null;
     if (city && cls && record.siteTo - record.siteFrom >= 1) {
-      const pool = poolOf(city, cls);
+      const pool = townPool(city, cls);
       const span = record.siteTo - record.siteFrom;
       for (let j = record.siteFrom; j < record.siteTo; j += 1) {
         const spot = pool[j];

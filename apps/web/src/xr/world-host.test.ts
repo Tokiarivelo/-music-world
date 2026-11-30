@@ -36,7 +36,7 @@ function fakeDeps(withSession = false) {
       launchXR: vi.fn(),
       exitXR: vi.fn(),
       destroy: vi.fn(),
-      camera: { position: { set: vi.fn() }, lookAt: vi.fn(), fov: 50, aspect: 1, updateProjectionMatrix: vi.fn() },
+      camera: { position: { set: vi.fn() }, lookAt: vi.fn(), fov: 50, aspect: 1, near: 0.1, updateProjectionMatrix: vi.fn() },
       session: withSession ? ({} as XRSession) : undefined,
       visibilityState: fakeSignal(withSession ? 'visible' : 'non-immersive'),
       renderer: {

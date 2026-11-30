@@ -13,7 +13,7 @@ describe('rustic-village featured template', () => {
   it('validates against music-world.template.v1 and wires every village recipe to a natural Blender model', () => {
     expect(VILLAGE.id).toBe('rustic-village');
     expect(VILLAGE.fx.material).toBe('polished');
-    expect(VILLAGE.recipes).toHaveLength(11);
+    expect(VILLAGE.recipes).toHaveLength(14);
     for (const recipe of VILLAGE.recipes) {
       const kind = `recipe:${recipe.name}`;
       expect(hasModel(kind)).toBe(true);

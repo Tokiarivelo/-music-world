@@ -86,6 +86,14 @@ describe("NavigationInput", () => {
     expect(d.moved).toBe(false);
   });
 
+  it("supports KeyZ for forward movement on AZERTY keyboards", () => {
+    const input = new NavigationInput();
+    input.key("KeyZ", true);
+    expect(drain(input).keys.forward).toBe(1);
+    input.key("KeyZ", false);
+    expect(drain(input).keys.forward).toBe(0);
+  });
+
   it("ignores moves of unknown pointers and tracks dragging", () => {
     const input = new NavigationInput();
     input.pointerMove(9, 10, 10);

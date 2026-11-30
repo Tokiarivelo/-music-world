@@ -188,7 +188,7 @@ export interface WorldHandle {
 type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   camera: Pick<
     IWSDK.World["camera"],
-    "position" | "lookAt" | "fov" | "aspect" | "updateProjectionMatrix"
+    "position" | "lookAt" | "fov" | "aspect" | "near" | "updateProjectionMatrix"
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
@@ -394,8 +394,8 @@ const defaultDeps: WorldHostDeps = {
 };
 
 /** Development-only globals read by the IWER check script (`scripts/xr-check.mjs`). */
-function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown } {
-  return globalThis as { __mwWorld?: unknown; __mwXRDevice?: unknown };
+function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown } {
+  return globalThis as { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: unknown };
 }
 
 /** `VisibilityState.NonImmersive` of IWSDK (kept as a literal so this module does not load IWSDK eagerly). */
@@ -451,7 +451,20 @@ async function buildWorld(
   deps: WorldHostDeps,
 ): Promise<WorldHandle> {
   await deps.installEmulator();
-  const world = await deps.createWorld(container);
+  let world: WorldLike;
+  try {
+    world = await deps.createWorld(container);
+  } catch (err) {
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+    throw err;
+  }
+  const onContextLost = (e: Event): void => {
+    e.preventDefault();
+    console.warn("[world-host] WebGL context lost");
+  };
+  world.renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
   const scene = await deps.installScene(world);
   if (process.env.NODE_ENV === "development") devHooks().__mwWorld = world; // read by scripts/xr-check.mjs
   // Desktop isometric view of the diorama; in XR the headset pose drives the camera (restored on exit by IWSDK).
@@ -459,12 +472,14 @@ async function buildWorld(
   const { position, target } = desktopCameraPose(
     aspect > 0 ? aspect : undefined,
   );
+  world.camera.near = 0.02;
   world.camera.fov = DESKTOP_CAMERA_FOV_DEG;
   world.camera.updateProjectionMatrix();
   world.camera.position.set(position.x, position.y, position.z);
   world.camera.lookAt(target.x, target.y, target.z);
   let disposed = false;
   const nav = scene.navigation;
+  if (process.env.NODE_ENV === "development") devHooks().__mwNav = nav;
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
     const width = container.clientWidth;
@@ -625,7 +640,9 @@ async function buildWorld(
     const radius = targetRadiusM();
     setNavTargetRadius(radius);
     nav.targetRadius = radius;
-    walkBounds.half = worldWidthM("immersive") / 2;
+    const half = worldWidthM("immersive") / 2;
+    walkBounds.half = half;
+    nav.updateWalkBounds({ half });
     const slot = Math.floor(baseClock.now() * 5); // cars and animals move: 5 Hz
     if (cache?.plan !== basePlan || cache.slot !== slot) {
       const scale = rootScale("immersive", basePlan.template.terrain.size);
@@ -680,6 +697,9 @@ async function buildWorld(
       const radius = targetRadiusM();
       setNavTargetRadius(radius);
       nav.targetRadius = radius;
+      const half = worldWidthM("immersive") / 2;
+      walkBounds.half = half;
+      nav.updateWalkBounds({ half, dome: domeStore.enabled });
       show();
       // A polished world with the photographic sky starts low and far, so the horizon and the dome are in the frame.
       if (
@@ -880,6 +900,7 @@ async function buildWorld(
       offScale();
       scene.disposeNavigation();
       if (world.session) world.exitXR();
+      world.renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);
       world.destroy();
       world.renderer.dispose();
       world.renderer.forceContextLoss();

@@ -20,8 +20,10 @@ export const SIDEWALK = 0.1;
 /** Target distance between two streets (plate metres); the real pitch divides the plate into whole blocks. */
 export const BLOCK_PITCH = 2.1;
 /** Wider block pitch for towns and villages, giving generous lots where rustic houses sit cleanly off the street. */
-export const TOWN_BLOCK_PITCH = 4.6;
+export const TOWN_BLOCK_PITCH = 2.1;
 const CELLS = 4; // lots per block side
+/** Radius around the middle of a town park kept free of garden pieces (the monument stands there). */
+const TOWN_PARK_CLEAR = 0.55;
 /** Share of the cells of a district that hold a building. */
 const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0.7, mid: 0.4, edge: 0.2 };
 /** Houses, shops and so on, in the order of `BUILDING_VARIANT_*`. */
@@ -62,6 +64,10 @@ export interface Lot {
   readonly variant: number;
   /** Ranking key (distance from the centre with a ragged edge): low = built first. */
   readonly key: number;
+  /** The whole plot of the house (house, yard and fence line), in plate metres. */
+  readonly plot?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
+  /** The side of the plot that faces a street, where the gate stands: 0 = -x, 1 = +x, 2 = -z, 3 = +z. */
+  readonly gate?: 0 | 1 | 2 | 3;
 }
 
 export interface Garden {
@@ -90,6 +96,18 @@ export interface Block {
   readonly z0: number;
   readonly z1: number;
   readonly park: boolean;
+  /** The block of the zoo (a whole block, so no street crosses it). */
+  readonly zoo?: boolean;
+}
+
+/** The zoo: the interior of one whole block (inside its sidewalks), with its entrance on the side that faces the town centre. */
+export interface ZooEstate {
+  readonly x0: number;
+  readonly x1: number;
+  readonly z0: number;
+  readonly z1: number;
+  /** The side of the estate with the entrance gate: 0 = -x, 1 = +x, 2 = -z, 3 = +z. */
+  readonly gate: 0 | 1 | 2 | 3;
 }
 
 export interface Lake {
@@ -119,10 +137,43 @@ export interface TrafficLight {
   readonly phase: number;
 }
 
+export const LAMP_KERB = STREET_HALF + 0.035;
+export const LAMPS_PER_SEGMENT = 2;
+
+export interface LampSpot {
+  readonly x: number;
+  readonly z: number;
+  readonly key: number;
+}
+
+/** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
+export function lampSpots(city: Pick<City, 'streets' | 'half'>): LampSpot[] {
+  const lines = [...new Set(city.streets.map((s) => s.at))].sort((a, b) => a - b);
+  const spots: LampSpot[] = [];
+  const add = (x: number, z: number): void => {
+    const key = Math.hypot(x, z);
+    if (key < city.half * 0.98) spots.push({ x, z, key });
+  };
+  for (const at of lines) {
+    lines.slice(0, -1).forEach((a, i) => {
+      const b = lines[i + 1]!;
+      for (let k = 0; k < LAMPS_PER_SEGMENT; k += 1) {
+        const along = a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1);
+        const side = (i + k) % 2 === 0 ? 1 : -1;
+        add(along, at + side * LAMP_KERB); // a street along x
+        add(at - side * LAMP_KERB, along); // a street along z
+      }
+    });
+  }
+  return spots;
+}
+
 export interface City {
   readonly half: number;
   readonly streets: readonly Street[];
   readonly blocks: readonly Block[];
+  /** The zoo estate (the interior of one whole block), or null. */
+  readonly zoo: ZooEstate | null;
   readonly lakes: readonly Lake[];
   readonly bridges: readonly Bridge[];
   readonly lots: readonly Lot[]; // sorted by key
@@ -174,9 +225,22 @@ export function worldSize(template: WorldTemplate): number {
   return template.terrain.size * worldSpan(template);
 }
 
+/** Height of the ends of a bridge above the street, and how much its deck rises at the middle: a bridge is an arch (plate metres). */
+export const BRIDGE_END_Y = 0.012;
+export const BRIDGE_RISE = 0.075;
+
+/** Height of the deck of a bridge at `u` along its street: a half sine from end to end. Pure. */
+export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'>, u: number): number {
+  const s = Math.min(1, Math.max(0, (u - bridge.from) / Math.max(1e-6, bridge.to - bridge.from)));
+  return BRIDGE_END_Y + BRIDGE_RISE * Math.sin(Math.PI * s);
+}
+
+/** Does the template have a zoo (a recipe named `zoo_gate`)? */
+export const templateHasZoo = (template: Pick<WorldTemplate, 'recipes'>): boolean => template.recipes.some((r) => r.name === 'zoo_gate');
+
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS); // the street grid is the only road network of a city
+  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template)); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
@@ -207,8 +271,8 @@ export function inLake(city: Pick<City, 'lakes'>, x: number, z: number, margin =
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS): City {
-  const key = `${seed}:${size}:${rings}:${cells}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false): City {
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -259,6 +323,31 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const gardens: Garden[] = [];
   const reach = Math.hypot(half, half);
   const blockRng = mulberry32(hashSeed(seed, 'city-blocks'));
+  // The zoo takes a whole block (four lots in one): the one near a third of the way out, clear of lakes and roads.
+  let zooAt: [number, number] | null = null;
+  if (withZoo && cellsPerSide >= 3) {
+    let best = Infinity;
+    for (let i = 0; i < cellsPerSide; i += 1) {
+      for (let j = 0; j < cellsPerSide; j += 1) {
+        const bx0 = lines[i]!;
+        const bx1 = lines[i + 1]!;
+        const bz0 = lines[j]!;
+        const bz1 = lines[j + 1]!;
+        const cx = (bx0 + bx1) / 2;
+        const cz = (bz0 + bz1) / 2;
+        const far = Math.hypot(cx, cz) / Math.hypot(half, half);
+        const corners: Array<[number, number]> = [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1], [cx, cz]];
+        if (far < 0.18 || far > 0.6 || Math.hypot(bx1, bz1) > half || Math.hypot(bx0, bz0) > half || Math.hypot(bx1, bz0) > half || Math.hypot(bx0, bz1) > half) continue;
+        if (corners.some(([x, z]) => lakes.some((l) => lakeLevel(l, x, z, 0.5) < 1) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
+        const score = Math.abs(far - 0.34) + (i * 7 + j * 3) * 1e-6;
+        if (score < best) {
+          best = score;
+          zooAt = [i, j];
+        }
+      }
+    }
+  }
+  let zoo: ZooEstate | null = null;
   const inner = STREET_HALF + SIDEWALK;
   for (let i = 0; i < cellsPerSide; i += 1) {
     for (let j = 0; j < cellsPerSide; j += 1) {
@@ -269,14 +358,34 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const mx = (x0 + x1) / 2;
       const mz = (z0 + z1) / 2;
       const far = Math.hypot(mx, mz) / reach;
-      const park = far > 0.12 && blockRng() < 0.16;
-      blocks.push({ x0, x1, z0, z1, park });
-      const w = (x1 - x0 - 2 * inner) / cells;
-      const d = (z1 - z0 - 2 * inner) / cells;
+      const isZoo = zooAt !== null && zooAt[0] === i && zooAt[1] === j;
+      const park = !isZoo && far > 0.12 && blockRng() < 0.16;
+      if (isZoo) blockRng(); // the sequence of the other blocks stays what it was
+      blocks.push({ x0, x1, z0, z1, park, ...(isZoo ? { zoo: true } : {}) });
+      if (isZoo) {
+        const gate = Math.abs(mx) >= Math.abs(mz) ? (mx > 0 ? 0 : 1) : mz > 0 ? 2 : 3; // toward the town centre
+        zoo = { x0: x0 + inner, x1: x1 - inner, z0: z0 + inner, z1: z1 - inner, gate };
+        continue;
+      }
+      const variants = new Map<string, number>();
+      // Plots are not all the same: a block in a town is cut where the block's own seed says, so the plots are wider or narrower.
+      const split = mulberry32(hashSeed(seed, `split:${i}:${j}`));
+      const cut = (span: number): number[] => {
+        const total = span - 2 * inner;
+        if (cells !== TOWN_CELLS) return Array.from({ length: cells }, () => total / cells);
+        const f = 0.44 + 0.12 * split();
+        return [total * f, total * (1 - f)];
+      };
+      const cw = cut(x1 - x0);
+      const cd = cut(z1 - z0);
+      const offX = cw.map((_, n) => cw.slice(0, n).reduce((u, v) => u + v, 0));
+      const offZ = cd.map((_, n) => cd.slice(0, n).reduce((u, v) => u + v, 0));
       for (let a = 0; a < cells; a += 1) {
         for (let b = 0; b < cells; b += 1) {
-          const x = x0 + inner + (a + 0.5) * w;
-          const z = z0 + inner + (b + 0.5) * d;
+          const w = cw[a]!;
+          const d = cd[b]!;
+          const x = x0 + inner + offX[a]! + w / 2;
+          const z = z0 + inner + offZ[b]! + d / 2;
           if (Math.hypot(x, z) > half) continue; // the world is a disc, not a square: no lot in the corners
           if (lakes.some((l) => lakeLevel(l, x, z, 0.35) < 1)) continue;
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
@@ -291,14 +400,35 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           if (garden) {
             const spots = park ? 2 : 1;
             for (let k = 0; k < spots; k += 1) {
-              gardens.push({ x: x + (cellRng() - 0.5) * w * 0.5, z: z + (cellRng() - 0.5) * d * 0.5, key: ragged + k * 0.01 });
+              const gx = x + (k - (spots - 1) / 2) * w * 0.5 + (cellRng() - 0.5) * w * 0.2;
+              const gz = z + (cellRng() - 0.5) * d * 0.2;
+              if (park && cells === TOWN_CELLS && Math.hypot(gx - mx, gz - mz) < TOWN_PARK_CLEAR) continue; // the middle of a town park is the monument's
+              gardens.push({ x: gx, z: gz, key: ragged + k * 0.01 });
             }
             continue;
           }
           const facesX = a === 0 || a === cells - 1;
           const facesZ = b === 0 || b === cells - 1;
           const faceX = facesX && (!facesZ || cellRng() < 0.5);
-          lots.push({ x, z, yaw: faceX ? Math.PI / 2 : 0, district, variant: pickVariant(district, cellRng()), key: ragged });
+          // No two neighbours alike: the variant is drawn again (a few times) when a lot beside it already has it.
+          let variant = pickVariant(district, cellRng());
+          for (let tries = 0; tries < 6 && (variants.get(`${i}:${j}:${a - 1}:${b}`) === variant || variants.get(`${i}:${j}:${a}:${b - 1}`) === variant); tries += 1) {
+            variant = pickVariant(district, cellRng());
+          }
+          variants.set(`${i}:${j}:${a}:${b}`, variant);
+          // A lot is not dead centre: it slides inside its cell (never toward the street) and turns a little, so houses do not line up.
+          const slide = (edgeLow: boolean, edgeHigh: boolean, size: number): number => {
+            const d = (cellRng() - 0.5) * 0.12 * size;
+            return edgeLow ? Math.abs(d) : edgeHigh ? -Math.abs(d) : d;
+          };
+          const jx = slide(a === 0, a === cells - 1, w);
+          const jz = slide(b === 0, b === cells - 1, d);
+          const flip = cellRng() < 0.5 ? Math.PI : 0;
+          const yaw = (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
+          const px0 = x0 + inner + offX[a]!;
+          const pz0 = z0 + inner + offZ[b]!;
+          const gate = a === 0 ? 0 : a === cells - 1 ? 1 : b === 0 ? 2 : 3;
+          lots.push({ x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
         }
       }
     }
@@ -312,7 +442,9 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const mz = (block.z0 + block.z1) / 2;
     if (lakes.some((l) => lakeLevel(l, mx, mz, 0.6) < 1) || roadDist(mx, mz) < ROAD_HALF_WIDTH + 0.5) return;
     const spread = (block.x1 - block.x0) * 0.2;
-    for (const [dx, dz] of [[-1, -1], [1, 1], [-1, 1], [1, -1]] as const) {
+    // A town park holds one monument (one fountain), in the middle; a city park has four spots for its needles and crystals.
+    const spots: ReadonlyArray<readonly [number, number]> = cells === TOWN_CELLS ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
+    for (const [dx, dz] of spots) {
       monuments.push({ x: mx + dx * spread, z: mz + dz * spread, key: Math.hypot(mx, mz) + n * 1e-4 });
     }
   });
@@ -337,11 +469,12 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     }
   }
 
-  // Street furniture: two spots per block side, on the sidewalk away from the crossings, turned toward the road.
+  // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const sidewalk = STREET_HALF + SIDEWALK * 0.45;
+  const lamps = lampSpots({ streets, half });
+  const sidewalk = STREET_HALF + SIDEWALK * 0.78;
   for (const block of blocks) {
-    for (const t of [0.3, 0.7] as const) {
+    for (const t of [0.25, 0.5, 0.75] as const) {
       const sides: Array<[number, number, number]> = [
         [block.x0 + sidewalk, block.z0 + (block.z1 - block.z0) * t, -Math.PI / 2],
         [block.x1 - sidewalk, block.z0 + (block.z1 - block.z0) * t, Math.PI / 2],
@@ -350,13 +483,15 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       ];
       for (const [x, z, yaw] of sides) {
         if (Math.hypot(x, z) > half * 0.97 || lakes.some((l) => lakeLevel(l, x, z, 0.4) < 1)) continue;
+        if (lights.some((l) => Math.hypot(l.x - x, l.z - z) < 0.35)) continue;
+        if (lamps.some((l) => Math.hypot(l.x - x, l.z - z) < 0.30)) continue;
         roadside.push({ x, z, yaw, key: Math.hypot(x, z) + (yaw + 4) * 1e-3 });
       }
     }
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, blocks, lakes, bridges, lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, blocks, zoo, lakes, bridges, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }
@@ -464,4 +599,68 @@ function sparse<T extends { readonly x: number; readonly z: number }>(pool: read
 /** The spots a town really uses for a class (a share of `poolOf`): the notes, the companions and the sites all index this pool. */
 export function townPool(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
   return sparse(poolOf(city, cls), cls);
+}
+
+
+/** One piece of a plot fence: centre, rotation, length along its side, and whether it is the gate. */
+export interface FenceSegment {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly length: number;
+  readonly gate: boolean;
+}
+
+/** Length of one fence piece and of the gate (plate metres), and how far the fence line stands inside the plot edge. */
+export const FENCE_PIECE = 0.38;
+export const GATE_LENGTH = 0.3;
+const FENCE_INSET = 0.03;
+/** Most plots fenced in a town: a fence is a model, and a town has hundreds of lots. */
+export const MAX_FENCED_PLOTS = 48;
+
+/** The fence round a lot's whole plot (house, yard): four sides, the street side with a gate in the middle. Pure in the lot. */
+export function lotFence(lot: Lot): FenceSegment[] {
+  const p = lot.plot;
+  if (!p) return [];
+  const x0 = p.x0 + FENCE_INSET;
+  const x1 = p.x1 - FENCE_INSET;
+  const z0 = p.z0 + FENCE_INSET;
+  const z1 = p.z1 - FENCE_INSET;
+  const out: FenceSegment[] = [];
+  const side = (ax: number, az: number, bx: number, bz: number, gate: boolean): void => {
+    const alongX = az === bz;
+    const len = alongX ? Math.abs(bx - ax) : Math.abs(bz - az);
+    const yaw = alongX ? 0 : Math.PI / 2;
+    const at = (t: number): [number, number] => [ax + (bx - ax) * t, az + (bz - az) * t];
+    const add = (from: number, to: number, isGate: boolean): void => {
+      const [mx, mz] = at((from + to) / 2 / len);
+      out.push({ x: mx, z: mz, yaw, length: to - from, gate: isGate });
+    };
+    if (gate) {
+      const half = (len - GATE_LENGTH) / 2;
+      add(0, half, false);
+      add(half, half + GATE_LENGTH, true);
+      add(half + GATE_LENGTH, len, false);
+      return;
+    }
+    const n = Math.max(1, Math.round(len / FENCE_PIECE));
+    for (let i = 0; i < n; i += 1) add((len * i) / n, (len * (i + 1)) / n, false);
+  };
+  const g = lot.gate;
+  side(x0, z0, x0, z1, g === 0); // -x side
+  side(x1, z0, x1, z1, g === 1); // +x side
+  side(x0, z0, x1, z0, g === 2); // -z side
+  side(x0, z1, x1, z1, g === 3); // +z side
+  return out;
+}
+
+/** The indices (in the town's building pool) of the plots that are fenced: a fixed share, spread, at most `MAX_FENCED_PLOTS`. */
+export function fencedLots(city: City): ReadonlySet<number> {
+  const pool = townPool(city, 'building') as readonly Lot[];
+  const out = new Set<number>();
+  for (let i = 0; i < pool.length && out.size < MAX_FENCED_PLOTS; i += 1) {
+    const h = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1;
+    if (pool[i]!.plot && h < 0.4) out.add(i);
+  }
+  return out;
 }

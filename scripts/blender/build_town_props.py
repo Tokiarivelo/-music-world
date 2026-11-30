@@ -20,7 +20,7 @@ from build_models import Builder, bpy, shade, tint  # noqa: E402
 from build_ocean import ell, lin  # noqa: E402
 
 PI = math.pi
-BUDGET = {"park_bench": 1500, "stone_fountain": 1800, "market_stall": 2200, "picket_fence": 1400, "boxwood_hedge": 1200, "flower_planter": 1300}
+BUDGET = {"park_bench": 1500, "stone_fountain": 1800, "market_stall": 2200, "picket_fence": 1400, "boxwood_hedge": 1200, "flower_planter": 1300, "village_gate": 1700, "rail_fence": 1100, "stone_wall": 1500}
 
 
 def park_bench() -> bpy.types.Object:
@@ -158,6 +158,69 @@ def stone_fountain() -> bpy.types.Object:
     return b.finish("stone_fountain", BUDGET["stone_fountain"], 0.35)
 
 
+def village_gate() -> bpy.types.Object:
+    """A farm gate in a timber frame: two stout posts with caps, a lintel arch of boards, a five-bar gate with a Z brace
+    and iron hinges (1.0 x 0.1 x 0.62). Weathered oak, dark iron."""
+    b = Builder()
+    oak = lin("#8a6a43")
+    dark = lin("#5b432a")
+    iron = lin("#2f2f33")
+    for i, sx in enumerate((-0.5, 0.5)):
+        b.box((sx, 0, 0.30), (0.09, 0.09, 0.60), tint(dark, i + 1, 0.06), bevel=0.01)
+        b.cylinder((sx, 0, 0.60), (sx, 0, 0.66), 0.062, 0.02, tint(oak, i + 4, 0.05), seg=6)
+    # the arched lintel: boards stepping up to the middle
+    b.box((0, 0, 0.53), (1.0, 0.07, 0.05), tint(dark, 20, 0.05), bevel=0.005)  # the tie beam, set into both posts
+    for k, (x, z) in enumerate(((-0.3, 0.575), (-0.15, 0.6), (0.0, 0.615), (0.15, 0.6), (0.3, 0.575))):
+        b.box((x, 0, z), (0.17, 0.05, 0.06), tint(oak, k + 8, 0.06), bevel=0.004)
+    # the gate leaf, set back a little from the posts
+    for k, z in enumerate((0.08, 0.17, 0.26, 0.35, 0.44)):
+        b.box((0, 0.012, z), (0.86, 0.03, 0.05), tint(oak, k + 12, 0.07), bevel=0.004)
+    for sx in (-0.4, 0.4):
+        b.box((sx, 0.012, 0.26), (0.05, 0.034, 0.44), tint(dark, int(sx * 10), 0.05), bevel=0.004)
+    b.cylinder((-0.36, 0.012, 0.09), (0.36, 0.012, 0.43), 0.02, 0.02, shade(oak, 0.85), seg=5)  # Z brace
+    for z in (0.14, 0.38):
+        b.box((-0.455, 0.035, z), (0.09, 0.012, 0.025), iron, bevel=0.002)
+        b.cylinder((-0.485, 0.04, z - 0.02), (-0.485, 0.04, z + 0.02), 0.014, 0.014, iron, seg=6)
+    b.box((0.37, 0.034, 0.27), (0.05, 0.014, 0.03), iron, bevel=0.002)  # latch
+    return b.finish("village_gate", BUDGET["village_gate"], 0.3)
+
+
+def rail_fence() -> bpy.types.Object:
+    """A farm post-and-rail fence: leaning grey-brown posts, three crossing split rails, one tipped slightly (1.0 x 0.07 x 0.40)."""
+    b = Builder()
+    wood = lin("#7d6a52")
+    old = lin("#9b8c76")
+    for i, sx in enumerate((-0.5, 0.0, 0.5)):
+        h = 0.38 + 0.02 * (i % 2)
+        b.cylinder((sx, 0, 0.0), (sx + 0.006 * (i - 1), 0, h), 0.034, 0.026, tint(wood, i + 2, 0.08), seg=7)
+        b.cylinder((sx + 0.006 * (i - 1), 0, h), (sx + 0.006 * (i - 1), 0, h + 0.02), 0.026, 0.012, shade(old, 0.9), seg=7)
+    for j, z in enumerate((0.1, 0.22, 0.34)):
+        tilt = 0.012 * (1 if j == 1 else -1 if j == 2 else 0)
+        b.cylinder((-0.5, 0.034, z), (0.5, 0.034, z + tilt), 0.02, 0.018, tint(old, j + 6, 0.07), seg=6)
+        b.cylinder((-0.5, 0.034, z), (0.5, 0.034, z + tilt), 0.018, 0.02, tint(wood, j + 9, 0.07), seg=6)
+    return b.finish("rail_fence", BUDGET["rail_fence"], 0.3)
+
+
+def stone_wall() -> bpy.types.Object:
+    """A dry-stone garden wall: irregular grey and ochre stones in two courses, flat capstones, a few moss patches (1.0 x 0.14 x 0.30)."""
+    b = Builder()
+    greys = [lin(c) for c in ("#8e8b84", "#a09b8f", "#77746e", "#9a8f7a", "#b0aa9c")]
+    moss = lin("#5d7a43")
+    b.box((0, 0, 0.12), (1.0, 0.11, 0.24), shade(greys[3], 1.0), bevel=0.01)  # the solid core, mortar tone
+    for course, (z, n, h) in enumerate(((0.07, 5, 0.14), (0.19, 5, 0.12))):
+        step = 1.0 / n
+        for i in range(n):
+            x = -0.5 + (i + 0.5) * step + (0.02 if course else 0.0)
+            w = step * (0.88 + 0.08 * ((i * 3 + course) % 3) / 2)
+            ell(b, (x, 0.0, z), (w / 2 + 0.01, 0.07, h / 2 + 0.01 * (i % 2)), tint(greys[(i + course * 2) % 5], i + course * 7, 0.08), seg=8, rings=5, amp=0.1, seed=i + course * 11)
+    for i in range(4):
+        x = -0.4 + i * 0.27
+        b.box((x, 0, 0.29), (0.3, 0.14, 0.04), tint(greys[(i + 1) % 5], i + 30, 0.06), bevel=0.012)  # capstones
+    for i, x in enumerate((-0.28, 0.12, 0.41)):
+        ell(b, (x, 0.05, 0.3), (0.05, 0.03, 0.012), tint(moss, i, 0.15), seg=6, rings=3, amp=0.1, seed=i + 40)
+    return b.finish("stone_wall", BUDGET["stone_wall"], 0.35)
+
+
 PROPS = {
     "park_bench": park_bench,
     "stone_fountain": stone_fountain,
@@ -165,6 +228,9 @@ PROPS = {
     "picket_fence": picket_fence,
     "boxwood_hedge": boxwood_hedge,
     "flower_planter": flower_planter,
+    "village_gate": village_gate,
+    "rail_fence": rail_fence,
+    "stone_wall": stone_wall,
 }
 
 

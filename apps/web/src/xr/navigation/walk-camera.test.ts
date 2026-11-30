@@ -189,7 +189,7 @@ describe("walk camera", () => {
 
 describe("city obstacles", () => {
   it("blocks every building spot a note owns once built, not only the first", () => {
-    const lots = [0, 1, 2].map((i) => ({
+    const lots = [0, 1, 2, 3, 4].map((i) => ({
       x: i,
       z: 0,
       yaw: 0,
