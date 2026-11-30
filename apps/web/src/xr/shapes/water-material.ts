@@ -39,9 +39,9 @@ float mwGraze = clamp(-mwV.y + mwRip * 0.012, 0.0, 1.0);
 float mwFres = 0.03 + 0.97 * pow(1.0 - mwGraze, 4.0);
 vec3 mwBody = diffuseColor.rgb * vec3(0.5, 0.74, 0.86);
 #ifdef USE_FOG
-vec3 mwSky = mix(fogColor, vec3(0.62, 0.8, 0.92), 0.3);
+vec3 mwSky = mix(vec3(0.46, 0.7, 0.84), fogColor, 0.22);
 #else
-vec3 mwSky = vec3(0.7, 0.82, 0.9);
+vec3 mwSky = vec3(0.46, 0.7, 0.84);
 #endif
 vec3 mwWater = mix(mwBody, mwSky * (0.9 + 0.06 * mwRip), mwFres);
 float mwGlint = smoothstep(0.7, 1.0, mwRip) * mwFres * 0.35;
