@@ -2,14 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { buildCity, bridgeDeckY, type Bridge } from './city';
 import { cabinAt, cableCar, cablePoint, metroLines, shuttle, trainAt } from './transit';
 
-describe('landmark bridges', () => {
-  it('turn the longest bridges of a city into a suspension bridge and a tower bridge, never in a town', () => {
-    const city = buildCity(7, 84, false, 4);
-    const styles = new Set(city.bridges.map((b) => b.style));
-    expect(styles.has('suspension')).toBe(true);
-    expect(styles.has('tower')).toBe(true);
-    const town = buildCity(7, 84, false, 2);
-    expect(town.bridges.every((b) => b.style === 'arch')).toBe(true);
+describe('river and bridges', () => {
+  it('a river runs round every town and city, the town lies inside it and only four roads cross it', () => {
+    for (const [cells, theme] of [[4, 'city'], [2, 'stone']] as const) {
+      const city = buildCity(7, 84, false, cells, false, theme);
+      expect(city.river).not.toBeNull();
+      expect(city.limit).toBeLessThan(city.river!.radius);
+      for (const lot of city.lots) expect(Math.hypot(lot.x, lot.z)).toBeLessThanOrEqual(city.limit);
+      const real = city.bridges.filter((b) => !b.closed);
+      expect(real.length).toBe(4); // east, west, north, south: the roads that leave for the mountains
+      for (const b of real) expect(b.to - b.from).toBeGreaterThan(0.9);
+      expect(city.bridges.some((b) => b.closed)).toBe(true); // the other streets stop at the beach
+    }
+  });
+
+  it('builds the bridges of each theme: landmarks in a city, masonry, fortified or timber elsewhere', () => {
+    const styles = (cells: number, theme: 'city' | 'stone' | 'gothic' | 'timber'): Set<string> => new Set(buildCity(7, 84, false, cells, false, theme).bridges.filter((b) => !b.closed).map((b) => b.style));
+    const city = styles(4, 'city');
+    expect(city.has('suspension')).toBe(true);
+    expect(city.has('tower')).toBe(true);
+    for (const style of styles(2, 'stone')) expect(['stone', 'timber']).toContain(style);
+    for (const style of styles(2, 'gothic')) expect(['gothic', 'stone']).toContain(style);
+    for (const style of styles(2, 'timber')) expect(['timber', 'stone']).toContain(style);
     const b: Bridge = { axis: 'x', at: 0, from: 0, to: 2, style: 'tower' };
     expect(bridgeDeckY(b, 1)).toBeCloseTo(bridgeDeckY(b, 0.8), 3); // level between the towers
   });

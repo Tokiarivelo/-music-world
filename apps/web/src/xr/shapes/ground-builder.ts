@@ -17,12 +17,16 @@ export class Builder {
   constructor(private readonly tone: CityTone) {}
 
   readonly colors: number[] = [];
+  /** Surface kind of the vertices being added (stone, planks, asphalt…): a procedural texture in the bridge shader. */
+  kind = 0;
+  readonly kinds: number[] = [];
   readonly indices: number[] = [];
 
   vertex(x: number, y: number, z: number, c: Color): number {
     const t = this.scratch.copy(c).multiplyScalar(this.tone.gain).lerp(this.tone.tint, this.tone.tintAmount);
     this.positions.push(x, y, z);
     this.colors.push(t.r, t.g, t.b);
+    this.kinds.push(this.kind);
     return this.positions.length / 3 - 1;
   }
 
@@ -62,6 +66,7 @@ export class Builder {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
+    if (this.kinds.some((k) => k !== 0)) geometry.setAttribute('aMat', new Float32BufferAttribute(this.kinds, 1));
     geometry.setIndex(this.indices);
     geometry.computeBoundingSphere();
     return geometry;

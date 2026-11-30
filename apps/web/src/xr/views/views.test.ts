@@ -142,8 +142,8 @@ describe('recipe kinds (05-ai-world-director task 6.3)', () => {
   });
 });
 
-/** City ground, water, poles and lamps (4), the eight extra building variants (8), scaffolding and cranes (2). */
-const CITY_DRAW_CALLS = 20; // plus the road mesh of the boulevards
+/** City ground, water, bridges, poles and lamps (5), the eight extra building variants (8), scaffolding and cranes (2). */
+const CITY_DRAW_CALLS = 21; // plus the road mesh of the boulevards
 
 describe('StructureView (task 4.3)', () => {
   it('uses one InstancedMesh per kind and matches the state after any seek', () => {

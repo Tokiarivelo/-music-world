@@ -118,16 +118,59 @@ export interface Lake {
   readonly rot: number;
 }
 
+/**
+ * The river runs round the town like a moat: a ring of radius `radius` (it wobbles a little with the angle) and half
+ * width `halfWidth`, with a beach on both banks. Streets that leave the town cross it on a bridge, the others stop at
+ * the beach. Pure in the seed.
+ */
+export interface River {
+  readonly radius: number;
+  readonly halfWidth: number;
+  readonly amp: number;
+  readonly lobes: number;
+  readonly phase: number;
+}
+
+/** Width of the beach on each bank of the river (plate metres). */
+export const BEACH_WIDTH = 1.5;
+
+/** Radius of the centre line of the river at the angle of `(x, z)`. */
+export function riverRadius(river: River, x: number, z: number): number {
+  return river.radius + river.amp * Math.sin(river.lobes * Math.atan2(z, x) + river.phase);
+}
+
+/** Position relative to the river: 0 on its centre line, 1 at the bank (with `margin` added to the half width); > 1 is land. */
+export function riverLevel(river: River, x: number, z: number, margin = 0): number {
+  return Math.abs(Math.hypot(x, z) - riverRadius(river, x, z)) / (river.halfWidth + margin);
+}
+
 export interface Bridge {
   readonly axis: 'x' | 'z';
   readonly at: number;
   readonly from: number;
   readonly to: number;
-  /** How it is built: a plain arch, a red suspension bridge (Golden Gate) or a twin-tower bascule bridge (Tower Bridge). */
+  /** How it is built (see `BridgeStyle`). */
   readonly style: BridgeStyle;
+  /** Not a bridge but a cut: the street stops here (at the beach) and nothing is built. */
+  readonly closed?: boolean;
 }
 
-export type BridgeStyle = 'arch' | 'suspension' | 'tower';
+/**
+ * A plain concrete arch, the red suspension bridge (Golden Gate), the twin-tower bascule bridge (Tower Bridge), a
+ * multi-arch masonry bridge, the same with fortified gate towers (Pont Valentre) or a timber covered bridge.
+ */
+export type BridgeStyle = 'arch' | 'suspension' | 'tower' | 'stone' | 'gothic' | 'timber';
+
+/** Which bridges a world builds: those of a modern city, a village, a haunted hollow, a fairy realm. */
+export type BridgeTheme = 'city' | 'stone' | 'gothic' | 'timber';
+
+/** The bridge theme of a template: a literal city has landmarks; towns follow their template. */
+export function bridgeThemeOf(template: Pick<WorldTemplate, 'id' | 'mappings'>): BridgeTheme {
+  if (templateIsCity(template)) return 'city';
+  if (template.id === 'haunted-hollow') return 'gothic';
+  if (template.id === 'enchanted-realm') return 'timber';
+  return 'stone';
+}
 
 export interface TrafficLight {
   readonly x: number;
@@ -151,12 +194,12 @@ export interface LampSpot {
 }
 
 /** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
-export function lampSpots(city: Pick<City, 'streets' | 'half'>): LampSpot[] {
+export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limit?: number }): LampSpot[] {
   const lines = [...new Set(city.streets.map((s) => s.at))].sort((a, b) => a - b);
   const spots: LampSpot[] = [];
   const add = (x: number, z: number): void => {
     const key = Math.hypot(x, z);
-    if (key < city.half * 0.98) spots.push({ x, z, key });
+    if (key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key });
   };
   for (const at of lines) {
     lines.slice(0, -1).forEach((a, i) => {
@@ -180,6 +223,10 @@ export interface City {
   readonly zoo: ZooEstate | null;
   readonly lakes: readonly Lake[];
   readonly bridges: readonly Bridge[];
+  /** The river that surrounds the town (none on a plate that has boulevards). */
+  readonly river: River | null;
+  /** Radius of the town: nothing is built beyond it (the beach and the river lie outside). */
+  readonly limit: number;
   readonly lots: readonly Lot[]; // sorted by key
   readonly gardens: readonly Garden[]; // sorted by key
   /** Spots of the big things (needles, hills) in the parks, sorted by key. */
@@ -233,21 +280,60 @@ export function worldSize(template: WorldTemplate): number {
 export const BRIDGE_END_Y = 0.012;
 export const BRIDGE_RISE = 0.075;
 
-/** Height of the deck of a bridge at `u` along its street: a half sine from end to end. Pure. */
+/**
+ * Bridges are modelled at street scale and then drawn this much taller and wider (about the ends of the deck), so
+ * they stand against the towers and houses of the town; the height of a deck for traffic and walkers includes it.
+ */
+export const BRIDGE_VSCALE = 2.2;
+export const BRIDGE_WSCALE = 1.6;
+
+/** Height of the deck of a bridge at `u` along its street, as drawn (with `BRIDGE_VSCALE`). Pure. */
 export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'> & { readonly style?: BridgeStyle }, u: number): number {
-  const s = Math.min(1, Math.max(0, (u - bridge.from) / Math.max(1e-6, bridge.to - bridge.from)));
-  if (bridge.style === 'tower') return BRIDGE_END_Y + 0.045 * Math.min(1, Math.sin(Math.PI * s) * 4); // level between the towers, ramps at the ends
-  if (bridge.style === 'suspension') return BRIDGE_END_Y + 0.03 * Math.sin(Math.PI * s); // a long, shallow rise
-  return BRIDGE_END_Y + BRIDGE_RISE * Math.sin(Math.PI * s);
+  return BRIDGE_END_Y + (bridgeDeckRaw(bridge, u) - BRIDGE_END_Y) * BRIDGE_VSCALE;
 }
 
-/** Longest bridges of a city become landmarks, alternating the Golden Gate and the Tower Bridge; a bridge shorter than this stays an arch. */
-export const LANDMARK_BRIDGE_MIN = 1.8;
-function withLandmarks(bridges: Bridge[]): Bridge[] {
-  const long = bridges.map((b, i) => ({ i, len: b.to - b.from })).filter((e) => e.len >= LANDMARK_BRIDGE_MIN).sort((p, q) => q.len - p.len);
+/** The deck height before `BRIDGE_VSCALE`: a half sine from end to end, per style. Pure. */
+export function bridgeDeckRaw(bridge: Pick<Bridge, 'from' | 'to'> & { readonly style?: BridgeStyle }, u: number): number {
+  const s = Math.min(1, Math.max(0, (u - bridge.from) / Math.max(1e-6, bridge.to - bridge.from)));
+  const hump = Math.sin(Math.PI * s);
+  switch (bridge.style) {
+    case 'tower':
+      return BRIDGE_END_Y + 0.045 * Math.min(1, hump * 4); // level between the towers, ramps at the ends
+    case 'suspension':
+      return BRIDGE_END_Y + 0.03 * hump; // a long, shallow rise
+    case 'stone':
+      return BRIDGE_END_Y + 0.085 * hump; // the humpback of a masonry bridge
+    case 'gothic':
+      return BRIDGE_END_Y + 0.07 * hump;
+    case 'timber':
+      return BRIDGE_END_Y + 0.025 * hump;
+    default:
+      return BRIDGE_END_Y + BRIDGE_RISE * hump;
+  }
+}
+
+/** A bridge at least this long (plate metres) of a modern city becomes a landmark, alternating the Golden Gate and the Tower Bridge. */
+export const LANDMARK_BRIDGE_MIN = 1.1;
+function styleBridges(bridges: Bridge[], theme: BridgeTheme): Bridge[] {
+  const centre = (b: Bridge): number => Math.hypot(b.axis === 'x' ? (b.from + b.to) / 2 : b.at, b.axis === 'x' ? b.at : (b.from + b.to) / 2);
+  const order = bridges.map((b, i) => ({ i, d: centre(b) })).filter((e) => !bridges[e.i]!.closed).sort((p, q) => p.d - q.d || p.i - q.i);
   const style = new Map<number, BridgeStyle>();
-  long.forEach((e, rank) => style.set(e.i, rank % 2 === 0 ? 'suspension' : 'tower'));
+  order.forEach((e, rank) => {
+    const len = bridges[e.i]!.to - bridges[e.i]!.from;
+    // a modern city has two landmarks (the Golden Gate nearest the centre, then Tower Bridge), concrete arches elsewhere
+    if (theme === 'city') style.set(e.i, len >= LANDMARK_BRIDGE_MIN ? (rank % 2 === 0 ? 'suspension' : 'tower') : 'arch'); // the roads out of the city: the two landmarks, alternately
+    else if (theme === 'gothic') style.set(e.i, len >= 0.9 && rank % 3 !== 2 ? 'gothic' : 'stone');
+    else if (theme === 'timber') style.set(e.i, rank % 3 === 1 ? 'stone' : 'timber');
+    else style.set(e.i, rank % 3 === 2 ? 'timber' : 'stone');
+  });
   return bridges.map((b, i) => ({ ...b, style: style.get(i) ?? 'arch' }));
+}
+
+/** The river ring: a gentle wobble, wide in a city, with the town inside it and the mountains outside. */
+function buildRiver(seed: number, half: number, theme: BridgeTheme): River {
+  const rng = mulberry32(hashSeed(seed, 'river'));
+  const halfWidth = theme === 'city' ? 1.2 : 1.0;
+  return { radius: half * 0.84, halfWidth, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
 }
 
 /** Does the template have a zoo (a recipe named `zoo_gate`)? */
@@ -255,7 +341,7 @@ export const templateHasZoo = (template: Pick<WorldTemplate, 'recipes'>): boolea
 
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template)); // the street grid is the only road network of a city
+  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template)); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
@@ -280,14 +366,14 @@ export function lakeLevel(lake: Lake, x: number, z: number, margin = 0): number 
   return Math.hypot(u, v);
 }
 
-export function inLake(city: Pick<City, 'lakes'>, x: number, z: number, margin = 0): boolean {
-  return city.lakes.some((l) => lakeLevel(l, x, z, margin) < 1);
+export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | null }, x: number, z: number, margin = 0): boolean {
+  return city.lakes.some((l) => lakeLevel(l, x, z, margin) < 1) || (city.river ? riverLevel(city.river, x, z, margin) < 1 : false);
 }
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false): City {
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city'): City {
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -301,9 +387,12 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const lines = Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch);
   const streets: Street[] = lines.flatMap((at) => [{ axis: 'x' as const, at }, { axis: 'z' as const, at }]);
 
-  // Lakes: in dry spots clear of the boulevards, away from the very centre.
+  // The river ring (a town or a city, not a boulevard plate); the town lies inside it, beach included.
+  const river = rings ? null : buildRiver(seed, half, theme);
+  const limit = river ? river.radius - river.amp - river.halfWidth - BEACH_WIDTH : half;
+  // Lakes: in dry spots clear of the boulevards, away from the very centre (none inside a ringed town: it has its river).
   const lakes: Lake[] = [];
-  const wanted = 2 + Math.floor(rng() * 2);
+  const wanted = river ? 0 : 2 + Math.floor(rng() * 2);
   for (let attempt = 0; attempt < 120 && lakes.length < wanted; attempt += 1) {
     const rx = uniform(rng, 0.8, 1.35);
     const rz = rx * uniform(rng, 0.55, 0.85);
@@ -316,17 +405,33 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const apart = lakes.every((o) => Math.hypot(o.cx - cx, o.cz - cz) > o.rx + rx + 0.8);
     if (clear && apart) lakes.push(lake);
   }
+  const wet = (x: number, z: number, margin: number): boolean => inLake({ lakes, river }, x, z, margin);
 
+  // Bridges where a street crosses water. With a river ring only the two central streets (four roads out of the town)
+  // get one; every other street is cut at the beach.
   const bridges: Bridge[] = [];
+  const exits = river ? [...new Set(lines)].sort((p, q) => Math.abs(p) - Math.abs(q)).slice(0, 1) : lines;
   for (const street of streets) {
+    const at = (u: number): [number, number] => (street.axis === 'x' ? [u, street.at] : [street.at, u]);
+    if (river && !exits.includes(street.at)) {
+      for (const dir of [-1, 1]) {
+        for (let u = 0; Math.abs(u) <= half; u += dir * 0.04) {
+          const [x, z] = at(u);
+          if (Math.hypot(x, z) >= limit - 0.02) {
+            bridges.push({ axis: street.axis, at: street.at, from: dir < 0 ? -half - 0.1 : u, to: dir < 0 ? u : half + 0.1, style: 'arch', closed: true });
+            break;
+          }
+        }
+      }
+      continue;
+    }
     let from: number | null = null;
     const step = 0.04;
     for (let u = -half; u <= half + step; u += step) {
-      const x = street.axis === 'x' ? u : street.at;
-      const z = street.axis === 'x' ? street.at : u;
-      const wet = lakes.some((l) => lakeLevel(l, x, z, STREET_HALF + 0.08) < 1); // the asphalt is 2 * STREET_HALF wide: a street that only grazes a lake is bridged too, never laid over the water
-      if (wet && from === null) from = u;
-      if ((!wet || u > half) && from !== null) {
+      const [x, z] = at(u);
+      const water = wet(x, z, STREET_HALF + 0.08); // the asphalt is 2 * STREET_HALF wide: a street that only grazes the water is bridged too, never laid over it
+      if (water && from === null) from = u;
+      if ((!water || u > half) && from !== null) {
         bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1, style: 'arch' });
         from = null;
       }
@@ -353,7 +458,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         const far = Math.hypot(cx, cz) / Math.hypot(half, half);
         const corners: Array<[number, number]> = [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1], [cx, cz]];
         if (far < 0.18 || far > 0.6 || Math.hypot(bx1, bz1) > half || Math.hypot(bx0, bz0) > half || Math.hypot(bx1, bz0) > half || Math.hypot(bx0, bz1) > half) continue;
-        if (corners.some(([x, z]) => lakes.some((l) => lakeLevel(l, x, z, 0.5) < 1) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
+        if (corners.some(([x, z]) => wet(x, z, 0.5) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
         const score = Math.abs(far - 0.34) + (i * 7 + j * 3) * 1e-6;
         if (score < best) {
           best = score;
@@ -372,6 +477,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const z1 = lines[j + 1]!;
       const mx = (x0 + x1) / 2;
       const mz = (z0 + z1) / 2;
+      if (river && Math.hypot(mx, mz) > river.radius - river.amp - river.halfWidth) continue; // beyond the river there is no town
       const far = Math.hypot(mx, mz) / reach;
       const isZoo = zooAt !== null && zooAt[0] === i && zooAt[1] === j;
       const park = !isZoo && far > 0.12 && blockRng() < 0.16;
@@ -401,8 +507,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const d = cd[b]!;
           const x = x0 + inner + offX[a]! + w / 2;
           const z = z0 + inner + offZ[b]! + d / 2;
-          if (Math.hypot(x, z) > half) continue; // the world is a disc, not a square: no lot in the corners
-          if (lakes.some((l) => lakeLevel(l, x, z, 0.35) < 1)) continue;
+          if (Math.hypot(x, z) > limit) continue; // the world is a disc, not a square: no lot in the corners (nor beyond the river)
+          if (wet(x, z, 0.35)) continue;
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
           const district: District = r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge';
@@ -455,7 +561,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     if (!block.park) return;
     const mx = (block.x0 + block.x1) / 2;
     const mz = (block.z0 + block.z1) / 2;
-    if (lakes.some((l) => lakeLevel(l, mx, mz, 0.6) < 1) || roadDist(mx, mz) < ROAD_HALF_WIDTH + 0.5) return;
+    if (wet(mx, mz, 0.6) || roadDist(mx, mz) < ROAD_HALF_WIDTH + 0.5) return;
     const spread = (block.x1 - block.x0) * 0.2;
     // A town park holds one monument (one fountain), in the middle; a city park has four spots for its needles and crystals.
     const spots: ReadonlyArray<readonly [number, number]> = cells === TOWN_CELLS ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
@@ -469,14 +575,14 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const off = STREET_HALF + SIDEWALK * 0.5;
   for (const sx of lines) {
     for (const sz of lines) {
-      if (inLake({ lakes }, sx, sz, 0.3)) continue;
+      if (wet(sx, sz, 0.3) || Math.hypot(sx, sz) > limit) continue;
       if (roadDist(sx, sz) < ROAD_HALF_WIDTH + 0.2) continue;
       const phase = signalPhase(sx, sz);
       for (const cx of [-1, 1] as const) {
         for (const cz of [-1, 1] as const) {
           const x = sx + cx * off;
           const z = sz + cz * off;
-          if (Math.hypot(x, z) > half) continue;
+          if (Math.hypot(x, z) > limit) continue;
           // The pole stands at the right of the road, past the stop line: the corners with cx * cz < 0 face the x streets.
           lights.push({ x, z, axis: cx * cz < 0 ? 0 : 1, facing: Math.atan2(-cx, -cz), key: Math.hypot(x, z), phase });
         }
@@ -486,7 +592,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
 
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const lamps = lampSpots({ streets, half });
+  const lamps = lampSpots({ streets, half, limit });
   const sidewalk = STREET_HALF + SIDEWALK * 0.78;
   for (const block of blocks) {
     for (const t of [0.25, 0.5, 0.75] as const) {
@@ -497,7 +603,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         [block.x0 + (block.x1 - block.x0) * t, block.z1 - sidewalk, 0],
       ];
       for (const [x, z, yaw] of sides) {
-        if (Math.hypot(x, z) > half * 0.97 || lakes.some((l) => lakeLevel(l, x, z, 0.4) < 1)) continue;
+        if (Math.hypot(x, z) > Math.min(half * 0.97, limit) || wet(x, z, 0.4)) continue;
         if (lights.some((l) => Math.hypot(l.x - x, l.z - z) < 0.35)) continue;
         if (lamps.some((l) => Math.hypot(l.x - x, l.z - z) < 0.30)) continue;
         roadside.push({ x, z, yaw, key: Math.hypot(x, z) + (yaw + 4) * 1e-3 });
@@ -506,7 +612,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, blocks, zoo, lakes, bridges: cells === TOWN_CELLS ? bridges : withLandmarks(bridges), lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, blocks, zoo, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }

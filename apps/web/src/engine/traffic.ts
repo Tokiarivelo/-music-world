@@ -157,7 +157,7 @@ interface Spec {
 function candidateSpecs(city: City, lines: readonly number[], maxBlocks: number): Spec[] {
   const n = lines.length - 1;
   const out: Spec[] = [];
-  const dry = (i: number, j: number): boolean => !inLake(city, lines[i]!, lines[j]!, 0.35);
+  const dry = (i: number, j: number): boolean => !inLake(city, lines[i]!, lines[j]!, 0.35) && Math.hypot(lines[i]!, lines[j]!) <= city.limit; // inside the river ring
   for (let i0 = 0; i0 < n; i0 += 1) {
     for (let j0 = 0; j0 < n; j0 += 1) {
       for (let w = 1; w <= maxBlocks && i0 + w <= n; w += 1) {
@@ -327,7 +327,7 @@ export function streetTrafficOf(plan: Pick<SpawnPlan, 'seed' | 'template' | 'dur
       const a = sim.traffic.yaw[c]![i]!;
       let d = sim.traffic.yaw[c]![j]! - a;
       d = Math.atan2(Math.sin(d), Math.cos(d));
-      const bridge = city.bridges.find((b) => (b.axis === 'x' ? Math.abs(z - b.at) < 0.25 && x > b.from && x < b.to : Math.abs(x - b.at) < 0.25 && z > b.from && z < b.to));
+      const bridge = city.bridges.find((b) => !b.closed && (b.axis === 'x' ? Math.abs(z - b.at) < 0.25 && x > b.from && x < b.to : Math.abs(x - b.at) < 0.25 && z > b.from && z < b.to));
       let y = 0;
       let pitch = 0;
       if (bridge) {
