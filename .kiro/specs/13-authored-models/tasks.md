@@ -17,7 +17,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 2, 4_
 - [x] 1.3 Web: `loadModelParts(file)` (named meshes, materials, cached) sharing one parser with `loadModelFile`; tests with a small fixture GLB
   - _Requirements: 1_
-- [ ] 1.4 Pure `bakeModel(parts, model, palette)`: overrides, `mw:<role>` material resolution, vertex colours, one merged geometry; tests (parity with `loadModelFile` when no override)
+- [x] 1.4 Pure `bakeModel(parts, model, palette)`: overrides, `mw:<role>` material resolution, vertex colours, one merged geometry; tests (parity with `loadModelFile` when no override)
   - _Requirements: 2, 3, 6_
 - [ ] 1.5 Runtime: kinds with a `model` recipe use `bakeModel`; models without it are unchanged; draw-call and triangle budget tests
   - _Requirements: 6, 9, 11_

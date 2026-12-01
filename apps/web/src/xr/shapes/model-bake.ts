@@ -1,0 +1,120 @@
+/**
+ * Bakes an authored model and its recipe edits into one geometry (spec 13-authored-models, requirements 2, 3, 6).
+ * Pure: parts + `model` block + palette in, one `BufferGeometry` out (position, normal, and `color` when anything is
+ * painted), so a kind keeps one material and one InstancedMesh whatever is edited. The runtime and the object editor
+ * both call it. Overrides are data: bounded numbers keyed by part name, never executed.
+ */
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { PALETTE_MATERIAL_PREFIX, type ModelParts } from './model-parts';
+import type { ModelSpec } from './model-catalog';
+import type { PartPalette } from './node-builder';
+import type { ShapeRecipe } from './recipe-builder';
+
+export type ModelBlock = NonNullable<ShapeRecipe['model']>;
+export type ModelOverride = ModelBlock['overrides'][string];
+
+const DEG = Math.PI / 180;
+
+/** Colours of the `mw:` roles a palette does not define. */
+export const MODEL_ROLE_FALLBACK: Readonly<Record<string, string>> = { glass: '#9fd8ff', glow: '#fff2a0' };
+
+/** Palette role of a GLB material name (`mw:primary` → `primary`), or `null` when it is not a palette material. */
+export function paletteRoleOf(material: string): string | null {
+  return material.startsWith(PALETTE_MATERIAL_PREFIX) ? material.slice(PALETTE_MATERIAL_PREFIX.length) : null;
+}
+
+/** The catalog spec of a kind with the recipe's `model` block laid over it, field by field. */
+export function modelSpecOf(base: ModelSpec | undefined, block: ModelBlock | null | undefined): ModelSpec | undefined {
+  if (!block) return base;
+  return {
+    ...base,
+    file: block.file,
+    forward: block.forward ?? base?.forward ?? 'x',
+    flip: block.flip ?? base?.flip,
+    scale: (base?.scale ?? 1) * (block.scale ?? 1),
+  };
+}
+
+function roleColor(role: string, palette?: PartPalette): Color {
+  return new Color(palette?.[role] ?? MODEL_ROLE_FALLBACK[role] ?? '#ffffff');
+}
+
+function localMatrix(o: ModelOverride, side: number, centre: Vector3): Matrix4 {
+  const r = o.rotation;
+  const q = new Quaternion().setFromEuler(new Euler((r?.x ?? 0) * DEG, (r?.y ?? 0) * DEG, (r?.z ?? 0) * DEG, 'YXZ'));
+  const k = o.scale ?? 1;
+  const p = o.position;
+  const turn = new Matrix4().compose(new Vector3((p?.x ?? 0) * side, (p?.y ?? 0) * side, (p?.z ?? 0) * side), q, new Vector3(k, k, k));
+  // Turn and scale about the part's own centre, then move it.
+  return turn.multiply(new Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z)).premultiply(new Matrix4().makeTranslation(centre.x, centre.y, centre.z));
+}
+
+function isIdentity(o: ModelOverride): boolean {
+  const p = o.position;
+  const r = o.rotation;
+  return !(p?.x || p?.y || p?.z || r?.x || r?.y || r?.z) && (o.scale ?? 1) === 1;
+}
+
+/**
+ * One merged geometry in the model's own frame (before `fitModel`). `side` for the position overrides is the longest
+ * side of the unedited model's bounding box, so a position of 1 moves a part by the model's own length.
+ * Returns `null` when no part is visible.
+ */
+export function bakeModel(parts: ModelParts, block: ModelBlock | null | undefined, palette?: PartPalette): BufferGeometry | null {
+  const overrides = block?.overrides ?? {};
+  const tint = block?.tint ? new Color(block.tint) : null;
+  const turn = block?.rotation;
+  const modelTurn = turn && (turn.x || turn.y || turn.z);
+
+  let side = 1;
+  if (Object.keys(overrides).length > 0) {
+    const all = mergeGeometries(parts.parts.map((p) => p.geometry));
+    if (all) {
+      all.computeBoundingBox();
+      const size = all.boundingBox!.getSize(new Vector3());
+      side = Math.max(size.x, size.y, size.z) || 1;
+      all.dispose();
+    }
+  }
+
+  const painted = tint !== null || parts.parts.some((p) => p.geometry.hasAttribute('color') || paletteRoleOf(p.material) !== null) ||
+    Object.values(overrides).some((o) => o.color || o.colorRole);
+  const pieces: BufferGeometry[] = [];
+  for (const part of parts.parts) {
+    const o = overrides[part.name];
+    if (o?.hidden) continue;
+    const g = part.geometry.clone();
+    if (o && !isIdentity(o)) {
+      g.computeBoundingBox();
+      g.applyMatrix4(localMatrix(o, side, g.boundingBox!.getCenter(new Vector3())));
+    }
+    if (painted) {
+      const count = g.getAttribute('position').count;
+      const role = paletteRoleOf(part.material);
+      const flat = o?.color ? new Color(o.color) : o?.colorRole ? roleColor(o.colorRole, palette) : null;
+      const base = flat ?? (role ? roleColor(role, palette) : part.baseColor && !g.hasAttribute('color') ? part.baseColor : new Color(1, 1, 1));
+      const own = g.getAttribute('color');
+      const out = new Float32Array(count * 3);
+      for (let i = 0; i < count; i += 1) {
+        // A flat override replaces the baked colour; a palette material or a plain material multiplies it.
+        const k = own && !flat ? [own.getX(i), own.getY(i), own.getZ(i)] : [1, 1, 1];
+        out[i * 3] = base.r * k[0]! * (tint?.r ?? 1);
+        out[i * 3 + 1] = base.g * k[1]! * (tint?.g ?? 1);
+        out[i * 3 + 2] = base.b * k[2]! * (tint?.b ?? 1);
+      }
+      g.setAttribute('color', new Float32BufferAttribute(out, 3));
+    }
+    pieces.push(g);
+  }
+  if (pieces.length === 0) return null;
+  const merged = mergeGeometries(pieces);
+  for (const g of pieces) g.dispose();
+  if (merged && modelTurn) {
+    merged.computeBoundingBox();
+    const c = merged.boundingBox!.getCenter(new Vector3());
+    const q = new Quaternion().setFromEuler(new Euler(turn!.x * DEG, turn!.y * DEG, turn!.z * DEG, 'YXZ'));
+    merged.applyMatrix4(new Matrix4().makeTranslation(c.x, c.y, c.z).multiply(new Matrix4().makeRotationFromQuaternion(q)).multiply(new Matrix4().makeTranslation(-c.x, -c.y, -c.z)));
+  }
+  return merged;
+}
