@@ -188,6 +188,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               selection={selection}
               settings={stageSettings}
               request={request}
+              modelKind={kind}
               onPick={pick}
               onBox={box}
               onMarquee={() => undefined}

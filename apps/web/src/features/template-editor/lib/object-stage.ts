@@ -32,6 +32,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import type { BufferGeometry as RefGeometry } from 'three';
 import { buildNodePieces, type PartPalette } from '@/xr/shapes/node-builder';
 import { applyGizmoDelta, worldPoseOf, type GizmoPose } from './gizmo-math';
 import { effectiveRoots, subtreeIds, type PartNode } from './node-model';
@@ -120,6 +121,8 @@ export class ObjectStage {
   private readonly pivot = new Object3D();
   private readonly group = new Group();
   private readonly parts = new Map<string, PartMesh>();
+  /** Read-only authored model shown when the recipe has no editable parts. */
+  private reference: Mesh | null = null;
   private readonly grid = new GridHelper(4, 80, 0x888888, 0x444444);
   private readonly axes = new Group();
   private readonly raycaster = new Raycaster();
@@ -191,6 +194,27 @@ export class ObjectStage {
     }
   }
 
+  /** Shows an authored model (GLB) as a non-pickable reference, or removes it with `null`. */
+  setReference(geometry: RefGeometry | null): void {
+    if (this.reference) {
+      this.scene.remove(this.reference);
+      (this.reference.material as MeshStandardMaterial).dispose();
+      this.reference = null;
+    }
+    if (geometry) {
+      const hasColor = geometry.hasAttribute('color');
+      const mesh = new Mesh(geometry, new MeshStandardMaterial({ color: hasColor ? 0xffffff : new Color(this.colors.base), vertexColors: hasColor, roughness: 0.75, flatShading: true }));
+      mesh.raycast = () => undefined;
+      this.reference = mesh;
+      this.scene.add(mesh);
+      if (this.parts.size === 0) {
+        this.fitted = false;
+        this.frame(null);
+      }
+    }
+    this.invalidate();
+  }
+
   /** The selected parts; the last one is the primary (the gizmo sits on it). */
   setSelection(ids: readonly string[]): void {
     this.selection = ids.filter((id) => this.nodes.some((n) => n.id === id));
@@ -235,6 +259,10 @@ export class ObjectStage {
       if (ids && !ids.has(partId)) continue;
       mesh.geometry.computeBoundingBox();
       if (mesh.geometry.boundingBox) box.union(mesh.geometry.boundingBox);
+    }
+    if (box.isEmpty() && this.reference && !ids) {
+      this.reference.geometry.computeBoundingBox();
+      if (this.reference.geometry.boundingBox) box.copy(this.reference.geometry.boundingBox);
     }
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new Sphere());
