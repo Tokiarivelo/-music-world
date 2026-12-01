@@ -457,7 +457,7 @@ export function buildBridgeGeometry(city: City, tone: CityTone = DAY_TONE): Buff
   const ordered = [...city.bridges].sort((p, q) => Math.hypot(p.axis === 'x' ? (p.from + p.to) / 2 : p.at, p.axis === 'x' ? p.at : (p.from + p.to) / 2) - Math.hypot(q.axis === 'x' ? (q.from + q.to) / 2 : q.at, q.axis === 'x' ? q.at : (q.from + q.to) / 2));
   for (const bridge of ordered) {
     if (bridge.closed) continue;
-    const c = context(b, bridge, city.streetHalf);
+    const c = context(b, bridge, bridge.axis === 'x' ? city.streetHalf : city.avenueHalf);
     const first = b.positions.length / 3;
     switch (bridge.style) {
       case 'suspension':

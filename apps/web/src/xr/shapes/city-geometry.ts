@@ -5,7 +5,7 @@
  * uses, so every house stands on its lot and no street crosses a house.
  */
 import { BufferGeometry, Color } from 'three';
-import { BEACH_WIDTH, inLake, type City, type Lake } from '@/engine/city';
+import { BEACH_WIDTH, inLake, streetGrid, type City, type Lake } from '@/engine/city';
 
 const Y_BLOCK = 0.004;
 const Y_YARD = 0.006;
@@ -50,18 +50,20 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
-  const wide = STREET_HALF / 0.15; // 1 on the small streets, 6 on New York's
+  const AVENUE_HALF = city.avenueHalf; // the streets along z
   for (const block of city.blocks) {
-    const x0 = block.x0 + STREET_HALF;
-    const x1 = block.x1 - STREET_HALF;
+    const x0 = block.x0 + AVENUE_HALF;
+    const x1 = block.x1 - AVENUE_HALF;
     const z0 = block.z0 + STREET_HALF;
     const z1 = block.z1 - STREET_HALF;
     b.rect(x0, z0, x1, z1, Y_BLOCK, SIDEWALK_COLOR);
     b.rect(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, Y_YARD, block.park ? PARK_COLOR : YARD_COLOR);
   }
   for (const street of city.streets) {
+    const half = street.axis === 'x' ? STREET_HALF : AVENUE_HALF;
+    const wide = half / 0.15; // 1 on the small streets, 6 on New York's
     for (const [u0, u1] of dryParts(city, street.axis, street.at)) {
-      const [ax, az, bx, bz] = along(street.axis, street.at, u0, u1, STREET_HALF);
+      const [ax, az, bx, bz] = along(street.axis, street.at, u0, u1, half);
       b.rect(ax, az, bx, bz, Y_STREET, ASPHALT);
       for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
         const [dx0, dz0, dx1, dz1] = along(street.axis, street.at, u, u + 0.14, 0.008 * Math.sqrt(wide)); // the centre line of a wide street is a little bolder
@@ -69,7 +71,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
       }
       if (wide > 2) {
         // Lane lines of a wide street: one each side of the centre line, and the edge lines at the kerbs.
-        for (const o of [-STREET_HALF * 0.5, STREET_HALF * 0.5]) {
+        for (const o of [-half * 0.5, half * 0.5]) {
           for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
             const [dx0, dz0, dx1, dz1] = along(street.axis, street.at + o, u, u + 0.14, 0.006);
             b.rect(dx0, dz0, dx1, dz1, Y_MARK, DASH);
@@ -79,13 +81,14 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
     }
   }
   // Zebra crossings on the four arms of every crossing that is on dry land.
-  const lines = [...new Set(city.streets.map((s) => s.at))];
-  for (const sx of lines) {
-    for (const sz of lines) {
+  const { xs, zs } = streetGrid(city);
+  for (const sx of xs) {
+    for (const sz of zs) {
       if (inLake(city, sx, sz, 0.35) || Math.hypot(sx, sz) > city.limit) continue;
-      const reach = STREET_HALF + 0.1;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const stripes = Math.max(2, Math.round(STREET_HALF / 0.055 - 0.5)); // stripes either side of the centre: 2 on the small streets, more on wide ones
+        const reach = (dx !== 0 ? AVENUE_HALF : STREET_HALF) + 0.1; // the arm starts at the kerb of the street it leaves
+        const across = dx !== 0 ? STREET_HALF : AVENUE_HALF; // and runs across the street it lies on
+        const stripes = Math.max(2, Math.round(across / 0.055 - 0.5)); // stripes either side of the centre: 2 on the small streets, more on wide ones
         for (let k = -stripes; k <= stripes; k += 1) {
           const cx = sx + dx * reach + (dz !== 0 ? k * 0.055 : 0);
           const cz = sz + dz * reach + (dx !== 0 ? k * 0.055 : 0);

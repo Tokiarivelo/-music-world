@@ -10,7 +10,7 @@
  * The world is a pure function of `(plan, t)`: the whole song is simulated once per plan in fixed steps (a table of
  * poses) and every query reads it, so a seek lands exactly where playing would have been.
  */
-import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, type City } from './city';
+import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, streetGrid, type City } from './city';
 import { hashSeed, mulberry32, uniform } from './prng';
 import type { Pose } from './motion';
 import type { SpawnPlan } from './spawn-plan';
@@ -24,7 +24,7 @@ const TURN_RADIUS = 0.1;
 const DT = 0.1;
 const STEP = 0.02; // spacing of the route samples
 /** Stop line: this far from the crossing centre (the street's half width plus a margin). */
-const stopBefore = (city: City): number => city.streetHalf + 0.05;
+const stopBefore = (city: City, axis: 0 | 1): number => (axis === 0 ? city.avenueHalf : city.streetHalf) + 0.05; // an edge along x crosses the avenues, along z the cross streets
 const BRAKE = 1.1; // comfortable deceleration, plate m/s²
 const ACCEL = 0.7;
 const MIN_GAP = 0.05;
@@ -62,11 +62,18 @@ export interface StreetTraffic {
   poseAt(kind: VehicleKind, slot: number, t: number): Pose | null;
 }
 
-function routeOf(city: City, i0: number, j0: number, i1: number, j1: number, lines: readonly number[], lane: number): Route {
-  const cx0 = lines[i0]!;
-  const cx1 = lines[i1]!;
-  const cz0 = lines[j0]!;
-  const cz1 = lines[j1]!;
+interface Grid {
+  /** Avenues (streets along z) at these x, and cross streets (along x) at these z. */
+  readonly xs: readonly number[];
+  readonly zs: readonly number[];
+}
+
+function routeOf(city: City, i0: number, j0: number, i1: number, j1: number, grid: Grid, lane: number): Route {
+  const { xs: gx, zs: gz } = grid;
+  const cx0 = gx[i0]!;
+  const cx1 = gx[i1]!;
+  const cz0 = gz[j0]!;
+  const cz1 = gz[j1]!;
   const x0 = cx0 + lane;
   const x1 = cx1 - lane;
   const z0 = cz0 + lane;
@@ -83,10 +90,10 @@ function routeOf(city: City, i0: number, j0: number, i1: number, j1: number, lin
   };
   // Four edges, clockwise (x to the right, z down): along +x on top, +z on the right, -x at the bottom, -z on the left.
   const edges: { ax: number; az: number; bx: number; bz: number; dx: number; dz: number; axis: 0 | 1; cross: number[] }[] = [
-    { ax: x0 + R, az: z0, bx: x1 - R, bz: z0, dx: 1, dz: 0, axis: 0, cross: lines.slice(i0 + 1, i1 + 1).map((x) => x) },
-    { ax: x1, az: z0 + R, bx: x1, bz: z1 - R, dx: 0, dz: 1, axis: 1, cross: lines.slice(j0 + 1, j1 + 1) },
-    { ax: x1 - R, az: z1, bx: x0 + R, bz: z1, dx: -1, dz: 0, axis: 0, cross: lines.slice(i0, i1).reverse() },
-    { ax: x0, az: z1 - R, bx: x0, bz: z0 + R, dx: 0, dz: -1, axis: 1, cross: lines.slice(j0, j1).reverse() },
+    { ax: x0 + R, az: z0, bx: x1 - R, bz: z0, dx: 1, dz: 0, axis: 0, cross: gx.slice(i0 + 1, i1 + 1) },
+    { ax: x1, az: z0 + R, bx: x1, bz: z1 - R, dx: 0, dz: 1, axis: 1, cross: gz.slice(j0 + 1, j1 + 1) },
+    { ax: x1 - R, az: z1, bx: x0 + R, bz: z1, dx: -1, dz: 0, axis: 0, cross: gx.slice(i0, i1).reverse() },
+    { ax: x0, az: z1 - R, bx: x0, bz: z0 + R, dx: 0, dz: -1, axis: 1, cross: gz.slice(j0, j1).reverse() },
   ];
   const rowZ = [cz0, cx1, cz1, cx0]; // the street each edge runs along
   const corners = [
@@ -105,7 +112,7 @@ function routeOf(city: City, i0: number, j0: number, i1: number, j1: number, lin
       const u = e.dx !== 0 ? (c - e.ax) * e.dx : (c - e.az) * e.dz; // distance along the edge from its start to the crossing
       const sx = e.axis === 0 ? c : rowZ[k]!;
       const sz = e.axis === 0 ? rowZ[k]! : c;
-      stops.push({ s: start + u - stopBefore(city), axis: e.axis, phase: signalPhase(sx, sz) });
+      stops.push({ s: start + u - stopBefore(city, e.axis), axis: e.axis, phase: signalPhase(sx, sz) });
     }
     const [ox, oz, a0] = corners[k]!;
     for (let m = 1; m <= 6; m += 1) {
@@ -115,7 +122,6 @@ function routeOf(city: City, i0: number, j0: number, i1: number, j1: number, lin
   });
   push(xs[0]!, zs[0]!); // close the loop
   const reach = Math.max(...[cx0, cx1].flatMap((x) => [cz0, cz1].map((z) => Math.hypot(x, z))));
-  void city;
   return { length: s, x: Float64Array.from(xs), z: Float64Array.from(zs), stops: stops.filter((st) => st.s > 0 && st.s < s), reach };
 }
 
@@ -156,16 +162,16 @@ interface Spec {
 }
 
 /** Rectangles of blocks whose four crossings are on dry land, nearest the centre first (routes are built when chosen). */
-function candidateSpecs(city: City, lines: readonly number[], maxBlocks: number): Spec[] {
-  const n = lines.length - 1;
+function candidateSpecs(city: City, grid: Grid, maxBlocks: number): Spec[] {
+  const { xs, zs } = grid;
   const out: Spec[] = [];
-  const dry = (i: number, j: number): boolean => !inLake(city, lines[i]!, lines[j]!, 0.35) && Math.hypot(lines[i]!, lines[j]!) <= city.limit; // inside the river ring
-  for (let i0 = 0; i0 < n; i0 += 1) {
-    for (let j0 = 0; j0 < n; j0 += 1) {
-      for (let w = 1; w <= maxBlocks && i0 + w <= n; w += 1) {
-        for (let h = 1; h <= maxBlocks && j0 + h <= n; h += 1) {
+  const dry = (i: number, j: number): boolean => !inLake(city, xs[i]!, zs[j]!, 0.35) && Math.hypot(xs[i]!, zs[j]!) <= city.limit; // inside the river ring
+  for (let i0 = 0; i0 < xs.length - 1; i0 += 1) {
+    for (let j0 = 0; j0 < zs.length - 1; j0 += 1) {
+      for (let w = 1; w <= maxBlocks && i0 + w < xs.length; w += 1) {
+        for (let h = 1; h <= maxBlocks && j0 + h < zs.length; h += 1) {
           if (!dry(i0, j0) || !dry(i0 + w, j0) || !dry(i0, j0 + h) || !dry(i0 + w, j0 + h)) continue;
-          const reach = Math.max(...[i0, i0 + w].flatMap((i) => [j0, j0 + h].map((j) => Math.hypot(lines[i]!, lines[j]!))));
+          const reach = Math.max(...[i0, i0 + w].flatMap((i) => [j0, j0 + h].map((j) => Math.hypot(xs[i]!, zs[j]!))));
           out.push({ i0, j0, i1: i0 + w, j1: j0 + h, reach });
         }
       }
@@ -175,11 +181,11 @@ function candidateSpecs(city: City, lines: readonly number[], maxBlocks: number)
 }
 
 /** Rough point at fraction `f` of the perimeter of a rectangle of blocks (clockwise from its top-left corner). */
-function rectPoint(lines: readonly number[], sp: Spec, f: number): { x: number; z: number } {
-  const x0 = lines[sp.i0]!;
-  const x1 = lines[sp.i1]!;
-  const z0 = lines[sp.j0]!;
-  const z1 = lines[sp.j1]!;
+function rectPoint(grid: Grid, sp: Spec, f: number): { x: number; z: number } {
+  const x0 = grid.xs[sp.i0]!;
+  const x1 = grid.xs[sp.i1]!;
+  const z0 = grid.zs[sp.j0]!;
+  const z1 = grid.zs[sp.j1]!;
   const w = x1 - x0;
   const h = z1 - z0;
   const d = f * 2 * (w + h);
@@ -190,8 +196,8 @@ function rectPoint(lines: readonly number[], sp: Spec, f: number): { x: number; 
 }
 
 function simulate(city: City, seed: number, durationSec: number): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[] } {
-  const lines = [...new Set(city.streets.map((st) => st.at))].sort((a, b) => a - b);
-  const blocks = (lines.length - 1) * (lines.length - 1);
+  const lines = streetGrid(city);
+  const blocks = (lines.xs.length - 1) * (lines.zs.length - 1);
   const caps: Record<VehicleKind, number> = { car: Math.max(6, Math.min(44, Math.round(blocks / 3))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
   const total = caps.car + caps.bicycle;

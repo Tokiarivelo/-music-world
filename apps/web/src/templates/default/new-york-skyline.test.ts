@@ -30,6 +30,20 @@ describe('new-york-skyline featured template', () => {
     expect(new Set(Object.values(models)).size).toBe(17);
   });
 
+  it('has wide avenues and rectangular blocks: fewer avenues than cross streets, lots inside their block', () => {
+    const city = cityOf(NY, 1)!;
+    expect(city.avenueHalf).toBeGreaterThan(city.streetHalf);
+    const avenues = new Set(city.streets.filter((s) => s.axis === 'z').map((s) => s.at));
+    const crosses = new Set(city.streets.filter((s) => s.axis === 'x').map((s) => s.at));
+    expect(avenues.size).toBeLessThan(crosses.size);
+    for (const b of city.blocks) expect(b.x1 - b.x0).toBeGreaterThan((b.z1 - b.z0) * 1.5);
+    expect(city.lots.length).toBeGreaterThan(50);
+    for (const lot of city.lots) {
+      const block = city.blocks.find((b) => lot.x > b.x0 && lot.x < b.x1 && lot.z > b.z0 && lot.z < b.z1);
+      expect(block, `lot at ${lot.x},${lot.z}`).toBeDefined();
+    }
+  });
+
   it('has a funfair block with every ride inside its estate, the wheel and the carousel turning, and a model file per kind', () => {
     const city = cityOf(NY, 1)!;
     expect(city.funfair).not.toBeNull();

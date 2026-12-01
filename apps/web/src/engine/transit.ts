@@ -4,7 +4,7 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
-import { type City } from './city';
+import { streetGrid, type City } from './city';
 
 export interface RailLine {
   readonly id: 'A' | 'B';
@@ -38,9 +38,8 @@ function nearest(values: readonly number[], target: number): number {
 
 /** The metro lines of a city, or none when the city is too small. Pure in the city. */
 export function metroLines(city: City): RailLine[] {
-  const xs = uniqueSorted(city.streets.filter((s) => s.axis === 'z').map((s) => s.at)); // streets running along z sit at these x
-  const zs = uniqueSorted(city.streets.filter((s) => s.axis === 'x').map((s) => s.at));
-  if (xs.length < 5 || zs.length < 5) return [];
+  const { xs, zs } = streetGrid(city); // streets running along z sit at these x
+  if (xs.length < 3 || zs.length < 5) return []; // the avenues of a city with an urban norm are few
   const reach = Math.min(city.half * 0.55, MAX_REACH);
   const make = (id: 'A' | 'B', axis: 'x' | 'z', at: number, cross: readonly number[]): RailLine => {
     const inside = cross.filter((c) => Math.abs(c) <= reach);
@@ -52,7 +51,7 @@ export function metroLines(city: City): RailLine[] {
     const stations = Array.from({ length: count }, (_, k) => mids[Math.round(((k + 0.5) / count) * mids.length - 0.5)]!);
     const pillars: number[] = [];
     for (let u = from + 0.5; u < to - 0.2; u += 0.75) {
-      if (cross.some((c) => Math.abs(c - u) < city.streetHalf + 0.14)) continue; // never in a crossing
+      if (cross.some((c) => Math.abs(c - u) < (axis === 'x' ? city.avenueHalf : city.streetHalf) + 0.14)) continue; // never in a crossing
       if (stations.some((s) => Math.abs(s - u) < (STATION_LENGTH * city.transitScale) / 2)) continue; // the station has its own supports
       pillars.push(u);
     }
@@ -111,15 +110,18 @@ export const CABIN_DROP = 0.16;
 
 /** A cable car across the roofs: pylons on the corner sidewalks of crossings on a diagonal, or null when there is no room. Pure in the city. */
 export function cableCar(city: City): CableCar | null {
-  const lines = uniqueSorted(city.streets.map((s) => s.at));
-  if (lines.length < 8) return null;
-  const corner = city.streetHalf + 0.08;
+  const { xs, zs } = streetGrid(city);
+  if (zs.length < 8) return null;
+  const cornerX = city.avenueHalf + 0.08;
+  const cornerZ = city.streetHalf + 0.08;
   const pylons: Array<readonly [number, number]> = [];
-  const lo = Math.floor(lines.length * 0.18);
-  const hi = Math.ceil(lines.length * 0.5);
+  const lo = Math.floor(zs.length * 0.18);
+  const hi = Math.ceil(zs.length * 0.5);
   for (let i = lo; i <= hi; i += 3) {
-    const x = lines[i]! + corner;
-    const z = lines[Math.min(lines.length - 1, Math.round(i * 0.8) + 3)]! + corner;
+    // along the diagonal of the grid: the x line is the one at the same share of the way as the z line
+    const j = Math.min(zs.length - 1, Math.round(i * 0.8) + 3);
+    const x = xs[Math.min(xs.length - 1, Math.round((i / (zs.length - 1)) * (xs.length - 1)))]! + cornerX;
+    const z = zs[j]! + cornerZ;
     if (Math.hypot(x, z) < city.half * 0.88) pylons.push([x, z]);
   }
   if (pylons.length < 3) return null;
