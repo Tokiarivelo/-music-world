@@ -48,6 +48,9 @@ from music_world.director.infrastructure.object_store_cache import ObjectStoreDi
 from music_world.director.infrastructure.prompts import DirectorPromptSet
 from music_world.director.infrastructure.providers.mock import MOCK_MODEL, MockProvider
 from music_world.director.infrastructure.providers.muse import MuseProvider
+from music_world.models.application.ports import ModelRepository, ModelStore
+from music_world.models.application.use_cases import DeleteModel, GetModelFile, ImportModel, ListModels
+from music_world.models.infrastructure.sqlalchemy_model_repository import SqlAlchemyModelRepository
 from music_world.projects.application.ports import JobHandler
 from music_world.projects.application.use_cases.check_project_access import CheckProjectAccess
 from music_world.projects.application.use_cases.create_project import CreateProject
@@ -319,6 +322,25 @@ def build_templates(
     )
 
 
+def build_models(repo: ModelRepository, store: ModelStore) -> "ModelServices":
+    return ModelServices(
+        import_model=ImportModel(repo, store, new_object_key, utc_now),
+        list_models=ListModels(repo),
+        get_file=GetModelFile(repo, store),
+        delete=DeleteModel(repo),
+        limiter=SlidingWindowLimiter(10, 3600.0),
+    )
+
+
+@dataclass
+class ModelServices:
+    import_model: ImportModel
+    list_models: ListModels
+    get_file: GetModelFile
+    delete: DeleteModel
+    limiter: SlidingWindowLimiter
+
+
 @dataclass
 class Container:
     settings: Settings
@@ -335,6 +357,7 @@ class Container:
     director: DirectorServices
     accounts: AccountServices
     templates: TemplateServices
+    models: ModelServices
     check_project_access: CheckProjectAccess
     get_project_edits: GetProjectEdits
     save_project_edits: SaveProjectEdits
@@ -457,6 +480,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
             SqlAlchemyReportRepository(sessions),
             SqlAlchemyModerationAudit(sessions),
         ),
+        models=build_models(SqlAlchemyModelRepository(sessions), store),
         upload_limiter=SlidingWindowLimiter(settings.upload_rate_limit_per_hour, 3600.0),
         check_project_access=CheckProjectAccess(projects),
         get_project_edits=GetProjectEdits(projects),

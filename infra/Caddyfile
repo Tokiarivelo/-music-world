@@ -11,16 +11,23 @@
 		respond 404
 	}
 
-	# Request body limits (the API enforces the same ones): song uploads 26 MiB, every other body 1 MiB.
+	# Request body limits (the API enforces the same ones): song uploads 26 MiB, model imports 3 MiB, every other body 1 MiB.
 	@upload {
 		method POST
 		path /api/projects
 	}
+	@model_upload {
+		method POST
+		path /api/models
+	}
 	@small_body {
 		not {
 			method POST
-			path /api/projects
+			path /api/projects /api/models
 		}
+	}
+	request_body @model_upload {
+		max_size 3MiB
 	}
 	request_body @upload {
 		max_size 26MiB

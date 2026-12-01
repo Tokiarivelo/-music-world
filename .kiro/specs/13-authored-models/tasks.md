@@ -49,7 +49,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 - [x] 3.1 Requirements 7–8 detailed: limits (bytes, triangles, nodes, materials), quota, licence field; ADR `docs/decisions/NNN-model-import.md`
   - _Requirements: 7, 8_
-- [ ] 3.2 API: `POST /templates/{id}/assets` (multipart, auth, quota), asset store port and adapter, error contract in `api-specs.md`
+- [x] 3.2 API: `POST /templates/{id}/assets` (multipart, auth, quota), asset store port and adapter, error contract in `api-specs.md`
   - _Requirements: 7, 8_
 - [x] 3.3 Validator: glTF-Transform validate + own bounds (no external URIs, no extensions outside an allow-list, textures dropped); property tests with hostile files
   - _Requirements: 7, 8_
