@@ -164,6 +164,23 @@ export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
   7: 'city_artdeco',
 };
 
+/**
+ * Real size of each authored building in the town (plate units: 1 = 10 m, a lot is about 8 m wide, a walker's eye is 0.075):
+ * footprint (width of the longest side) and the range of its height, picked by the note and the lot. Without it a shop is
+ * 0.7 m tall and a person looks over its roof; with it a brownstone is 13-17 m and a tower 35-90 m.
+ */
+export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly footprint: number; readonly min: number; readonly max: number }>> = {
+  city_brownstone: { footprint: 0.62, min: 1.3, max: 1.7 },
+  city_shop: { footprint: 0.66, min: 0.8, max: 1.0 },
+  city_brick_apartment: { footprint: 0.66, min: 1.6, max: 2.2 },
+  city_hotel: { footprint: 0.62, min: 1.8, max: 2.6 },
+  city_loft: { footprint: 0.7, min: 1.1, max: 1.5 },
+  city_glass_tower: { footprint: 0.6, min: 3.5, max: 7 },
+  city_skyscraper: { footprint: 0.6, min: 4, max: 9 },
+  city_artdeco: { footprint: 0.6, min: 4, max: 9 },
+  city_chrysler: { footprint: 0.6, min: 3.2, max: 7 },
+};
+
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
 const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
   'new-york-skyline': {

@@ -46,7 +46,7 @@ import { lightness, structureColor } from '../palette';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
-import { buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -61,6 +61,8 @@ import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildi
 import type { WorldView } from './world-view';
 
 const MIN_SCALE = 1e-4;
+/** A building of the town is never lower than a house of two storeys (plate units, 1 = 10 m), so nobody looks over a shop's roof. */
+const MIN_PROCEDURAL_BUILDING = 0.5;
 const RIDGE_KIND: ShapeKind = 'terrain_ridge';
 const RIDGE_PRIMARY_MIX = 0;
 const RIDGE_LIGHT = 1.2;
@@ -149,7 +151,7 @@ export class StructureView implements WorldView {
   /** Extra InstancedMeshes of the body variants of a kind (models loaded for polished worlds only), same slots. */
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
   /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
-  private readonly authoredVariants = new Set<number>();
+  private readonly authoredVariants = new Map<number, string>();
   private authoredMaterial: MeshBasicMaterial | null = null;
   private readonly materials = new Map<ShapeKind, Material>();
   private disposed = false;
@@ -414,7 +416,7 @@ export class StructureView implements WorldView {
         old.dispose();
         this.authoredMaterial ??= authoredBuildingMaterial();
         mesh.material = this.authoredMaterial; // its own material: the model's colours, a fixed sun and a fine window grid
-        this.authoredVariants.add(variant);
+        this.authoredVariants.set(variant, file);
         this.lastT = Number.NaN;
       });
     }
@@ -500,6 +502,19 @@ export class StructureView implements WorldView {
     mesh.count = 0;
     this.shadows = mesh;
     this.object.add(mesh);
+  }
+
+  /** Width of an authored building: its real size, never wider than 86 % of the plot it stands on. */
+  private authoredFootprint(s: { slot: number }, wanted: number): number {
+    const plot = this.city ? (townPool(this.city, 'building') as readonly { plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot]?.plot : undefined;
+    return plot ? Math.min(wanted, 0.86 * Math.min(plot.x1 - plot.x0, plot.z1 - plot.z0)) : wanted;
+  }
+
+  /** Full height of an authored building: inside its real range, higher for a stronger note, varied by lot. */
+  private authoredHeight(s: { index: number; slot: number; full?: number }, size: { min: number; max: number }): number {
+    const note = Math.min(1, Math.max(0, ((s.full ?? this.plan.records[s.index]!.height) - 0.1) / 2));
+    const f = 0.55 * unitHash(s.index * 13.1 + s.slot * 0.7) + 0.45 * note;
+    return size.min + (size.max - size.min) * f;
   }
 
   /**
@@ -669,16 +684,19 @@ export class StructureView implements WorldView {
       const mesh = this.meshFor(s.kind, s.slot, s.variant);
       if (!mesh || s.slot >= mesh.count) continue;
       const site = this.cityMode && s.kind === 'building';
-      const footprint = site
-        ? (BUILDING_VARIANT_FOOTPRINT[s.variant] ?? 0.4) * unit
-        : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;
+      const size = site ? AUTHORED_BUILDING_SIZE[this.authoredVariants.get(s.variant) ?? ''] : undefined;
+      const footprint = size
+        ? this.authoredFootprint(s, size.footprint) * unit
+        : site
+          ? (BUILDING_VARIANT_FOOTPRINT[s.variant] ?? 0.4) * unit
+          : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;
       const isFixedProp =
         townClassOf(s.kind) === 'roadside' ||
         s.kind === 'recipe:market_stall' ||
         s.kind === 'recipe:stone_fountain' ||
         s.kind === 'recipe:village_well';
       const built = site
-        ? this.builtHeight(s)
+        ? this.builtHeight(size ? { index: s.index, growth: s.growth, full: this.authoredHeight(s as { index: number; slot: number; full?: number }, size) } : { index: s.index, growth: s.growth, full: Math.max(MIN_PROCEDURAL_BUILDING, (s as { full?: number }).full ?? this.plan.records[s.index]!.height) })
         : isFixedProp
           ? nominalHeightOf(s.kind, this.plan.template) * (0.6 + 0.4 * s.growth)
           : s.height;

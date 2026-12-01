@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDING_VARIANTS, templateHasCity } from '@/engine/city';
 import { templateIsCity } from '@/engine/town';
 import { TemplateSchema } from '@/templates/generated';
-import { buildingModelsOf, isNaturalModel } from '@/xr/shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, isNaturalModel } from '@/xr/shapes/model-catalog';
 
 const FILE = resolve(__dirname, '../../../../api/music_world/templates/infrastructure/featured/new-york-skyline.json');
 const NY = TemplateSchema.parse(JSON.parse(readFileSync(FILE, 'utf8')));
@@ -30,5 +30,15 @@ describe('new-york-skyline featured template', () => {
 
   it('Living City keeps its four old variants and only five authored ones', () => {
     expect(Object.keys(buildingModelsOf('living-city'))).toHaveLength(5);
+  });
+
+  it('gives every authored building a real size: taller than a walker (eye 0.075) with a sane range', () => {
+    for (const file of Object.values(buildingModelsOf(NY.id))) {
+      const size = AUTHORED_BUILDING_SIZE[file];
+      expect(size, file).toBeDefined();
+      expect(size!.min).toBeGreaterThan(0.075 * 8);
+      expect(size!.max).toBeGreaterThanOrEqual(size!.min);
+      expect(size!.footprint).toBeLessThan(0.8);
+    }
   });
 });
