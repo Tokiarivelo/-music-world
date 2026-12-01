@@ -11,6 +11,7 @@ import {
   DoubleSide,
   Group,
   InstancedMesh,
+  Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -20,10 +21,13 @@ import {
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bridgeBuilt } from '@/engine/bridges';
 import { cityFront, cityOf, signalColor, type City } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
+import { buildBridgeGeometry } from '../shapes/bridge-geometry';
+import { bridgeMaterial } from '../shapes/bridge-material';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
 import { revealMaterial, setReveal } from '../shapes/reveal-material';
@@ -95,9 +99,13 @@ export class CityView implements WorldView {
   readonly city: City;
   private readonly ground: Mesh;
   private readonly water: Mesh;
+  /** Every bridge in the order it is built; the music reveals a growing part of it. */
+  private readonly bridges: Mesh;
+  private readonly noteTimes: readonly number[];
+  private readonly bridgeIndices: number;
   private readonly poles: InstancedMesh;
   private readonly lamps: InstancedMesh[];
-  private readonly materials: MeshBasicMaterial[];
+  private readonly materials: Material[];
   private readonly tint = new Color();
   private lastT = Number.NaN;
   private readonly lanterns: StreetLamps;
@@ -110,12 +118,17 @@ export class CityView implements WorldView {
     this.object.name = 'city';
     const groundMaterial = revealMaterial({ vertexColors: true });
     const waterMat = waterMaterial({ vertexColors: true });
+    const bridgeMat = bridgeMaterial();
     const poleMaterial = revealMaterial({ color: 0x3a3d45 });
     const lampMaterial = revealMaterial({ color: 0xffffff });
     poleMaterial.color.set(0x23252b);
-    this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial];
+    this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
     this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan)), groundMaterial);
     this.ground.name = 'city:ground';
+    this.bridges = new Mesh(buildBridgeGeometry(this.city, toneOf(plan)), bridgeMat);
+    this.bridges.name = 'city:bridges';
+    this.bridgeIndices = this.bridges.geometry.index?.count ?? 0;
+    this.noteTimes = plan.records.filter((r) => r.landAt >= 0).map((r) => r.landAt); // the template's own scenery landed before t = 0
     this.water = new Mesh(buildWaterGeometry(this.city, toneOf(plan)), waterMat);
     this.water.name = 'city:water';
     this.water.onBeforeRender = () => syncWater(waterMat);
@@ -133,7 +146,7 @@ export class CityView implements WorldView {
         lamp.setColorAt(i, DARK);
       }
     });
-    for (const mesh of [this.ground, this.water, this.poles, ...this.lamps]) {
+    for (const mesh of [this.ground, this.water, this.bridges, this.poles, ...this.lamps]) {
       mesh.frustumCulled = false;
       this.object.add(mesh);
     }
@@ -145,13 +158,15 @@ export class CityView implements WorldView {
   private addTerritory(): void {
     const { background, terrain } = this.plan.template.palette;
     const t = buildTerritory(this.city, this.plan.seed, { terrain, background });
-    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
-    const wet = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
+    // The mountains carry their own haze in their vertex colours; scene fog would turn the far rows into the sky colour and cut the near ones.
+    const solid = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, fog: false });
+    const wet = waterMaterial({ vertexColors: true, side: DoubleSide });
     this.territoryDisposables.push(t.geometry, t.water, solid, wet);
     this.territory.name = 'city:territory';
     for (const [geometry, material] of [[t.geometry, solid], [t.water, wet]] as const) {
       const mesh = new Mesh(geometry, material);
       mesh.frustumCulled = false;
+      if (material === wet) mesh.onBeforeRender = () => syncWater(wet);
       this.territory.add(mesh);
     }
     const textures = new Map<string, CanvasTexture | null>();
@@ -173,14 +188,20 @@ export class CityView implements WorldView {
   }
 
   drawCalls(): number {
-    return 9 + this.territory.children.length;
+    return 10 + this.territory.children.length;
   }
 
   update(state: WorldState): void {
     if (state.t === this.lastT) return;
     this.lastT = state.t;
     const front = cityFront(this.city, state.t, this.plan.durationSec);
-    for (const material of this.materials) setReveal(material, front);
+    // The river and its bridges reach beyond the plate: once the front is near the edge it goes on to the far bank, so nothing is cut.
+    const max = this.city.maxRadius;
+    const extra = (this.city.reach - 1.05 * max) * Math.min(1, Math.max(0, (front - 0.85 * max) / (0.2 * max)));
+    const shown = front + Math.max(0, extra);
+    for (const material of this.materials) setReveal(material as MeshBasicMaterial, shown);
+    // the music lays the bridges piece by piece: a growing part of the index buffer, whole triangles only
+    this.bridges.geometry.setDrawRange(0, Math.floor((this.bridgeIndices * bridgeBuilt(this.noteTimes, state.t)) / 3) * 3);
     this.lanterns.update(state.t);
     this.city.lights.forEach((light, i) => {
       // Only the lens of the current colour shines: red on top, amber in the middle, green at the foot.
@@ -191,7 +212,7 @@ export class CityView implements WorldView {
   }
 
   dispose(): void {
-    for (const mesh of [this.ground, this.water, this.poles, ...this.lamps]) mesh.geometry.dispose();
+    for (const mesh of [this.ground, this.water, this.bridges, this.poles, ...this.lamps]) mesh.geometry.dispose();
     for (const material of this.materials) material.dispose();
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();

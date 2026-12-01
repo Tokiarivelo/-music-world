@@ -9,15 +9,33 @@ import type { ZooEstate } from './city';
 export type ZooKind = 'zoo_gate' | 'stone_wall' | 'rail_fence' | 'elephant' | 'giraffe' | 'zebra' | 'lion' | 'stone_fountain' | 'park_bench';
 
 export interface ZooItem {
-  readonly kind: ZooKind;
+  readonly kind: string;
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
   /** Uniform scale: the longest horizontal side of the model, in plate metres. */
   readonly size: number;
+  /** Continuous motion on the audio clock (funfair rides): turn speed in rad/s about the vertical axis (`'y'`) or the model's horizontal axle (`'z'`, through height `pivot`). */
+  readonly spin?: { readonly rate: number; readonly axis: 'y' | 'z'; readonly pivot?: number };
+  /** A piece that rides a circle (gondolas): the circle centre in the item's frame, its radius, phase and rate (rad/s). */
+  /** A piece that rides a mast (drop tower seats): lowest and highest offset in model units, and the length of one ride in seconds. */
+  readonly ride?: { readonly low: number; readonly high: number; readonly period: number };
+  readonly orbit?: { readonly cy: number; readonly radius: number; readonly phase: number; readonly rate: number };
 }
 
 /** How far inside the estate edge the wall stands, the gate width, one wall piece, one pen side. */
+/**
+ * Height of a drop tower ride at `t`, as a fraction 0 (bottom) … 1 (top): a slow smooth climb, a pause at the top,
+ * a fast fall (accelerating, like gravity), a short rest. Pure, on the audio clock.
+ */
+export function rideFraction(t: number, period: number): number {
+  const u = (((t % period) + period) % period) / period;
+  if (u < 0.55) { const v = u / 0.55; return v * v * (3 - 2 * v); }
+  if (u < 0.65) return 1;
+  if (u < 0.8) { const v = (u - 0.65) / 0.15; return 1 - v * v; }
+  return 0;
+}
+
 export const ZOO_WALL_INSET = 0.02;
 export const ZOO_GATE_SIZE = 0.5;
 const WALL_PIECE = 0.4;

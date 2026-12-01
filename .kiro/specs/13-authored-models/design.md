@@ -1,0 +1,83 @@
+# Design — 13 authored models
+
+## Data
+
+`ShapeRecipe` gains an optional `model` block (pydantic, then `make schemas`; web types are generated):
+
+```
+model: {
+  file: str                      # asset id or /models name
+  forward: 'x'|'z'; flip: bool   # as ModelSpec today
+  scale: float; rotation: [x,y,z]
+  tint: str | null               # multiplies natural colours
+  morphs: { <target name>: 0..1 }
+  overrides: { <part name>: { hidden?, position?, rotation?, scale?, colorRole?, color? } }
+}
+```
+
+Limits mirror Python and TS: ≤ 64 parts, ≤ 16 morphs, ≤ 32 overrides, numbers bounded. `MODELS` in `model-catalog.ts` stays
+the default spec of a kind; the recipe `model` block overrides it field by field.
+
+## Loading
+
+`loadModelFile` keeps its merged geometry for the runtime. A new `loadModelParts(file)` returns
+`{ parts: [{ name, geometry, material, morphTargets }], anchors, morphNames }`, parsed once and cached like `loadModelFile`.
+Both go through one parser so they cannot drift.
+
+## Baking
+
+Pure `bakeModel(parts, model, palette)` returns one `BufferGeometry` with vertex colours:
+overrides applied per part → morph weights applied to positions and normals → `mw:<role>` materials resolved from the
+palette, other materials keep their colour → merged. The runtime and the editor both call it (single build path, like
+`buildNodePieces`). `worldStateAt` stays pure; nothing here runs in the playback loop except the one-time bake at load.
+
+## Editor
+
+`ObjectStage` gains model parts next to node parts: same pick, outline, gizmo and outliner, but edits write to
+`model.overrides` instead of `nodes`. A "Model" inspector tab holds scale, rotation, tint and one slider per morph.
+Recipes with both `nodes` and `model` draw both (a procedural tail on a GLB body is allowed).
+
+## Import
+
+Web: file picker, size pre-check, upload. API: `POST /templates/{id}/assets` (multipart, auth, quota) →
+validator (glTF-Transform `validate` + own bounds) → optimiser (dedup, weld, quantise, meshopt; simplify to the budget) →
+store → returns an asset id the recipe references. FBX/OBJ/USD → headless Blender conversion in a sandboxed job, same
+validator after. Assets are served from the existing static path with the template, never executed.
+
+## Blender convention (documented in the `blender-3d-models` skill)
+
+One mesh object per editable part, meaningful names; materials `mw:primary` etc.; shape keys named `gros`, `haut`…;
+empties `anchor:<name>`; Y-up, metres, base at y = 0, longest side along +x. A checker script rejects a file that breaks it.
+
+## Risks
+
+- Draw calls: a part-level material would break instancing. Mitigation: bake to vertex colours, one material per kind.
+- Morph on instances: baked per kind, so two instances of one kind share morph values; per-instance variation uses variants.
+- Import abuse: bounded size, triangles, nodes, texture count (textures are dropped in v1), job timeout, per-user quota.
+
+## Everything editable (added)
+
+Three routes, chosen per object in an `editability` table (pure data, tested so no kind is missing):
+
+| Route | Objects | Storage |
+|---|---|---|
+| Part recipe | builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`), train, cabin, plus the stock recipes and the nine buildings (done) | `recipe.nodes` |
+| Parametric generator | roads, rivers, bridges, ground, rails, city layout | typed parameter blocks of the template (`UrbanNorm`, `BridgeSpec`…), plus recipes for the instanced pieces |
+| Authored model | Blender / imported assets | `recipe.model` (phases 1–4) |
+
+**New node primitives** (`node-builder.ts`, mirrored in pydantic limits): `lathe` (profile revolved), `extrude` (profile along y),
+`loft` (two sections), `bevel` flag on box/prism, and `mesh` (positions as base64 int16 in a unit box, ≤ 2000 triangles per
+node, ≤ 8000 per recipe). All stay CSG-compatible through `node-csg.ts` where manifold, otherwise union-only.
+
+**Bake to mesh.** `bakeToMesh(geometry)` welds, quantises and writes a `mesh` node, keeping part groups as face groups so
+colour roles survive. The stage edits it with the existing gizmo; a vertex-move tool (soft falloff) is added in phase 7.
+"Reset" re-reads the TypeScript generator, which is never removed.
+
+**Generated structures.** Each generator publishes a parameter schema (`name`, type, min, max, step, default). The editor
+renders controls from it, so adding a parameter in code adds a control with no UI work. Pieces drawn many times along a
+path (bridge towers, deck segments, rail ties, lamps) are recipes referenced by name; the generator places them with the
+path transform, and the recipe is baked once per kind, so draw calls do not grow.
+
+**Honest limits.** A baked mesh is edited with transforms and soft vertex moves, not rebuilt from parts: it is less
+parametric than a recipe. Roads and rivers keep their algorithms (they follow the music); only their parameters and
+pieces are editable, not their layout rules.

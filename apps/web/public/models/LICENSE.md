@@ -90,5 +90,27 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `giraffe.glb` | `recipe:giraffe` | 2200 |
 | `zebra.glb` | `recipe:zebra` | 2000 |
 | `lion.glb` | `recipe:lion` | 2000 |
+| `metro_head.glb` | `recipe:metro_head` | 2600 |
+| `metro_car.glb` | `recipe:metro_car` | 2000 |
+| `cable_cabin.glb` | `recipe:cable_cabin` | 2200 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |
+| `city_skyscraper.glb` | city building variant `skyscraper` (`build_city.py`, John Hancock Center style) | 3600 |
+| `city_glass_tower.glb` | city building variant `tower` (blue curtain-wall, gold bands) | 3400 |
+| `city_brick_apartment.glb` | city building variant `apartment` (brick walk-up, water tank, fire escape) | 3800 |
+| `city_shop.glb` | city building variant `shop` (coffee house, striped awning) | 3000 |
+| `city_artdeco.glb` | city building variant `twin` (setback art-deco spire tower) | 3800 |
+| `city_brownstone.glb` | New York Skyline building variant `house` | 3000 |
+| `city_hotel.glb` | New York Skyline building variant `villa` | 3800 |
+| `city_loft.glb` | New York Skyline building variant `warehouse` | 3600 |
+| `city_chrysler.glb` | New York Skyline building variant `pagoda` | 3800 |
+| `statue_of_liberty.glb` | `recipe:statue_of_liberty` | 3600 |
+| `city_bank.glb` | New York Skyline building variant 9 | 3400 |
+| `city_church.glb` | New York Skyline building variant 10 | 3000 |
+| `city_glass_slab.glb` | New York Skyline building variant 11 | 3200 |
+| `city_balcony_block.glb` | New York Skyline building variant 12 | 3800 |
+| `city_tenement.glb` | New York Skyline building variant 13 | 3400 |
+| `city_stepped_tower.glb` | New York Skyline building variant 14 | 3600 |
+| `city_garage.glb` | New York Skyline building variant 15 | 3600 |
+| `city_townhouse_row.glb` | New York Skyline building variant 16 | 3000 |
+| `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |

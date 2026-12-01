@@ -12,6 +12,7 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   Euler,
+  Float32BufferAttribute,
   Quaternion,
   Vector3,
   type DataTexture,
@@ -25,6 +26,8 @@ import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/
 import { BUILDING_VARIANT_FOOTPRINT, CITY_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityFront, cityOf, isCityKind, townPool, templateHasCity, townFootprint, worldSize, type City, COMPANION_SPREAD_SEC } from '@/engine/city';
 import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
+import { funfairLayout } from '@/engine/funfair';
+import { TransitView } from './transit-view';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -44,7 +47,7 @@ import { lightness, structureColor } from '../palette';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
-import { fitModel, hasModel, isNaturalModel, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -55,10 +58,14 @@ import {
   polishedMaterial,
   TEXTURE_SET,
 } from '../shapes/polished-materials';
-import { blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
+import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
 import type { WorldView } from './world-view';
 
 const MIN_SCALE = 1e-4;
+/** Low or special buildings that never get a tower crane while they rise (house, shop, villa, warehouse, bank, church, tenement, garage, townhouse row). */
+const NO_CRANE_VARIANTS: ReadonlySet<number> = new Set([1, 3, 5, 6, 9, 10, 13, 15, 16]);
+/** A building of the town is never lower than a house of two storeys (plate units, 1 = 10 m), so nobody looks over a shop's roof. */
+const MIN_PROCEDURAL_BUILDING = 0.5;
 const RIDGE_KIND: ShapeKind = 'terrain_ridge';
 const RIDGE_PRIMARY_MIX = 0;
 const RIDGE_LIGHT = 1.2;
@@ -138,7 +145,8 @@ export class StructureView implements WorldView {
   private footprintIn(kind: ShapeKind): number {
     if (!this.cityMode) return footprintOf(kind, this.plan.template);
     const own = CITY_FOOTPRINT[kind];
-    if (own !== undefined) return kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template); // trees and bushes stand next to the houses of their world
+    const props = this.city?.propScale ?? 1; // a city with its own urban norm has full-size cars and trees
+    if (own !== undefined) return (kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template)) * props; // trees and bushes stand next to the houses of their world
     return townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
@@ -146,6 +154,9 @@ export class StructureView implements WorldView {
   private readonly meshes = new Map<ShapeKind, InstancedMesh>();
   /** Extra InstancedMeshes of the body variants of a kind (models loaded for polished worlds only), same slots. */
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
+  /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
+  private readonly authoredVariants = new Map<number, string>();
+  private authoredMaterial: MeshBasicMaterial | null = null;
   private readonly materials = new Map<ShapeKind, Material>();
   private disposed = false;
   private readonly litKinds = new Set<ShapeKind>();
@@ -169,6 +180,8 @@ export class StructureView implements WorldView {
   private cityView: CityView | null = null;
   private lotFences: LotFences | null = null;
   private zooView: ZooView | null = null;
+  private funfairView: ZooView | null = null;
+  private transit: TransitView | null = null;
   private readonly housed = new Set<number>();
   /** Scaffolding and cranes of the buildings under construction (city templates). */
   private site: { scaffold: InstancedMesh; crane: InstancedMesh } | null = null;
@@ -344,9 +357,17 @@ export class StructureView implements WorldView {
       this.lotFences = new LotFences(this.city, this.plan.template.id);
       this.object.add(this.lotFences.object);
     }
+    if (this.city) {
+      this.transit = new TransitView(this.city, { metro: templateIsCity(this.plan.template) });
+      this.object.add(this.transit.object);
+    }
     if (this.city?.zoo) {
       this.zooView = new ZooView(this.city.zoo, this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })));
       this.object.add(this.zooView.object);
+    }
+    if (this.city?.funfair) {
+      this.funfairView = new ZooView(funfairLayout(this.city.funfair), this.plan.records.filter((r) => r.stem !== null).map((r) => ({ landAt: r.landAt, stem: r.stem })), 'funfair');
+      this.object.add(this.funfairView.object);
     }
     const base = this.meshes.get('building');
     if (base) {
@@ -368,7 +389,23 @@ export class StructureView implements WorldView {
         this.object.add(mesh);
         return mesh;
       });
+      // Variants 9 and up (urban norm cities): one more InstancedMesh each, a box until the model has loaded.
+      const authored = Object.keys(buildingModelsOf(this.plan.template.id)).map(Number);
+      for (let v = 9; v <= Math.max(8, ...authored); v += 1) {
+        const mesh = new InstancedMesh(tower!.clone(), base.material, base.instanceMatrix.count);
+        mesh.name = `structures:building:${v}`;
+        mesh.frustumCulled = false;
+        for (let k = 0; k < mesh.instanceMatrix.count; k++) {
+          mesh.setMatrixAt(k, ZERO);
+          mesh.setColorAt(k, this.color.set(0, 0, 0));
+        }
+        mesh.count = base.count;
+        mesh.visible = authored.includes(v);
+        this.object.add(mesh);
+        list.push(mesh);
+      }
       this.variantMeshes.set('building', list);
+      if (this.plan.template.fx?.material === 'polished' || templateIsCity(this.plan.template)) this.useBuildingModels(list, base); // authored towers in polished worlds and in Living City; Neon Nocturne keeps its own look
       const make = (geometry: ReturnType<typeof scaffoldGeometry>, color: number, name: string): InstancedMesh => {
         const mesh = new InstancedMesh(geometry, new MeshBasicMaterial({ color, vertexColors: geometry.hasAttribute('color') }), SITE_CAPACITY);
         mesh.name = name;
@@ -379,6 +416,33 @@ export class StructureView implements WorldView {
       };
       const { recipes, palette } = this.plan.template as { recipes: Parameters<typeof resolveScaffoldGeometry>[0]; palette: Record<string, string> };
       this.site = { scaffold: make(resolveScaffoldGeometry(recipes, scaffoldGeometry(), palette), 0xe0b64f, 'structures:scaffold'), crane: make(resolveCraneGeometry(recipes, craneGeometry(), palette), 0xf08a24, 'structures:crane') };
+    }
+  }
+
+  /** Swaps the procedural shape of a building variant for its authored model (skyscraper) once the file has loaded. */
+  private useBuildingModels(others: InstancedMesh[], base: InstancedMesh): void {
+    for (const [index, file] of Object.entries(buildingModelsOf(this.plan.template.id))) {
+      const variant = Number(index);
+      const mesh = variant === 0 ? base : others[variant - 1];
+      if (!mesh) continue;
+      void loadModelFile(file).then((raw) => {
+        if (!raw || this.disposed) return;
+        const fitted = fitBuildingModel(raw);
+        const old = mesh.geometry;
+        for (const name of Object.keys(old.attributes)) {
+          if (name !== 'position' && name !== 'normal' && !fitted.hasAttribute(name)) {
+            const count = fitted.getAttribute('position').count;
+            const size = old.getAttribute(name).itemSize;
+            fitted.setAttribute(name, new Float32BufferAttribute(new Float32Array(count * size).fill(name === 'color' ? 1 : 0), size));
+          }
+        }
+        mesh.geometry = fitted;
+        old.dispose();
+        this.authoredMaterial ??= authoredBuildingMaterial();
+        mesh.material = this.authoredMaterial; // its own material: the model's colours, a fixed sun and a fine window grid
+        this.authoredVariants.set(variant, file);
+        this.lastT = Number.NaN;
+      });
     }
   }
 
@@ -464,6 +528,19 @@ export class StructureView implements WorldView {
     this.object.add(mesh);
   }
 
+  /** Width of an authored building: a share of the plot it stands on (the lot of the urban norm), 0.4 when it has no plot. */
+  private authoredFootprint(s: { slot: number }, fill: number): number {
+    const plot = this.city ? (townPool(this.city, 'building') as readonly { plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot]?.plot : undefined;
+    return plot ? fill * Math.min(plot.x1 - plot.x0, plot.z1 - plot.z0) : 0.4;
+  }
+
+  /** Full height of an authored building: its width times an aspect inside the range of its model, higher for a stronger note, varied by lot. */
+  private authoredHeight(s: { index: number; slot: number; full?: number }, size: { minAspect: number; maxAspect: number; fill: number }): number {
+    const note = Math.min(1, Math.max(0, ((s.full ?? this.plan.records[s.index]!.height) - 0.1) / 2));
+    const f = 0.55 * unitHash(s.index * 13.1 + s.slot * 0.7) + 0.45 * note;
+    return this.authoredFootprint(s, size.fill) * (size.minAspect + (size.maxAspect - size.minAspect) * f);
+  }
+
   /**
    * Height of a building at this moment of its construction: a slab first, then one floor after the other (each floor
    * rises smoothly, then the work pauses before the next), then the finished building.
@@ -500,7 +577,7 @@ export class StructureView implements WorldView {
       this.site.scaffold.setMatrixAt(counts.scaffold++, this.siteM);
     }
     const full = s.full ?? this.plan.records[s.index]!.height;
-    if (counts.crane < SITE_CAPACITY && full > 0.55 && s.variant !== 1 && s.variant !== 3 && s.variant !== 5 && s.variant !== 6) {
+    if (counts.crane < SITE_CAPACITY && full > 0.55 && !NO_CRANE_VARIANTS.has(s.variant)) {
       const reach = footprint * 0.62;
       const c = Math.cos(s.yaw);
       const sn = Math.sin(s.yaw);
@@ -591,7 +668,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += list.length;
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -631,16 +708,19 @@ export class StructureView implements WorldView {
       const mesh = this.meshFor(s.kind, s.slot, s.variant);
       if (!mesh || s.slot >= mesh.count) continue;
       const site = this.cityMode && s.kind === 'building';
-      const footprint = site
-        ? (BUILDING_VARIANT_FOOTPRINT[s.variant] ?? 0.4) * unit
-        : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;
+      const size = site ? AUTHORED_BUILDING_SIZE[this.authoredVariants.get(s.variant) ?? ''] : undefined;
+      const footprint = size
+        ? this.authoredFootprint(s, size.fill) * unit
+        : site
+          ? (BUILDING_VARIANT_FOOTPRINT[s.variant] ?? 0.4) * unit
+          : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;
       const isFixedProp =
         townClassOf(s.kind) === 'roadside' ||
         s.kind === 'recipe:market_stall' ||
         s.kind === 'recipe:stone_fountain' ||
         s.kind === 'recipe:village_well';
       const built = site
-        ? this.builtHeight(s)
+        ? this.builtHeight(size ? { index: s.index, growth: s.growth, full: this.authoredHeight(s as { index: number; slot: number; full?: number }, size) } : { index: s.index, growth: s.growth, full: Math.max(MIN_PROCEDURAL_BUILDING, (s as { full?: number }).full ?? this.plan.records[s.index]!.height) })
         : isFixedProp
           ? nominalHeightOf(s.kind, this.plan.template) * (0.6 + 0.4 * s.growth)
           : s.height;
@@ -670,7 +750,10 @@ export class StructureView implements WorldView {
       }
       if (s.kind === RIDGE_KIND) mesh.setColorAt(s.slot, this.color.copy(this.ridgeColor));
       else if (this.cityMode && NATURAL_CITY_KINDS.has(s.kind) && !s.structureHex) {
-        this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
+        if (s.kind === 'building' && this.authoredVariants.has(s.variant)) {
+          const v = 0.88 + 0.24 * unitHash(s.index * 53.7 + s.slot);
+          this.color.setRGB(v, v, v * (0.96 + 0.08 * unitHash(s.index * 7.9)));
+        } else this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'tree' || s.kind === 'conifer' || s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
@@ -704,6 +787,8 @@ export class StructureView implements WorldView {
     }
     if (this.lotFences) this.lotFences.update(this.housed);
     this.zooView?.update(state.t);
+    this.funfairView?.update(state.t);
+    this.transit?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
     if (this.shadows) {
@@ -729,6 +814,9 @@ export class StructureView implements WorldView {
     this.cityView?.dispose();
     this.lotFences?.dispose();
     this.zooView?.dispose();
+    this.funfairView?.dispose();
+    this.authoredMaterial?.dispose();
+    this.transit?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
         mesh.geometry.dispose();

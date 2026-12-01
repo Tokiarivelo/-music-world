@@ -32,6 +32,7 @@ import {
   TextureLoader,
   Vector3,
 } from 'three';
+import { templateHasCity } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { SKY_IDS, resolveTime, skyWeights, weatherAt, type SkyId, type Weather } from '@/engine/weather';
@@ -102,7 +103,7 @@ void main() {
   vec3 d = normalize(vDir);
   vec2 uv = vec2(atan(d.z, d.x) / (2.0 * PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) / PI + 0.5);
   vec3 col = mix(texture2D(uA, uv).rgb, texture2D(uB, uv).rgb, uMix);
-  col = mix(uHaze, col, smoothstep(-0.04, 0.1, d.y)); // below and at the horizon the photo melts into the ground haze
+  col = mix(uHaze, col, smoothstep(-0.12, 0.3, d.y)); // below and at the horizon the photo melts into the ground haze
   col += vec3(0.55, 0.62, 0.8) * uFlash * (0.4 + 0.6 * smoothstep(0.0, 0.5, d.y));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
@@ -266,7 +267,7 @@ export class WeatherView implements WorldView {
     const bg = new Color(plan.template.palette.background);
     this.luminance = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b;
     this.dark = this.luminance < 0.05;
-    this.polished = plan.template.fx.material === 'polished';
+    this.polished = plan.template.fx.material === 'polished' || templateHasCity(plan.template); // towns and cities stand under the photographic sky too, not a flat palette gradient
     const rng = mulberry32(hashSeed(plan.seed, 'weather'));
     const puff = radialAlphaTexture(64);
     this.disposables.push(puff);

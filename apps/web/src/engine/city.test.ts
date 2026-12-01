@@ -156,11 +156,11 @@ describe('town parks', () => {
 
 describe('bridges are arches', () => {
   it('rise from the banks to the middle and fall back', async () => {
-    const { bridgeDeckY, BRIDGE_END_Y, BRIDGE_RISE } = await import('./city');
+    const { bridgeDeckY, BRIDGE_END_Y, BRIDGE_RISE, BRIDGE_VSCALE } = await import('./city');
     const bridge = { from: 1, to: 2 };
     expect(bridgeDeckY(bridge, 1)).toBeCloseTo(BRIDGE_END_Y, 6);
     expect(bridgeDeckY(bridge, 2)).toBeCloseTo(BRIDGE_END_Y, 6);
-    expect(bridgeDeckY(bridge, 1.5)).toBeCloseTo(BRIDGE_END_Y + BRIDGE_RISE, 6);
+    expect(bridgeDeckY(bridge, 1.5)).toBeCloseTo(BRIDGE_END_Y + BRIDGE_RISE * BRIDGE_VSCALE, 6);
     expect(bridgeDeckY(bridge, 1.25)).toBeGreaterThan(bridgeDeckY(bridge, 1.1));
     expect(bridgeDeckY(bridge, 1.25)).toBeCloseTo(bridgeDeckY(bridge, 1.75), 6);
   });

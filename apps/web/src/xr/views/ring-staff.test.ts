@@ -16,6 +16,13 @@ describe('ring staff', () => {
     expect(ring.radiusAt(30)).toBeGreaterThan(ring.radiusAt(1));
   });
 
+  it('keeps the staff and its notes small on a small circle and grows them with it, up to full size', () => {
+    expect(ring.scaleAt(1)).toBeLessThan(ring.scaleAt(30));
+    expect(ring.scaleAt(30)).toBeLessThanOrEqual(ring.scaleAt(60));
+    expect(ring.scaleAt(1)).toBeGreaterThan(0.29);
+    expect(ring.scaleAt(60)).toBeLessThanOrEqual(1);
+  });
+
   it('puts the playhead at its angle and the far end of the staff behind it, all on the circle', () => {
     const head = plan.staff.playheadU;
     const r = ring.radiusAt(20);

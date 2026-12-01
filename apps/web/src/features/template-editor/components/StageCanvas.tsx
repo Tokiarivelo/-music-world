@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n';
+import { loadModelGeometry } from '@/xr/shapes/model-catalog';
 import type { PartPalette } from '@/xr/shapes/node-builder';
 import type { PartNode } from '../lib/node-model';
 import { ObjectStage, type StageCallbacks, type StageSettings, type StageView } from '../lib/object-stage';
@@ -16,6 +17,8 @@ export interface StageCanvasProps extends StageCallbacks {
   selection: readonly string[];
   settings: StageSettings;
   request: StageRequest | null;
+  /** Kind whose authored model is shown when there are no editable parts. */
+  modelKind?: string | null;
 }
 
 function webglAvailable(): boolean {
@@ -28,7 +31,7 @@ function webglAvailable(): boolean {
 }
 
 /** Mounts the WebGL stage on a canvas and keeps it in step with the editor state. WebGL is checked: a note replaces the canvas when it is missing. */
-export function StageCanvas({ nodes, palette, base, accent, selection, settings, request, onPick, onBox, onTransform, onStats }: StageCanvasProps) {
+export function StageCanvas({ nodes, palette, base, accent, selection, settings, request, modelKind = null, onPick, onBox, onTransform, onStats }: StageCanvasProps) {
   const t = useT('editor');
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ObjectStage | null>(null);
@@ -62,6 +65,20 @@ export function StageCanvas({ nodes, palette, base, accent, selection, settings,
   }, [nodes, palette, base, accent, selection]);
   useEffect(() => stage.current?.setSelection(selection), [selection]);
   useEffect(() => stage.current?.update(settings), [settings]);
+  useEffect(() => {
+    if (!modelKind || nodes.length > 0 || !supported) {
+      stage.current?.setReference(null);
+      return;
+    }
+    let live = true;
+    void loadModelGeometry(modelKind).then((g) => {
+      if (live && g) stage.current?.setReference(g.clone());
+    });
+    return () => {
+      live = false;
+      stage.current?.setReference(null);
+    };
+  }, [modelKind, nodes.length, supported]);
   useEffect(() => {
     if (!request) return;
     if (request.type === 'view') stage.current?.setView(request.view);

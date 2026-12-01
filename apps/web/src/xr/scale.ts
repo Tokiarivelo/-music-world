@@ -10,6 +10,8 @@ import {
   ENV_FOG_FAR_M,
   ENV_FOG_NEAR_M,
   IMMERSIVE_CAMERA_FAR_M,
+  IMMERSIVE_CAMERA_NEAR_M,
+  CAMERA_NEAR_M,
   IMMERSIVE_ENV_SCALE,
   IMMERSIVE_OBJECT_SCALE,
   IMMERSIVE_PLATE_M,
@@ -76,7 +78,13 @@ export function environmentScale(mode: ScaleMode): number {
 
 export function fogRange(mode: ScaleMode): { near: number; far: number } {
   const k = environmentScale(mode);
-  return { near: ENV_FOG_NEAR_M * k, far: ENV_FOG_FAR_M * k };
+  // The wide world is walked: the town spans 200 m, so the haze must not eat the houses and trees that are still in it.
+  const reach = mode === 'immersive' ? 1.5 : 1;
+  return { near: ENV_FOG_NEAR_M * k * reach, far: ENV_FOG_FAR_M * k * reach };
+}
+
+export function cameraNear(mode: ScaleMode): number {
+  return mode === 'immersive' ? IMMERSIVE_CAMERA_NEAR_M : CAMERA_NEAR_M;
 }
 
 export function cameraFar(mode: ScaleMode): number {

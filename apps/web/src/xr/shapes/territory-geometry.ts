@@ -6,7 +6,7 @@
  * placement uses so every road leaves the grid exactly where a street does.
  */
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { STREET_HALF, type City } from '@/engine/city';
+import { type City } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 
 export interface TerritoryLook {
@@ -64,7 +64,7 @@ export function isDesertLook(terrain: string): boolean {
   return hsl.s > 0.18 && hsl.h >= 0.05 && hsl.h <= 0.17;
 }
 
-/** The central street and one more of each axis leave the town, both ways. */
+/** The central street and one more of each axis leave the town, both ways; with a river ring only the central ones, the streets that cross it by a bridge. */
 export function exitsOf(city: City): Exit[] {
   const half = city.half;
   const exits: Exit[] = [];
@@ -72,9 +72,10 @@ export function exitsOf(city: City): Exit[] {
     const lines = city.streets.filter((s) => s.axis === axis).map((s) => s.at);
     if (lines.length === 0) continue;
     const near = (target: number): number => lines.reduce((best, at) => (Math.abs(at - target) < Math.abs(best - target) ? at : best), lines[0]!);
-    const picks = [...new Set([near(0), near(half * 0.5)])];
+    const picks = city.river ? [near(0)] : [...new Set([near(0), near(half * 0.5)])];
     for (const at of picks) {
-      const start = Math.sqrt(Math.max(0, half * half - at * at)) - 0.2;
+      const plate = Math.sqrt(Math.max(0, half * half - at * at)) - 0.2;
+      const start = city.river ? Math.max(plate, city.river.radius + city.river.halfWidth - 0.1) : plate; // beyond the river, where the bridge lands
       for (const dir of [1, -1] as const) exits.push({ axis, at, dir, start, end: half * 3.2 });
     }
   }
@@ -251,6 +252,7 @@ function pine(soup: Soup, x: number, y: number, z: number, s: number): void {
 
 export function buildTerritory(city: City, seed: number, look: TerritoryLook): Territory {
   const half = city.half;
+  const STREET_HALF = Math.max(city.streetHalf, city.avenueHalf); // keeps the mountains off the widest exit
   const rng = mulberry32(hashSeed(seed, 'territory'));
   const desert = isDesertLook(look.terrain);
   const terrain = new Color(look.terrain);
@@ -279,13 +281,13 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
   for (const row of rows) {
     let angle = rng() * 0.4;
     while (angle < Math.PI * 2 - 0.2) {
-      const r = half * row.size * (0.8 + rng() * 0.5);
-      const dist = half * row.start + r * 0.9;
+      const r = half * row.size * (0.8 + rng() * 0.5) * city.land.mountainR;
+      const dist = half * row.start * (city.land.mountainPush ?? 1) + r * 0.9; // pushed back from the river by the land scale
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;
       if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
-      const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1);
+      const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1) * city.land.mountainH;
       serial += 1;
       const field = mountain(soup, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng);
       outer = Math.max(outer, dist + r);
@@ -304,50 +306,56 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
 
   // Roads that leave the town.
   for (const e of exits) {
+    const roadHalf = e.axis === 'x' ? city.streetHalf : city.avenueHalf; // an exit is as wide as the street it continues
     const riverAt = half * 1.95;
-    const riverW = 1.4;
+    const riverW = 1.4 * city.land.river;
     const strip = (from: number, to: number): void => {
       const [x0, z0] = pointOn(e, from);
       const [x1, z1] = pointOn(e, to);
-      const wx = e.axis === 'x' ? 0 : STREET_HALF;
-      const wz = e.axis === 'x' ? STREET_HALF : 0;
+      const wx = e.axis === 'x' ? 0 : roadHalf;
+      const wz = e.axis === 'x' ? roadHalf : 0;
       soup.rect(Math.min(x0, x1) - wx, Math.min(z0, z1) - wz, Math.max(x0, x1) + wx, Math.max(z0, z1) + wz, Y_ROAD, ASPHALT);
     };
-    strip(e.start, riverAt - riverW / 2);
-    strip(riverAt + riverW / 2, e.end);
+    const outer = !city.river; // a town ringed by a river already crossed it by its own bridge: the road goes straight on to the mountains
+    if (outer) {
+      strip(e.start, riverAt - riverW / 2);
+      strip(riverAt + riverW / 2, e.end);
+    } else strip(e.start, e.end);
     for (let u = e.start + 0.2; u < e.end; u += 0.6) {
-      if (Math.abs(u - riverAt) < riverW) continue;
+      if (outer && Math.abs(u - riverAt) < riverW) continue;
       const [x0, z0] = pointOn(e, u);
       const [x1, z1] = pointOn(e, u + 0.3);
       soup.rect(Math.min(x0, x1) - (e.axis === 'x' ? 0 : 0.008), Math.min(z0, z1) - (e.axis === 'x' ? 0.008 : 0), Math.max(x0, x1) + (e.axis === 'x' ? 0 : 0.008), Math.max(z0, z1) + (e.axis === 'x' ? 0.008 : 0), Y_MARK, DASH);
     }
-    // The river across the road, a bridge over it.
+    // The river across the road, a bridge over it (a town with a river ring has its own).
+    if (outer) {
     const [rx, rz] = pointOn(e, riverAt);
     const long = half * 0.4;
     if (e.axis === 'x') water.rect(rx - riverW / 2, rz - long, rx + riverW / 2, rz + long, Y_WATER, RIVER);
     else water.rect(rx - long, rz - riverW / 2, rx + long, rz + riverW / 2, Y_WATER, RIVER);
     const [bx0, bz0] = pointOn(e, riverAt - riverW / 2 - 0.1);
     const [bx1, bz1] = pointOn(e, riverAt + riverW / 2 + 0.1);
-    const ox = e.axis === 'x' ? 0 : STREET_HALF + 0.02;
-    const oz = e.axis === 'x' ? STREET_HALF + 0.02 : 0;
+    const ox = e.axis === 'x' ? 0 : roadHalf + 0.02;
+    const oz = e.axis === 'x' ? roadHalf + 0.02 : 0;
     soup.rect(Math.min(bx0, bx1) - ox, Math.min(bz0, bz1) - oz, Math.max(bx0, bx1) + ox, Math.max(bz0, bz1) + oz, DECK_Y, ASPHALT);
     for (const s of [-1, 1]) {
       soup.quad([bx0 + s * ox, 0, bz0 + s * oz], [bx1 + s * ox, 0, bz1 + s * oz], [bx1 + s * ox, DECK_Y + 0.05, bz1 + s * oz], [bx0 + s * ox, DECK_Y + 0.05, bz0 + s * oz], CONCRETE, true);
     }
+    }
     // Road posts and direction plaques.
     for (let u = e.start + 0.6; u < e.end; u += 1.2) {
-      if (Math.abs(u - riverAt) < riverW) continue;
+      if (outer && Math.abs(u - riverAt) < riverW) continue;
       for (const s of [-1, 1]) {
         const [px, pz] = pointOn(e, u);
-        soup.box(px + (e.axis === 'x' ? 0 : s * (STREET_HALF + 0.05)), pz + (e.axis === 'x' ? s * (STREET_HALF + 0.05) : 0), 0.012, 0.012, 0, 0.09, POST);
+        soup.box(px + (e.axis === 'x' ? 0 : s * (roadHalf + 0.05)), pz + (e.axis === 'x' ? s * (roadHalf + 0.05) : 0), 0.012, 0.012, 0, 0.09, POST);
       }
     }
     for (let u = e.start + half * 0.35; u < e.end - 1; u += half * 0.4) {
-      if (Math.abs(u - riverAt) < riverW * 1.5) continue;
+      if (outer && Math.abs(u - riverAt) < riverW * 1.5) continue;
       const s = Math.floor(u / half) % 2 === 0 ? 1 : -1;
       const [px, pz] = pointOn(e, u);
-      const cx = px + (e.axis === 'x' ? 0 : s * (STREET_HALF + 0.3));
-      const cz = pz + (e.axis === 'x' ? s * (STREET_HALF + 0.3) : 0);
+      const cx = px + (e.axis === 'x' ? 0 : s * (roadHalf + 0.3));
+      const cz = pz + (e.axis === 'x' ? s * (roadHalf + 0.3) : 0);
       soup.box(cx, cz, 0.018, 0.018, 0, 0.5, CONCRETE_DARK);
       // The plaque faces the traveller on the road: its width runs across the road.
       soup.board(cx, 0.52, cz, 0.42, 0.2, e.axis === 'x' ? 0 : 1, e.axis === 'x' ? 1 : 0, BOARD);
@@ -357,7 +365,7 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
     if (Math.abs(e.at) < half * 0.1) {
       const u = e.start + 0.9;
       const [px, pz] = pointOn(e, u);
-      const off = STREET_HALF + 0.55;
+      const off = roadHalf + 0.55;
       const cx = px + (e.axis === 'x' ? 0 : off);
       const cz = pz + (e.axis === 'x' ? off : 0);
       soup.box(cx, cz, 0.03, 0.03, 0, 0.95, CONCRETE_DARK);

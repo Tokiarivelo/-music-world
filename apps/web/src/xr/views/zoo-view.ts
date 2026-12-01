@@ -4,10 +4,11 @@
  */
 import { Color, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three';
 import type { ZooEstate } from '@/engine/city';
-import { zooLayout, zooPose, zooSchedule, type ZooItem, type ZooKind, type ZooNote, type ZooTiming } from '@/engine/zoo';
+import { rideFraction, zooLayout, zooPose, zooSchedule, type ZooItem, type ZooNote, type ZooTiming } from '@/engine/zoo';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 
 const Y_UP = new Vector3(0, 1, 0);
+const Z_AXIS = new Vector3(0, 0, 1);
 const hash = (n: number): number => {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
@@ -24,17 +25,20 @@ export class ZooView {
   private readonly drawn: Drawn[] = [];
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
+  private readonly q2 = new Quaternion();
+  private readonly q3 = new Quaternion();
+  private readonly off = new Vector3();
   private readonly pos = new Vector3();
   private readonly scl = new Vector3();
   private lastT = Number.NaN;
   private disposed = false;
 
   /** The zoo is built by the notes: `notes` are the notes of the song (landing time and instrument). */
-  constructor(zoo: ZooEstate, notes: readonly ZooNote[]) {
-    this.object.name = 'zoo';
-    const layout = zooLayout(zoo);
+  constructor(zoo: ZooEstate | readonly ZooItem[], notes: readonly ZooNote[], name = 'zoo') {
+    this.object.name = name;
+    const layout = Array.isArray(zoo) ? (zoo as readonly ZooItem[]) : zooLayout(zoo as ZooEstate);
     const schedule = zooSchedule(layout, notes);
-    const byKind = new Map<ZooKind, { item: ZooItem; timing: ZooTiming }[]>();
+    const byKind = new Map<string, { item: ZooItem; timing: ZooTiming }[]>();
     layout.forEach((item, i) => byKind.set(item.kind, [...(byKind.get(item.kind) ?? []), { item, timing: schedule[i]! }]));
     const color = new Color();
     for (const [kind, items] of byKind) {
@@ -45,7 +49,7 @@ export class ZooView {
         const geometry = fitModel(raw, spec, 1, 1);
         const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
         const mesh = new InstancedMesh(geometry, material, items.length);
-        mesh.name = `zoo:${kind}`;
+        mesh.name = `${name}:${kind}`;
         mesh.frustumCulled = false;
         items.forEach(({ item: it }, i) => {
           // every piece a little different: lighter or darker, warmer or cooler
@@ -69,7 +73,28 @@ export class ZooView {
       items.forEach(({ item, timing }, i) => {
         const { grow, lift } = zooPose(timing, t);
         this.q.setFromAxisAngle(Y_UP, item.yaw);
-        this.m.compose(this.pos.set(item.x, lift, item.z), this.q, this.scl.setScalar(Math.max(1e-4, item.size * grow)));
+        this.pos.set(item.x, lift, item.z);
+        if (item.spin?.axis === 'y') {
+          this.q.setFromAxisAngle(Y_UP, item.yaw + item.spin.rate * t);
+        } else if (item.spin?.axis === 'z') {
+          // turn about the axle through (x, pivot, z): the pivot stays where it is
+          const pivot = (item.spin.pivot ?? 0) * grow;
+          this.q2.setFromAxisAngle(Y_UP, item.yaw).multiply(this.q3.setFromAxisAngle(Z_AXIS, item.spin.rate * t));
+          this.off.set(0, pivot, 0).applyQuaternion(this.q2);
+          this.pos.y += pivot - this.off.y;
+          this.pos.x -= this.off.x;
+          this.pos.z -= this.off.z;
+          this.q.copy(this.q2);
+        } else if (item.ride) {
+          this.pos.y += (item.ride.low + (item.ride.high - item.ride.low) * rideFraction(t, item.ride.period)) * item.size * grow;
+        } else if (item.orbit) {
+          // a gondola on the wheel: it rides the rim and hangs upright
+          const a = item.orbit.phase + item.orbit.rate * t;
+          const lx = Math.cos(a) * item.orbit.radius;
+          const ly = Math.sin(a) * item.orbit.radius;
+          this.pos.set(item.x + Math.cos(item.yaw) * lx, item.orbit.cy + ly - item.size * 0.85, item.z - Math.sin(item.yaw) * lx);
+        }
+        this.m.compose(this.pos, this.q, this.scl.setScalar(Math.max(1e-4, item.size * grow)));
         mesh.setMatrixAt(i, this.m);
       });
       mesh.instanceMatrix.needsUpdate = true;

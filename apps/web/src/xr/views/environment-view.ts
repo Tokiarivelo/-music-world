@@ -409,14 +409,26 @@ export class EnvironmentView implements WorldView {
     const mistColors: number[] = [];
     const mistIndices: number[] = [];
     const MIST_COLUMNS = 64;
+    const MIST_RINGS = 6;
+    const MIST_HEIGHT_M = 12;
     for (let i = 0; i < MIST_COLUMNS; i++) {
       const a = (i / MIST_COLUMNS) * Math.PI * 2;
       const x = Math.cos(a) * (ENV_GROUND_RADIUS_M - 14);
       const z = Math.sin(a) * (ENV_GROUND_RADIUS_M - 14);
-      mistPositions.push(x, 0, z, x, 7, z);
-      mistColors.push(1, 1, 1, 0.5, 1, 1, 1, 0);
+      // Eased fade over six rings: no visible edge where the band starts or ends, and it never covers more than a haze.
+      for (let k = 0; k <= MIST_RINGS; k++) {
+        const u = k / MIST_RINGS;
+        const fade = (1 - u) * (1 - u) * (1 - u);
+        mistPositions.push(x, u * MIST_HEIGHT_M, z);
+        mistColors.push(1, 1, 1, 0.38 * fade);
+      }
       const j = (i + 1) % MIST_COLUMNS;
-      mistIndices.push(i * 2, j * 2, i * 2 + 1, j * 2, j * 2 + 1, i * 2 + 1);
+      const row = MIST_RINGS + 1;
+      for (let k = 0; k < MIST_RINGS; k++) {
+        const a0 = i * row + k;
+        const b0 = j * row + k;
+        mistIndices.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1);
+      }
     }
     mistGeometry.setAttribute('position', new Float32BufferAttribute(mistPositions, 3));
     mistGeometry.setAttribute('color', new Float32BufferAttribute(mistColors, 4));
@@ -482,7 +494,9 @@ export class EnvironmentView implements WorldView {
     const { near, far } = fogRange(mode);
     const water = (this.underwater ? 0.55 : 1) * scaleStore.fogBoost; // water swallows the distance sooner than air
     // Never past the edge of the ground, so the horizon stays a haze and not a visible disc.
-    const edge = ENV_GROUND_RADIUS_M * environmentScale(mode) * 0.85;
+    // From high above (zoomed out) the slant distance to the mountains exceeds the edge: the cap follows the camera's reach,
+    // otherwise everything farther than the edge turns into one flat haze-coloured plate between the earth and the sky.
+    const edge = ENV_GROUND_RADIUS_M * environmentScale(mode) * 0.85 * (this.underwater ? 1 : scaleStore.fogBoost);
     this.fog.near = Math.min(near * water, edge * 0.4);
     this.fog.far = Math.min(far * water, edge);
     this.sky.scale.setScalar(k);

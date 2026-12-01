@@ -16,7 +16,7 @@ import { AmbientLight, Color, DirectionalLight, Group } from 'three';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { worldSpan } from '@/engine/city';
-import { anchorPlacement, cameraFar, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
+import { anchorPlacement, cameraFar, cameraNear, rootScale, scaleStore, setWorldSpan, type ScaleMode } from '../scale';
 import { EnvironmentView } from '../views/environment-view';
 import { HorizonView } from '../views/horizon-view';
 import { FxView } from '../views/fx-view';
@@ -198,6 +198,7 @@ export function installMusicSystems(world: World, options: { perfLog?: boolean }
   world.registerSystem(EnvironmentSystem);
   // The sky dome is far away: the default far plane would clip it.
   const applyFar = (mode: ScaleMode) => {
+    world.camera.near = cameraNear(mode);
     world.camera.far = cameraFar(mode);
     world.camera.updateProjectionMatrix();
   };

@@ -404,7 +404,7 @@ export class StaffView implements WorldView {
       const ring = this.ring;
       if (ring) {
         // The notes travel round the ring to the playhead and leave it one by one, falling onto the world they build.
-        const size = ring.gap * GLYPH_SCALE;
+        const size = ring.gap * GLYPH_SCALE * ring.scaleAt(state.t); // small notes on a small circle, they grow with it
         for (const n of state.notesOnStaff) {
           if (!isRecordShown(this.plan, n.index, hidden)) continue;
           const at = ring.pointAt(n.u, ring.offsetOf(n.u, n.position.y), state.t);

@@ -4,6 +4,7 @@ import { mulberry32 } from '@/engine/prng';
 import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
 import { isCityKind, templateHasCity, worldSize } from '@/engine/city';
+import { templateIsCity } from '@/engine/town';
 import { worldStateAt } from '@/engine/world-state';
 import { DEFAULT_TEMPLATE } from '@/templates/default';
 import { ARC_HEIGHT_MAX, DECOR_ARC_COUNT, PARTICLE_SPIN, SHAPE_TRIANGLE_BUDGET } from '../constants';
@@ -141,8 +142,8 @@ describe('recipe kinds (05-ai-world-director task 6.3)', () => {
   });
 });
 
-/** City ground, water, poles and lamps (4), the eight extra building variants (8), scaffolding and cranes (2). */
-const CITY_DRAW_CALLS = 20; // plus the road mesh of the boulevards
+/** City ground, water, bridges, poles and lamps (5), the eight extra building variants (8), scaffolding and cranes (2). */
+const CITY_DRAW_CALLS = 21; // plus the road mesh of the boulevards
 
 describe('StructureView (task 4.3)', () => {
   it('uses one InstancedMesh per kind and matches the state after any seek', () => {
@@ -150,7 +151,8 @@ describe('StructureView (task 4.3)', () => {
     // one per kind, plus (city) ground, water, poles and lamps, the 8 extra building variants, scaffolding and cranes,
     // (no road mesh: a city drives on its streets) and one shared blob-shadow mesh when trees or cars exist
     const extra = templateHasCity(plan.template) ? CITY_DRAW_CALLS - 1 + (plan.tracks.some((t) => ['tree', 'conifer', 'bush', 'car'].includes(t.kind)) ? 1 : 0) : 0;
-    expect(view.drawCalls()).toBe(plan.tracks.length + extra);
+    const transit = templateIsCity(plan.template) ? 3 : templateHasCity(plan.template) ? 2 : 0; // static transit, trains, cabins
+    expect(view.drawCalls()).toBe(plan.tracks.length + extra + transit);
     const m = new Matrix4();
     const scale = new Vector3();
     for (const t of [20, 3, 24, 0.5, 11]) {
@@ -204,7 +206,7 @@ describe('draw call budget (requirement 5.1)', () => {
   it('the whole default world stays well under 100 draw calls', () => {
     const views = [new TerrainView(plan), new StaffView(plan), new StructureView(plan), new FxView(plan)];
     const total = views.reduce((n, v) => n + drawCalls(v.object), 0);
-    expect(total).toBeLessThan(45);
+    expect(total).toBeLessThan(55); // the transit (viaducts, trains, cable car) adds three
     views.forEach((v) => v.dispose());
   });
 });

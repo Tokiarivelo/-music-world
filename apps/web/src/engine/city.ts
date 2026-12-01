@@ -22,6 +22,34 @@ export const BLOCK_PITCH = 2.1;
 /** Wider block pitch for towns and villages, giving generous lots where rustic houses sit cleanly off the street. */
 export const TOWN_BLOCK_PITCH = 2.1;
 const CELLS = 4; // lots per block side
+/**
+ * The street scale of a template (`docs/reference/urban-norms.md`): 1 plate unit = 10 m. Without a norm a town keeps the small
+ * streets of `STREET_HALF` / `SIDEWALK`; a template with one gets real streets, sidewalks and lots, and every consumer
+ * (traffic, metro, bridges, lamps, zebra crossings) reads them from the city (`City.streetHalf`, `City.sidewalk`).
+ */
+export interface UrbanNorm {
+  /** Distance between two street axes. */
+  readonly pitch: number;
+  /** Half width of the asphalt. */
+  readonly streetHalf: number;
+  /** Width of a sidewalk. */
+  readonly sidewalk: number;
+  /** Scale of the vehicles, trees and bushes (1 = the small town size): a car is 4.5 m at 2.6. */
+  readonly props: number;
+  /** Avenues (the streets along z, at fixed x): their spacing and half width. Cross streets (along x) keep `pitch` and `streetHalf`, so the blocks are rectangles. */
+  /** Scale of the land round the town against the small-town default: the river's width, the mountains' radius and height. */
+  readonly land?: { readonly river: number; readonly mountainR: number; readonly mountainH: number; readonly mountainPush?: number; /** Outer edge of the river as a share of the half size: it widens outward up to the mountains. */ readonly riverOuter?: number };
+  /** Tune the bridge proportions of this template (`BridgeSpec`). */
+  readonly bridge?: Partial<BridgeSpec>;
+  readonly avenue?: { readonly pitch: number; readonly streetHalf: number };
+  /** Scale of the metro (cars, viaduct, stations) and of the cable car height. */
+  readonly transit: number;
+}
+/** Manhattan: 18 m cross streets, 4 m sidewalks, 2 lots of about 28 m a block side (the Empire State Building is 129 x 57 m). */
+export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 5.5, mountainR: 2, mountainH: 5, mountainPush: 1.25, riverOuter: 1.28 } } };
+const URBAN_CELLS = 2;
+/** Target width of a lot of a city with an urban norm (plate units, 26 m). */
+const URBAN_LOT = 2.6;
 /** Radius around the middle of a town park kept free of garden pieces (the monument stands there). */
 const TOWN_PARK_CLEAR = 0.55;
 /** Share of the cells of a district that hold a building. */
@@ -118,11 +146,58 @@ export interface Lake {
   readonly rot: number;
 }
 
+/**
+ * The river runs round the town like a moat: a ring of radius `radius` (it wobbles a little with the angle) and half
+ * width `halfWidth`, with a beach on both banks. Streets that leave the town cross it on a bridge, the others stop at
+ * the beach. Pure in the seed.
+ */
+export interface River {
+  readonly radius: number;
+  readonly halfWidth: number;
+  readonly amp: number;
+  readonly lobes: number;
+  readonly phase: number;
+}
+
+/** Width of the beach on each bank of the river (plate metres). */
+export const BEACH_WIDTH = 1.5;
+
+/** Radius of the centre line of the river at the angle of `(x, z)`. */
+export function riverRadius(river: River, x: number, z: number): number {
+  return river.radius + river.amp * Math.sin(river.lobes * Math.atan2(z, x) + river.phase);
+}
+
+/** Position relative to the river: 0 on its centre line, 1 at the bank (with `margin` added to the half width); > 1 is land. */
+export function riverLevel(river: River, x: number, z: number, margin = 0): number {
+  return Math.abs(Math.hypot(x, z) - riverRadius(river, x, z)) / (river.halfWidth + margin);
+}
+
 export interface Bridge {
   readonly axis: 'x' | 'z';
   readonly at: number;
   readonly from: number;
   readonly to: number;
+  /** How it is built (see `BridgeStyle`). */
+  readonly style: BridgeStyle;
+  /** Not a bridge but a cut: the street stops here (at the beach) and nothing is built. */
+  readonly closed?: boolean;
+}
+
+/**
+ * A plain concrete arch, the red suspension bridge (Golden Gate), the twin-tower bascule bridge (Tower Bridge), a
+ * multi-arch masonry bridge, the same with fortified gate towers (Pont Valentre) or a timber covered bridge.
+ */
+export type BridgeStyle = 'arch' | 'suspension' | 'tower' | 'stone' | 'gothic' | 'timber';
+
+/** Which bridges a world builds: those of a modern city, a village, a haunted hollow, a fairy realm. */
+export type BridgeTheme = 'city' | 'stone' | 'gothic' | 'timber';
+
+/** The bridge theme of a template: a literal city has landmarks; towns follow their template. */
+export function bridgeThemeOf(template: Pick<WorldTemplate, 'id' | 'mappings'>): BridgeTheme {
+  if (templateIsCity(template)) return 'city';
+  if (template.id === 'haunted-hollow') return 'gothic';
+  if (template.id === 'enchanted-realm') return 'timber';
+  return 'stone';
 }
 
 export interface TrafficLight {
@@ -147,35 +222,67 @@ export interface LampSpot {
 }
 
 /** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
-export function lampSpots(city: Pick<City, 'streets' | 'half'>): LampSpot[] {
-  const lines = [...new Set(city.streets.map((s) => s.at))].sort((a, b) => a - b);
+export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limit?: number; readonly streetHalf?: number; readonly avenueHalf?: number }): LampSpot[] {
+  const kerbX = (city.streetHalf ?? STREET_HALF) + 0.035; // a street along x
+  const kerbZ = (city.avenueHalf ?? city.streetHalf ?? STREET_HALF) + 0.035; // an avenue, along z
+  const { xs, zs } = streetGrid(city);
   const spots: LampSpot[] = [];
   const add = (x: number, z: number): void => {
     const key = Math.hypot(x, z);
-    if (key < city.half * 0.98) spots.push({ x, z, key });
+    if (key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key });
   };
-  for (const at of lines) {
-    lines.slice(0, -1).forEach((a, i) => {
-      const b = lines[i + 1]!;
+  // Lamps along every street along x (at z), between consecutive avenues, and along every avenue (at x), between consecutive streets.
+  for (const at of zs) {
+    xs.slice(0, -1).forEach((a, i) => {
+      const b = xs[i + 1]!;
+      const n = LAMPS_PER_SEGMENT * Math.max(1, Math.round((b - a) / ((zs[1] ?? 0) - (zs[0] ?? 0) || b - a))); // a long block side holds more lamps
+      for (let k = 0; k < n; k += 1) {
+        add(a + ((b - a) * (k + 1)) / (n + 1), at + ((i + k) % 2 === 0 ? 1 : -1) * kerbX);
+      }
+    });
+  }
+  for (const at of xs) {
+    zs.slice(0, -1).forEach((a, i) => {
+      const b = zs[i + 1]!;
       for (let k = 0; k < LAMPS_PER_SEGMENT; k += 1) {
-        const along = a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1);
-        const side = (i + k) % 2 === 0 ? 1 : -1;
-        add(along, at + side * LAMP_KERB); // a street along x
-        add(at - side * LAMP_KERB, along); // a street along z
+        add(at - ((i + k) % 2 === 0 ? 1 : -1) * kerbZ, a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1));
       }
     });
   }
   return spots;
 }
 
+/** Positions of the avenues (`xs`, streets along z) and of the cross streets (`zs`, streets along x), sorted. */
+export function streetGrid(city: Pick<City, 'streets'>): { xs: number[]; zs: number[] } {
+  const pick = (axis: 'x' | 'z'): number[] => [...new Set(city.streets.filter((s) => s.axis === axis).map((s) => s.at))].sort((a, b) => a - b);
+  return { xs: pick('z'), zs: pick('x') };
+}
+
 export interface City {
   readonly half: number;
   readonly streets: readonly Street[];
+  /** Half width of the asphalt and width of the sidewalks of this city (`UrbanNorm`, or the small defaults). */
+  readonly streetHalf: number;
+  /** Half width of the avenues (the streets along z); equals `streetHalf` when the city has none. */
+  readonly avenueHalf: number;
+  readonly sidewalk: number;
+  /** Scale of the river, mountains radius and mountains height (`UrbanNorm.land`, 1 each by default). */
+  readonly land: { readonly river: number; readonly mountainR: number; readonly mountainH: number; readonly mountainPush?: number; readonly riverOuter?: number };
+  /** Scale of vehicles and trees (`UrbanNorm.props`, 1 by default). */
+  readonly propScale: number;
+  /** Scale of the metro and the cable car (`UrbanNorm.transit`, 1 by default). */
+  readonly transitScale: number;
   readonly blocks: readonly Block[];
   /** The zoo estate (the interior of one whole block), or null. */
   readonly zoo: ZooEstate | null;
+  /** The funfair estate (the interior of one whole block of a city with an urban norm), or null. */
+  readonly funfair: ZooEstate | null;
   readonly lakes: readonly Lake[];
   readonly bridges: readonly Bridge[];
+  /** The river that surrounds the town (none on a plate that has boulevards). */
+  readonly river: River | null;
+  /** Radius of the town: nothing is built beyond it (the beach and the river lie outside). */
+  readonly limit: number;
   readonly lots: readonly Lot[]; // sorted by key
   readonly gardens: readonly Garden[]; // sorted by key
   /** Spots of the big things (needles, hills) in the parks, sorted by key. */
@@ -185,6 +292,10 @@ export interface City {
   readonly lights: readonly TrafficLight[];
   /** Radius of the furthest thing, plate metres. */
   readonly maxRadius: number;
+  /** Proportions of the landmark bridges (`bridgeSpecOf`). */
+  readonly bridgeSpec: BridgeSpec;
+  /** Outer extent of what is drawn (the river and its beach reach beyond the plate): the reveal front goes on to it. */
+  readonly reach: number;
 }
 
 /** Does the template stand on the town base: notes make buildings (Neon Nocturne, Living City) or a recipe is a building (village, manor, realm). */
@@ -225,14 +336,109 @@ export function worldSize(template: WorldTemplate): number {
   return template.terrain.size * worldSpan(template);
 }
 
+/**
+ * How the landmark bridges are proportioned against the town they stand in (reused by every template; `bridgeSpecOf`).
+ * The values are multipliers of the bridge as modelled for the small streets of a town (1 = that model).
+ */
+export interface BridgeSpec {
+  /** Tower Bridge towers: along the bridge, across it and in height. */
+  readonly towerAlong: number;
+  readonly towerAcross: number;
+  readonly towerUp: number;
+  /** Suspension bridge towers: height and thickness along the bridge, depth of the stiffening truss (modelled metres, 0.032 in a town). */
+  readonly pylonUp: number;
+  readonly pylonWide: number;
+  readonly truss: number;
+  /** Gate towers of masonry bridges (gothic): along the bridge and in height, so a tower stays small against the houses. */
+  readonly gateAlong: number;
+  readonly gateUp: number;
+}
+
+/**
+ * Bridge proportions from the size of the streets, which follow the size of the buildings: a town (streets of 0.15) keeps
+ * the plain model; a city with real streets (0.9 and up) gets massive towers and a deep truss, growing smoothly with the
+ * street scale so any template, with or without an urban norm, stays in proportion with its houses and towers.
+ * `override` lets a template tune any value.
+ */
+export function bridgeSpecOf(streetHalf: number, override: Partial<BridgeSpec> = {}): BridgeSpec {
+  const f = Math.min(1, Math.max(0, (streetHalf / STREET_HALF - 1) / 5)); // 0 on a town street, 1 on a Manhattan one
+  return {
+    towerAlong: 1 + 4 * f,
+    towerAcross: 1 + 2 * f,
+    towerUp: 1 + 2 * f,
+    pylonUp: 1 + 1.6 * f,
+    pylonWide: 1 + 0.9 * f,
+    truss: 0.032 + 0.15 * f,
+    gateAlong: 0.7 + 0.3 * f,
+    gateUp: 0.55 + 0.45 * f,
+    ...override,
+  };
+}
+
 /** Height of the ends of a bridge above the street, and how much its deck rises at the middle: a bridge is an arch (plate metres). */
 export const BRIDGE_END_Y = 0.012;
 export const BRIDGE_RISE = 0.075;
 
-/** Height of the deck of a bridge at `u` along its street: a half sine from end to end. Pure. */
-export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'>, u: number): number {
+/**
+ * Bridges are modelled at street scale and then drawn this much taller and wider (about the ends of the deck), so
+ * they stand against the towers and houses of the town; the height of a deck for traffic and walkers includes it.
+ */
+export const BRIDGE_VSCALE = 2.2;
+export const BRIDGE_WSCALE = 2.1;
+
+/** Height of the deck of a bridge at `u` along its street, as drawn (with `BRIDGE_VSCALE`). Pure. */
+export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'> & { readonly style?: BridgeStyle }, u: number): number {
+  return BRIDGE_END_Y + (bridgeDeckRaw(bridge, u) - BRIDGE_END_Y) * BRIDGE_VSCALE;
+}
+
+/** The deck height before `BRIDGE_VSCALE`: a half sine from end to end, per style. Pure. */
+export function bridgeDeckRaw(bridge: Pick<Bridge, 'from' | 'to'> & { readonly style?: BridgeStyle }, u: number): number {
   const s = Math.min(1, Math.max(0, (u - bridge.from) / Math.max(1e-6, bridge.to - bridge.from)));
-  return BRIDGE_END_Y + BRIDGE_RISE * Math.sin(Math.PI * s);
+  const hump = Math.sin(Math.PI * s);
+  switch (bridge.style) {
+    case 'tower':
+      return BRIDGE_END_Y + 0.045 * Math.min(1, hump * 4); // level between the towers, ramps at the ends
+    case 'suspension':
+      return BRIDGE_END_Y + 0.03 * hump; // a long, shallow rise
+    case 'stone':
+      return BRIDGE_END_Y + 0.085 * hump; // the humpback of a masonry bridge
+    case 'gothic':
+      return BRIDGE_END_Y + 0.07 * hump;
+    case 'timber':
+      return BRIDGE_END_Y + 0.025 * hump;
+    default:
+      return BRIDGE_END_Y + BRIDGE_RISE * hump;
+  }
+}
+
+/** A bridge at least this long (plate metres) of a modern city becomes a landmark, alternating the Golden Gate and the Tower Bridge. */
+export const LANDMARK_BRIDGE_MIN = 1.1;
+function styleBridges(bridges: Bridge[], theme: BridgeTheme): Bridge[] {
+  const centre = (b: Bridge): number => Math.hypot(b.axis === 'x' ? (b.from + b.to) / 2 : b.at, b.axis === 'x' ? b.at : (b.from + b.to) / 2);
+  const order = bridges.map((b, i) => ({ i, d: centre(b) })).filter((e) => !bridges[e.i]!.closed).sort((p, q) => p.d - q.d || p.i - q.i);
+  const style = new Map<number, BridgeStyle>();
+  order.forEach((e, rank) => {
+    const len = bridges[e.i]!.to - bridges[e.i]!.from;
+    // a modern city has two landmarks (the Golden Gate nearest the centre, then Tower Bridge), concrete arches elsewhere
+    if (theme === 'city') style.set(e.i, len >= LANDMARK_BRIDGE_MIN ? (rank % 2 === 0 ? 'suspension' : 'tower') : 'arch'); // the roads out of the city: the two landmarks, alternately
+    else if (theme === 'gothic') style.set(e.i, len >= 0.9 && rank % 3 !== 2 ? 'gothic' : 'stone');
+    else if (theme === 'timber') style.set(e.i, rank % 3 === 1 ? 'stone' : 'timber');
+    else style.set(e.i, rank % 3 === 2 ? 'timber' : 'stone');
+  });
+  return bridges.map((b, i) => ({ ...b, style: style.get(i) ?? 'arch' }));
+}
+
+/** The river ring: a gentle wobble, wide in a city, with the town inside it and the mountains outside. */
+function buildRiver(seed: number, half: number, theme: BridgeTheme, width = 1, outer?: number): River {
+  const rng = mulberry32(hashSeed(seed, 'river'));
+  const halfWidth = (theme === 'city' ? 1.2 : 1.0) * width;
+  if (outer) {
+    // The inner bank stays where `width` puts it; the river widens outward until `outer` (a share of the half size), near the mountains.
+    const inner = half * 0.84 - halfWidth;
+    const wide = Math.max(halfWidth, (outer * half - inner) / 2);
+    return { radius: inner + wide, halfWidth: wide, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
+  }
+  return { radius: half * 0.84, halfWidth, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
 }
 
 /** Does the template have a zoo (a recipe named `zoo_gate`)? */
@@ -240,7 +446,8 @@ export const templateHasZoo = (template: Pick<WorldTemplate, 'recipes'>): boolea
 
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template)); // the street grid is the only road network of a city
+  const norm = URBAN_NORM[template.id];
+  return buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
@@ -265,30 +472,42 @@ export function lakeLevel(lake: Lake, x: number, z: number, margin = 0): number 
   return Math.hypot(u, v);
 }
 
-export function inLake(city: Pick<City, 'lakes'>, x: number, z: number, margin = 0): boolean {
-  return city.lakes.some((l) => lakeLevel(l, x, z, margin) < 1);
+export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | null }, x: number, z: number, margin = 0): boolean {
+  return city.lakes.some((l) => lakeLevel(l, x, z, margin) < 1) || (city.river ? riverLevel(city.river, x, z, margin) < 1 : false);
 }
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false): City {
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm): City {
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}/${norm.land?.riverOuter ?? ''}/${JSON.stringify(norm.bridge ?? {})}` : ''}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
   const rng = mulberry32(hashSeed(seed, 'city'));
   const roads: RoadNetwork | null = rings ? buildRoads(seed, size) : null;
   const roadDist = (x: number, z: number): number => (roads ? nearestRoad(roads, x, z).dist : Infinity);
-  const blockPitch = cells === TOWN_CELLS ? TOWN_BLOCK_PITCH : BLOCK_PITCH;
+  // A template with its own urban norm (`URBAN_BLOCK_PITCH`) cuts big, equal lots like a city; without one, two cells per side means a town.
+  const townMode = cells === TOWN_CELLS && !norm;
+  const blockPitch = norm?.pitch ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
+  const streetHalf = norm?.streetHalf ?? STREET_HALF;
+  const sidewalkW = norm?.sidewalk ?? SIDEWALK;
   const cellsPerSide = Math.max(2, Math.round((2 * half) / blockPitch));
-  const edge = half - STREET_HALF - 0.04;
+  const avenueHalf = norm?.avenue?.streetHalf ?? streetHalf;
+  const edge = half - streetHalf - 0.04;
   const pitch = (2 * edge) / cellsPerSide;
-  const lines = Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch);
-  const streets: Street[] = lines.flatMap((at) => [{ axis: 'x' as const, at }, { axis: 'z' as const, at }]);
+  const lines = Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch); // the cross streets (along x), at these z
+  // The avenues (along z) are fewer and wider: blocks are rectangles, long along x.
+  const avenueCells = norm?.avenue ? Math.max(2, Math.round((2 * half) / norm.avenue.pitch)) : cellsPerSide;
+  const edgeX = half - avenueHalf - 0.04;
+  const linesX = norm?.avenue ? Array.from({ length: avenueCells + 1 }, (_, i) => -edgeX + (i * 2 * edgeX) / avenueCells) : lines; // at these x
+  const streets: Street[] = [...lines.map((at) => ({ axis: 'x' as const, at })), ...linesX.map((at) => ({ axis: 'z' as const, at }))];
 
-  // Lakes: in dry spots clear of the boulevards, away from the very centre.
+  // The river ring (a town or a city, not a boulevard plate); the town lies inside it, beach included.
+  const river = rings ? null : buildRiver(seed, half, theme, norm?.land?.river, norm?.land?.riverOuter);
+  const limit = river ? river.radius - river.amp - river.halfWidth - BEACH_WIDTH : half;
+  // Lakes: in dry spots clear of the boulevards, away from the very centre (none inside a ringed town: it has its river).
   const lakes: Lake[] = [];
-  const wanted = 2 + Math.floor(rng() * 2);
+  const wanted = river ? 0 : 2 + Math.floor(rng() * 2);
   for (let attempt = 0; attempt < 120 && lakes.length < wanted; attempt += 1) {
     const rx = uniform(rng, 0.8, 1.35);
     const rz = rx * uniform(rng, 0.55, 0.85);
@@ -301,18 +520,36 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const apart = lakes.every((o) => Math.hypot(o.cx - cx, o.cz - cz) > o.rx + rx + 0.8);
     if (clear && apart) lakes.push(lake);
   }
+  const wet = (x: number, z: number, margin: number): boolean => inLake({ lakes, river }, x, z, margin);
 
+  // Bridges where a street crosses water. With a river ring only the two central streets (four roads out of the town)
+  // get one; every other street is cut at the beach.
   const bridges: Bridge[] = [];
+  const nearest0 = (values: readonly number[]): number => [...values].sort((p, q) => Math.abs(p) - Math.abs(q))[0]!;
+  const reachU = river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 0.5) : half; // a street runs on until it is across the river, even beyond the plate
+  const exitAt = { x: nearest0(lines), z: nearest0(linesX) }; // the street of each axis nearest the centre
   for (const street of streets) {
+    const at = (u: number): [number, number] => (street.axis === 'x' ? [u, street.at] : [street.at, u]);
+    if (river && street.at !== exitAt[street.axis]) {
+      for (const dir of [-1, 1]) {
+        for (let u = 0; Math.abs(u) <= half; u += dir * 0.04) {
+          const [x, z] = at(u);
+          if (Math.hypot(x, z) >= limit - 0.02) {
+            bridges.push({ axis: street.axis, at: street.at, from: dir < 0 ? -half - 0.1 : u, to: dir < 0 ? u : half + 0.1, style: 'arch', closed: true });
+            break;
+          }
+        }
+      }
+      continue;
+    }
     let from: number | null = null;
     const step = 0.04;
-    for (let u = -half; u <= half + step; u += step) {
-      const x = street.axis === 'x' ? u : street.at;
-      const z = street.axis === 'x' ? street.at : u;
-      const wet = lakes.some((l) => lakeLevel(l, x, z, STREET_HALF + 0.08) < 1); // the asphalt is 2 * STREET_HALF wide: a street that only grazes a lake is bridged too, never laid over the water
-      if (wet && from === null) from = u;
-      if ((!wet || u > half) && from !== null) {
-        bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1 });
+    for (let u = -reachU; u <= reachU + step; u += step) {
+      const [x, z] = at(u);
+      const water = wet(x, z, (street.axis === 'x' ? streetHalf : avenueHalf) + 0.08); // the asphalt is 2 * STREET_HALF wide: a street that only grazes the water is bridged too, never laid over it
+      if (water && from === null) from = u;
+      if ((!water || u > reachU) && from !== null) {
+        bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1, style: 'arch' });
         from = null;
       }
     }
@@ -327,10 +564,10 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   let zooAt: [number, number] | null = null;
   if (withZoo && cellsPerSide >= 3) {
     let best = Infinity;
-    for (let i = 0; i < cellsPerSide; i += 1) {
+    for (let i = 0; i < avenueCells; i += 1) {
       for (let j = 0; j < cellsPerSide; j += 1) {
-        const bx0 = lines[i]!;
-        const bx1 = lines[i + 1]!;
+        const bx0 = linesX[i]!;
+        const bx1 = linesX[i + 1]!;
         const bz0 = lines[j]!;
         const bz1 = lines[j + 1]!;
         const cx = (bx0 + bx1) / 2;
@@ -338,7 +575,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         const far = Math.hypot(cx, cz) / Math.hypot(half, half);
         const corners: Array<[number, number]> = [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1], [cx, cz]];
         if (far < 0.18 || far > 0.6 || Math.hypot(bx1, bz1) > half || Math.hypot(bx0, bz0) > half || Math.hypot(bx1, bz0) > half || Math.hypot(bx0, bz1) > half) continue;
-        if (corners.some(([x, z]) => lakes.some((l) => lakeLevel(l, x, z, 0.5) < 1) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
+        if (corners.some(([x, z]) => wet(x, z, 0.5) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
         const score = Math.abs(far - 0.34) + (i * 7 + j * 3) * 1e-6;
         if (score < best) {
           best = score;
@@ -347,47 +584,88 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       }
     }
   }
+  // The funfair (cities with an urban norm only) takes another whole block, about half way out and away from the zoo.
+  let funAt: [number, number] | null = null;
+  if (norm && cellsPerSide >= 3) {
+    let best = Infinity;
+    for (let i = 0; i < avenueCells; i += 1) {
+      for (let j = 0; j < cellsPerSide; j += 1) {
+        if (zooAt && zooAt[0] === i && zooAt[1] === j) continue;
+        const bx0 = linesX[i]!;
+        const bx1 = linesX[i + 1]!;
+        const bz0 = lines[j]!;
+        const bz1 = lines[j + 1]!;
+        const cx = (bx0 + bx1) / 2;
+        const cz = (bz0 + bz1) / 2;
+        const far = Math.hypot(cx, cz) / Math.hypot(half, half);
+        const corners: Array<[number, number]> = [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1], [cx, cz]];
+        if (far < 0.25 || far > 0.65 || Math.hypot(bx1, bz1) > half || Math.hypot(bx0, bz0) > half || Math.hypot(bx1, bz0) > half || Math.hypot(bx0, bz1) > half) continue;
+        if (corners.some(([x, z]) => wet(x, z, 0.5) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
+        const away = zooAt ? Math.hypot(cx - (linesX[zooAt[0]]! + linesX[zooAt[0] + 1]!) / 2, cz - (lines[zooAt[1]]! + lines[zooAt[1] + 1]!) / 2) : 0;
+        const score = Math.abs(far - 0.45) - away * 0.02 + (i * 5 + j * 11) * 1e-6;
+        if (score < best) {
+          best = score;
+          funAt = [i, j];
+        }
+      }
+    }
+  }
+  let funfair: ZooEstate | null = null;
   let zoo: ZooEstate | null = null;
-  const inner = STREET_HALF + SIDEWALK;
-  for (let i = 0; i < cellsPerSide; i += 1) {
+  const innerX = avenueHalf + sidewalkW; // from an avenue to the lots
+  const innerZ = streetHalf + sidewalkW;
+  for (let i = 0; i < avenueCells; i += 1) {
     for (let j = 0; j < cellsPerSide; j += 1) {
-      const x0 = lines[i]!;
-      const x1 = lines[i + 1]!;
+      const x0 = linesX[i]!;
+      const x1 = linesX[i + 1]!;
       const z0 = lines[j]!;
       const z1 = lines[j + 1]!;
       const mx = (x0 + x1) / 2;
       const mz = (z0 + z1) / 2;
+      if (river && Math.hypot(mx, mz) > river.radius - river.amp - river.halfWidth) continue; // beyond the river there is no town
       const far = Math.hypot(mx, mz) / reach;
       const isZoo = zooAt !== null && zooAt[0] === i && zooAt[1] === j;
-      const park = !isZoo && far > 0.12 && blockRng() < 0.16;
-      if (isZoo) blockRng(); // the sequence of the other blocks stays what it was
-      blocks.push({ x0, x1, z0, z1, park, ...(isZoo ? { zoo: true } : {}) });
+      const isFun = funAt !== null && funAt[0] === i && funAt[1] === j;
+      const park = !isZoo && !isFun && far > 0.12 && blockRng() < 0.16;
+      if (isZoo || isFun) blockRng(); // the sequence of the other blocks stays what it was
+      blocks.push({ x0, x1, z0, z1, park, ...(isZoo || isFun ? { zoo: true } : {}) });
+      if (isFun) {
+        const gate = Math.abs(mx) >= Math.abs(mz) ? (mx > 0 ? 0 : 1) : mz > 0 ? 2 : 3;
+        funfair = { x0: x0 + innerX, x1: x1 - innerX, z0: z0 + innerZ, z1: z1 - innerZ, gate };
+        continue;
+      }
       if (isZoo) {
         const gate = Math.abs(mx) >= Math.abs(mz) ? (mx > 0 ? 0 : 1) : mz > 0 ? 2 : 3; // toward the town centre
-        zoo = { x0: x0 + inner, x1: x1 - inner, z0: z0 + inner, z1: z1 - inner, gate };
+        zoo = { x0: x0 + innerX, x1: x1 - innerX, z0: z0 + innerZ, z1: z1 - innerZ, gate };
         continue;
       }
       const variants = new Map<string, number>();
       // Plots are not all the same: a block in a town is cut where the block's own seed says, so the plots are wider or narrower.
       const split = mulberry32(hashSeed(seed, `split:${i}:${j}`));
-      const cut = (span: number): number[] => {
+      const cut = (span: number, inner: number): number[] => {
         const total = span - 2 * inner;
-        if (cells !== TOWN_CELLS) return Array.from({ length: cells }, () => total / cells);
-        const f = 0.44 + 0.12 * split();
-        return [total * f, total * (1 - f)];
+        if (!townMode && !norm) return Array.from({ length: cells }, () => total / cells);
+        const f = norm ? 0.34 + 0.32 * split() : 0.44 + 0.12 * split(); // a city block is cut where its own seed says: wide and narrow lots, never a chessboard
+        const count = norm ? Math.max(2, Math.round(total / URBAN_LOT)) : 2; // a long block side of a city holds more lots
+        if (count === 2) return [total * f, total * (1 - f)];
+        const weights = Array.from({ length: count }, () => 0.6 + 0.8 * split());
+        const sum = weights.reduce((u, v) => u + v, 0);
+        return weights.map((w) => (total * w) / sum);
       };
-      const cw = cut(x1 - x0);
-      const cd = cut(z1 - z0);
+      const cw = cut(x1 - x0, innerX);
+      const cd = cut(z1 - z0, innerZ);
       const offX = cw.map((_, n) => cw.slice(0, n).reduce((u, v) => u + v, 0));
       const offZ = cd.map((_, n) => cd.slice(0, n).reduce((u, v) => u + v, 0));
-      for (let a = 0; a < cells; a += 1) {
-        for (let b = 0; b < cells; b += 1) {
+      const cellsX = cw.length;
+      const cellsZ = cd.length;
+      for (let a = 0; a < cellsX; a += 1) {
+        for (let b = 0; b < cellsZ; b += 1) {
           const w = cw[a]!;
           const d = cd[b]!;
-          const x = x0 + inner + offX[a]! + w / 2;
-          const z = z0 + inner + offZ[b]! + d / 2;
-          if (Math.hypot(x, z) > half) continue; // the world is a disc, not a square: no lot in the corners
-          if (lakes.some((l) => lakeLevel(l, x, z, 0.35) < 1)) continue;
+          const x = x0 + innerX + offX[a]! + w / 2;
+          const z = z0 + innerZ + offZ[b]! + d / 2;
+          if (Math.hypot(x, z) > limit) continue; // the world is a disc, not a square: no lot in the corners (nor beyond the river)
+          if (wet(x, z, 0.35)) continue;
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
           const district: District = r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge';
@@ -402,18 +680,18 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
             for (let k = 0; k < spots; k += 1) {
               const gx = x + (k - (spots - 1) / 2) * w * 0.5 + (cellRng() - 0.5) * w * 0.2;
               const gz = z + (cellRng() - 0.5) * d * 0.2;
-              if (park && cells === TOWN_CELLS && Math.hypot(gx - mx, gz - mz) < TOWN_PARK_CLEAR) continue; // the middle of a town park is the monument's
+              if (park && townMode && Math.hypot(gx - mx, gz - mz) < TOWN_PARK_CLEAR) continue; // the middle of a town park is the monument's
               gardens.push({ x: gx, z: gz, key: ragged + k * 0.01 });
             }
             continue;
           }
-          const facesX = a === 0 || a === cells - 1;
-          const facesZ = b === 0 || b === cells - 1;
+          const facesX = a === 0 || a === cellsX - 1;
+          const facesZ = b === 0 || b === cellsZ - 1;
           const faceX = facesX && (!facesZ || cellRng() < 0.5);
           // No two neighbours alike: the variant is drawn again (a few times) when a lot beside it already has it.
-          let variant = pickVariant(district, cellRng());
+          let variant = pickVariant(district, cellRng(), !!norm);
           for (let tries = 0; tries < 6 && (variants.get(`${i}:${j}:${a - 1}:${b}`) === variant || variants.get(`${i}:${j}:${a}:${b - 1}`) === variant); tries += 1) {
-            variant = pickVariant(district, cellRng());
+            variant = pickVariant(district, cellRng(), !!norm);
           }
           variants.set(`${i}:${j}:${a}:${b}`, variant);
           // A lot is not dead centre: it slides inside its cell (never toward the street) and turns a little, so houses do not line up.
@@ -421,13 +699,13 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
             const d = (cellRng() - 0.5) * 0.12 * size;
             return edgeLow ? Math.abs(d) : edgeHigh ? -Math.abs(d) : d;
           };
-          const jx = slide(a === 0, a === cells - 1, w);
-          const jz = slide(b === 0, b === cells - 1, d);
+          const jx = slide(a === 0, a === cellsX - 1, w);
+          const jz = slide(b === 0, b === cellsZ - 1, d);
           const flip = cellRng() < 0.5 ? Math.PI : 0;
           const yaw = (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
-          const px0 = x0 + inner + offX[a]!;
-          const pz0 = z0 + inner + offZ[b]!;
-          const gate = a === 0 ? 0 : a === cells - 1 ? 1 : b === 0 ? 2 : 3;
+          const px0 = x0 + innerX + offX[a]!;
+          const pz0 = z0 + innerZ + offZ[b]!;
+          const gate = a === 0 ? 0 : a === cellsX - 1 ? 1 : b === 0 ? 2 : 3;
           lots.push({ x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
         }
       }
@@ -440,10 +718,10 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     if (!block.park) return;
     const mx = (block.x0 + block.x1) / 2;
     const mz = (block.z0 + block.z1) / 2;
-    if (lakes.some((l) => lakeLevel(l, mx, mz, 0.6) < 1) || roadDist(mx, mz) < ROAD_HALF_WIDTH + 0.5) return;
+    if (wet(mx, mz, 0.6) || roadDist(mx, mz) < ROAD_HALF_WIDTH + 0.5) return;
     const spread = (block.x1 - block.x0) * 0.2;
     // A town park holds one monument (one fountain), in the middle; a city park has four spots for its needles and crystals.
-    const spots: ReadonlyArray<readonly [number, number]> = cells === TOWN_CELLS ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
+    const spots: ReadonlyArray<readonly [number, number]> = townMode ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
     for (const [dx, dz] of spots) {
       monuments.push({ x: mx + dx * spread, z: mz + dz * spread, key: Math.hypot(mx, mz) + n * 1e-4 });
     }
@@ -451,17 +729,18 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   monuments.sort((p, q) => p.key - q.key);
 
   const lights: TrafficLight[] = [];
-  const off = STREET_HALF + SIDEWALK * 0.5;
-  for (const sx of lines) {
+  const offX = avenueHalf + sidewalkW * 0.5;
+  const offZ = streetHalf + sidewalkW * 0.5;
+  for (const sx of linesX) {
     for (const sz of lines) {
-      if (inLake({ lakes }, sx, sz, 0.3)) continue;
+      if (wet(sx, sz, 0.3) || Math.hypot(sx, sz) > limit) continue;
       if (roadDist(sx, sz) < ROAD_HALF_WIDTH + 0.2) continue;
       const phase = signalPhase(sx, sz);
       for (const cx of [-1, 1] as const) {
         for (const cz of [-1, 1] as const) {
-          const x = sx + cx * off;
-          const z = sz + cz * off;
-          if (Math.hypot(x, z) > half) continue;
+          const x = sx + cx * offX;
+          const z = sz + cz * offZ;
+          if (Math.hypot(x, z) > limit) continue;
           // The pole stands at the right of the road, past the stop line: the corners with cx * cz < 0 face the x streets.
           lights.push({ x, z, axis: cx * cz < 0 ? 0 : 1, facing: Math.atan2(-cx, -cz), key: Math.hypot(x, z), phase });
         }
@@ -471,18 +750,19 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
 
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const lamps = lampSpots({ streets, half });
-  const sidewalk = STREET_HALF + SIDEWALK * 0.78;
+  const lamps = lampSpots({ streets, half, limit, streetHalf, avenueHalf });
+  const sideZ = streetHalf + sidewalkW * 0.78;
+  const sideX = avenueHalf + sidewalkW * 0.78;
   for (const block of blocks) {
     for (const t of [0.25, 0.5, 0.75] as const) {
       const sides: Array<[number, number, number]> = [
-        [block.x0 + sidewalk, block.z0 + (block.z1 - block.z0) * t, -Math.PI / 2],
-        [block.x1 - sidewalk, block.z0 + (block.z1 - block.z0) * t, Math.PI / 2],
-        [block.x0 + (block.x1 - block.x0) * t, block.z0 + sidewalk, Math.PI],
-        [block.x0 + (block.x1 - block.x0) * t, block.z1 - sidewalk, 0],
+        [block.x0 + sideX, block.z0 + (block.z1 - block.z0) * t, -Math.PI / 2],
+        [block.x1 - sideX, block.z0 + (block.z1 - block.z0) * t, Math.PI / 2],
+        [block.x0 + (block.x1 - block.x0) * t, block.z0 + sideZ, Math.PI],
+        [block.x0 + (block.x1 - block.x0) * t, block.z1 - sideZ, 0],
       ];
       for (const [x, z, yaw] of sides) {
-        if (Math.hypot(x, z) > half * 0.97 || lakes.some((l) => lakeLevel(l, x, z, 0.4) < 1)) continue;
+        if (Math.hypot(x, z) > Math.min(half * 0.97, limit) || wet(x, z, 0.4)) continue;
         if (lights.some((l) => Math.hypot(l.x - x, l.z - z) < 0.35)) continue;
         if (lamps.some((l) => Math.hypot(l.x - x, l.z - z) < 0.30)) continue;
         roadside.push({ x, z, yaw, key: Math.hypot(x, z) + (yaw + 4) * 1e-3 });
@@ -491,12 +771,20 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, blocks, zoo, lakes, bridges, lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: norm?.land ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half };
   cache.set(key, city);
   return city;
 }
 
-function pickVariant(district: District, u: number): number {
+/** Variants of a city with its own urban norm: the nine of every city plus eight more (bank, church, glass slab, balcony block, tenement, stepped tower, garage, townhouse row). */
+const URBAN_VARIANT_TABLE: Readonly<Record<District, readonly [number, number][]>> = {
+  core: [[0, 0.12], [4, 0.22], [7, 0.32], [8, 0.42], [14, 0.54], [11, 0.66], [2, 0.72], [9, 0.78], [15, 0.84], [12, 0.92], [3, 1]],
+  mid: [[2, 0.12], [12, 0.24], [13, 0.36], [5, 0.46], [3, 0.54], [9, 0.6], [15, 0.66], [11, 0.72], [6, 0.8], [10, 0.86], [16, 0.93], [1, 1]],
+  edge: [[1, 0.2], [16, 0.42], [13, 0.56], [10, 0.64], [6, 0.74], [3, 0.84], [2, 0.92], [5, 1]],
+};
+
+function pickVariant(district: District, u: number, urban = false): number {
+  if (urban) return URBAN_VARIANT_TABLE[district].find(([, upTo]) => u <= upTo)![0];
   const table: Readonly<Record<District, readonly [number, number][]>> = {
     core: [[0, 0.22], [4, 0.4], [7, 0.58], [2, 0.74], [8, 0.86], [3, 1]],
     mid: [[2, 0.22], [3, 0.38], [0, 0.48], [7, 0.58], [8, 0.66], [6, 0.78], [5, 0.9], [1, 1]],

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BoxGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { fitModel, hasModel, MODELS, MODEL_VARIANTS, variantOf } from './model-catalog';
+import { fitBuildingModel, fitModel, hasModel, MODELS, MODEL_VARIANTS, variantOf } from './model-catalog';
 
 const MODELS_DIR = join(process.cwd(), 'public/models');
 
@@ -17,11 +17,11 @@ describe('model catalog (I21)', () => {
     }
   });
 
-  it('keeps the whole catalog small (about 4.1 MB, with the fences and the zoo, far under the 40 MB budget)', () => {
+  it('keeps the whole catalog small (about 6 MB, with the fences, the zoo and the city buildings, far under the 40 MB budget)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(4_500_000);
+    expect(bytes).toBeLessThan(7_000_000);
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {
@@ -76,5 +76,17 @@ describe('body variants', () => {
     expect([0, 1, 2, 3, 4, 5].map((s) => variantOf('car', s))).toEqual([0, 1, 2, 0, 1, 2]);
     expect(variantOf('tree', 7)).toBe(0);
     expect(variantOf('car', -1)).toBe(2);
+  });
+});
+
+describe('city building models', () => {
+  it('fitBuildingModel makes a unit box: base at 0, centred, longest side 1, height 1', () => {
+    const g = fitBuildingModel(new BoxGeometry(2, 9, 1).translate(5, 3, -2));
+    const box = g.boundingBox!;
+    expect(box.min.y).toBeCloseTo(0);
+    expect(box.max.y).toBeCloseTo(1);
+    expect(box.max.x - box.min.x).toBeCloseTo(1);
+    expect((box.max.x + box.min.x) / 2).toBeCloseTo(0);
+    expect((box.max.z + box.min.z) / 2).toBeCloseTo(0);
   });
 });

@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-11-30 · **Last updated by:** Antigravity (fix village collisions, object variety balance, roadside clearances)
+> **Date:** 2026-12-01 · **Last updated by:** Claude Code (New York Skyline: avenues, land scale, drop tower)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -12,14 +12,14 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 1. Repository state
 
-- Branch `phase-J2-town-variety-zoo` (from `main`, after J1). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
+- Branch `phase-J3-landmarks` (from `main`, J2 merged as PR #72). J3: landmark bridges (`BridgeStyle` in `engine/city.ts`, `shapes/landmark-geometry.ts`: Golden Gate suspension, Tower Bridge; the two longest city bridges), elevated metro lines A/B with 2 trains each and stations, a cable car on pylons (`engine/transit.ts`, `shapes/transit-geometry.ts`, `views/transit-view.ts`; metro only in a literal city, cable car in any town or city). Rolling stock are authored Blender models (`scripts/blender/build_transit.py`: `metro_head`, `metro_car`, `cable_cabin`, read from reference photos in `docs/reference/transit`, git-ignored); viaduct has sleepers, rails, third rail, platforms. Seen in the browser (walk view): the blue-silver train and the track on the viaduct, cable car pylon in the distance; bridges, stations up close and the cabin not yet seen. River and bridges (J3): the river is a ring round the town (`River` in `engine/city.ts`, analytic, `BEACH_WIDTH` 1.5 beaches with rocks, pebbles, foam, dune grass, parasols in `shapes/city-geometry.ts`); `City.limit` keeps lots, lights and traffic inside it; only the four central streets cross it (one bridge each, `BridgeTheme` by template: city = Golden Gate / Tower Bridge, village = stone and timber, haunted hollow = fortified Valentre style, enchanted realm = covered timber), every other street is cut at the beach (`Bridge.closed`). Bridges: `shapes/bridge-geometry.ts` (drawn `BRIDGE_VSCALE` 2.2 taller, `BRIDGE_WSCALE` 2.1 wider; towers re-proportioned to the real bridges with `enlarge()` in `bridge-geometry.ts`: bridge proportions are a `BridgeSpec` (`bridgeSpecOf(streetHalf, UrbanNorm.bridge)` in `engine/city.ts`, `City.bridgeSpec`): 1 = plain town model, growing with the street scale up to Manhattan (Tower Bridge towers x5 along, x3 across, x3 up; pylons x2.6 with a deep truss), overridable per template; the city reveal front goes on to `City.reach` so the river and bridges beyond the plate are not cut; colours from the photos (Portland stone, turquoise, International Orange); offline check: vertex-colour PLY of one bridge rendered with Blender Workbench; photos `docs/reference/bridges/tower-bridge.jpg`, `golden-gate-deck.jpg`; NY river x5.5, mountains pushed back x1.35), procedural surfaces in `shapes/bridge-material.ts` (stone blocks, boards, cobbles, asphalt, steel, shingles), built by the notes piece by piece (`engine/bridges.ts`, a growing draw range). Reference photos in `docs/reference/bridges` (git-ignored). The Quest triangle/draw-call budget is suspended in `tech.md` by the owner until restored. Not seen in the app up close (only in an offline render): bridges in place, beaches, foam. Older: J2 (`phase-J2-town-variety-zoo`). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
 - Previous: `phase-J1-judges-checklist` merged into `main`. Push with gh credentials:
   `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 - Fixes:
   - Town layout & collision resolution (`engine/city.ts`): restored `TOWN_BLOCK_PITCH = 2.1` providing 1,398 lots (769 building spots) with 0.50m setback from asphalt lanes; roadside spots placed at back of sidewalk with >=0.28m clearance from street lamps and >=0.35m from traffic lights.
   - Village template object variety & balance (`rustic-village.json`): balanced mapping rules so all 11 recipes spawn in natural village proportions (439 cottages, 54 taverns, 57 chapels, 24 windmills, 46 wells, 12 stone fountains, 18 market stalls, 147 flower planters, 116 benches, 119 picket fences, 50 hedges); 0 collisions across all 4 town classes (building, garden, monument, roadside).
   - Town prop scaling & sizing (`model-catalog.ts`, `structure-view.ts`): realistic human scale for benches (0.24), planters (0.16) and stalls (0.32) with fixed vertical scaling against note velocity stretch.
-  - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, `webglcontextlost` handling in `world-host.ts`, and `forceContextLoss()` in `object-stage.ts`.
+  - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, and `webglcontextlost` handling in `world-host.ts`. `object-stage.ts` no longer calls `forceContextLoss()` on dispose (it broke the re-mount on the same canvas: `getContext` returned null in the object editor).
 - J2 (Claude Code):
   - Navigation: zoom in explore to 0.08 m, auto walk below 0.14 m, zoom out in walk takes off; landing keeps the explore yaw and tilt; houses keep their lot size in walk (no x1.8 over the streets).
   - Town: plots cut at different widths per block, neighbours never the same model, house colours/sizes vary per instance (tint applied after the natural blend), houses no longer collide (`TOWN_MAX_FOOTPRINT.building` 0.58), one monument per town park.
@@ -29,35 +29,22 @@ Read docs/handoff.md and continue with the next actions.
   - Open: no walk collision with fences, zoo walls or animals; fences about 3.5k triangles per plot (48 max), not measured on Quest.
 - Checks: all 48 vitest test files (396 tests passed), API pytest (`test_rustic_village_template.py`), tsc and eslint clean.
 
-## 2. Last session (2026-11-27, Claude Code, phase I53 `phase-I53-city-colours`)
+## 2. Last session (2026-12-01, Claude Code, `phase-J3-landmarks`, New York Skyline)
 
-- Spec 12 phase 9: part colours and textures now show on city buildings; the scaffold, tower crane and traffic-light pole are
-  editable recipes (`site_scaffold`, `site_crane`, `signal_pole`, `xr/shapes/site-recipes.ts`); streets, lakes, bridges and
-  reef patches show the setting that drives them instead of an edit button.
-- Box select in solid view picks only visible parts (id render target, `ObjectStage.visibleIdsInRect`); wire and x-ray keep the
-  face-touching rule. Checked in headless Chromium: a rectangle over the roof selects "Roof" only, not the walls behind it.
-- Not screenshotted: a painted recipe in the city view (covered by `resolveBuildingGeometries` attribute tests).
-- Limits: scaffold recipe has 4 rail levels (48-part cap); streets, lakes, bridges, reef patches are not shapes.
-- Checks: see section 1.
-
-## 2a. Upload in two steps (J2, Claude Code, uncommitted on `phase-J1-judges-checklist`)
-
-- `/upload` only takes the song (+ .lrc), analyses it (the API reuses a cached analysis for the same audio hash, so a known
-  song is not analysed again) and keeps the title in "My songs". It then opens `/choose/<projectId>`
-  (`features/upload/components/TemplateChoicePage.tsx`): song metadata (key, BPM, duration, saved in the playlist), a grid of
-  templates with thumbnails (default + store, `TemplateThumbnail`: stored image or palette preview), **Play in 3D** →
-  `/play/<id>?template=<store id>`.
-- Limits: launch templates have no stored thumbnail (palette preview shown); the file is still uploaded before the API
-  recognises it (no client-side hash check).
-
-## 2b. Earlier session (phases I39–I41)
-
-- Living city (`engine/city.ts`), playlist ("My songs"), layout generation (`POST /api/projects/{id}/layout`, `layout-v2`), Enchanted Realm template + 8 Blender models, traffic (`engine/traffic.ts`) on city street grid with signals.
-- Screenshots checked (headless Chromium): realm, reef, city.
-- Not done: Quest 3 checks, black small blobs near trees in city explore view, I40 limits above.
+- Ten authored Blender buildings from the reference photos plus the Statue of Liberty (`scripts/blender/build_city.py`); template `new-york-skyline` (`featured/new-york-skyline.json`, test `templates/default/new-york-skyline.test.ts`).
+- Own glass/window material for authored buildings (`authoredBuildingMaterial` in `city-materials.ts`); real-scale footprints and heights (`AUTHORED_BUILDING_SIZE`, `authoredFootprint/Height` in `structure-view.ts`).
+- Urban norm per template (`URBAN_NORM` in `engine/city.ts`): Manhattan street width, sidewalk, lot cuts; `City.streetHalf/sidewalk/propScale/transitScale` read by traffic, transit, bridges, lamps, walk camera. Notes: `docs/reference/urban-norms.md`.
+- Seventeen building variants in urban-norm cities (`URBAN_VARIANT_TABLE`, variants 9-16 = extra InstancedMeshes in `structure-view.ts`).
+- Funfair block (`City.funfair`, `engine/funfair.ts`, `scripts/blender/build_funfair.py`, `ZooView` reused with `spin`/`orbit` items): wheel with 12 gondolas and carousel turn on the audio clock.
+- Second pass (same branch): avenues and rectangular blocks (`UrbanNorm.avenue`, `City.avenueHalf`, `streetGrid(city)` gives `xs` avenues / `zs` cross streets; blocks 17 x 7.6, lots cut by count `URBAN_LOT`); mountains x2 radius x5 height and river x2.6 wide (`UrbanNorm.land`, `City.land`); drop tower seats ride the mast (`fair_drop_seats`, `rideFraction`, `ZooItem.ride`).
+- Metro: lines A/B now run the whole town (chord of `City.limit`), plus a ring of four `C` sides (rectangle on the biggest avenue/cross-street pair inside the town, height 0.52, blue; each side shuttles its own trains, the corners are not a continuous loop). Cable car kept with 2-spaced pylons when avenues are few; car cap follows the cross streets.
+- Not seen on screen (software GL cannot render here): everything above was checked by tests and offline Blender previews only. Check by eye: avenue width vs lanes (cars use the cross-street lane offset on avenues), metro with only 3 avenues, mountain size against the skyline, river width and bridges.
+- Checks: vitest `src/engine src/xr src/templates` pass except two known load timeouts (`spawn-plan.test.ts`, `world-state.property.test.ts`, pass alone); `tsc --noEmit` clean. `validate-architecture.sh` not run.
 
 ## 3. Next actions
 
+00. **Agent — START HERE: spec `13-authored-models`, Phase 1 (`phase-K01-model-parts`).** Make authored Blender models (GLB) editable in the object editor: named parts, overrides as data, `mw:<role>` materials from the palette. Tasks `.kiro/specs/13-authored-models/tasks.md` § Phase 1 (1.1 to 1.9); branch from the latest `main`. Phase 5 (all objects editable, richer primitives) is independent and can go next; phases 2-4 (morphs, import, conversion) follow phase 1; phase 8 (generator parameters) is independent. Already done in this spec (phase 0): the viewport shows a recipe's GLB read-only when it has no parts (`ObjectStage.setReference`, `StageCanvas.modelKind`); not yet seen in the browser, check the elephant of "Sunlit Village".
+0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen.
 0. **Agent** — look at cars close up in a real
    browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Submission deadline **2026-12-04 14:00 PT**.

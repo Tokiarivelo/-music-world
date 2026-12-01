@@ -60,6 +60,8 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:shipwreck': { file: 'shipwreck', forward: 'x', natural: true },
   // Enchanted Realm (I40, `scripts/blender/build_fantasy.py`): used by polished templates that define a recipe of that name.
   'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 2.4 },
+  // New York Skyline (`scripts/blender/build_city.py`): the monument of the park.
+  'recipe:statue_of_liberty': { file: 'statue_of_liberty', forward: 'x', natural: true, scale: 1.4 },
   'recipe:wizard_tower': { file: 'wizard_tower', forward: 'x', natural: true },
   'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true },
   'recipe:giant_mushroom': { file: 'giant_mushroom', forward: 'x', natural: true },
@@ -79,6 +81,20 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:giraffe': { file: 'giraffe', forward: 'x', natural: true },
   'recipe:zebra': { file: 'zebra', forward: 'x', natural: true },
   'recipe:lion': { file: 'lion', forward: 'x', natural: true },
+  // Funfair (`scripts/blender/build_funfair.py`): the amusement park block of a city with an urban norm.
+  'recipe:fair_gate': { file: 'fair_gate', forward: 'x', natural: true },
+  'recipe:fair_ferris_frame': { file: 'fair_ferris_frame', forward: 'x', natural: true },
+  'recipe:fair_ferris_wheel': { file: 'fair_ferris_wheel', forward: 'x', natural: true },
+  'recipe:fair_ferris_gondola': { file: 'fair_ferris_gondola', forward: 'x', natural: true },
+  'recipe:fair_carousel': { file: 'fair_carousel', forward: 'x', natural: true },
+  'recipe:fair_coaster': { file: 'fair_coaster', forward: 'x', natural: true },
+  'recipe:fair_drop_tower': { file: 'fair_drop_tower', forward: 'x', natural: true },
+  'recipe:fair_drop_seats': { file: 'fair_drop_seats', forward: 'x', natural: true },
+  'recipe:fair_big_top': { file: 'fair_big_top', forward: 'x', natural: true },
+  // Transit (`scripts/blender/build_transit.py`): the metro cars and the cable car cabin of a town or city.
+  'recipe:metro_head': { file: 'metro_head', forward: 'x', natural: true },
+  'recipe:metro_car': { file: 'metro_car', forward: 'x', natural: true },
+  'recipe:cable_cabin': { file: 'cable_cabin', forward: 'x', natural: true },
   // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
   'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.24 },
   'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },
@@ -146,16 +162,97 @@ export function fitModel(
   return g;
 }
 
+/**
+ * Authored models of the city building variants (`scripts/blender/build_city.py`), by index in `BUILDING_VARIANTS`. A
+ * variant is a unit box (x, z in -0.5..0.5, y in 0..1) that the instance scale stretches to its footprint and height.
+ */
+export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
+  0: 'city_glass_tower',
+  2: 'city_brick_apartment',
+  3: 'city_shop',
+  4: 'city_skyscraper',
+  7: 'city_artdeco',
+};
+
+/**
+ * Real size of each authored building: how much of its lot it fills (width of the longest side) and its height as a multiple
+ * of that width, picked by the note and the lot. Heights keep the proportions of the models, so no tower is a needle and no
+ * house is a box; the lot itself follows the urban norm of the template (`URBAN_BLOCK_PITCH`: 28 m lots in New York).
+ */
+export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: number; readonly minAspect: number; readonly maxAspect: number }>> = {
+  city_brownstone: { fill: 0.8, minAspect: 1.4, maxAspect: 1.8 },
+  city_shop: { fill: 0.86, minAspect: 1.2, maxAspect: 1.6 },
+  city_brick_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.4 },
+  city_hotel: { fill: 0.88, minAspect: 3, maxAspect: 4 },
+  city_loft: { fill: 0.9, minAspect: 1.4, maxAspect: 1.9 },
+  city_glass_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
+  city_skyscraper: { fill: 0.9, minAspect: 5, maxAspect: 7 },
+  city_artdeco: { fill: 0.9, minAspect: 5, maxAspect: 7 },
+  city_chrysler: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
+  city_bank: { fill: 0.9, minAspect: 1.1, maxAspect: 1.4 },
+  city_church: { fill: 0.9, minAspect: 1.0, maxAspect: 1.3 },
+  city_glass_slab: { fill: 0.92, minAspect: 3.6, maxAspect: 4.6 },
+  city_balcony_block: { fill: 0.9, minAspect: 2.8, maxAspect: 3.4 },
+  city_tenement: { fill: 0.88, minAspect: 2.3, maxAspect: 2.8 },
+  city_stepped_tower: { fill: 0.9, minAspect: 4, maxAspect: 5.2 },
+  city_garage: { fill: 0.9, minAspect: 1.6, maxAspect: 2 },
+  city_townhouse_row: { fill: 0.92, minAspect: 0.9, maxAspect: 1.2 },
+};
+
+/** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
+const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+  'new-york-skyline': {
+    ...BUILDING_VARIANT_MODELS,
+    1: 'city_brownstone',
+    5: 'city_hotel',
+    6: 'city_loft',
+    8: 'city_chrysler',
+    // Variants 9 and up exist only in cities with an urban norm (`URBAN_VARIANT_TABLE` in `engine/city.ts`).
+    9: 'city_bank',
+    10: 'city_church',
+    11: 'city_glass_slab',
+    12: 'city_balcony_block',
+    13: 'city_tenement',
+    14: 'city_stepped_tower',
+    15: 'city_garage',
+    16: 'city_townhouse_row',
+  },
+};
+
+/** The authored building model of each variant index for a template (Living City: five; New York Skyline: all nine). */
+export function buildingModelsOf(templateId: string): Readonly<Record<number, string>> {
+  return FULL_BUILDING_MODELS[templateId] ?? BUILDING_VARIANT_MODELS;
+}
+
+/** Fits a building model in the unit box of a building variant: base at y = 0, centred, longest side 1, height 1. */
+export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {
+  const g = geometry.clone();
+  g.computeBoundingBox();
+  const box = g.boundingBox!;
+  const side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+  const height = Math.max(1e-6, box.max.y - box.min.y);
+  g.translate(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
+  g.applyMatrix4(new Matrix4().makeScale(1 / side, 1 / height, 1 / side)); // normals follow through the normal matrix
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 const cache = new Map<string, Promise<BufferGeometry | null>>();
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
 export function loadModelGeometry(kind: string, base = '/models'): Promise<BufferGeometry | null> {
   const spec = MODELS[kind];
   if (!spec) return Promise.resolve(null);
-  let promise = cache.get(spec.file);
+  return loadModelFile(spec.file, base);
+}
+
+/** The raw merged geometry of a GLB file in `/models`, loaded once; `null` when it cannot load. */
+export function loadModelFile(file: string, base = '/models'): Promise<BufferGeometry | null> {
+  let promise = cache.get(file);
   if (!promise) {
     promise = new GLTFLoader()
-      .loadAsync(`${base}/${spec.file}.glb`)
+      .loadAsync(`${base}/${file}.glb`)
       .then((gltf) => {
         const parts: BufferGeometry[] = [];
         gltf.scene.updateMatrixWorld(true);
@@ -169,7 +266,7 @@ export function loadModelGeometry(kind: string, base = '/models'): Promise<Buffe
         return parts.length ? mergeGeometries(parts) : null;
       })
       .catch(() => null);
-    cache.set(spec.file, promise);
+    cache.set(file, promise);
   }
   return promise;
 }
