@@ -51,7 +51,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 7, 8_
 - [ ] 3.2 API: `POST /templates/{id}/assets` (multipart, auth, quota), asset store port and adapter, error contract in `api-specs.md`
   - _Requirements: 7, 8_
-- [ ] 3.3 Validator: glTF-Transform validate + own bounds (no external URIs, no extensions outside an allow-list, textures dropped); property tests with hostile files
+- [x] 3.3 Validator: glTF-Transform validate + own bounds (no external URIs, no extensions outside an allow-list, textures dropped); property tests with hostile files
   - _Requirements: 7, 8_
 - [ ] 3.4 Optimiser: dedup, weld, quantise, meshopt, simplify to the triangle budget; before/after report returned to the editor
   - _Requirements: 7, 6_
