@@ -117,7 +117,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 8 — Generated structures (`phase-K08-generator-params`)
 
-- [ ] 8.1 Parameter schema type (`name`, type, bounds, default) and generic control renderer from it; tests
+- [x] 8.1 Parameter schema type (`name`, type, bounds, default) and generic control renderer from it; tests
   - _Requirements: 15_
 - [ ] 8.2 Bridges: expose `BridgeSpec` (deck, tower, truss, cable proportions) with live preview, saved in the template
   - _Requirements: 15_
