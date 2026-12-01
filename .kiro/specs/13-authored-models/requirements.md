@@ -39,3 +39,11 @@ Today a GLB is merged into one mesh (`loadModelFile`) and the editor cannot touc
     pieces (bridge tower, deck segment, rail tie, lamp) are recipes the generator instances along its path.
 16. **Same budgets.** Editing never raises the triangle or draw-call budgets: a recipe over budget is refused with a clear
     message, as today.
+
+## Import details (added, see `docs/decisions/003-model-import.md`)
+
+7.1 Limits: 2 MiB file, 6000 triangles after optimisation, 64 nodes, 24 meshes, 16 materials, 16 morph targets per mesh,
+100 m bounding box. Quota 20 models and 20 MiB per user.
+7.2 A model carries a licence (`CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, `MIT`, `own`) and an author (required unless CC0 or own).
+8.1 Only a binary GLB with no external or `data:` URI and an allow-listed extension is accepted; textures, cameras, lights,
+animations and skins are dropped; the stored file is rebuilt from validated data.

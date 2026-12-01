@@ -25,6 +25,7 @@ import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/ob
 import type { WorkspaceCommand } from '../lib/shortcuts';
 import { BudgetMeter } from './BudgetMeter';
 import { ModelInspector } from './ModelInspector';
+import { ModelConventions } from './ModelConventions';
 import { ModelSettings } from './ModelSettings';
 import { bakedAnchors } from '@/xr/shapes/model-anchors';
 import { ModelOutliner } from './ModelOutliner';
@@ -329,6 +330,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
             <BudgetMeter draft={draft} recipe={recipe} />
           </Section>
           {modelMode && block ? <ModelSettings block={block} morphNames={loaded?.morphNames ?? []} anchorNames={anchors.map((a) => a.name)} onChange={changeModel} /> : null}
+          {modelMode && block && loaded ? <ModelConventions block={block} parts={loaded} onChange={changeModel} /> : null}
           {modelMode && block ? <ModelInspector block={block} selection={selection} materials={modelMaterials} onChange={changeModel} /> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
           <VariantsPanel draft={draft} update={history.edit} index={index} morphNames={modelMode ? loaded?.morphNames : undefined} />
         </aside>

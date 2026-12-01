@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from music_world.accounts.domain.model import LoginToken, Session, User
+from music_world.models.domain.model import ModelAsset
 from music_world.projects.domain.job import Job
 from music_world.projects.domain.project import Project
 from music_world.schemas.analysis import AnalysisResult
@@ -284,3 +285,26 @@ class InMemoryModerationAudit:
 
     async def record(self, action: ModerationAction) -> None:
         self.actions.append(action)
+
+
+class InMemoryModelRepository:
+    def __init__(self) -> None:
+        self.items: dict[str, ModelAsset] = {}
+
+    async def add(self, asset: ModelAsset) -> None:
+        self.items[asset.id] = asset
+
+    async def get(self, asset_id: str) -> ModelAsset | None:
+        return self.items.get(asset_id)
+
+    async def list_for_owner(self, owner_id: str) -> list[ModelAsset]:
+        return sorted(
+            (a for a in self.items.values() if a.owner_id == owner_id), key=lambda a: a.created_at, reverse=True
+        )
+
+    async def delete(self, asset_id: str, owner_id: str) -> bool:
+        asset = self.items.get(asset_id)
+        if asset is None or asset.owner_id != owner_id:
+            return False
+        del self.items[asset_id]
+        return True

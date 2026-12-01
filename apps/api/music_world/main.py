@@ -8,6 +8,8 @@ from fastapi import FastAPI
 from music_world.accounts.interfaces import http as accounts_http
 from music_world.analysis.interfaces import http as analysis_http
 from music_world.director.interfaces import http as director_http
+from music_world.models.domain.limits import MAX_FILE_BYTES
+from music_world.models.interfaces import http as models_http
 from music_world.projects.domain.project import MAX_AUDIO_BYTES, MAX_LRC_BYTES
 from music_world.projects.interfaces import http as jobs_http
 from music_world.projects.interfaces import projects_http
@@ -23,6 +25,7 @@ from music_world.templates.interfaces import moderation_http
 # Song upload = audio + optional .lrc + multipart overhead; every other body (templates, director demo analysis,
 # thumbnails) is far below 1 MB. Caddy applies the same limits (infra/Caddyfile).
 UPLOAD_BODY_LIMIT = MAX_AUDIO_BYTES + MAX_LRC_BYTES + 1024 * 1024
+MODEL_BODY_LIMIT = MAX_FILE_BYTES + 64 * 1024  # the model file plus the form fields
 DEFAULT_BODY_LIMIT = 1024 * 1024
 
 
@@ -55,7 +58,7 @@ def create_app(
     app.add_middleware(
         BodySizeLimitMiddleware,
         default_limit=DEFAULT_BODY_LIMIT,
-        path_limits={"/api/projects": UPLOAD_BODY_LIMIT},
+        path_limits={"/api/projects": UPLOAD_BODY_LIMIT, "/api/models": MODEL_BODY_LIMIT},
     )
     app.include_router(system_http.router)
     app.include_router(jobs_http.router)
@@ -65,6 +68,7 @@ def create_app(
     app.include_router(accounts_http.router)
     app.include_router(templates_http.router)
     app.include_router(moderation_http.router)
+    app.include_router(models_http.router)
     if settings.app_env == "development":
         app.include_router(jobs_http.demo_router)
     return app

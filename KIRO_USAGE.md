@@ -406,3 +406,9 @@ repository:
 ## 2026-12-01 — Authored models, phase 7 (Claude Code, phase K07)
 
 - Spec 13 tasks 7.1–7.3: `moveVertices`, vertex tool in the stage with history, triangle counter and over-budget guard. No hook fired; nothing seen on a headset.
+
+## 2026-12-01 — spec 13 phase 3 (model import)
+
+- Tasks 3.1–3.7 of `13-authored-models`, one commit each. Hypothesis property tests on hostile GLB files (truncated, oversized counts, external URIs, NaN) drive the validator; the optimiser has a determinism test.
+- Steering: `api-specs.md` gained the `/api/models` contract; `.gitignore` fix so the `models` backend package is tracked.
+
