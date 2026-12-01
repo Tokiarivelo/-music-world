@@ -31,7 +31,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 2 — Parameters: morphs, anchors (`phase-K02-model-params`)
 
-- [ ] 2.1 `loadModelParts` exposes morph target names and anchors (`anchor:<name>` empties); tests
+- [x] 2.1 `loadModelParts` exposes morph target names and anchors (`anchor:<name>` empties); tests
   - _Requirements: 4, 5_
 - [ ] 2.2 `bakeModel` applies morph weights (positions and normals) with bounds; tests
   - _Requirements: 4, 6_

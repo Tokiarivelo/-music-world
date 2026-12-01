@@ -2,7 +2,7 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bakeModel, modelSpecOf, paletteRoleOf, type ModelBlock } from './model-bake';
-import { parseModelParts, partsOfScene } from './model-parts';
+import { modelPartsOf, parseModelParts } from './model-parts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -15,7 +15,7 @@ function parts(...defs: [string, string, number][]) {
     m.position.x = x;
     scene.add(m);
   }
-  return { parts: partsOfScene(scene) };
+  return modelPartsOf(scene)!;
 }
 const block = (over: Partial<ModelBlock> = {}): ModelBlock => ({ file: 'x', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, ...over });
 
