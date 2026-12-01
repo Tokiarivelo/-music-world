@@ -1,3 +1,4 @@
+import { rideFraction } from '@/engine/zoo';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -35,11 +36,17 @@ describe('new-york-skyline featured template', () => {
     const f = city.funfair!;
     const items = funfairLayout(f);
     const kinds = new Set(items.map((i) => i.kind));
-    for (const k of ['fair_gate', 'fair_ferris_frame', 'fair_ferris_wheel', 'fair_ferris_gondola', 'fair_carousel', 'fair_coaster', 'fair_drop_tower', 'fair_big_top']) {
+    for (const k of ['fair_gate', 'fair_ferris_frame', 'fair_ferris_wheel', 'fair_ferris_gondola', 'fair_carousel', 'fair_coaster', 'fair_drop_tower', 'fair_drop_seats', 'fair_big_top']) {
       expect(kinds.has(k), k).toBe(true);
       expect(existsSync(join(process.cwd(), 'public/models', `${k}.glb`))).toBe(true);
     }
     expect(items.filter((i) => i.kind === 'fair_ferris_gondola')).toHaveLength(12);
+    const seats = items.find((i) => i.kind === 'fair_drop_seats')!;
+    expect(seats.ride).toBeDefined();
+    expect(rideFraction(0, seats.ride!.period)).toBe(0);
+    expect(rideFraction(seats.ride!.period * 0.6, seats.ride!.period)).toBe(1);
+    expect(rideFraction(seats.ride!.period * 0.72, seats.ride!.period)).toBeGreaterThan(0);
+    expect(rideFraction(seats.ride!.period * 0.72, seats.ride!.period)).toBeLessThan(1);
     expect(items.filter((i) => i.spin).map((i) => i.kind).sort()).toEqual(['fair_carousel', 'fair_ferris_wheel']);
     for (const i of items) {
       expect(i.x).toBeGreaterThan(f.x0 - 1e-6);

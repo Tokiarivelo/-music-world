@@ -4,7 +4,7 @@
  */
 import { Color, InstancedMesh, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three';
 import type { ZooEstate } from '@/engine/city';
-import { zooLayout, zooPose, zooSchedule, type ZooItem, type ZooNote, type ZooTiming } from '@/engine/zoo';
+import { rideFraction, zooLayout, zooPose, zooSchedule, type ZooItem, type ZooNote, type ZooTiming } from '@/engine/zoo';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 
 const Y_UP = new Vector3(0, 1, 0);
@@ -85,6 +85,8 @@ export class ZooView {
           this.pos.x -= this.off.x;
           this.pos.z -= this.off.z;
           this.q.copy(this.q2);
+        } else if (item.ride) {
+          this.pos.y += (item.ride.low + (item.ride.high - item.ride.low) * rideFraction(t, item.ride.period)) * item.size * grow;
         } else if (item.orbit) {
           // a gondola on the wheel: it rides the rim and hangs upright
           const a = item.orbit.phase + item.orbit.rate * t;

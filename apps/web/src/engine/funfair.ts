@@ -12,6 +12,8 @@ export const FUNFAIR_GONDOLAS = 12;
 /** Turn speed of the wheel and of the carousel (rad/s). */
 export const FUNFAIR_WHEEL_RATE = 0.16;
 export const FUNFAIR_CAROUSEL_RATE = 0.7;
+/** Seconds of one drop tower ride. */
+export const FUNFAIR_DROP_PERIOD = 14;
 
 export function funfairLayout(estate: ZooEstate): ZooItem[] {
   const cx = (estate.x0 + estate.x1) / 2;
@@ -71,6 +73,8 @@ export function funfairLayout(estate: ZooEstate): ZooItem[] {
     put('fair_ferris_gondola', wx, wz, 0, 0.12 * wheel, { orbit: { cy: wheel / 2, radius: 0.49 * wheel, phase: (2 * Math.PI * g) / FUNFAIR_GONDOLAS, rate: FUNFAIR_WHEEL_RATE } });
   }
   put('fair_drop_tower', 0.2 * k, 4.2 * k, 0.5, 0.6 * k);
+  // the seat ring rides the mast: from the foot (its model sits at 1.25) to just under the top cap
+  put('fair_drop_seats', 0.2 * k, 4.2 * k, 0.5, 0.6 * k, { ride: { low: -1.15, high: 0.5, period: FUNFAIR_DROP_PERIOD } });
   put('fair_coaster', 1.5 * k, 3.5 * k, 0, 2.0 * k);
   return out;
 }

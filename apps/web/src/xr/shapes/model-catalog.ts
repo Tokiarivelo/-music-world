@@ -89,6 +89,7 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:fair_carousel': { file: 'fair_carousel', forward: 'x', natural: true },
   'recipe:fair_coaster': { file: 'fair_coaster', forward: 'x', natural: true },
   'recipe:fair_drop_tower': { file: 'fair_drop_tower', forward: 'x', natural: true },
+  'recipe:fair_drop_seats': { file: 'fair_drop_seats', forward: 'x', natural: true },
   'recipe:fair_big_top': { file: 'fair_big_top', forward: 'x', natural: true },
   // Transit (`scripts/blender/build_transit.py`): the metro cars and the cable car cabin of a town or city.
   'recipe:metro_head': { file: 'metro_head', forward: 'x', natural: true },

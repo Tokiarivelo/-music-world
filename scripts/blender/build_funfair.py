@@ -28,7 +28,8 @@ BUDGET = {
     "fair_ferris_gondola": 500,
     "fair_carousel": 3800,
     "fair_coaster": 3800,
-    "fair_drop_tower": 3200,
+    "fair_drop_tower": 2600,
+    "fair_drop_seats": 700,
     "fair_big_top": 3000,
 }
 
@@ -198,8 +199,8 @@ def fair_coaster() -> bpy.types.Object:
 
 
 def fair_drop_tower() -> bpy.types.Object:
-    """Drop tower: a lattice mast with horizontal ties, a ring of outward-facing seats at two thirds height, a lit top
-    cap and a mast light. Width 0.30, height 2.0."""
+    """Drop tower: a lattice mast with horizontal ties, a lit top
+    cap (the seat ring is its own model, `fair_drop_seats`, so it can ride the mast) and a mast light. Width 0.30, height 2.0."""
     b = Builder()
     b.cylinder((0, 0, 0.0), (0, 0, 0.03), 0.17, 0.17, lin("#8a8a86"), seg=12)
     for sx in (-1, 1):
@@ -213,18 +214,25 @@ def fair_drop_tower() -> bpy.types.Object:
             for s in (-1, 1):
                 b.cylinder((-w, s * w, z - 0.05), (w, s * w, z), 0.004, 0.004, STEEL, seg=4)
                 b.cylinder((s * w, -w, z - 0.05), (s * w, w, z), 0.004, 0.004, STEEL, seg=4)
-    z = 1.25
-    b.cylinder((0, 0, z), (0, 0, z + 0.05), 0.15, 0.15, BLUE, seg=16)  # seat ring
-    for k in range(10):
-        a = 2 * PI * k / 10
-        b.box((math.cos(a) * 0.145, math.sin(a) * 0.145, z - 0.02), (0.045, 0.03, 0.06), GOLD, rot_z=a)
-        b.cylinder((math.cos(a) * 0.145, math.sin(a) * 0.145, z - 0.03), (math.cos(a) * 0.145, math.sin(a) * 0.145, z + 0.1), 0.004, 0.004, DARK, seg=4)
     b.cylinder((0, 0, 1.90), (0, 0, 1.97), 0.09, 0.07, RED, seg=8)
     for k in range(3):
         b.sphere((0, 0, 1.99 + k * 0.012), (0.016, 0.016, 0.01), lin("#ffcf4d"), seg=5, rings=3)
     b.cylinder((0, 0, 2.0), (0, 0, 2.1), 0.006, 0.003, STEEL, seg=4)
     b.sphere((0, 0, 2.105), (0.011, 0.011, 0.011), lin("#ff3b30"), seg=5, rings=3)
     return b.finish("fair_drop_tower", BUDGET["fair_drop_tower"], 0.25)
+
+
+def fair_drop_seats() -> bpy.types.Object:
+    """The moving part of the drop tower: a ring of ten outward-facing seats with restraint bars, modelled at its low
+    position (z = 1.25 in the tower frame, the tower model keeps the mast); the engine lifts and drops it along the mast."""
+    b = Builder()
+    z = 1.25
+    b.cylinder((0, 0, z), (0, 0, z + 0.05), 0.15, 0.15, BLUE, seg=16)  # seat ring
+    for k in range(10):
+        a = 2 * PI * k / 10
+        b.box((math.cos(a) * 0.145, math.sin(a) * 0.145, z - 0.02), (0.045, 0.03, 0.06), GOLD, rot_z=a)
+        b.cylinder((math.cos(a) * 0.145, math.sin(a) * 0.145, z - 0.03), (math.cos(a) * 0.145, math.sin(a) * 0.145, z + 0.1), 0.004, 0.004, DARK, seg=4)
+    return b.finish("fair_drop_seats", BUDGET["fair_drop_seats"], 0.25)
 
 
 def fair_big_top() -> bpy.types.Object:
@@ -260,6 +268,7 @@ FAIR = {
     "fair_carousel": fair_carousel,
     "fair_coaster": fair_coaster,
     "fair_drop_tower": fair_drop_tower,
+    "fair_drop_seats": fair_drop_seats,
     "fair_big_top": fair_big_top,
 }
 
