@@ -570,5 +570,7 @@
   "vertex.falloff.linear": "Linéaire",
   "vertex.falloff.none": "Aucune (tous pareil)",
   "vertex.symmetry": "Miroir gauche-droite (x)",
-  "vertex.clear": "Tout désélectionner"
+  "vertex.clear": "Tout désélectionner",
+  "vertex.budget": "Maillage {mesh} triangles, objet {total} / {max}.",
+  "vertex.overBudget": "Budget dépassé ({total} / {max}) : le déplacement est refusé tant que vous n’enlevez pas de triangles."
 }

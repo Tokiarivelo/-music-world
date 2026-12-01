@@ -18,6 +18,7 @@ import {
 } from '../lib/node-model';
 import { DEFAULT_VERTEX_SETTINGS, moveNodeVertices, vertexWorldPoints, type VertexSettings } from '../lib/vertex-edit';
 import { VertexPanel } from './VertexPanel';
+import { meshBudget } from '../lib/budget-model';
 import { copyBuiltinAsMesh, copyStockAsRecipe, isGeneratorKind, recipeOf, resetBuiltinKind } from '../lib/object-source';
 import { kindRecipe } from '@/xr/shapes/builtin-shapes';
 import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/object-stage';
@@ -100,6 +101,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
     () => (vertexNode ? { id: vertexNode.id, points: vertexWorldPoints(nodes, vertexNode.id), selected: vertexPicked } : null),
     [vertexNode, nodes, vertexPicked],
   );
+  const vertexBudget = useMemo(() => (vertexNode && recipe ? meshBudget(recipe, vertexNode.id, draft.palette) : undefined), [vertexNode, recipe, draft.palette]);
   const pickVertex = useCallback(
     (at: number | null, additive: boolean) => setVertexPicked((cur) => (at === null ? (additive ? cur : []) : additive ? (cur.includes(at) ? cur.filter((v) => v !== at) : [...cur, at]) : [at])),
     [],
@@ -272,7 +274,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               onMarquee={() => undefined}
               vertexEdit={vertexEdit}
               onVertexPick={pickVertex}
-              onVertexMove={(d) => vertexNode && change(moveNodeVertices(nodes, vertexNode.id, vertexPicked, { x: d[0], y: d[1], z: d[2] }, vertexSettings))}
+              onVertexMove={(d) => vertexNode && vertexBudget?.allowed !== false && change(moveNodeVertices(nodes, vertexNode.id, vertexPicked, { x: d[0], y: d[1], z: d[2] }, vertexSettings))}
               onTransform={(next) => change(next)}
               onStats={setStats}
             />
@@ -317,6 +319,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               active={vertexNode !== null}
               settings={vertexSettings}
               selectedCount={vertexPicked.length}
+              budget={vertexBudget}
               onToggle={() => { setVertexOn((on) => !on); setVertexPicked([]); }}
               onSettings={setVertexSettings}
               onClear={() => setVertexPicked([])}

@@ -111,7 +111,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 14_
 - [x] 7.2 Stage tool: vertex picking, move with soft falloff, symmetry toggle, history
   - _Requirements: 14_
-- [ ] 7.3 Triangle budget guard and live counter while editing a mesh node
+- [x] 7.3 Triangle budget guard and live counter while editing a mesh node
   - _Requirements: 14, 16_
 - [ ] 7.4 Docs, handoff, tick, PR merged
 

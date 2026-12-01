@@ -570,5 +570,7 @@
   "vertex.falloff.linear": "Mahitsy",
   "vertex.falloff.none": "Tsy misy (mitovy daholo)",
   "vertex.symmetry": "Fitaratra havia-havanana (x)",
-  "vertex.clear": "Esory daholo ny fanendrena"
+  "vertex.clear": "Esory daholo ny fanendrena",
+  "vertex.budget": "Mesh {mesh} telozoro, zavatra {total} / {max}.",
+  "vertex.overBudget": "Tafahoatra ny teti-bola ({total} / {max}): tsy azo afindra raha tsy manala telozoro."
 }

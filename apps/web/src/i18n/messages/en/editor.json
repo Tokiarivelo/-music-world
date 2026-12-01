@@ -570,5 +570,7 @@
   "vertex.falloff.linear": "Linear",
   "vertex.falloff.none": "None (all the same)",
   "vertex.symmetry": "Mirror left and right (x)",
-  "vertex.clear": "Deselect all"
+  "vertex.clear": "Deselect all",
+  "vertex.budget": "Mesh {mesh} triangles, object {total} / {max}.",
+  "vertex.overBudget": "Over budget ({total} / {max}): moving is refused until you remove triangles."
 }

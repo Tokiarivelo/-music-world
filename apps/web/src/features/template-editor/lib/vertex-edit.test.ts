@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { vertexPositions } from '@/xr/shapes/mesh-edit';
+import { NEON_NOCTURNE } from '@/templates/default';
+import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import { addNode, type PartNode } from './node-model';
 import { DEFAULT_VERTEX_SETTINGS, moveNodeVertices, pickVertexOnRay, selectionCentre, toLocalDelta, vertexWorldPoints } from './vertex-edit';
 
@@ -45,5 +47,24 @@ describe('vertex edit helpers (13-authored-models 7.2)', () => {
     expect(selectionCentre(points, [0, 1])).toEqual({ x: 1, y: 0, z: 0 });
     expect(selectionCentre(points, [])).toBeNull();
     expect(selectionCentre(points, [9])).toBeNull();
+  });
+});
+
+describe('mesh budget guard (13-authored-models 7.3)', () => {
+  const recipe = (max: number, extra = false) => {
+    const [box] = addNode([], 'box', null);
+    return { ...structuredClone(STOCK_RECIPES[0]!), name: 'm', nodes: [...node(), ...(extra ? [{ ...box!, id: 'b' }] : [])], parts: [], variants: [], model: null, budget: { maxTriangles: max } } as unknown as Parameters<typeof import('./budget-model').meshBudget>[0];
+  };
+
+  it('counts the mesh and the recipe against the budget', async () => {
+    const { meshBudget } = await import('./budget-model');
+    expect(meshBudget(recipe(500), 'm', NEON_NOCTURNE.palette)).toMatchObject({ meshTriangles: 1, triangles: 1, max: 500, allowed: true });
+  });
+
+  it('refuses moves while the recipe is over its budget', async () => {
+    const { meshBudget } = await import('./budget-model');
+    const over = meshBudget(recipe(5, true), 'm', NEON_NOCTURNE.palette);
+    expect(over.triangles).toBe(13);
+    expect(over.allowed).toBe(false);
   });
 });

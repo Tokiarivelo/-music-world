@@ -27,4 +27,11 @@ describe('VertexPanel (13-authored-models 7.2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Deselect all' }));
     expect(onClear).toHaveBeenCalled();
   });
+
+  it('shows the live triangle count and warns when over budget', () => {
+    const { rerender } = render(<VertexPanel active settings={DEFAULT_VERTEX_SETTINGS} selectedCount={0} budget={{ meshTriangles: 40, triangles: 60, max: 100, allowed: true }} onToggle={() => undefined} onSettings={() => undefined} onClear={() => undefined} />);
+    expect(screen.getByRole('status').textContent).toContain('Mesh 40 triangles, object 60 / 100');
+    rerender(<VertexPanel active settings={DEFAULT_VERTEX_SETTINGS} selectedCount={0} budget={{ meshTriangles: 40, triangles: 120, max: 100, allowed: false }} onToggle={() => undefined} onSettings={() => undefined} onClear={() => undefined} />);
+    expect(screen.getByRole('status').textContent).toContain('Over budget');
+  });
 });
