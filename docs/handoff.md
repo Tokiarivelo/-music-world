@@ -34,6 +34,8 @@ Read docs/handoff.md and continue with the next actions.
 - `editability.ts`: table of every builtin kind, engine object and generator with route and state; test fails on a missing kind. Inventory badge and "not editable yet" filter.
 - Primitives: `lathe` (`rings`) and `loft` (`loft` top section) in pydantic, `node-builder.ts`, inspector, parity fixtures; `make schemas` run. `extrude` and `bevel` already existed.
 - Stock recipes for the 8 remaining builtin kinds plus `train` and `cabin`; `STOCK_OF` maps kinds, so "customise" works for all 12; proportion and budget tests.
+- Fix: in a literal city a building is built once (`overflow` in `buildSpawnPlan`): the demo song had 169 building notes for 48 New York lots, so lots were rebuilt about 3.5 times; the extra notes become trees, cars, bushes. Test `engine/city-build-once.test.ts`.
+- Open: `spawn-plan.test.ts` and `world-state.property.test.ts` property tests take 60+ s and time out (also on `main`).
 - Also: `HDRLoader` replaces the deprecated `RGBELoader` (`polished-materials.ts`).
 - Open: the recipes are editable copies, the world still draws the procedural shapes; train and cabin are not engine-object entries yet. Not seen on screen (software GL): ring and loft fields, badge filter, new stock objects.
 - Checks: vitest (web), `test_shape_schema.py`, `tsc --noEmit` clean.
