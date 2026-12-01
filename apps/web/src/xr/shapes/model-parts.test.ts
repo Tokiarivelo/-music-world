@@ -5,6 +5,7 @@ import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
 import { describe, expect, it } from 'vitest';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bakeModel, paletteRoleOf } from './model-bake';
+import { anchorOf } from './model-anchors';
 import { modelPartsOf, parseModelParts, partsOfScene } from './model-parts';
 
 describe('model parts (13-authored-models 1.3)', () => {
@@ -118,5 +119,38 @@ describe('morphs and anchors (13-authored-models 2.1)', () => {
     const model = modelPartsOf(scene)!;
     expect(model.morphNames).toEqual([]);
     expect(model.anchors).toEqual([]);
+  });
+});
+
+describe('anchorOf (13-authored-models 2.4)', () => {
+  const scene = () => {
+    const s = new Group();
+    const body = new Mesh(new BoxGeometry(4, 2, 2), new MeshStandardMaterial());
+    body.name = 'body';
+    body.position.set(0, 1, 0);
+    const tip = new Object3D();
+    tip.name = 'anchor:tip';
+    tip.position.set(2, 1, 0);
+    s.add(body, tip);
+    return modelPartsOf(s)!;
+  };
+  const block = (rotation = { x: 0, y: 0, z: 0 }) => ({ file: 'x', forward: 'x' as const, flip: false, scale: 1, rotation, tint: null, overrides: {}, morphs: {} });
+
+  it('follows the fit of the model: longest side 1, base on y = 0', () => {
+    const p = anchorOf(scene(), block(), { forward: 'x', flip: false, scale: 1 }, 'tip')!;
+    expect(p[0]).toBeCloseTo(0.5);
+    expect(p[1]).toBeCloseTo(0.25); // half the height of the 2:4 body, same scale on every axis at footprint = nominal height
+    expect(p[2]).toBeCloseTo(0);
+  });
+
+  it('follows the flip, the block turn and the instance height compensation', () => {
+    expect(anchorOf(scene(), block(), { forward: 'x', flip: true, scale: 1 }, 'tip')![0]).toBeCloseTo(-0.5);
+    const turned = anchorOf(scene(), block({ x: 0, y: 90, z: 0 }), { forward: 'x', flip: false, scale: 1 }, 'tip')!;
+    expect(Math.abs(turned[2])).toBeCloseTo(0.5, 1);
+    expect(anchorOf(scene(), block(), { forward: 'x', flip: false, scale: 1 }, 'tip', 1, 0.5)![1]).toBeCloseTo(0.5);
+  });
+
+  it('answers null for an unknown anchor', () => {
+    expect(anchorOf(scene(), block(), { forward: 'x', flip: false, scale: 1 }, 'door')).toBeNull();
   });
 });

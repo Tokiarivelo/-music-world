@@ -499,5 +499,6 @@
   "model.tintClear": "Tsy misy loko",
   "model.morphs": "Endrika (shape keys)",
   "model.morph": "{name} {value}",
-  "model.resetSettings": "Averina ny fanamboarana ny maodely"
+  "model.resetSettings": "Averina ny fanamboarana ny maodely",
+  "model.anchors": "Tsipika (tanana mavo): {names}"
 }

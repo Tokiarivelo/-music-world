@@ -36,3 +36,10 @@ describe('ModelSettings (13-authored-models 2.3)', () => {
     expect(screen.queryByText('Shape keys')).toBeNull();
   });
 });
+
+describe('ModelSettings anchors (13-authored-models 2.4)', () => {
+  it('lists the anchors of the file', () => {
+    render(<ModelSettings block={BLOCK} morphNames={[]} anchorNames={['trunk_tip', 'door']} onChange={() => undefined} />);
+    expect(screen.getByText(/trunk_tip, door/)).toBeTruthy();
+  });
+});

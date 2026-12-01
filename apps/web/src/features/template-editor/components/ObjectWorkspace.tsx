@@ -22,6 +22,7 @@ import type { WorkspaceCommand } from '../lib/shortcuts';
 import { BudgetMeter } from './BudgetMeter';
 import { ModelInspector } from './ModelInspector';
 import { ModelSettings } from './ModelSettings';
+import { bakedAnchors } from '@/xr/shapes/model-anchors';
 import { ModelOutliner } from './ModelOutliner';
 import { ObjectHistoryBar } from './ObjectHistoryBar';
 import { PartInspector } from './PartInspector';
@@ -42,6 +43,7 @@ export interface ObjectWorkspaceProps extends Pick<SectionProps, 'draft' | 'upda
 }
 
 const NO_NODES: readonly PartNode[] = [];
+const NO_ANCHORS: readonly { name: string; position: readonly [number, number, number] }[] = [];
 const NO_STATS: StageStats = { triangles: 0, size: [0, 0, 0] };
 
 /**
@@ -79,6 +81,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
   const modelMaterials = useMemo<Record<string, string>>(() => Object.fromEntries(loaded?.parts.map((p) => [p.name, p.material]) ?? []), [loaded]);
   const modelSideOf = useMemo(() => (loaded ? modelSide(loaded) : 1), [loaded]);
   const baked = useMemo(() => (loaded && block ? bakeParts(loaded, block, draft.palette) : null), [loaded, block, draft.palette]);
+  const anchors = useMemo(() => (loaded && block ? bakedAnchors(loaded, block) : NO_ANCHORS), [loaded, block]);
   const modelMode = baked !== null;
   /** Selected ids that still exist (node ids, or part names of the model); the last one is the primary (inspector, gizmo). */
   const selection = useMemo(() => picked.filter((id) => (modelMode ? modelNames.includes(id) : nodes.some((n) => n.id === id))), [picked, nodes, modelMode, modelNames]);
@@ -221,6 +224,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               request={request}
               modelKind={kind}
               modelParts={baked}
+              modelAnchors={anchors}
               onModelTransform={transformModel}
               onPick={pick}
               onBox={box}
@@ -267,7 +271,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
           <Section title={t('workspace.budget')}>
             <BudgetMeter draft={draft} recipe={recipe} />
           </Section>
-          {modelMode && block ? <ModelSettings block={block} morphNames={loaded?.morphNames ?? []} onChange={changeModel} /> : null}
+          {modelMode && block ? <ModelSettings block={block} morphNames={loaded?.morphNames ?? []} anchorNames={anchors.map((a) => a.name)} onChange={changeModel} /> : null}
           {modelMode && block ? <ModelInspector block={block} selection={selection} materials={modelMaterials} onChange={changeModel} /> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
           <VariantsPanel draft={draft} update={history.edit} index={index} />
         </aside>

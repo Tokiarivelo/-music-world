@@ -499,5 +499,6 @@
   "model.tintClear": "Sans teinte",
   "model.morphs": "Formes (shape keys)",
   "model.morph": "{name} {value}",
-  "model.resetSettings": "Réinitialiser les réglages du modèle"
+  "model.resetSettings": "Réinitialiser les réglages du modèle",
+  "model.anchors": "Ancres (poignées jaunes) : {names}"
 }

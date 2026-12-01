@@ -14,11 +14,13 @@ export interface ModelSettingsProps {
   block: ModelBlock;
   /** Names of the shape keys of the file (`ModelParts.morphNames`). */
   morphNames: readonly string[];
+  /** Names of the anchors of the file, shown as handles in the viewport. */
+  anchorNames?: readonly string[];
   onChange(block: ModelBlock): void;
 }
 
 /** The model as a whole: scale, turn, tint and one slider per shape key. Part edits are in `ModelInspector`. */
-export function ModelSettings({ block, morphNames, onChange }: ModelSettingsProps) {
+export function ModelSettings({ block, morphNames, anchorNames = [], onChange }: ModelSettingsProps) {
   const t = useT('editor');
   const id = useId();
   const rotation = block.rotation ?? { x: 0, y: 0, z: 0 };
@@ -57,6 +59,7 @@ export function ModelSettings({ block, morphNames, onChange }: ModelSettingsProp
           })}
         </fieldset>
       )}
+      {anchorNames.length > 0 && <p className="text-xs opacity-70">{t('model.anchors', { names: anchorNames.join(', ') })}</p>}
       <button type="button" className={`self-start rounded-full border border-white/30 px-3 py-1 text-sm hover:bg-white/10 ${FOCUS}`} onClick={() => onChange(resetModelSettings(block))}>
         {t('model.resetSettings')}
       </button>

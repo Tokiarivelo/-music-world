@@ -499,5 +499,6 @@
   "model.tintClear": "No tint",
   "model.morphs": "Shape keys",
   "model.morph": "{name} {value}",
-  "model.resetSettings": "Reset the model settings"
+  "model.resetSettings": "Reset the model settings",
+  "model.anchors": "Anchors (yellow handles): {names}"
 }

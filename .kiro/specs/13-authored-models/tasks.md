@@ -37,7 +37,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 4, 6_
 - [x] 2.3 Editor "Model" inspector: scale, rotation, tint, one slider per morph, reset; values saved in the recipe
   - _Requirements: 4_
-- [ ] 2.4 Anchors shown as handles in the viewport; `anchorOf(kind, name)` pure helper for placement and animation hooks
+- [x] 2.4 Anchors shown as handles in the viewport; `anchorOf(kind, name)` pure helper for placement and animation hooks
   - _Requirements: 5_
 - [ ] 2.5 Blender: shape keys (`gros`, `haut`, `large`) on the elephant and one building; `build_*.py` and checker updated
   - _Requirements: 4_
