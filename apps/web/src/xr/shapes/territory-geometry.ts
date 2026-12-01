@@ -6,7 +6,7 @@
  * placement uses so every road leaves the grid exactly where a street does.
  */
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
-import { STREET_HALF, type City } from '@/engine/city';
+import { type City } from '@/engine/city';
 import { hashSeed, mulberry32 } from '@/engine/prng';
 
 export interface TerritoryLook {
@@ -251,6 +251,7 @@ function pine(soup: Soup, x: number, y: number, z: number, s: number): void {
 
 export function buildTerritory(city: City, seed: number, look: TerritoryLook): Territory {
   const half = city.half;
+  const STREET_HALF = city.streetHalf; // the exit roads are as wide as the streets they continue
   const rng = mulberry32(hashSeed(seed, 'territory'));
   const desert = isDesertLook(look.terrain);
   const terrain = new Color(look.terrain);

@@ -10,7 +10,7 @@
  * The world is a pure function of `(plan, t)`: the whole song is simulated once per plan in fixed steps (a table of
  * poses) and every query reads it, so a seek lands exactly where playing would have been.
  */
-import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, STREET_HALF, type City } from './city';
+import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, type City } from './city';
 import { hashSeed, mulberry32, uniform } from './prng';
 import type { Pose } from './motion';
 import type { SpawnPlan } from './spawn-plan';
@@ -18,11 +18,13 @@ import type { SpawnPlan } from './spawn-plan';
 type VehicleKind = 'car' | 'bicycle';
 export const STREET_VEHICLES: ReadonlySet<string> = new Set(['car', 'bicycle']);
 
-const LANE = 0.07;
+/** Lane centre from the street axis, as a share of the street's half width (0.07 on the small streets). */
+const LANE_SHARE = 0.07 / 0.15;
 const TURN_RADIUS = 0.1;
 const DT = 0.1;
 const STEP = 0.02; // spacing of the route samples
-const STOP_BEFORE = STREET_HALF + 0.05; // stop line: this far from the crossing centre
+/** Stop line: this far from the crossing centre (the street's half width plus a margin). */
+const stopBefore = (city: City): number => city.streetHalf + 0.05;
 const BRAKE = 1.1; // comfortable deceleration, plate m/s²
 const ACCEL = 0.7;
 const MIN_GAP = 0.05;
@@ -103,7 +105,7 @@ function routeOf(city: City, i0: number, j0: number, i1: number, j1: number, lin
       const u = e.dx !== 0 ? (c - e.ax) * e.dx : (c - e.az) * e.dz; // distance along the edge from its start to the crossing
       const sx = e.axis === 0 ? c : rowZ[k]!;
       const sz = e.axis === 0 ? rowZ[k]! : c;
-      stops.push({ s: start + u - STOP_BEFORE, axis: e.axis, phase: signalPhase(sx, sz) });
+      stops.push({ s: start + u - stopBefore(city), axis: e.axis, phase: signalPhase(sx, sz) });
     }
     const [ox, oz, a0] = corners[k]!;
     for (let m = 1; m <= 6; m += 1) {
@@ -216,7 +218,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
     // Slot k is for the k-th note that lands: a route inside the part of the city that has grown by then.
     const share = Math.sqrt((rank + 0.5) / count);
     const upTo = Math.max(1, Math.floor(pool.length * Math.min(1, 0.12 + 0.9 * share)));
-    const lane = kind === 'car' ? LANE : LANE + 0.025;
+    const lane = city.streetHalf * (kind === 'car' ? LANE_SHARE : LANE_SHARE + 0.025 / 0.15);
     let best: { spec: Spec; f: number } | null = null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const spec = pool[Math.floor(rng() * upTo)]!;

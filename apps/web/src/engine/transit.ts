@@ -4,7 +4,7 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
-import { STREET_HALF, type City } from './city';
+import { type City } from './city';
 
 export interface RailLine {
   readonly id: 'A' | 'B';
@@ -52,7 +52,7 @@ export function metroLines(city: City): RailLine[] {
     const stations = Array.from({ length: count }, (_, k) => mids[Math.round(((k + 0.5) / count) * mids.length - 0.5)]!);
     const pillars: number[] = [];
     for (let u = from + 0.5; u < to - 0.2; u += 0.75) {
-      if (cross.some((c) => Math.abs(c - u) < STREET_HALF + 0.14)) continue; // never in a crossing
+      if (cross.some((c) => Math.abs(c - u) < city.streetHalf + 0.14)) continue; // never in a crossing
       if (stations.some((s) => Math.abs(s - u) < STATION_LENGTH / 2)) continue; // the station has its own supports
       pillars.push(u);
     }
@@ -113,7 +113,7 @@ export const CABIN_DROP = 0.16;
 export function cableCar(city: City): CableCar | null {
   const lines = uniqueSorted(city.streets.map((s) => s.at));
   if (lines.length < 8) return null;
-  const corner = STREET_HALF + 0.08;
+  const corner = city.streetHalf + 0.08;
   const pylons: Array<readonly [number, number]> = [];
   const lo = Math.floor(lines.length * 0.18);
   const hi = Math.ceil(lines.length * 0.5);

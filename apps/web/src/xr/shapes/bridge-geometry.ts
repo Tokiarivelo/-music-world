@@ -11,7 +11,7 @@
  * fortified gate towers and battlements) and `timber` (covered bridge with a shingled roof, a window band, trestles).
  */
 import { BufferGeometry, Color } from 'three';
-import { BRIDGE_END_Y, BRIDGE_VSCALE, BRIDGE_WSCALE, bridgeDeckRaw, STREET_HALF, type Bridge, type City } from '@/engine/city';
+import { BRIDGE_END_Y, BRIDGE_VSCALE, BRIDGE_WSCALE, bridgeDeckRaw, type Bridge, type City } from '@/engine/city';
 import { MAT } from './bridge-material';
 import { Builder, DAY_TONE, pyramid, ribbon, slab, type CityTone } from './ground-builder';
 
@@ -68,9 +68,9 @@ interface Ctx {
   deck(u: number): number;
 }
 
-function context(b: Builder, br: Bridge): Ctx {
+function context(b: Builder, br: Bridge, streetHalf: number): Ctx {
   const len = br.to - br.from;
-  const w = STREET_HALF + 0.02;
+  const w = streetHalf + 0.02;
   const alongX = br.axis === 'x';
   return {
     b,
@@ -457,7 +457,7 @@ export function buildBridgeGeometry(city: City, tone: CityTone = DAY_TONE): Buff
   const ordered = [...city.bridges].sort((p, q) => Math.hypot(p.axis === 'x' ? (p.from + p.to) / 2 : p.at, p.axis === 'x' ? p.at : (p.from + p.to) / 2) - Math.hypot(q.axis === 'x' ? (q.from + q.to) / 2 : q.at, q.axis === 'x' ? q.at : (q.from + q.to) / 2));
   for (const bridge of ordered) {
     if (bridge.closed) continue;
-    const c = context(b, bridge);
+    const c = context(b, bridge, city.streetHalf);
     const first = b.positions.length / 3;
     switch (bridge.style) {
       case 'suspension':

@@ -5,7 +5,7 @@
  * uses, so every house stands on its lot and no street crosses a house.
  */
 import { BufferGeometry, Color } from 'three';
-import { BEACH_WIDTH, inLake, SIDEWALK, STREET_HALF, type City, type Lake } from '@/engine/city';
+import { BEACH_WIDTH, inLake, type City, type Lake } from '@/engine/city';
 
 const Y_BLOCK = 0.004;
 const Y_YARD = 0.006;
@@ -48,6 +48,9 @@ function along(axis: 'x' | 'z', at: number, u0: number, u1: number, w: number): 
 
 export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): BufferGeometry {
   const b = new Builder(tone);
+  const STREET_HALF = city.streetHalf;
+  const SIDEWALK = city.sidewalk;
+  const wide = STREET_HALF / 0.15; // 1 on the small streets, 6 on New York's
   for (const block of city.blocks) {
     const x0 = block.x0 + STREET_HALF;
     const x1 = block.x1 - STREET_HALF;
@@ -61,8 +64,17 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
       const [ax, az, bx, bz] = along(street.axis, street.at, u0, u1, STREET_HALF);
       b.rect(ax, az, bx, bz, Y_STREET, ASPHALT);
       for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
-        const [dx0, dz0, dx1, dz1] = along(street.axis, street.at, u, u + 0.14, 0.008);
+        const [dx0, dz0, dx1, dz1] = along(street.axis, street.at, u, u + 0.14, 0.008 * Math.sqrt(wide)); // the centre line of a wide street is a little bolder
         b.rect(dx0, dz0, dx1, dz1, Y_MARK, DASH);
+      }
+      if (wide > 2) {
+        // Lane lines of a wide street: one each side of the centre line, and the edge lines at the kerbs.
+        for (const o of [-STREET_HALF * 0.5, STREET_HALF * 0.5]) {
+          for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.3) {
+            const [dx0, dz0, dx1, dz1] = along(street.axis, street.at + o, u, u + 0.14, 0.006);
+            b.rect(dx0, dz0, dx1, dz1, Y_MARK, DASH);
+          }
+        }
       }
     }
   }
@@ -73,7 +85,8 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
       if (inLake(city, sx, sz, 0.35) || Math.hypot(sx, sz) > city.limit) continue;
       const reach = STREET_HALF + 0.1;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        for (let k = -2; k <= 2; k += 1) {
+        const stripes = Math.max(2, Math.round(STREET_HALF / 0.055 - 0.5)); // stripes either side of the centre: 2 on the small streets, more on wide ones
+        for (let k = -stripes; k <= stripes; k += 1) {
           const cx = sx + dx * reach + (dz !== 0 ? k * 0.055 : 0);
           const cz = sz + dz * reach + (dx !== 0 ? k * 0.055 : 0);
           b.rect(cx - (dx !== 0 ? 0.035 : 0.018), cz - (dz !== 0 ? 0.035 : 0.018), cx + (dx !== 0 ? 0.035 : 0.018), cz + (dz !== 0 ? 0.035 : 0.018), Y_MARK, ZEBRA);

@@ -23,10 +23,20 @@ export const BLOCK_PITCH = 2.1;
 export const TOWN_BLOCK_PITCH = 2.1;
 const CELLS = 4; // lots per block side
 /**
- * Real urban norms (`docs/reference/urban-norms.md`): 1 plate unit = 10 m. Manhattan cross streets are 200 ft (61 m) apart, so
- * the block pitch is 6.1; a block holds two lots a side (about 28 m), where the Empire State Building is 129 x 57 m.
+ * The street scale of a template (`docs/reference/urban-norms.md`): 1 plate unit = 10 m. Without a norm a town keeps the small
+ * streets of `STREET_HALF` / `SIDEWALK`; a template with one gets real streets, sidewalks and lots, and every consumer
+ * (traffic, metro, bridges, lamps, zebra crossings) reads them from the city (`City.streetHalf`, `City.sidewalk`).
  */
-export const URBAN_BLOCK_PITCH: Readonly<Record<string, number>> = { 'new-york-skyline': 6.1 };
+export interface UrbanNorm {
+  /** Distance between two street axes. */
+  readonly pitch: number;
+  /** Half width of the asphalt. */
+  readonly streetHalf: number;
+  /** Width of a sidewalk. */
+  readonly sidewalk: number;
+}
+/** Manhattan: 18 m cross streets, 4 m sidewalks, 2 lots of about 28 m a block side (the Empire State Building is 129 x 57 m). */
+export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4 } };
 const URBAN_CELLS = 2;
 /** Radius around the middle of a town park kept free of garden pieces (the monument stands there). */
 const TOWN_PARK_CLEAR = 0.55;
@@ -200,7 +210,8 @@ export interface LampSpot {
 }
 
 /** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
-export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limit?: number }): LampSpot[] {
+export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limit?: number; readonly streetHalf?: number }): LampSpot[] {
+  const kerb = (city.streetHalf ?? STREET_HALF) + 0.035;
   const lines = [...new Set(city.streets.map((s) => s.at))].sort((a, b) => a - b);
   const spots: LampSpot[] = [];
   const add = (x: number, z: number): void => {
@@ -213,8 +224,8 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limi
       for (let k = 0; k < LAMPS_PER_SEGMENT; k += 1) {
         const along = a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1);
         const side = (i + k) % 2 === 0 ? 1 : -1;
-        add(along, at + side * LAMP_KERB); // a street along x
-        add(at - side * LAMP_KERB, along); // a street along z
+        add(along, at + side * kerb); // a street along x
+        add(at - side * kerb, along); // a street along z
       }
     });
   }
@@ -224,6 +235,9 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limi
 export interface City {
   readonly half: number;
   readonly streets: readonly Street[];
+  /** Half width of the asphalt and width of the sidewalks of this city (`UrbanNorm`, or the small defaults). */
+  readonly streetHalf: number;
+  readonly sidewalk: number;
   readonly blocks: readonly Block[];
   /** The zoo estate (the interior of one whole block), or null. */
   readonly zoo: ZooEstate | null;
@@ -347,8 +361,8 @@ export const templateHasZoo = (template: Pick<WorldTemplate, 'recipes'>): boolea
 
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  const pitch = URBAN_BLOCK_PITCH[template.id];
-  return buildCity(seed, worldSize(template), false, pitch !== undefined ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), pitch); // the street grid is the only road network of a city
+  const norm = URBAN_NORM[template.id];
+  return buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
@@ -379,8 +393,8 @@ export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | nu
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', pitchOverride?: number): City {
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${pitchOverride ?? ''}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm): City {
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}` : ''}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -388,10 +402,12 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const roads: RoadNetwork | null = rings ? buildRoads(seed, size) : null;
   const roadDist = (x: number, z: number): number => (roads ? nearestRoad(roads, x, z).dist : Infinity);
   // A template with its own urban norm (`URBAN_BLOCK_PITCH`) cuts big, equal lots like a city; without one, two cells per side means a town.
-  const townMode = cells === TOWN_CELLS && pitchOverride === undefined;
-  const blockPitch = pitchOverride ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
+  const townMode = cells === TOWN_CELLS && !norm;
+  const blockPitch = norm?.pitch ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
+  const streetHalf = norm?.streetHalf ?? STREET_HALF;
+  const sidewalkW = norm?.sidewalk ?? SIDEWALK;
   const cellsPerSide = Math.max(2, Math.round((2 * half) / blockPitch));
-  const edge = half - STREET_HALF - 0.04;
+  const edge = half - streetHalf - 0.04;
   const pitch = (2 * edge) / cellsPerSide;
   const lines = Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch);
   const streets: Street[] = lines.flatMap((at) => [{ axis: 'x' as const, at }, { axis: 'z' as const, at }]);
@@ -438,7 +454,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     const step = 0.04;
     for (let u = -half; u <= half + step; u += step) {
       const [x, z] = at(u);
-      const water = wet(x, z, STREET_HALF + 0.08); // the asphalt is 2 * STREET_HALF wide: a street that only grazes the water is bridged too, never laid over it
+      const water = wet(x, z, streetHalf + 0.08); // the asphalt is 2 * STREET_HALF wide: a street that only grazes the water is bridged too, never laid over it
       if (water && from === null) from = u;
       if ((!water || u > half) && from !== null) {
         bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1, style: 'arch' });
@@ -477,7 +493,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     }
   }
   let zoo: ZooEstate | null = null;
-  const inner = STREET_HALF + SIDEWALK;
+  const inner = streetHalf + sidewalkW;
   for (let i = 0; i < cellsPerSide; i += 1) {
     for (let j = 0; j < cellsPerSide; j += 1) {
       const x0 = lines[i]!;
@@ -502,8 +518,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const split = mulberry32(hashSeed(seed, `split:${i}:${j}`));
       const cut = (span: number): number[] => {
         const total = span - 2 * inner;
-        if (!townMode) return Array.from({ length: cells }, () => total / cells);
-        const f = 0.44 + 0.12 * split();
+        if (!townMode && !norm) return Array.from({ length: cells }, () => total / cells);
+        const f = norm ? 0.34 + 0.32 * split() : 0.44 + 0.12 * split(); // a city block is cut where its own seed says: wide and narrow lots, never a chessboard
         return [total * f, total * (1 - f)];
       };
       const cw = cut(x1 - x0);
@@ -581,7 +597,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   monuments.sort((p, q) => p.key - q.key);
 
   const lights: TrafficLight[] = [];
-  const off = STREET_HALF + SIDEWALK * 0.5;
+  const off = streetHalf + sidewalkW * 0.5;
   for (const sx of lines) {
     for (const sz of lines) {
       if (wet(sx, sz, 0.3) || Math.hypot(sx, sz) > limit) continue;
@@ -601,8 +617,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
 
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const lamps = lampSpots({ streets, half, limit });
-  const sidewalk = STREET_HALF + SIDEWALK * 0.78;
+  const lamps = lampSpots({ streets, half, limit, streetHalf });
+  const sidewalk = streetHalf + sidewalkW * 0.78;
   for (const block of blocks) {
     for (const t of [0.25, 0.5, 0.75] as const) {
       const sides: Array<[number, number, number]> = [
@@ -621,7 +637,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, blocks, zoo, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, streetHalf, sidewalk: sidewalkW, blocks, zoo, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }
