@@ -135,4 +135,4 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 15_
 - [ ] 8.7 `xr-verify` on a Quest with an edited bridge and river, perf budget
   - _Requirements: 16_
-- [ ] 8.8 Docs, handoff, tick, PR merged
+- [x] 8.8 Docs, handoff, tick, PR merged

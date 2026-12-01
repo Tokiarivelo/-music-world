@@ -139,3 +139,19 @@ pieces are editable, not their layout rules.
   The city buildings keep `building_<variant>`. Proportions and the instance size stay those of the kind. In the inventory the recipe is shown on the
   builtin kind it stands in for (`InventoryObject.customised`, `recipeIndex` of the recipe), not as an object of its own; it cannot be renamed.
 - Not seen on screen: the ring and loft inspector fields, the new stock objects in the object editor, the badge filter.
+
+## As built (phase 8, `phase-K08-generator-params`)
+
+- Schema: `WorldTemplate.generators` = `Generators { bridge, land, roads, rail }`, each a bounded pydantic model with optional
+  values (`BridgeParams`, `LandParams`, `RoadParams`, `RailParams`); a missing value keeps the engine default. JSON keys are camelCase
+  and equal the engine names (`BridgeSpec`, `LandNorm`, `RoadNorm`, `RailSpec`).
+- Engine: `cityOf` passes `landOverrideOf` / `roadOverrideOf` to `buildCity` (they are part of the cache key) and lays the bridge
+  proportions and the rail gauge on a copy of the cached city (`City.bridgeSpec`, `City.rail`). Overrides win over the template's urban norm.
+- Editor: `lib/param-schema.ts` (`ParamDef`, clamp, resolve, prune: only values that differ from the default are stored),
+  `ParamControls` (one slider per `ParamDef`), `lib/generator-params.ts` (the four groups and `withGeneratorValues`),
+  `GeneratorsSection` in the template form. Defaults shown are those of the template's norm or of a town.
+- Rail sleepers: a recipe named `rail_tie` is normalised to a unit footprint and placed by `tieMatrices` as one instanced mesh
+  (`transit:ties`, one draw call, at most `MAX_TIES_PER_LINE` per line) in place of the box sleepers.
+- Moderation page lists the groups a template tunes (`customisedGenerators`); values are validated by the schema on upload.
+- Open: bridge tower, deck segment and lamp as recipes (8.5c: bridge geometry is one merged mesh per bridge); Quest check (8.7, human);
+  `rail_tie` is not yet listed in the editor inventory (it is editable as an ordinary recipe). Nothing seen on screen.
