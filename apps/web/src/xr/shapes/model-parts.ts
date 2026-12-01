@@ -74,9 +74,11 @@ export function anchorsOfScene(scene: Object3D): ModelAnchor[] {
   const anchors: ModelAnchor[] = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
-    if (!o.name.startsWith(ANCHOR_PREFIX) || o.name.length === ANCHOR_PREFIX.length) return;
+    // GLTFLoader strips `:` from node names and keeps the file's own name in `userData.name`.
+    const name = typeof o.userData.name === 'string' ? o.userData.name : o.name;
+    if (!name.startsWith(ANCHOR_PREFIX) || name.length === ANCHOR_PREFIX.length) return;
     const p = o.getWorldPosition(new Vector3());
-    anchors.push({ name: o.name.slice(ANCHOR_PREFIX.length), position: [p.x, p.y, p.z] });
+    anchors.push({ name: name.slice(ANCHOR_PREFIX.length), position: [p.x, p.y, p.z] });
   });
   return anchors;
 }

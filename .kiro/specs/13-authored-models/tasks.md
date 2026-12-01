@@ -39,7 +39,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 4_
 - [x] 2.4 Anchors shown as handles in the viewport; `anchorOf(kind, name)` pure helper for placement and animation hooks
   - _Requirements: 5_
-- [ ] 2.5 Blender: shape keys (`gros`, `haut`, `large`) on the elephant and one building; `build_*.py` and checker updated
+- [x] 2.5 Blender: shape keys (`gros`, `haut`, `large`) on the elephant and one building; `build_*.py` and checker updated
   - _Requirements: 4_
 - [ ] 2.6 Variants: a recipe can name N morph presets used as instance variants (one `InstancedMesh` per variant, budget test)
   - _Requirements: 4, 6_

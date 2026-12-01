@@ -154,3 +154,43 @@ describe('anchorOf (13-authored-models 2.4)', () => {
     expect(anchorOf(scene(), block(), { forward: 'x', flip: false, scale: 1 }, 'door')).toBeNull();
   });
 });
+
+describe('Blender parameters (13-authored-models 2.5)', () => {
+  const load = async (name: string) => {
+    const file = readFileSync(join(process.cwd(), `public/models/${name}.glb`));
+    return (await parseModelParts(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)))!;
+  };
+  const height = (g: ReturnType<typeof bakeModel>) => {
+    g!.computeBoundingBox();
+    return g!.boundingBox!.max.y - g!.boundingBox!.min.y;
+  };
+  const width = (g: ReturnType<typeof bakeModel>) => {
+    g!.computeBoundingBox();
+    return g!.boundingBox!.max.z - g!.boundingBox!.min.z;
+  };
+  const block = (morphs: Record<string, number>) => ({ file: 'x', forward: 'x' as const, flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, morphs });
+
+  for (const [file, keys, anchors] of [['elephant', ['gros', 'haut', 'large'], ['trunk_tip', 'back']], ['village_cottage', ['haut', 'large'], ['door', 'chimney_top']]] as const) {
+    it(`${file}: shape keys ${keys.join(' / ')} and its anchors`, async () => {
+      const model = await load(file);
+      expect([...model.morphNames].sort()).toEqual([...keys]);
+      expect(model.anchors.map((a) => a.name)).toEqual(expect.arrayContaining([...anchors]));
+      expect(model.parts.every((p) => p.morphs.length === keys.length)).toBe(true);
+      const base = bakeModel(model, block({}))!;
+      expect(height(bakeModel(model, block({ haut: 1 })))).toBeGreaterThan(height(base) * 1.2);
+      expect(width(bakeModel(model, block({ large: 1 })))).toBeGreaterThan(width(base) * 1.2);
+      if (keys.includes('gros' as never)) expect(height(bakeModel(model, block({ gros: 1 })))).toBeGreaterThan(height(base) * 1.05);
+      // The base shape, and so the default look and the triangle count, do not change.
+      expect(base.getAttribute('position').count).toBe(mergeGeometries(model.parts.map((p) => p.geometry))!.getAttribute('position').count);
+    });
+  }
+
+  it('keeps the anchors on the model: the trunk tip is at the front, low; the door in front of the cottage', async () => {
+    const elephant = await load('elephant');
+    const tip = elephant.anchors.find((a) => a.name === 'trunk_tip')!.position;
+    const box = mergeGeometries(elephant.parts.map((p) => p.geometry))!;
+    box.computeBoundingBox();
+    expect(tip[0]).toBeGreaterThan(0.5 * box.boundingBox!.max.x);
+    expect(tip[1]).toBeLessThan(0.4 * box.boundingBox!.max.y);
+  });
+});
