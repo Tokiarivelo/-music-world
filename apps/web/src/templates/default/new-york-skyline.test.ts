@@ -44,6 +44,14 @@ describe('new-york-skyline featured template', () => {
     }
   });
 
+  it('scales the land to the city: a wider river, bigger mountains', () => {
+    const city = cityOf(NY, 1)!;
+    expect(city.land.river).toBeGreaterThan(2);
+    expect(city.land.mountainH).toBeGreaterThan(city.land.mountainR);
+    expect(city.river!.halfWidth).toBeGreaterThan(2.5);
+    expect(city.lots.every((l) => Math.hypot(l.x, l.z) <= city.limit)).toBe(true);
+  });
+
   it('has a funfair block with every ride inside its estate, the wheel and the carousel turning, and a model file per kind', () => {
     const city = cityOf(NY, 1)!;
     expect(city.funfair).not.toBeNull();

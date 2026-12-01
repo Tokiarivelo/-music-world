@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-01 · **Last updated by:** Claude Code (New York Skyline: buildings, urban norm, funfair)
+> **Date:** 2026-12-01 · **Last updated by:** Claude Code (New York Skyline: avenues, land scale, drop tower)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -36,12 +36,13 @@ Read docs/handoff.md and continue with the next actions.
 - Urban norm per template (`URBAN_NORM` in `engine/city.ts`): Manhattan street width, sidewalk, lot cuts; `City.streetHalf/sidewalk/propScale/transitScale` read by traffic, transit, bridges, lamps, walk camera. Notes: `docs/reference/urban-norms.md`.
 - Seventeen building variants in urban-norm cities (`URBAN_VARIANT_TABLE`, variants 9-16 = extra InstancedMeshes in `structure-view.ts`).
 - Funfair block (`City.funfair`, `engine/funfair.ts`, `scripts/blender/build_funfair.py`, `ZooView` reused with `spin`/`orbit` items): wheel with 12 gondolas and carousel turn on the audio clock.
-- Not seen on screen (software GL cannot render here): everything above was checked by tests and offline Blender previews only. Not done: avenues/rectangular blocks (`lines` still shared and square), mountains and river rescale, drop-tower seats do not move.
+- Second pass (same branch): avenues and rectangular blocks (`UrbanNorm.avenue`, `City.avenueHalf`, `streetGrid(city)` gives `xs` avenues / `zs` cross streets; blocks 17 x 7.6, lots cut by count `URBAN_LOT`); mountains x2 radius x5 height and river x2.6 wide (`UrbanNorm.land`, `City.land`); drop tower seats ride the mast (`fair_drop_seats`, `rideFraction`, `ZooItem.ride`).
+- Not seen on screen (software GL cannot render here): everything above was checked by tests and offline Blender previews only. Check by eye: avenue width vs lanes (cars use the cross-street lane offset on avenues), metro with only 3 avenues, mountain size against the skyline, river width and bridges.
 - Checks: vitest `src/engine src/xr src/templates` pass except two known load timeouts (`spawn-plan.test.ts`, `world-state.property.test.ts`, pass alone); `tsc --noEmit` clean. `validate-architecture.sh` not run.
 
 ## 3. Next actions
 
-0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, the funfair block and street widths; then avenues/rectangular blocks (variable `lines` spacing, per-street half-width), mountains and river scale (`territory-geometry.ts`).
+0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen.
 0. **Agent** — look at cars close up in a real
    browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Submission deadline **2026-12-04 14:00 PT**.

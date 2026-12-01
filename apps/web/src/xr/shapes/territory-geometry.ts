@@ -280,13 +280,13 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
   for (const row of rows) {
     let angle = rng() * 0.4;
     while (angle < Math.PI * 2 - 0.2) {
-      const r = half * row.size * (0.8 + rng() * 0.5);
+      const r = half * row.size * (0.8 + rng() * 0.5) * city.land.mountainR;
       const dist = half * row.start + r * 0.9;
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;
       if (exits.some((e) => roadDistance(e, x, z) < r * 0.75 + STREET_HALF * 5)) continue;
-      const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1);
+      const h = half * 0.13 * row.tall * (0.7 + rng() * 0.6) * (desert ? 0.4 : 1) * city.land.mountainH;
       serial += 1;
       const field = mountain(soup, x, z, r * (desert ? 1.4 : 1), h, { ...rocks, fade: row.fade }, serial + seed, desert, rng);
       outer = Math.max(outer, dist + r);
@@ -307,7 +307,7 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
   for (const e of exits) {
     const roadHalf = e.axis === 'x' ? city.streetHalf : city.avenueHalf; // an exit is as wide as the street it continues
     const riverAt = half * 1.95;
-    const riverW = 1.4;
+    const riverW = 1.4 * city.land.river;
     const strip = (from: number, to: number): void => {
       const [x0, z0] = pointOn(e, from);
       const [x1, z1] = pointOn(e, to);
