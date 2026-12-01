@@ -281,7 +281,7 @@ export function buildTerritory(city: City, seed: number, look: TerritoryLook): T
     let angle = rng() * 0.4;
     while (angle < Math.PI * 2 - 0.2) {
       const r = half * row.size * (0.8 + rng() * 0.5) * city.land.mountainR;
-      const dist = half * row.start + r * 0.9;
+      const dist = half * row.start * (city.land.mountainPush ?? 1) + r * 0.9; // pushed back from the river by the land scale
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
       angle += (r * row.step) / dist;

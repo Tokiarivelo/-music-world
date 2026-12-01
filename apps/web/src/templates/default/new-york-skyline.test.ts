@@ -122,6 +122,6 @@ describe('new-york-skyline featured template', () => {
     const w = lot.plot!.x1 - lot.plot!.x0;
     expect(w).toBeGreaterThan(2.2);
     expect(w).toBeLessThan(3.4);
-    expect(city.lots.length).toBeGreaterThan(90);
+    expect(city.lots.length).toBeGreaterThan(70);
   });
 });

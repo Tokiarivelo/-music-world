@@ -91,6 +91,22 @@ function context(b: Builder, br: Bridge, streetHalf: number): Ctx {
 }
 
 /** 0, n-1, 1, n-2 …: pieces are laid from both banks toward the middle. */
+/**
+ * Scales the pieces built since vertex `first` about a pivot (along the street `u`, across `off` from the street axis,
+ * height `y`): the towers are modelled once, then stood up to the proportions of the real bridge.
+ */
+function enlarge(c: Ctx, first: number, u: number, off: number, y: number, ka: number, kc: number, kv: number): void {
+  const pos = c.b.positions;
+  const ia = c.br.axis === 'x' ? 0 : 2;
+  const ic = c.br.axis === 'x' ? 2 : 0;
+  const pc = c.br.at + off;
+  for (let i = first; i < pos.length / 3; i += 1) {
+    pos[i * 3 + ia] = u + (pos[i * 3 + ia]! - u) * ka;
+    pos[i * 3 + ic] = pc + (pos[i * 3 + ic]! - pc) * kc;
+    pos[i * 3 + 1] = y + (pos[i * 3 + 1]! - y) * kv;
+  }
+}
+
 function converging(n: number): number[] {
   const out: number[] = [];
   for (let i = 0; i < Math.ceil(n / 2); i += 1) {
@@ -291,6 +307,9 @@ function suspension(c: Ctx): void {
   const uA = c.br.from + c.len * 0.2;
   const uB = c.br.to - c.len * 0.2;
   const top = 0.34;
+  // Real proportions (Golden Gate: towers 160 m over the deck, 1280 m between them, cables sagging 1/9 of the span): the towers are stood up and thickened.
+  const TOWER_UP = 2;
+  const TOWER_WIDE = 1.6;
   surface(c, MAT.stone);
   abutments(c, CONCRETE_DARK);
   surface(c, MAT.steel);
@@ -300,6 +319,7 @@ function suspension(c: Ctx): void {
     c.box(u - half, u + half, side * (c.w + 0.02) - half, side * (c.w + 0.02) + half, y + top * f0, y + top * f1, ORANGE);
   };
   for (const u of [uA, uB]) {
+    const first = c.b.positions.length / 3;
     for (const side of [-1, 1]) {
       leg(u, side, -0.06, 0.3, 0.026);
       leg(u, side, 0.3, 0.62, 0.022);
@@ -318,6 +338,7 @@ function suspension(c: Ctx): void {
       }
     });
     for (const side of [-1, 1]) c.box(u - 0.022, u + 0.022, side * (c.w + 0.02) - 0.022, side * (c.w + 0.02) + 0.022, c.deck(u) + top, c.deck(u) + top + 0.012, ORANGE_DARK); // cap that carries the cable
+    enlarge(c, first, u, 0, c.deck(u), TOWER_WIDE, 1, TOWER_UP);
   }
   // deck with its stiffening truss: a girder under each edge with zigzag diagonals
   slabDeck(c, { top: ASPHALT, fascia: ORANGE_DARK, soffit: CONCRETE_DARK, rail: 'parapet', railColor: ORANGE, centreLine: true, road: MAT.asphalt, face: MAT.steel });
@@ -336,11 +357,11 @@ function suspension(c: Ctx): void {
     }
   }
   // the main cables: parabolas between the tower tops, shallow ones to the banks, suspenders every few centimetres
-  const sag = 0.2;
+  const sag = 0.34;
   for (const side of [-1, 1]) {
     const off = side * (c.w + 0.02);
-    const topA = c.deck(uA) + top + 0.012;
-    const topB = c.deck(uB) + top + 0.012;
+    const topA = c.deck(uA) + (top + 0.012) * TOWER_UP;
+    const topB = c.deck(uB) + (top + 0.012) * TOWER_UP;
     let prev: Point | null = null;
     const steps = 30;
     for (let i = 0; i <= steps; i += 1) {
@@ -370,12 +391,16 @@ function suspension(c: Ctx): void {
 
 /** Tower Bridge: stone towers with turrets and Gothic windows, a blue high-level walkway, blue chains, a bascule seam. */
 function towerBridge(c: Ctx): void {
-  const uA = c.br.from + c.len * 0.24;
-  const uB = c.br.to - c.len * 0.24;
+  const uA = c.br.from + c.len * 0.3;
+  const uB = c.br.to - c.len * 0.3;
   const top = 0.28;
+  // Real proportions (Tower Bridge: towers 65 m tall and about 20 m wide, 61 m between them): massive towers, close together.
+  const KA = 4;
+  const KC = 3;
+  const KV = 4;
   surface(c, MAT.stone);
   abutments(c, STONE_GREY);
-  for (const u of [uA, uB]) c.box(u - 0.07, u + 0.07, -c.w - 0.06, c.w + 0.06, 0.003, c.deck(u) - 0.02, STONE_GREY); // the piers
+  for (const u of [uA, uB]) c.box(u - 0.07 * KA, u + 0.07 * KA, -c.w - 0.2, c.w + 0.2, 0.003, c.deck(u) - 0.02, STONE_GREY); // the piers
   slabDeck(c, { top: ASPHALT, fascia: STONE_GREY, soffit: CONCRETE_DARK, rail: 'parapet', railColor: BLUE_LIGHT, centreLine: true, road: MAT.asphalt, face: MAT.stone });
   surface(c, MAT.stone);
   const mid = (c.br.from + c.br.to) / 2;
@@ -385,6 +410,7 @@ function towerBridge(c: Ctx): void {
     const y = c.deck(u);
     for (const side of [-1, 1]) {
       const o = side * (c.w + 0.015);
+      const first = c.b.positions.length / 3;
       c.box(u - 0.055, u + 0.055, o - 0.04, o + 0.04, y - 0.02, y + top, STONE_PALE); // a leg of the tower, the road passes between the two
       c.box(u - 0.062, u + 0.062, o - 0.047, o + 0.047, y + top * 0.5, y + top * 0.53, STONE_GREY); // a stone course
       c.box(u - 0.062, u + 0.062, o - 0.047, o + 0.047, y + top, y + top + 0.012, STONE_GREY); // the parapet
@@ -398,11 +424,12 @@ function towerBridge(c: Ctx): void {
       for (const du of [-1, 1]) for (const row of [0.2, 0.36, 0.7, 0.83]) { // Gothic windows
         c.b.quad([c.at(u + du * 0.0551, o - 0.011, y + top * row), c.at(u + du * 0.0551, o + 0.011, y + top * row), c.at(u + du * 0.0551, o + 0.011, y + top * row + 0.034), c.at(u + du * 0.0551, o - 0.011, y + top * row + 0.034)], WINDOW);
       }
+      enlarge(c, first, u, o - side * 0.047, y, KA, KC, KV); // stand the tower up from its inner foot, outward
     }
-    c.box(u - 0.055, u + 0.055, -c.w - 0.015, c.w + 0.015, y + top * 0.4, y + top * 0.46, STONE_GREY); // the lintel across the road
+    c.box(u - 0.055 * KA, u + 0.055 * KA, -c.w - 0.015, c.w + 0.015, y + top * KV * 0.4, y + top * KV * 0.46, STONE_GREY); // the lintel across the road
   }
   surface(c, MAT.steel);
-  const walk = c.deck(uA) + top * 0.9;
+  const walk = c.deck(uA) + top * KV * 0.9;
   c.box(uA, uB, -c.w + 0.005, c.w - 0.005, walk, walk + 0.012, BLUE); // the high-level walkway
   for (const side of [-1, 1]) {
     const o = side * (c.w - 0.005);
@@ -419,7 +446,7 @@ function towerBridge(c: Ctx): void {
   for (const side of [-1, 1]) {
     const o = side * (c.w + 0.015);
     for (const [uTower, uBank] of [[uA, c.br.from + 0.02], [uB, c.br.to - 0.02]] as const) {
-      const yTop = c.deck(uTower) + top;
+      const yTop = c.deck(uTower) + top * KV;
       let q: Point = c.at(uTower, o, yTop);
       const n = 10;
       for (let i = 1; i <= n; i += 1) {
