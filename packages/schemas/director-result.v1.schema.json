@@ -458,6 +458,153 @@
       "title": "MappingRule",
       "type": "object"
     },
+    "ModelBlock": {
+      "additionalProperties": false,
+      "description": "An authored GLB of `/models` used by a recipe, with edits stored as data (spec 13-authored-models).",
+      "properties": {
+        "file": {
+          "description": "Name of a GLB in `/models`, without extension.",
+          "pattern": "^[a-z0-9_]{1,48}$",
+          "title": "File",
+          "type": "string"
+        },
+        "forward": {
+          "default": "x",
+          "description": "Axis the model's length runs along.",
+          "enum": [
+            "x",
+            "z"
+          ],
+          "title": "Forward",
+          "type": "string"
+        },
+        "flip": {
+          "default": false,
+          "title": "Flip",
+          "type": "boolean"
+        },
+        "scale": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 0.1,
+          "title": "Scale",
+          "type": "number"
+        },
+        "rotation": {
+          "$ref": "#/$defs/Rotation",
+          "default": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "tint": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Multiplies the natural colours.",
+          "title": "Tint"
+        },
+        "overrides": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ModelOverride"
+          },
+          "default": {},
+          "description": "Edits keyed by the name of a mesh of the GLB.",
+          "maxProperties": 32,
+          "propertyNames": {
+            "maxLength": 64,
+            "minLength": 1
+          },
+          "title": "Overrides",
+          "type": "object"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "ModelBlock",
+      "type": "object"
+    },
+    "ModelOverride": {
+      "additionalProperties": false,
+      "description": "Edit of one named part of an authored model (data only: the GLB file is never rewritten).",
+      "properties": {
+        "hidden": {
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
+        },
+        "position": {
+          "$ref": "#/$defs/Vec3",
+          "default": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "description": "Offset in the model's normalised units (longest side = 1)."
+        },
+        "rotation": {
+          "$ref": "#/$defs/Rotation",
+          "default": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        "scale": {
+          "default": 1,
+          "description": "Uniform scale around the part's own centre.",
+          "maximum": 4,
+          "minimum": 0.1,
+          "title": "Scale",
+          "type": "number"
+        },
+        "colorRole": {
+          "anyOf": [
+            {
+              "enum": [
+                "primary",
+                "accent",
+                "secondary",
+                "staff",
+                "line"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Palette colour; wins over the material's.",
+          "title": "Colorrole"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hex colour of the part. Wins over `color_role`.",
+          "title": "Color"
+        }
+      },
+      "title": "ModelOverride",
+      "type": "object"
+    },
     "Palette": {
       "additionalProperties": false,
       "properties": {
@@ -1123,6 +1270,18 @@
           "maxItems": 9,
           "title": "Variants",
           "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelBlock"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Authored GLB drawn with the nodes; its parts are edited through `overrides`."
         },
         "budget": {
           "$ref": "#/$defs/ShapeBudget",

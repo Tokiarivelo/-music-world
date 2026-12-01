@@ -47,6 +47,7 @@ export function recipe(
     parts: [],
     nodes: nodes.map(node),
     variants: [],
+    model: null,
     budget: { maxTriangles: 500 },
     footprint,
     heightScale,

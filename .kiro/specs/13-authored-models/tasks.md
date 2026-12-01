@@ -13,7 +13,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 - [x] 1.1 Spec review: requirements 1–3, 6, 9, 11 confirmed, deviations noted in the handoff
   - Deviations: phase 1 ships `model` without `morphs` (phase 2 adds them); `file` is a `/models` name only (asset ids come with phase 3); `natural` stays in `MODELS` (not in the recipe block).
   - _Requirements: 1–3, 6, 9, 11_
-- [ ] 1.2 Schema: `ShapeRecipe.model` (file, forward, flip, scale, rotation, tint, overrides) in pydantic with limits, `make schemas`, tests
+- [x] 1.2 Schema: `ShapeRecipe.model` (file, forward, flip, scale, rotation, tint, overrides) in pydantic with limits, `make schemas`, tests
   - _Requirements: 2, 4_
 - [ ] 1.3 Web: `loadModelParts(file)` (named meshes, materials, cached) sharing one parser with `loadModelFile`; tests with a small fixture GLB
   - _Requirements: 1_

@@ -217,6 +217,34 @@ class RecipeVariant(ContractModel):
 
 
 MAX_VARIANTS = 9
+MAX_MODEL_OVERRIDES = 32
+ModelFile = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,48}$")]
+ModelPartName = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+class ModelOverride(ContractModel):
+    """Edit of one named part of an authored model (data only: the GLB file is never rewritten)."""
+
+    hidden: bool = False
+    position: Vec3 = Field(default=Vec3(), description="Offset in the model's normalised units (longest side = 1).")
+    rotation: Rotation = Rotation()
+    scale: float = Field(default=1, ge=0.1, le=4, description="Uniform scale around the part's own centre.")
+    color_role: PartColorRole | None = Field(default=None, description="Palette colour; wins over the material's.")
+    color: PartHex | None = Field(default=None, description="Hex colour of the part. Wins over `color_role`.")
+
+
+class ModelBlock(ContractModel):
+    """An authored GLB of `/models` used by a recipe, with edits stored as data (spec 13-authored-models)."""
+
+    file: ModelFile = Field(description="Name of a GLB in `/models`, without extension.")
+    forward: Literal["x", "z"] = Field(default="x", description="Axis the model's length runs along.")
+    flip: bool = False
+    scale: float = Field(default=1, ge=0.1, le=4)
+    rotation: Rotation = Rotation()
+    tint: PartHex | None = Field(default=None, description="Multiplies the natural colours.")
+    overrides: dict[ModelPartName, ModelOverride] = Field(
+        default={}, max_length=MAX_MODEL_OVERRIDES, description="Edits keyed by the name of a mesh of the GLB."
+    )
 
 
 class ShapeRecipe(ContractModel):
@@ -230,6 +258,9 @@ class ShapeRecipe(ContractModel):
     )
     variants: list[RecipeVariant] = Field(
         default=[], max_length=MAX_VARIANTS, description="Looks picked by a placed object's `variant` index (0-based)."
+    )
+    model: ModelBlock | None = Field(
+        default=None, description="Authored GLB drawn with the nodes; its parts are edited through `overrides`."
     )
     budget: ShapeBudget = ShapeBudget()
     footprint: float = Field(
@@ -250,8 +281,8 @@ class ShapeRecipe(ContractModel):
 
     @model_validator(mode="after")
     def _node_tree(self) -> "ShapeRecipe":
-        if not self.parts and not self.nodes:
-            raise ValueError("recipe needs at least one part or node")
+        if not self.parts and not self.nodes and self.model is None:
+            raise ValueError("recipe needs at least one part, node or model")
         depth: dict[str, int] = {}
         operation = {n.id: n.operation for n in self.nodes}
         for node in self.nodes:

@@ -223,3 +223,35 @@ def test_variants_round_trip_and_are_bounded() -> None:
             ShapeRecipe.model_validate(_box_recipe(variants=[bad]))
     with pytest.raises(ValidationError):
         ShapeRecipe.model_validate(_box_recipe(variants=[{"name": str(i)} for i in range(10)]))
+
+
+def test_model_block_stands_alone_and_round_trips() -> None:
+    raw = {
+        "name": "tusker",
+        "model": {
+            "file": "elephant",
+            "flip": True,
+            "scale": 1.2,
+            "overrides": {"trunk": {"rotation": {"x": 20}, "color_role": "accent"}, "tail": {"hidden": True}},
+        },
+    }
+    recipe = ShapeRecipe.model_validate(raw)
+    again = ShapeRecipe.model_validate(recipe.model_dump(by_alias=True))
+    assert again.model is not None and again.model.overrides["trunk"].rotation.x == 20
+    assert recipe.triangle_count() == 0  # the GLB is budgeted by the web build, not by the recipe
+
+
+def test_model_block_is_bounded() -> None:
+    bad_blocks = [
+        {"file": "../etc/passwd"},
+        {"file": "x", "scale": 9},
+        {"file": "x", "tint": "red"},
+        {"file": "x", "overrides": {"p": {"scale": 0}}},
+        {"file": "x", "overrides": {"p": {"color": "nope"}}},
+        {"file": "x", "overrides": {f"p{i}": {} for i in range(33)}},
+    ]
+    for block in bad_blocks:
+        with pytest.raises(ValidationError):
+            ShapeRecipe.model_validate({"name": "x", "model": block})
+    with pytest.raises(ValidationError):
+        ShapeRecipe.model_validate({"name": "x"})  # still needs a part, a node or a model
