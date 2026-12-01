@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILDING_VARIANTS, templateHasCity } from '@/engine/city';
+import { BUILDING_VARIANTS, cityOf, templateHasCity } from '@/engine/city';
 import { templateIsCity } from '@/engine/town';
 import { TemplateSchema } from '@/templates/generated';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, isNaturalModel } from '@/xr/shapes/model-catalog';
@@ -32,14 +32,23 @@ describe('new-york-skyline featured template', () => {
     expect(Object.keys(buildingModelsOf('living-city'))).toHaveLength(5);
   });
 
-  it('gives every authored building a real size: taller than a walker (eye 0.075) with a sane range', () => {
+  it('gives every authored building a real size: a share of its lot and the proportions of its model (no needle)', () => {
     for (const file of Object.values(buildingModelsOf(NY.id))) {
       const size = AUTHORED_BUILDING_SIZE[file];
       expect(size, file).toBeDefined();
-      expect(size!.min).toBeGreaterThan(0.075 * 8);
-      expect(size!.max).toBeGreaterThanOrEqual(size!.min);
-      expect(size!.footprint).toBeLessThan(0.8);
-      expect(size!.max / size!.footprint).toBeLessThan(7); // no needle
+      expect(size!.fill).toBeGreaterThan(0.7);
+      expect(size!.fill).toBeLessThanOrEqual(0.95);
+      expect(size!.maxAspect).toBeGreaterThanOrEqual(size!.minAspect);
+      expect(size!.maxAspect).toBeLessThan(7.5);
     }
+  });
+
+  it('cuts big lots by the urban norm: the Manhattan block pitch (61 m) and about 28 m per lot', () => {
+    const city = cityOf(NY, 1);
+    const lot = city.lots[0]!;
+    const w = lot.plot!.x1 - lot.plot!.x0;
+    expect(w).toBeGreaterThan(2.2);
+    expect(w).toBeLessThan(3.4);
+    expect(city.lots.length).toBeGreaterThan(100);
   });
 });

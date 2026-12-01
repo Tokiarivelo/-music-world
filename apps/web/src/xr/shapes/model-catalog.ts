@@ -165,20 +165,20 @@ export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
 };
 
 /**
- * Real size of each authored building in the town (plate units: 1 = 10 m, a lot is about 8 m wide, a walker's eye is 0.075):
- * footprint (width of the longest side) and the range of its height, picked by the note and the lot. Without it a shop is
- * 0.7 m tall and a person looks over its roof; with it a brownstone is 13-16 m and a tower 26-50 m, as wide as its lot so none is a needle (height about 4-6 times the width, like the models).
+ * Real size of each authored building: how much of its lot it fills (width of the longest side) and its height as a multiple
+ * of that width, picked by the note and the lot. Heights keep the proportions of the models, so no tower is a needle and no
+ * house is a box; the lot itself follows the urban norm of the template (`URBAN_BLOCK_PITCH`: 28 m lots in New York).
  */
-export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly footprint: number; readonly min: number; readonly max: number }>> = {
-  city_brownstone: { footprint: 0.7, min: 1.3, max: 1.6 },
-  city_shop: { footprint: 0.72, min: 0.9, max: 1.1 },
-  city_brick_apartment: { footprint: 0.7, min: 1.9, max: 2.4 },
-  city_hotel: { footprint: 0.7, min: 2.2, max: 2.8 },
-  city_loft: { footprint: 0.72, min: 1.1, max: 1.4 },
-  city_glass_tower: { footprint: 0.74, min: 2.6, max: 4.2 },
-  city_skyscraper: { footprint: 0.74, min: 3, max: 5 },
-  city_artdeco: { footprint: 0.74, min: 3, max: 5 },
-  city_chrysler: { footprint: 0.74, min: 2.6, max: 4.5 },
+export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: number; readonly minAspect: number; readonly maxAspect: number }>> = {
+  city_brownstone: { fill: 0.8, minAspect: 1.4, maxAspect: 1.8 },
+  city_shop: { fill: 0.86, minAspect: 1.2, maxAspect: 1.6 },
+  city_brick_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.4 },
+  city_hotel: { fill: 0.88, minAspect: 3, maxAspect: 4 },
+  city_loft: { fill: 0.9, minAspect: 1.4, maxAspect: 1.9 },
+  city_glass_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
+  city_skyscraper: { fill: 0.9, minAspect: 5, maxAspect: 7 },
+  city_artdeco: { fill: 0.9, minAspect: 5, maxAspect: 7 },
+  city_chrysler: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
 };
 
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */

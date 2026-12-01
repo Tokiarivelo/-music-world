@@ -504,17 +504,17 @@ export class StructureView implements WorldView {
     this.object.add(mesh);
   }
 
-  /** Width of an authored building: its real size, never wider than 86 % of the plot it stands on. */
-  private authoredFootprint(s: { slot: number }, wanted: number): number {
+  /** Width of an authored building: a share of the plot it stands on (the lot of the urban norm), 0.4 when it has no plot. */
+  private authoredFootprint(s: { slot: number }, fill: number): number {
     const plot = this.city ? (townPool(this.city, 'building') as readonly { plot?: { x0: number; x1: number; z0: number; z1: number } }[])[s.slot]?.plot : undefined;
-    return plot ? Math.min(wanted, 0.86 * Math.min(plot.x1 - plot.x0, plot.z1 - plot.z0)) : wanted;
+    return plot ? fill * Math.min(plot.x1 - plot.x0, plot.z1 - plot.z0) : 0.4;
   }
 
-  /** Full height of an authored building: inside its real range, higher for a stronger note, varied by lot. */
-  private authoredHeight(s: { index: number; slot: number; full?: number }, size: { min: number; max: number }): number {
+  /** Full height of an authored building: its width times an aspect inside the range of its model, higher for a stronger note, varied by lot. */
+  private authoredHeight(s: { index: number; slot: number; full?: number }, size: { minAspect: number; maxAspect: number; fill: number }): number {
     const note = Math.min(1, Math.max(0, ((s.full ?? this.plan.records[s.index]!.height) - 0.1) / 2));
     const f = 0.55 * unitHash(s.index * 13.1 + s.slot * 0.7) + 0.45 * note;
-    return size.min + (size.max - size.min) * f;
+    return this.authoredFootprint(s, size.fill) * (size.minAspect + (size.maxAspect - size.minAspect) * f);
   }
 
   /**
@@ -686,7 +686,7 @@ export class StructureView implements WorldView {
       const site = this.cityMode && s.kind === 'building';
       const size = site ? AUTHORED_BUILDING_SIZE[this.authoredVariants.get(s.variant) ?? ''] : undefined;
       const footprint = size
-        ? this.authoredFootprint(s, size.footprint) * unit
+        ? this.authoredFootprint(s, size.fill) * unit
         : site
           ? (BUILDING_VARIANT_FOOTPRINT[s.variant] ?? 0.4) * unit
           : this.footprintIn(s.kind) * (0.6 + 0.4 * s.growth) * unit;

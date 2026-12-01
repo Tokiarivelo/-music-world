@@ -22,6 +22,12 @@ export const BLOCK_PITCH = 2.1;
 /** Wider block pitch for towns and villages, giving generous lots where rustic houses sit cleanly off the street. */
 export const TOWN_BLOCK_PITCH = 2.1;
 const CELLS = 4; // lots per block side
+/**
+ * Real urban norms (`docs/reference/urban-norms.md`): 1 plate unit = 10 m. Manhattan cross streets are 200 ft (61 m) apart, so
+ * the block pitch is 6.1; a block holds two lots a side (about 28 m), where the Empire State Building is 129 x 57 m.
+ */
+export const URBAN_BLOCK_PITCH: Readonly<Record<string, number>> = { 'new-york-skyline': 6.1 };
+const URBAN_CELLS = 2;
 /** Radius around the middle of a town park kept free of garden pieces (the monument stands there). */
 const TOWN_PARK_CLEAR = 0.55;
 /** Share of the cells of a district that hold a building. */
@@ -341,7 +347,8 @@ export const templateHasZoo = (template: Pick<WorldTemplate, 'recipes'>): boolea
 
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
-  return buildCity(seed, worldSize(template), false, templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template)); // the street grid is the only road network of a city
+  const pitch = URBAN_BLOCK_PITCH[template.id];
+  return buildCity(seed, worldSize(template), false, pitch !== undefined ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), pitch); // the street grid is the only road network of a city
 }
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
@@ -372,15 +379,17 @@ export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | nu
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city'): City {
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', pitchOverride?: number): City {
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${pitchOverride ?? ''}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
   const rng = mulberry32(hashSeed(seed, 'city'));
   const roads: RoadNetwork | null = rings ? buildRoads(seed, size) : null;
   const roadDist = (x: number, z: number): number => (roads ? nearestRoad(roads, x, z).dist : Infinity);
-  const blockPitch = cells === TOWN_CELLS ? TOWN_BLOCK_PITCH : BLOCK_PITCH;
+  // A template with its own urban norm (`URBAN_BLOCK_PITCH`) cuts big, equal lots like a city; without one, two cells per side means a town.
+  const townMode = cells === TOWN_CELLS && pitchOverride === undefined;
+  const blockPitch = pitchOverride ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
   const cellsPerSide = Math.max(2, Math.round((2 * half) / blockPitch));
   const edge = half - STREET_HALF - 0.04;
   const pitch = (2 * edge) / cellsPerSide;
@@ -493,7 +502,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       const split = mulberry32(hashSeed(seed, `split:${i}:${j}`));
       const cut = (span: number): number[] => {
         const total = span - 2 * inner;
-        if (cells !== TOWN_CELLS) return Array.from({ length: cells }, () => total / cells);
+        if (!townMode) return Array.from({ length: cells }, () => total / cells);
         const f = 0.44 + 0.12 * split();
         return [total * f, total * (1 - f)];
       };
@@ -523,7 +532,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
             for (let k = 0; k < spots; k += 1) {
               const gx = x + (k - (spots - 1) / 2) * w * 0.5 + (cellRng() - 0.5) * w * 0.2;
               const gz = z + (cellRng() - 0.5) * d * 0.2;
-              if (park && cells === TOWN_CELLS && Math.hypot(gx - mx, gz - mz) < TOWN_PARK_CLEAR) continue; // the middle of a town park is the monument's
+              if (park && townMode && Math.hypot(gx - mx, gz - mz) < TOWN_PARK_CLEAR) continue; // the middle of a town park is the monument's
               gardens.push({ x: gx, z: gz, key: ragged + k * 0.01 });
             }
             continue;
@@ -564,7 +573,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     if (wet(mx, mz, 0.6) || roadDist(mx, mz) < ROAD_HALF_WIDTH + 0.5) return;
     const spread = (block.x1 - block.x0) * 0.2;
     // A town park holds one monument (one fountain), in the middle; a city park has four spots for its needles and crystals.
-    const spots: ReadonlyArray<readonly [number, number]> = cells === TOWN_CELLS ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
+    const spots: ReadonlyArray<readonly [number, number]> = townMode ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
     for (const [dx, dz] of spots) {
       monuments.push({ x: mx + dx * spread, z: mz + dz * spread, key: Math.hypot(mx, mz) + n * 1e-4 });
     }
