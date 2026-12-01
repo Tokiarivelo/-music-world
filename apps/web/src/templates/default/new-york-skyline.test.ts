@@ -39,6 +39,7 @@ describe('new-york-skyline featured template', () => {
       expect(size!.min).toBeGreaterThan(0.075 * 8);
       expect(size!.max).toBeGreaterThanOrEqual(size!.min);
       expect(size!.footprint).toBeLessThan(0.8);
+      expect(size!.max / size!.footprint).toBeLessThan(7); // no needle
     }
   });
 });
