@@ -23,7 +23,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 6, 9, 11_
 - [x] 1.6 Editor: model parts in the outliner and viewport (select, hide, outline), edits write `model.overrides`; history and undo
   - _Requirements: 1, 2_
-- [ ] 1.7 Editor: gizmo move / rotate / scale and colour-role picker on a model part; i18n en/fr/mg
+- [x] 1.7 Editor: gizmo move / rotate / scale and colour-role picker on a model part; i18n en/fr/mg
   - _Requirements: 1, 3_
 - [ ] 1.8 Blender convention: update `scripts/blender/` builders to emit `mw:*` materials and part names on the elephant, house and one animal; regenerate GLBs; fidelity check
   - _Requirements: 3, 11_

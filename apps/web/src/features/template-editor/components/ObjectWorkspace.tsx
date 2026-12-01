@@ -20,6 +20,7 @@ import { copyStockAsRecipe, recipeOf } from '../lib/object-source';
 import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/object-stage';
 import type { WorkspaceCommand } from '../lib/shortcuts';
 import { BudgetMeter } from './BudgetMeter';
+import { ModelInspector } from './ModelInspector';
 import { ModelOutliner } from './ModelOutliner';
 import { ObjectHistoryBar } from './ObjectHistoryBar';
 import { PartInspector } from './PartInspector';
@@ -74,6 +75,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
   const modelLoading = block !== null && modelData?.file !== block.file;
   const modelFailed = block !== null && !modelLoading && loaded === null;
   const modelNames = useMemo(() => loaded?.parts.map((p) => p.name) ?? [], [loaded]);
+  const modelMaterials = useMemo<Record<string, string>>(() => Object.fromEntries(loaded?.parts.map((p) => [p.name, p.material]) ?? []), [loaded]);
   const modelSideOf = useMemo(() => (loaded ? modelSide(loaded) : 1), [loaded]);
   const baked = useMemo(() => (loaded && block ? bakeParts(loaded, block, draft.palette) : null), [loaded, block, draft.palette]);
   const modelMode = baked !== null;
@@ -264,7 +266,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
           <Section title={t('workspace.budget')}>
             <BudgetMeter draft={draft} recipe={recipe} />
           </Section>
-          {modelMode ? <p className="text-sm opacity-70">{t('model.noSelection')}</p> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
+          {modelMode && block ? <ModelInspector block={block} selection={selection} materials={modelMaterials} onChange={changeModel} /> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
           <VariantsPanel draft={draft} update={history.edit} index={index} />
         </aside>
       </div>
