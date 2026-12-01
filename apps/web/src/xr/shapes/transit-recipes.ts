@@ -41,9 +41,9 @@ export const trainFromRecipe = (recipes: readonly ShapeRecipe[], palette?: PartP
 /** The cabin of the template's `cabin` recipe, hanging from the rope like the built-in one; `null` when it has none. */
 export const cabinFromRecipe = (recipes: readonly ShapeRecipe[], palette?: PartPalette): BufferGeometry | null => fromRecipe(recipes, CABIN_RECIPE, buildCabinGeometry, palette);
 
-/** The sleeper of the template's `rail_tie` recipe, a unit footprint on the ground (the view scales each instance); `null` when it has none. */
-export function tieFromRecipe(recipes: readonly ShapeRecipe[], palette?: PartPalette): BufferGeometry | null {
-  const recipe = recipes.find((r) => r.name === RAIL_TIE_RECIPE);
+/** The geometry of the template's recipe `name`, scaled to a unit footprint and height 1 on the ground (each instance scales it); `null` without it. */
+export function unitFromRecipe(recipes: readonly ShapeRecipe[], name: string, palette?: PartPalette): BufferGeometry | null {
+  const recipe = recipes.find((r) => r.name === name);
   const geometry = recipe ? buildRecipeGeometry(recipe, palette) : null;
   if (!geometry) return null;
   const box = new Box3().setFromBufferAttribute(geometry.getAttribute('position') as never);
@@ -55,3 +55,6 @@ export function tieFromRecipe(recipes: readonly ShapeRecipe[], palette?: PartPal
   geometry.computeBoundingSphere();
   return geometry;
 }
+
+/** The sleeper of the template's `rail_tie` recipe; `null` when it has none. */
+export const tieFromRecipe = (recipes: readonly ShapeRecipe[], palette?: PartPalette): BufferGeometry | null => unitFromRecipe(recipes, RAIL_TIE_RECIPE, palette);

@@ -155,3 +155,5 @@ pieces are editable, not their layout rules.
 - Moderation page lists the groups a template tunes (`customisedGenerators`); values are validated by the schema on upload.
 - Open: bridge tower, deck segment and lamp as recipes (8.5c: bridge geometry is one merged mesh per bridge); Quest check (8.7, human);
   `rail_tie` is not yet listed in the editor inventory (it is editable as an ordinary recipe). Nothing seen on screen.
+
+- 8.5c: `bridgePieces(city)` gives the instances (`BridgePiece`: place, yaw, slope, size, same taller / wider mapping as the merged mesh) of recipes `bridge_lamp` (every bridge but timber), `bridge_tower` (suspension pylons) and `bridge_deck` (plain bridges); `buildBridgeGeometry(city, tone, skip)` leaves them out; `BridgeRecipePieces` draws one instanced mesh per kind (3 draw calls at most), deck then towers then lamps as `bridgeBuilt` grows. Tower-bridge and masonry towers stay in the merged mesh.
