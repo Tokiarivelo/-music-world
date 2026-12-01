@@ -12,12 +12,16 @@ export type NodeField = 'px' | 'py' | 'pz' | 'rx' | 'ry' | 'rz' | 'sx' | 'sy' | 
 export const MAX_NODES = 48;
 export const MAX_NODE_DEPTH = 4;
 export const NODE_NAME_MAX = 40;
-export const PRIMITIVES: readonly NodePrimitive[] = ['box', 'cylinder', 'cone', 'sphere', 'prism', 'gable', 'extrude'];
+export const PRIMITIVES: readonly NodePrimitive[] = ['box', 'cylinder', 'cone', 'sphere', 'prism', 'gable', 'extrude', 'lathe'];
 export type NodeOperation = PartNode['operation'];
 export type ProfilePoint = PartNode['profile'][number];
 export const MAX_PROFILE_POINTS = 12;
 export const MIN_PROFILE_POINTS = 3;
 export const BEVEL_MAX = 0.45;
+export const MIN_RINGS = 2;
+export const MAX_RINGS = 8;
+/** A vase: the default profile of a new lathe part. */
+const DEFAULT_RINGS = [{ r: 0.3, y: 0 }, { r: 0.5, y: 0.35 }, { r: 0.25, y: 0.8 }, { r: 0.3, y: 1 }];
 const SQUARE_PROFILE: ProfilePoint[] = [{ x: -0.5, z: -0.5 }, { x: 0.5, z: -0.5 }, { x: 0.5, z: 0.5 }, { x: -0.5, z: 0.5 }];
 
 export const NODE_BOUNDS: Readonly<Record<NodeField, { min: number; max: number; integer?: boolean }>> = {
@@ -265,7 +269,8 @@ export function addNode(nodes: readonly PartNode[], primitive: NodePrimitive, pa
     size: { x: 0.3, y: 0.3, z: 0.3 },
     sides: 8,
     taper: 1,
-    material: plainMaterial(), bevel: 0, profile: primitive === 'extrude' ? SQUARE_PROFILE.map((q) => ({ ...q })) : [], operation: 'add' as const,
+    material: plainMaterial(), bevel: 0, profile: primitive === 'extrude' ? SQUARE_PROFILE.map((q) => ({ ...q })) : [],
+    rings: primitive === 'lathe' ? DEFAULT_RINGS.map((q) => ({ ...q })) : [], operation: 'add' as const,
   };
   if (parent === null) return [...nodes, node];
   const end = nodes.reduce((at, n, i) => (subtreeIds(nodes, parent).has(n.id) ? i : at), -1);
@@ -276,7 +281,8 @@ export function setNodePrimitive(nodes: readonly PartNode[], id: string, primiti
   return nodes.map((n) => {
     if (n.id !== id) return n;
     const profile = primitive === 'extrude' && n.profile.length < MIN_PROFILE_POINTS ? SQUARE_PROFILE.map((q) => ({ ...q })) : n.profile;
-    return { ...n, primitive, profile };
+    const rings = primitive === 'lathe' && n.rings.length < MIN_RINGS ? DEFAULT_RINGS.map((q) => ({ ...q })) : n.rings;
+    return { ...n, primitive, profile, rings };
   });
 }
 

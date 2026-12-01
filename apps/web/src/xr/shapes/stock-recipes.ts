@@ -8,7 +8,7 @@ import { plainMaterial, type PartNode } from "./node-builder";
 import type { ShapeRecipe } from "./recipe-builder";
 
 export type Spec = Pick<PartNode, "id" | "name" | "primitive"> &
-  Partial<Pick<PartNode, "parent" | "sides" | "taper" | "hidden">> & {
+  Partial<Pick<PartNode, "parent" | "sides" | "taper" | "hidden" | "rings" | "profile">> & {
     /** Hex tint of the part (it tints the colour the notes give the object; white keeps it) and its glow, 0..1. */
     color?: string;
     emissive?: number;
@@ -31,7 +31,7 @@ function node(s: Spec): PartNode {
     size: { x: s.size[0], y: s.size[1], z: s.size[2] },
     sides: s.sides ?? 8,
     taper: s.taper ?? 1,
-    material: { ...plainMaterial(), color: s.color ?? null, emissive: s.emissive ?? 0 }, bevel: 0, profile: [], operation: "add" as const,
+    material: { ...plainMaterial(), color: s.color ?? null, emissive: s.emissive ?? 0 }, bevel: 0, profile: s.profile ?? [], rings: s.rings ?? [], operation: "add" as const,
   };
 }
 

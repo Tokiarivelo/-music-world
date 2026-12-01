@@ -317,6 +317,7 @@
   "material.texture.tile": "Tuile",
   "material.texture.glass": "Fitaratra",
   "parts.primitive.extrude": "Extrusion",
+  "parts.primitive.lathe": "Fihodinana",
   "tools.bevel": "Biseau",
   "tools.bevelHint": "Mamboribory ny sisin’ny boaty: 0 maranitra, 0,45 boribory be. 44 triangle fa tsy 12.",
   "tools.operation": "Fampifangaroana amin’ny ray",

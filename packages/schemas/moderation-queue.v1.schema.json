@@ -892,7 +892,8 @@
             "sphere",
             "prism",
             "gable",
-            "extrude"
+            "extrude",
+            "lathe"
           ],
           "title": "Primitive",
           "type": "string"
@@ -981,6 +982,16 @@
           },
           "maxItems": 12,
           "title": "Profile",
+          "type": "array"
+        },
+        "rings": {
+          "default": [],
+          "description": "lathe: profile revolved round the vertical axis, 2 to 8 rings from bottom to top (`sides` segments).",
+          "items": {
+            "$ref": "#/$defs/Ring"
+          },
+          "maxItems": 8,
+          "title": "Rings",
           "type": "array"
         },
         "operation": {
@@ -1169,6 +1180,28 @@
         "name"
       ],
       "title": "RecipeVariant",
+      "type": "object"
+    },
+    "Ring": {
+      "additionalProperties": false,
+      "description": "One ring of a lathe profile: radius `r` (unit footprint, 0.5 is the full half-width) at height `y` (0 to 1).",
+      "properties": {
+        "r": {
+          "default": 0.5,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "R",
+          "type": "number"
+        },
+        "y": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "title": "Ring",
       "type": "object"
     },
     "Rotation": {

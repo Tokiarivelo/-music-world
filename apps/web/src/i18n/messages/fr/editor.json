@@ -317,6 +317,7 @@
   "material.texture.tile": "Carrelage",
   "material.texture.glass": "Verre",
   "parts.primitive.extrude": "Extrusion",
+  "parts.primitive.lathe": "Tour (révolution)",
   "tools.bevel": "Biseau",
   "tools.bevelHint": "Arrondit les arêtes d’une boîte : 0 est vif, 0,45 très arrondi. Coûte 44 triangles au lieu de 12.",
   "tools.operation": "Combiner avec le parent",

@@ -124,3 +124,46 @@ describe('part textures', () => {
     expect(g.getAttribute('aTex').count).toBe(g.getAttribute('position').count);
   });
 });
+
+describe("lathe primitive", () => {
+  const vase = [
+    { r: 0.3, y: 0 },
+    { r: 0.5, y: 0.4 },
+    { r: 0.2, y: 0.8 },
+    { r: 0, y: 1 },
+  ];
+  const lathe = (rings: { r: number; y: number }[], sides = 8) =>
+    node({ id: "l", primitive: "lathe", rings, sides, size: { x: 1, y: 1, z: 1 } } as Partial<PartNode> & { id: string });
+
+  it("matches the triangle count of the pydantic contract (16 + 16 + 8 + 8)", () => {
+    const [g] = buildNodeGeometries([lathe(vase)]);
+    expect(g!.getAttribute("position").count / 3).toBe(48);
+    const [cyl] = buildNodeGeometries([lathe([{ r: 0.4, y: 0 }, { r: 0.4, y: 1 }], 6)]);
+    expect(cyl!.getAttribute("position").count / 3).toBe(24); // 4n like a cylinder
+  });
+
+  it("stands on y = 0 and is as wide as its widest ring", () => {
+    const [g] = buildNodeGeometries([lathe(vase)]);
+    const b = bounds(g!);
+    expect(b.min.y).toBeCloseTo(0);
+    expect(b.max.y).toBeCloseTo(1);
+    expect(b.max.x).toBeCloseTo(0.5);
+  });
+
+  it("faces outward on every triangle", () => {
+    const [g] = buildNodeGeometries([lathe([{ r: 0.3, y: 0 }, { r: 0.5, y: 0.5 }, { r: 0.3, y: 1 }], 8)]);
+    const p = g!.getAttribute("position");
+    for (let i = 0; i < p.count; i += 3) {
+      const a = [p.getX(i), p.getY(i), p.getZ(i)];
+      const b = [p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)];
+      const c = [p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)];
+      const n = [
+        (b[1]! - a[1]!) * (c[2]! - a[2]!) - (b[2]! - a[2]!) * (c[1]! - a[1]!),
+        (b[2]! - a[2]!) * (c[0]! - a[0]!) - (b[0]! - a[0]!) * (c[2]! - a[2]!),
+        (b[0]! - a[0]!) * (c[1]! - a[1]!) - (b[1]! - a[1]!) * (c[0]! - a[0]!),
+      ];
+      const m = [(a[0]! + b[0]! + c[0]!) / 3, (a[1]! + b[1]! + c[1]!) / 3 - 0.5, (a[2]! + b[2]! + c[2]!) / 3];
+      expect(n[0]! * m[0]! + n[1]! * m[1]! + n[2]! * m[2]!, `triangle ${i / 3}`).toBeGreaterThan(0);
+    }
+  });
+});

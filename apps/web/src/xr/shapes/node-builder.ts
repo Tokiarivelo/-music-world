@@ -149,6 +149,49 @@ function extrusion(profile: readonly { x: number; z: number }[]): BufferGeometry
   return g;
 }
 
+/** Mirrored by `lathe_triangles` in the pydantic contract: a point ring (radius 0) makes a pole, an end ring with a radius a cap. */
+export function latheTriangles(radii: readonly number[], sides: number): number {
+  const pole = 1e-9;
+  let total = 0;
+  for (let i = 0; i + 1 < radii.length; i++) {
+    const a = radii[i]! > pole;
+    const b = radii[i + 1]! > pole;
+    total += sides * (a && b ? 2 : a || b ? 1 : 0);
+  }
+  if (radii.length > 0 && radii[0]! > pole) total += sides;
+  if (radii.length > 0 && radii[radii.length - 1]! > pole) total += sides;
+  return total;
+}
+
+/** A profile (radius, height) revolved round the vertical axis, outward-facing; `sides` segments, unit footprint. */
+function lathe(rings: readonly { r: number; y: number }[], sides: number): BufferGeometry {
+  const pole = 1e-9;
+  const at = (ring: { r: number; y: number }, k: number) => {
+    const a = (k / sides) * Math.PI * 2;
+    return [ring.r * Math.sin(a), ring.y, ring.r * Math.cos(a)];
+  };
+  const tris: number[][][] = [];
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const lo = rings[i]!;
+    const hi = rings[i + 1]!;
+    for (let k = 0; k < sides; k++) {
+      const [a, b, c, d] = [at(lo, k), at(lo, k + 1), at(hi, k), at(hi, k + 1)] as [number[], number[], number[], number[]];
+      if (lo.r > pole && hi.r > pole) tris.push([a, b, c], [b, d, c]);
+      else if (lo.r > pole) tris.push([a, b, c]);
+      else if (hi.r > pole) tris.push([a, d, c]);
+    }
+  }
+  const first = rings[0]!;
+  const last = rings[rings.length - 1]!;
+  for (let k = 0; k < sides; k++) {
+    if (first.r > pole) tris.push([[0, first.y, 0], at(first, k + 1), at(first, k)]);
+    if (last.r > pole) tris.push([[0, last.y, 0], at(last, k), at(last, k + 1)]);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(tris.flat(2), 3));
+  return g;
+}
+
 /** The primitive at unit size, base on y = 0, footprint centred on x/z; non-indexed, positions only. */
 function unitPrimitive(node: PartNode): BufferGeometry {
   const sides = node.sides ?? 8;
@@ -171,6 +214,8 @@ function unitPrimitive(node: PartNode): BufferGeometry {
       return gable();
     case "extrude":
       return extrusion(node.profile ?? []);
+    case "lathe":
+      return lathe(node.rings ?? [], sides);
     default:
       if ((node.bevel ?? 0) > 0) return bevelledBox(node.bevel!);
       g = new BoxGeometry(1, 1, 1);

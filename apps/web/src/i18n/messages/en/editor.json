@@ -317,6 +317,7 @@
   "material.texture.tile": "Tile",
   "material.texture.glass": "Glass",
   "parts.primitive.extrude": "Extrusion",
+  "parts.primitive.lathe": "Lathe",
   "tools.bevel": "Bevel",
   "tools.bevelHint": "Rounds off the edges of a box: 0 is sharp, 0.45 is very round. Costs 44 triangles instead of 12.",
   "tools.operation": "Combine with the parent",

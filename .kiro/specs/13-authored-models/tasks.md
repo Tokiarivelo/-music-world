@@ -81,7 +81,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 12_
 - [x] 5.2 Inventory badge per object (editable as parts / parameters / model / not yet), filter "not yet editable"
   - _Requirements: 12_
-- [ ] 5.3 Schema and builder: `lathe` and `extrude` primitives (pydantic limits, triangle-count mirror, parity test), `make schemas`
+- [x] 5.3 Schema and builder: `lathe` and `extrude` primitives (pydantic limits, triangle-count mirror, parity test), `make schemas`
   - _Requirements: 13_
 - [ ] 5.4 Schema and builder: `loft`, `bevel` flag, tests; inspector controls for each
   - _Requirements: 13_
