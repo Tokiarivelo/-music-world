@@ -50,8 +50,8 @@ const ENGINE: Editability[] = [
   engine('lakes', 'generator', 'not-yet'),
   engine('bridges', 'generator', 'not-yet'),
   engine('patch', 'generator', 'not-yet'),
-  engine('train', 'recipe', 'not-yet'),
-  engine('cabin', 'recipe', 'not-yet'),
+  engine('train', 'recipe', 'parts'),
+  engine('cabin', 'recipe', 'parts'),
 ];
 
 /** Generated structures: roads, rivers, bridges, ground, rails, city layout. */

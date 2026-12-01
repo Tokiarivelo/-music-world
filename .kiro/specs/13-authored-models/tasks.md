@@ -87,7 +87,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 13_
 - [x] 5.5 Stock recipes for the remaining builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`): look compared with the procedural shape, budget tests
   - _Requirements: 12, 13, 16_
-- [ ] 5.6 Stock recipes for train and cabin (`transit-geometry.ts`); "Personnaliser" works for every builtin kind
+- [x] 5.6 Stock recipes for train and cabin (`transit-geometry.ts`); "Personnaliser" works for every builtin kind
   - _Requirements: 12, 13_
 - [ ] 5.7 Docs (`PROJECT.md` §6), handoff, tick, PR merged
 

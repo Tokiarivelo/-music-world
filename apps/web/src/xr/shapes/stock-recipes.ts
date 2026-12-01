@@ -404,4 +404,38 @@ export const STOCK_RECIPES: readonly ShapeRecipe[] = [
     0.9,
     0.4,
   ),
+  // Metro train (`buildTrainGeometry`): three cars, head toward +x; the instance colour paints the body in the colour of its line.
+  recipe(
+    "train",
+    [
+      { id: "car1_body", name: "Car 1 body", primitive: "box", at: [-0.3, 0.012, 0], size: [0.288, 0.088, 0.116] },
+      { id: "car1_stripe", name: "Car 1 stripe", primitive: "box", at: [-0.3, 0.06, 0], size: [0.288, 0.02, 0.117], color: "#8c8c8c" },
+      { id: "car1_windows", name: "Car 1 windows", primitive: "box", at: [-0.3, 0.078, 0], size: [0.24, 0.02, 0.1184], color: "#3b5266" },
+      { id: "car1_roof", name: "Car 1 roof", primitive: "box", at: [-0.3, 0.1, 0], size: [0.288, 0.02, 0.1], color: "#d8d4c8" },
+      { id: "car2_body", name: "Car 2 body", primitive: "box", at: [0, 0.012, 0], size: [0.288, 0.088, 0.116] },
+      { id: "car2_stripe", name: "Car 2 stripe", primitive: "box", at: [0, 0.06, 0], size: [0.288, 0.02, 0.117], color: "#8c8c8c" },
+      { id: "car2_windows", name: "Car 2 windows", primitive: "box", at: [0, 0.078, 0], size: [0.24, 0.02, 0.1184], color: "#3b5266" },
+      { id: "car2_roof", name: "Car 2 roof", primitive: "box", at: [0, 0.1, 0], size: [0.288, 0.02, 0.1], color: "#d8d4c8" },
+      { id: "car3_body", name: "Car 3 body", primitive: "box", at: [0.3, 0.012, 0], size: [0.288, 0.088, 0.116] },
+      { id: "car3_stripe", name: "Car 3 stripe", primitive: "box", at: [0.3, 0.06, 0], size: [0.288, 0.02, 0.117], color: "#8c8c8c" },
+      { id: "car3_windows", name: "Car 3 windows", primitive: "box", at: [0.3, 0.078, 0], size: [0.24, 0.02, 0.1184], color: "#3b5266" },
+      { id: "car3_roof", name: "Car 3 roof", primitive: "box", at: [0.3, 0.1, 0], size: [0.288, 0.02, 0.1], color: "#d8d4c8" },
+      { id: "nose", name: "Nose", primitive: "box", at: [0.462, 0.02, 0], size: [0.024, 0.07, 0.1], color: "#3b5266" },
+    ],
+    1.2,
+    0.12,
+  ),
+  // Cable car cabin (`buildCabinGeometry`): body, windows all round, a shallow roof, the grip bar and the hanger arm; the origin of the model is the cabin floor.
+  recipe(
+    "cabin",
+    [
+      { id: "hanger", name: "Hanger arm", primitive: "box", at: [0, 0.1, 0], size: [0.06, 0.16, 0.06], color: "#3b3d44" },
+      { id: "grip", name: "Grip bar", primitive: "box", at: [0, 0.101, 0], size: [0.07, 0.02, 0.27], color: "#3b3d44" },
+      { id: "body", name: "Body", primitive: "box", at: [0, 0, 0], size: [0.3, 0.079, 0.27] },
+      { id: "windows", name: "Windows", primitive: "box", at: [0, 0.019, 0], size: [0.306, 0.036, 0.276], color: "#3b5266" },
+      { id: "roof", name: "Roof", primitive: "cone", at: [0, 0.079, 0], size: [0.466, 0.022, 0.425], rot: [0, 45, 0], sides: 4, color: "#d8d4c8" },
+    ],
+    0.5,
+    1.7,
+  ),
 ];
