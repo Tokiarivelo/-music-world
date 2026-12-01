@@ -85,6 +85,7 @@ export function newRecipe(taken: readonly string[]): Recipe {
     parts: [newPart()],
     nodes: [],
     variants: [],
+    model: null,
     budget: { maxTriangles: 500 },
     footprint: 0.25,
     heightScale: 1,

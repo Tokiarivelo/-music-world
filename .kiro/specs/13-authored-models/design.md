@@ -81,3 +81,21 @@ path transform, and the recipe is baked once per kind, so draw calls do not grow
 **Honest limits.** A baked mesh is edited with transforms and soft vertex moves, not rebuilt from parts: it is less
 parametric than a recipe. Roads and rivers keep their algorithms (they follow the music); only their parameters and
 pieces are editable, not their layout rules.
+
+## As built (phase 1, `phase-K01-model-parts`)
+
+- Schema: `ShapeRecipe.model` = `ModelBlock { file, forward, flip, scale, rotation, tint, overrides }`, `ModelOverride { hidden,
+  position, rotation, scale, colorRole, color }` (`schemas/shape.py`). No `morphs` yet (phase 2); `file` is a `/models` name.
+  A recipe with only a `model` is valid; its triangle count is 0 on the Python side (the GLB is budgeted by the web build).
+- Web: `xr/shapes/model-parts.ts` (`partsOfScene`, `loadModelParts`, `parseModelParts`; colours normalised to float rgb so
+  parts always merge), `xr/shapes/model-bake.ts` (`bakeParts`, `bakeModel`, `modelSpecOf`, `modelSide`). Position overrides are
+  in units of the model's longest bounding-box side. `mw:glass` / `mw:glow` have fallback colours (`MODEL_ROLE_FALLBACK`).
+  A flat override colour replaces the baked colour; a `mw:` material or a plain material multiplies it; `tint` multiplies all.
+- Runtime: `StructureView.useModel` bakes a recipe's `model` block (`recipeModel(kind)`); models without a block are unchanged.
+- Editor: `lib/model-edit.ts` (pure edits, `modelBlockOf`: a recipe with no nodes of a catalog kind opens its model),
+  `ModelOutliner`, `ModelInspector`, `ObjectStage.setModelParts` (meshes picked by GLB name, gizmo on the part's centre,
+  delta back through `onModelTransform`). In model mode the node tools are disabled; undo/redo go through the same history.
+- Blender: `Builder.part(name, role)` (`build_models.py`); `finish` exports an empty plus one mesh per part. Rebuilt with named
+  parts: `elephant` (natural colours, 1200 triangles) and `village_cottage` (windows `mw:glow`, 3548 triangles); same
+  triangles and bounds as before.
+- Not seen in a browser or on a Quest (software GL cannot render here): check the elephant and cottage in the object editor.

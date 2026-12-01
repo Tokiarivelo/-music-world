@@ -114,10 +114,17 @@ def mullion_window(b: Builder, p, size=(0.04, 0.24, 0.28), rot_z=0.0, shutters=F
     frame = lin("#3b2618")
     mullion = lin("#efe6d5")
     glow = lin("#ffd984")
+    parted, back = bool(b.parts), b.current  # an editable model: frame, glass (`mw:glow`) and the shutters are their own parts
+    if parted:
+        b.part("window_frame")
     b.box(p, size, frame, bevel=0.004, rot_z=rot_z)
     dx = math.cos(rot_z) * 0.012
     dy = math.sin(rot_z) * 0.012
+    if parted:
+        b.part("window_glass", "glow")
     b.box((p[0] + dx, p[1] + dy, p[2]), (size[0], size[1] * 0.76, size[2] * 0.78), glow, rot_z=rot_z)
+    if parted:
+        b.part("window_frame")
     # Cross mullions
     b.box((p[0] + dx * 1.4, p[1] + dy * 1.4, p[2]), (size[0] * 0.5, 0.022, size[2] * 0.78), mullion, rot_z=rot_z)
     b.box((p[0] + dx * 1.4, p[1] + dy * 1.4, p[2]), (size[0] * 0.5, size[1] * 0.76, 0.022), mullion, rot_z=rot_z)
@@ -134,6 +141,8 @@ def mullion_window(b: Builder, p, size=(0.04, 0.24, 0.28), rot_z=0.0, shutters=F
                 lin("#4c6345"),
                 rot_z=rot_z,
             )
+    if parted:
+        b.current = back
     if flower_box:
         bx = p[0] + math.cos(rot_z) * 0.05
         by = p[1] + math.sin(rot_z) * 0.05
@@ -162,14 +171,18 @@ def village_cottage() -> bpy.types.Object:
     oak = lin("#452d1d")
     roof = lin("#a84c2e")
 
+    # Editable parts (spec 13-authored-models): plinth, walls, timber, roof, dormer, chimney, door, windows (glass = `mw:glow`)
+    b.part("plinth")
     # Stepped ashlar stone foundation plinth
     b.box((0, 0, 0.11), (1.20, 0.96, 0.22), stone, bevel=0.012)
     for i, sx in enumerate((-0.45, -0.15, 0.15, 0.45)):
         b.box((sx, 0, 0.11), (0.26, 0.98, 0.20), shade(stone, 0.90 + 0.14 * (i % 2)), bevel=0.006)
     # Main lime-plaster body
+    b.part("walls")
     b.box((0, 0, 0.52), (1.12, 0.88, 0.62), plaster, bevel=0.006)
 
     # Exposed oak timber frame: corner posts, mid/top wall plates, studs, and diagonal X-braces
+    b.part("timber")
     for sx in (-0.55, 0.55):
         for sy in (-0.43, 0.43):
             b.box((sx, sy, 0.52), (0.06, 0.06, 0.64), oak)
@@ -182,25 +195,30 @@ def village_cottage() -> bpy.types.Object:
         timber_x_brace(b, (0.36, sy, 0.52), 0.34, 0.54, oak, along_x=True)
 
     # Steep terracotta tiled roof
+    b.part("roof")
     tiled_roof(b, 0, 0, 0.82, 1.14, 0.90, 0.54, roof, overhang=0.11, courses=5)
 
     # Front dormer on +Y slope
+    b.part("dormer")
     b.box((0.12, 0.24, 1.06), (0.28, 0.24, 0.24), plaster)
     tiled_roof(b, 0.12, 0.24, 1.17, 0.28, 0.24, 0.14, roof, overhang=0.04, courses=2)
     mullion_window(b, (0.12, 0.36, 1.07), size=(0.16, 0.04, 0.16), rot_z=PI * 0.5)
 
     # Brick/stone chimney with twin clay pots
+    b.part("chimney")
     b.box((-0.44, -0.14, 0.88), (0.21, 0.21, 1.25), shade(stone, 0.86), bevel=0.008)
     b.box((-0.44, -0.14, 1.52), (0.25, 0.25, 0.06), shade(stone, 0.70), bevel=0.006)
     for py in (-0.18, -0.10):
         b.cylinder((-0.44, py, 1.55), (-0.44, py, 1.65), 0.035, 0.028, roof, seg=6)
 
     # Front oak door (+X) with stone steps and timber canopy
+    b.part("door")
     b.box((0.62, 0, 0.04), (0.18, 0.32, 0.08), shade(stone, 0.82), bevel=0.006)
     b.box((0.565, 0, 0.35), (0.05, 0.24, 0.44), lin("#5c3a21"), bevel=0.005)
     rbox(b, (0.63, 0, 0.62), (0.18, 0.36, 0.04), roof, rot=(0.0, 0.25, 0.0))
 
     # Shuttered mullioned windows with flower boxes
+    b.part("windows")
     mullion_window(b, (0.565, -0.26, 0.52), shutters=True, flower_box=True)
     mullion_window(b, (0.565, 0.26, 0.52), shutters=True, flower_box=True)
     mullion_window(b, (0, 0.445, 0.52), size=(0.24, 0.04, 0.26), rot_z=PI * 0.5, shutters=True, flower_box=True)

@@ -47,6 +47,8 @@ import { lightness, structureColor } from '../palette';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
+import { bakeModel, modelSpecOf, type ModelBlock } from '../shapes/model-bake';
+import { loadModelParts } from '../shapes/model-parts';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
@@ -273,7 +275,7 @@ export class StructureView implements WorldView {
     if (this.cityMode) this.addCity();
     if (polished) {
       for (const kind of this.litKinds) {
-        if (hasModel(kind)) this.useModel(kind);
+        if (hasModel(kind) || this.recipeModel(kind)) this.useModel(kind);
         const set = TEXTURE_SET[kind];
         const material = this.materials.get(kind) as MeshStandardMaterial;
         if (set) {
@@ -446,16 +448,30 @@ export class StructureView implements WorldView {
     }
   }
 
+  /** The `model` block of the recipe behind a `recipe:<name>` kind, when it has one. */
+  private recipeModel(kind: ShapeKind): ModelBlock | null {
+    if (!kind.startsWith('recipe:')) return null;
+    const recipes = (this.plan.template as { recipes?: readonly { name: string; model?: ModelBlock | null }[] }).recipes ?? [];
+    return recipes.find((r) => `recipe:${r.name}` === kind)?.model ?? null;
+  }
+
   /** Swaps the procedural shape of `kind` for its authored model when the file has loaded. */
   private useModel(kind: ShapeKind): void {
     // The procedural shape is only a fallback: hidden while the model loads, so no old shape shows before (or inside) it.
     const first = this.meshes.get(kind);
     if (first) first.visible = false;
-    void loadModelGeometry(kind).then((raw) => {
+    // A recipe with a `model` block names its own GLB and edits (parts, colours); the baked result is one geometry.
+    const block = this.recipeModel(kind);
+    const spec = modelSpecOf(MODELS[kind], block)!;
+    const palette = (this.plan.template as { palette?: Record<string, string> }).palette;
+    const load = block
+      ? loadModelParts(spec.file).then((model) => (model ? bakeModel(model, block, palette) : null))
+      : loadModelGeometry(kind);
+    void load.then((raw) => {
       const mesh = this.meshes.get(kind);
       if (mesh) mesh.visible = true; // loaded, or the file could not load and the procedural shape stays
       if (!raw || !mesh || this.disposed) return;
-      const fitted = fitModel(raw, MODELS[kind]!, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
+      const fitted = fitModel(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
       const geometry = withLitAttributes(fitted);
       if (geometry !== fitted) fitted.dispose();
       const old = mesh.geometry;

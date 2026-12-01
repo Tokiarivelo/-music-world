@@ -390,3 +390,7 @@ repository:
 ## 2026-12-01 — New York Skyline (Claude Code, phase J3)
 
 - Authored buildings (17 variants), Statue of Liberty and a funfair block from Blender scripts; urban norms per template; tests in `new-york-skyline.test.ts`. No hook fired; nothing seen on a headset.
+
+## 2026-12-01 — Authored models, phase 1 (Claude Code, phase K01)
+
+- Spec 13 tasks 1.1–1.9: `ShapeRecipe.model` with part overrides as data, `loadModelParts` / `bakeModel`, model parts in the object editor (outliner, gizmo, colour roles), Blender `Builder.part` and `mw:` materials (elephant, cottage). No hook fired; not seen on screen or on a headset.

@@ -104,6 +104,25 @@ suckers, scutes, ribs, pleats).
 - The preview shows raw vertex colours with studio light, darker than the app's lit result: judge hue and contrast, not
   brightness.
 
+## 5b. Editable parts and palette materials (spec 13-authored-models)
+
+A model the object editor can edit part by part follows this convention (the editor lists the meshes of the GLB; the
+recipe stores `model.overrides` keyed by mesh name; `bakeModel` merges everything back into one geometry, so one kind is
+still one draw call):
+
+- **One mesh per editable part, meaningful names**: call `b.part("trunk")` before building a part (`Builder.part(name, role=None)`,
+  `build_models.py`); calling it again with the same name continues that part. `finish` then exports an empty called after
+  the model with one mesh child per part (`bm.export` handles it). Names are unique, at most 64 parts, at most 32 can be edited.
+- **`mw:<role>` materials follow the template palette**: `b.part("roof", "accent")` gives the part the material
+  `mw:accent` (`primary`, `accent`, `secondary`, `staff`, `line`, `glass`, `glow`). Its faces are painted white, only the
+  baked shading stays; the runtime multiplies by the palette colour. Any other part keeps its own vertex colours.
+  `glass` and `glow` have fixed colours when the palette does not define them (`MODEL_ROLE_FALLBACK`).
+- **Do not change the default look**: a natural model (animal) keeps its colours (no role); use a role only where the
+  palette colour is what the object should show. Compare the merged triangle count and bounds before and after
+  (a parted model is never decimated: it must fit its budget).
+- Y-up, metres, base at y = 0, longest side along +x. Blender shape keys (`gros`, `haut`) and `anchor:<name>` empties come in phase 2.
+- Examples: `build_zoo.py` `elephant` (named parts, natural colours), `build_village.py` `village_cottage` (windows `mw:glow`).
+
 ## 6. Wiring in the app
 
 1. **GLB** in `apps/web/public/models/<name>.glb`; add the row to `LICENSE.md`.

@@ -47,7 +47,7 @@ describe('model catalog (I21)', () => {
 });
 
 describe('model files (Blender build)', () => {
-  it('each GLB parses, is one colored mesh and stays under its triangle budget', async () => {
+  it('each GLB parses, has colored meshes (one per editable part) and stays under its triangle budget', async () => {
     const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { readFileSync } = await import('node:fs');
     for (const [kind, spec] of Object.entries(MODELS)) {
@@ -60,10 +60,12 @@ describe('model files (Blender build)', () => {
       gltf.scene.traverse((o) => {
         if ((o as { isMesh?: boolean }).isMesh) meshes.push(o as never);
       });
-      expect(meshes.length, kind).toBe(1);
-      const g = meshes[0]!.geometry;
-      expect('color' in g.attributes, `${kind} has vertex colors`).toBe(true);
-      const tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+      expect(meshes.length, kind).toBeGreaterThanOrEqual(1);
+      let tris = 0;
+      for (const { geometry: g } of meshes) {
+        expect('color' in g.attributes, `${kind} has vertex colors`).toBe(true);
+        tris += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+      }
       expect(tris, kind).toBeLessThanOrEqual(4300);
     }
   });

@@ -1,13 +1,16 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '@/i18n';
+import { bakeParts, modelSide, type ModelBlock } from '@/xr/shapes/model-bake';
+import { loadModelParts, type ModelParts } from '@/xr/shapes/model-parts';
 import { BUTTON } from '../consts/ui.consts';
 import { NUDGE_METRES, WORKSPACE_ID } from '../consts/workspace.consts';
 import type { SectionProps } from '../interfaces/section.types';
 import { useObjectHistory } from '../hooks/use-object-history';
 import { useWorkspaceShortcuts } from '../hooks/use-workspace-shortcuts';
 import { centerOnAxis, dropToFloor } from '../lib/gizmo-math';
+import { applyDeltaTo, modelBlockOf, patchOverrides, overrideOf, updateModel, type GizmoDelta } from '../lib/model-edit';
 import { templateObjects } from '../lib/inventory-model';
 import {
   addNode, arrayNode, deleteNode, duplicateNode, effectiveRoots, MAX_NODES, mirrorNode, nudgeNode, radialArrayNode, resetNodeTransform, toggleHidden, updateNodes,
@@ -17,6 +20,8 @@ import { copyStockAsRecipe, recipeOf } from '../lib/object-source';
 import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/object-stage';
 import type { WorkspaceCommand } from '../lib/shortcuts';
 import { BudgetMeter } from './BudgetMeter';
+import { ModelInspector } from './ModelInspector';
+import { ModelOutliner } from './ModelOutliner';
 import { ObjectHistoryBar } from './ObjectHistoryBar';
 import { PartInspector } from './PartInspector';
 import { PartOutliner } from './PartOutliner';
@@ -55,10 +60,31 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
   const [request, setRequest] = useState<StageRequest | null>(null);
   const recipe = index >= 0 ? draft.recipes[index] ?? null : null;
   const nodes = useMemo<readonly PartNode[]>(() => recipe?.nodes ?? NO_NODES, [recipe]);
-  /** Selected ids that still exist; the last one is the primary (inspector, gizmo). */
-  const selection = useMemo(() => picked.filter((id) => nodes.some((n) => n.id === id)), [picked, nodes]);
-  const selected = nodes.find((n) => n.id === selection[selection.length - 1]) ?? null;
-  const roots = useMemo(() => effectiveRoots(nodes, selection), [nodes, selection]);
+  // An authored model (GLB) is edited part by part through `model.overrides`; its parts replace the node tree in the viewport.
+  const block = useMemo(() => modelBlockOf(recipe, kind), [recipe, kind]);
+  const [modelData, setModelData] = useState<{ file: string; parts: ModelParts | null } | null>(null);
+  useEffect(() => {
+    if (!block) return;
+    let live = true;
+    void loadModelParts(block.file).then((parts) => live && setModelData({ file: block.file, parts }));
+    return () => {
+      live = false;
+    };
+  }, [block?.file]); // eslint-disable-line react-hooks/exhaustive-deps -- only the file decides what to load
+  const loaded = block && modelData?.file === block.file ? modelData.parts : null;
+  const modelLoading = block !== null && modelData?.file !== block.file;
+  const modelFailed = block !== null && !modelLoading && loaded === null;
+  const modelNames = useMemo(() => loaded?.parts.map((p) => p.name) ?? [], [loaded]);
+  const modelMaterials = useMemo<Record<string, string>>(() => Object.fromEntries(loaded?.parts.map((p) => [p.name, p.material]) ?? []), [loaded]);
+  const modelSideOf = useMemo(() => (loaded ? modelSide(loaded) : 1), [loaded]);
+  const baked = useMemo(() => (loaded && block ? bakeParts(loaded, block, draft.palette) : null), [loaded, block, draft.palette]);
+  const modelMode = baked !== null;
+  /** Selected ids that still exist (node ids, or part names of the model); the last one is the primary (inspector, gizmo). */
+  const selection = useMemo(() => picked.filter((id) => (modelMode ? modelNames.includes(id) : nodes.some((n) => n.id === id))), [picked, nodes, modelMode, modelNames]);
+  const selected = modelMode ? null : nodes.find((n) => n.id === selection[selection.length - 1]) ?? null;
+  const roots = useMemo(() => (modelMode ? [] : effectiveRoots(nodes, selection)), [nodes, selection, modelMode]);
+  const changeModel = useCallback((next: ModelBlock) => history.edit((d) => updateModel(d, index, next)), [history, index]);
+  const transformModel = useCallback((ids: string[], delta: GizmoDelta) => block && changeModel(applyDeltaTo(block, ids, delta, modelSideOf)), [block, changeModel, modelSideOf]);
   const pick = useCallback(
     (id: string | null, additive: boolean) =>
       setPicked((cur) => (id === null ? (additive ? cur : []) : additive ? (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]) : [id])),
@@ -109,8 +135,12 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
         case 'view': return view(cmd.view);
         case 'delete': return remove();
         case 'duplicate': return roots.length > 0 ? grow(roots.reduce<PartNode[]>((list, id) => duplicateNode(list, id), [...nodes])) : undefined;
-        case 'hide': return selection.length > 0 ? change(selection.reduce<PartNode[]>((list, id) => toggleHidden(list, id), [...nodes])) : undefined;
-        case 'showAll': return change(nodes.map((n) => (n.hidden ? { ...n, hidden: false } : n)));
+        case 'hide':
+          if (modelMode && block) return selection.length > 0 ? changeModel(patchOverrides(block, selection, { hidden: !selection.every((id) => overrideOf(block, id).hidden) })) : undefined;
+          return selection.length > 0 ? change(selection.reduce<PartNode[]>((list, id) => toggleHidden(list, id), [...nodes])) : undefined;
+        case 'showAll':
+          if (modelMode && block) return changeModel(patchOverrides(block, Object.keys(block.overrides), { hidden: false }));
+          return change(nodes.map((n) => (n.hidden ? { ...n, hidden: false } : n)));
         case 'frame': return frame(selection);
         case 'isolate': return patchSettings({ isolate: !settings.isolate });
         case 'ortho': return patchSettings({ ortho: !settings.ortho });
@@ -121,10 +151,10 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
         case 'deselect': return selection.length > 0 ? setPicked([]) : help ? setHelp(false) : onClose();
         case 'help': return setHelp((h) => !h);
         case 'nudge': return roots.length > 0 ? eachRoot((list, id) => nudgeNode(list, id, cmd.axis, cmd.dir * (snapOn && settings.snap.move > 0 ? settings.snap.move : NUDGE_METRES))) : undefined;
-        case 'selectAll': return setPicked(nodes.map((n) => n.id));
+        case 'selectAll': return setPicked(modelMode ? modelNames : nodes.map((n) => n.id));
       }
     },
-    [change, eachRoot, frame, grow, help, history, nodes, onClose, patchSettings, remove, roots, selection, settings, snapOn, view],
+    [block, change, changeModel, eachRoot, frame, grow, help, history, modelMode, modelNames, nodes, onClose, patchSettings, remove, roots, selection, settings, snapOn, view],
   );
   useWorkspaceShortcuts(run);
 
@@ -189,6 +219,8 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               settings={stageSettings}
               request={request}
               modelKind={kind}
+              modelParts={baked}
+              onModelTransform={transformModel}
               onPick={pick}
               onBox={box}
               onMarquee={() => undefined}
@@ -201,7 +233,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               <WorkspaceToolbar
                 tool={settings.tool}
                 hasSelection={selection.length > 0}
-                full={nodes.length >= MAX_NODES}
+                full={modelMode || nodes.length >= MAX_NODES}
                 onTool={(tool) => patchSettings({ tool })}
                 onAdd={add}
                 onDuplicate={() => run({ type: 'duplicate' })}
@@ -223,12 +255,18 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
         </div>
         <aside aria-label={t('workspace.properties')} className="flex w-[min(22rem,45vw)] shrink-0 flex-col gap-3 overflow-y-auto border-l border-white/15 bg-[var(--mw-bg)]/90 p-3">
           <Section title={t('workspace.outliner')}>
-            <PartOutliner nodes={nodes} selection={selection} onSelect={pick} onChange={change} />
+            {modelLoading && <p role="status" className="text-xs opacity-70">{t('model.loading')}</p>}
+            {modelFailed && <p role="status" className="text-xs opacity-70">{t('model.failed')}</p>}
+            {modelMode && block ? (
+              <ModelOutliner names={modelNames} block={block} selection={selection} onSelect={pick} onChange={changeModel} />
+            ) : (
+              <PartOutliner nodes={nodes} selection={selection} onSelect={pick} onChange={change} />
+            )}
           </Section>
           <Section title={t('workspace.budget')}>
             <BudgetMeter draft={draft} recipe={recipe} />
           </Section>
-          {selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
+          {modelMode && block ? <ModelInspector block={block} selection={selection} materials={modelMaterials} onChange={changeModel} /> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
           <VariantsPanel draft={draft} update={history.edit} index={index} />
         </aside>
       </div>

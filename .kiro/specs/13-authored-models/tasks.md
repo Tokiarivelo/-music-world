@@ -10,23 +10,24 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 1 — Named parts and overrides (`phase-K01-model-parts`)
 
-- [ ] 1.1 Spec review: requirements 1–3, 6, 9, 11 confirmed, deviations noted in the handoff
+- [x] 1.1 Spec review: requirements 1–3, 6, 9, 11 confirmed, deviations noted in the handoff
+  - Deviations: phase 1 ships `model` without `morphs` (phase 2 adds them); `file` is a `/models` name only (asset ids come with phase 3); `natural` stays in `MODELS` (not in the recipe block).
   - _Requirements: 1–3, 6, 9, 11_
-- [ ] 1.2 Schema: `ShapeRecipe.model` (file, forward, flip, scale, rotation, tint, overrides) in pydantic with limits, `make schemas`, tests
+- [x] 1.2 Schema: `ShapeRecipe.model` (file, forward, flip, scale, rotation, tint, overrides) in pydantic with limits, `make schemas`, tests
   - _Requirements: 2, 4_
-- [ ] 1.3 Web: `loadModelParts(file)` (named meshes, materials, cached) sharing one parser with `loadModelFile`; tests with a small fixture GLB
+- [x] 1.3 Web: `loadModelParts(file)` (named meshes, materials, cached) sharing one parser with `loadModelFile`; tests with a small fixture GLB
   - _Requirements: 1_
-- [ ] 1.4 Pure `bakeModel(parts, model, palette)`: overrides, `mw:<role>` material resolution, vertex colours, one merged geometry; tests (parity with `loadModelFile` when no override)
+- [x] 1.4 Pure `bakeModel(parts, model, palette)`: overrides, `mw:<role>` material resolution, vertex colours, one merged geometry; tests (parity with `loadModelFile` when no override)
   - _Requirements: 2, 3, 6_
-- [ ] 1.5 Runtime: kinds with a `model` recipe use `bakeModel`; models without it are unchanged; draw-call and triangle budget tests
+- [x] 1.5 Runtime: kinds with a `model` recipe use `bakeModel`; models without it are unchanged; draw-call and triangle budget tests
   - _Requirements: 6, 9, 11_
-- [ ] 1.6 Editor: model parts in the outliner and viewport (select, hide, outline), edits write `model.overrides`; history and undo
+- [x] 1.6 Editor: model parts in the outliner and viewport (select, hide, outline), edits write `model.overrides`; history and undo
   - _Requirements: 1, 2_
-- [ ] 1.7 Editor: gizmo move / rotate / scale and colour-role picker on a model part; i18n en/fr/mg
+- [x] 1.7 Editor: gizmo move / rotate / scale and colour-role picker on a model part; i18n en/fr/mg
   - _Requirements: 1, 3_
-- [ ] 1.8 Blender convention: update `scripts/blender/` builders to emit `mw:*` materials and part names on the elephant, house and one animal; regenerate GLBs; fidelity check
+- [x] 1.8 Blender convention: update `scripts/blender/` builders to emit `mw:*` materials and part names on the elephant, house and one animal; regenerate GLBs; fidelity check
   - _Requirements: 3, 11_
-- [ ] 1.9 Docs (`PROJECT.md` §6/§9, design.md, `blender-3d-models` skill), handoff, tick, PR merged
+- [x] 1.9 Docs (`PROJECT.md` §6/§9, design.md, `blender-3d-models` skill), handoff, tick, PR merged
 
 ## Phase 2 — Parameters: morphs, anchors (`phase-K02-model-params`)
 
