@@ -12,6 +12,7 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   Euler,
+  Float32BufferAttribute,
   Quaternion,
   Vector3,
   type DataTexture,
@@ -45,7 +46,7 @@ import { lightness, structureColor } from '../palette';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
-import { fitModel, hasModel, isNaturalModel, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { BUILDING_VARIANT_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -375,6 +376,7 @@ export class StructureView implements WorldView {
         return mesh;
       });
       this.variantMeshes.set('building', list);
+      if (this.plan.template.fx?.material === 'polished') this.useBuildingModels(list, base);
       const make = (geometry: ReturnType<typeof scaffoldGeometry>, color: number, name: string): InstancedMesh => {
         const mesh = new InstancedMesh(geometry, new MeshBasicMaterial({ color, vertexColors: geometry.hasAttribute('color') }), SITE_CAPACITY);
         mesh.name = name;
@@ -385,6 +387,40 @@ export class StructureView implements WorldView {
       };
       const { recipes, palette } = this.plan.template as { recipes: Parameters<typeof resolveScaffoldGeometry>[0]; palette: Record<string, string> };
       this.site = { scaffold: make(resolveScaffoldGeometry(recipes, scaffoldGeometry(), palette), 0xe0b64f, 'structures:scaffold'), crane: make(resolveCraneGeometry(recipes, craneGeometry(), palette), 0xf08a24, 'structures:crane') };
+    }
+  }
+
+  /** Swaps the procedural shape of a building variant for its authored model (skyscraper) once the file has loaded. */
+  private useBuildingModels(others: InstancedMesh[], base: InstancedMesh): void {
+    for (const [index, file] of Object.entries(BUILDING_VARIANT_MODELS)) {
+      const variant = Number(index);
+      const mesh = variant === 0 ? base : others[variant - 1];
+      if (!mesh) continue;
+      void loadModelFile(file).then((raw) => {
+        if (!raw || this.disposed) return;
+        const fitted = fitBuildingModel(raw);
+        const old = mesh.geometry;
+        for (const name of Object.keys(old.attributes)) {
+          if (name !== 'position' && name !== 'normal' && !fitted.hasAttribute(name)) {
+            const count = fitted.getAttribute('position').count;
+            const size = old.getAttribute(name).itemSize;
+            fitted.setAttribute(name, new Float32BufferAttribute(new Float32Array(count * size).fill(name === 'color' ? 1 : 0), size));
+          }
+        }
+        mesh.geometry = fitted;
+        old.dispose();
+        const material = base.material as MeshBasicMaterial;
+        if (!material.vertexColors) {
+          // The model has its own colours: the other variants get white (no tint) so the shared material can read them.
+          for (const m of [base, ...others]) {
+            const g = m.geometry;
+            if (!g.hasAttribute('color')) g.setAttribute('color', new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(1), 3));
+          }
+          material.vertexColors = true;
+          material.needsUpdate = true;
+        }
+        this.lastT = Number.NaN;
+      });
     }
   }
 

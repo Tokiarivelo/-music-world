@@ -150,16 +150,41 @@ export function fitModel(
   return g;
 }
 
+/**
+ * Authored models of the city building variants (`scripts/blender/build_city.py`), by index in `BUILDING_VARIANTS`. A
+ * variant is a unit box (x, z in -0.5..0.5, y in 0..1) that the instance scale stretches to its footprint and height.
+ */
+export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = { 4: 'city_skyscraper' };
+
+/** Fits a building model in the unit box of a building variant: base at y = 0, centred, longest side 1, height 1. */
+export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {
+  const g = geometry.clone();
+  g.computeBoundingBox();
+  const box = g.boundingBox!;
+  const side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+  const height = Math.max(1e-6, box.max.y - box.min.y);
+  g.translate(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
+  g.applyMatrix4(new Matrix4().makeScale(1 / side, 1 / height, 1 / side)); // normals follow through the normal matrix
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 const cache = new Map<string, Promise<BufferGeometry | null>>();
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
 export function loadModelGeometry(kind: string, base = '/models'): Promise<BufferGeometry | null> {
   const spec = MODELS[kind];
   if (!spec) return Promise.resolve(null);
-  let promise = cache.get(spec.file);
+  return loadModelFile(spec.file, base);
+}
+
+/** The raw merged geometry of a GLB file in `/models`, loaded once; `null` when it cannot load. */
+export function loadModelFile(file: string, base = '/models'): Promise<BufferGeometry | null> {
+  let promise = cache.get(file);
   if (!promise) {
     promise = new GLTFLoader()
-      .loadAsync(`${base}/${spec.file}.glb`)
+      .loadAsync(`${base}/${file}.glb`)
       .then((gltf) => {
         const parts: BufferGeometry[] = [];
         gltf.scene.updateMatrixWorld(true);
@@ -173,7 +198,7 @@ export function loadModelGeometry(kind: string, base = '/models'): Promise<Buffe
         return parts.length ? mergeGeometries(parts) : null;
       })
       .catch(() => null);
-    cache.set(spec.file, promise);
+    cache.set(file, promise);
   }
   return promise;
 }

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BoxGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { fitModel, hasModel, MODELS, MODEL_VARIANTS, variantOf } from './model-catalog';
+import { fitBuildingModel, fitModel, hasModel, MODELS, MODEL_VARIANTS, variantOf } from './model-catalog';
 
 const MODELS_DIR = join(process.cwd(), 'public/models');
 
@@ -76,5 +76,17 @@ describe('body variants', () => {
     expect([0, 1, 2, 3, 4, 5].map((s) => variantOf('car', s))).toEqual([0, 1, 2, 0, 1, 2]);
     expect(variantOf('tree', 7)).toBe(0);
     expect(variantOf('car', -1)).toBe(2);
+  });
+});
+
+describe('city building models', () => {
+  it('fitBuildingModel makes a unit box: base at 0, centred, longest side 1, height 1', () => {
+    const g = fitBuildingModel(new BoxGeometry(2, 9, 1).translate(5, 3, -2));
+    const box = g.boundingBox!;
+    expect(box.min.y).toBeCloseTo(0);
+    expect(box.max.y).toBeCloseTo(1);
+    expect(box.max.x - box.min.x).toBeCloseTo(1);
+    expect((box.max.x + box.min.x) / 2).toBeCloseTo(0);
+    expect((box.max.z + box.min.z) / 2).toBeCloseTo(0);
   });
 });

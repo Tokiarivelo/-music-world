@@ -95,3 +95,4 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `cable_cabin.glb` | `recipe:cable_cabin` | 2200 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |
+| `city_skyscraper.glb` | city building variant `skyscraper` (`build_city.py`, John Hancock Center style) | 3600 |
