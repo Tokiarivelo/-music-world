@@ -19,7 +19,7 @@ Read docs/handoff.md and continue with the next actions.
   - Town layout & collision resolution (`engine/city.ts`): restored `TOWN_BLOCK_PITCH = 2.1` providing 1,398 lots (769 building spots) with 0.50m setback from asphalt lanes; roadside spots placed at back of sidewalk with >=0.28m clearance from street lamps and >=0.35m from traffic lights.
   - Village template object variety & balance (`rustic-village.json`): balanced mapping rules so all 11 recipes spawn in natural village proportions (439 cottages, 54 taverns, 57 chapels, 24 windmills, 46 wells, 12 stone fountains, 18 market stalls, 147 flower planters, 116 benches, 119 picket fences, 50 hedges); 0 collisions across all 4 town classes (building, garden, monument, roadside).
   - Town prop scaling & sizing (`model-catalog.ts`, `structure-view.ts`): realistic human scale for benches (0.24), planters (0.16) and stalls (0.32) with fixed vertical scaling against note velocity stretch.
-  - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, `webglcontextlost` handling in `world-host.ts`, and `forceContextLoss()` in `object-stage.ts`.
+  - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, and `webglcontextlost` handling in `world-host.ts`. `object-stage.ts` no longer calls `forceContextLoss()` on dispose (it broke the re-mount on the same canvas: `getContext` returned null in the object editor).
 - J2 (Claude Code):
   - Navigation: zoom in explore to 0.08 m, auto walk below 0.14 m, zoom out in walk takes off; landing keeps the explore yaw and tilt; houses keep their lot size in walk (no x1.8 over the streets).
   - Town: plots cut at different widths per block, neighbours never the same model, house colours/sizes vary per instance (tint applied after the natural blend), houses no longer collide (`TOWN_MAX_FOOTPRINT.building` 0.58), one monument per town park.
@@ -43,6 +43,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
+00. **Agent — START HERE: spec `13-authored-models`, Phase 1 (`phase-K01-model-parts`).** Make authored Blender models (GLB) editable in the object editor: named parts, overrides as data, `mw:<role>` materials from the palette. Tasks `.kiro/specs/13-authored-models/tasks.md` § Phase 1 (1.1 to 1.9); branch from the latest `main`. Phase 5 (all objects editable, richer primitives) is independent and can go next; phases 2-4 (morphs, import, conversion) follow phase 1; phase 8 (generator parameters) is independent. Already done in this spec (phase 0): the viewport shows a recipe's GLB read-only when it has no parts (`ObjectStage.setReference`, `StageCanvas.modelKind`); not yet seen in the browser, check the elephant of "Sunlit Village".
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen.
 0. **Agent** — look at cars close up in a real
    browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
