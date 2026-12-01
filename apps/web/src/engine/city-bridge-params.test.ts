@@ -12,4 +12,14 @@ describe('template bridge parameters (13-authored-models 8.2)', () => {
     expect(plain.bridgeSpec).toEqual(bridgeSpecOf(plain.streetHalf));
     expect(plain.streetHalf).toBe(STREET_HALF);
   });
+
+  it('land values of the template change the river and keep the rest (8.3)', () => {
+    const base = { ...DEFAULT_TEMPLATE, id: 'land-test' } as Template;
+    const plain = cityOf(base, 3);
+    const wide = cityOf({ ...base, generators: { bridge: null, land: { river: 3, riverOuter: null, mountainR: null, mountainH: 2, mountainPush: null } } } as Template, 3);
+    expect(wide.land.river).toBe(3);
+    expect(wide.land.mountainH).toBe(2);
+    if (plain.river && wide.river) expect(wide.river.halfWidth).toBeGreaterThan(plain.river.halfWidth);
+    expect(plain.land.river).toBe(1);
+  });
 });

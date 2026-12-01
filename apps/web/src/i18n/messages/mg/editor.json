@@ -535,5 +535,12 @@
   "generators.bridge.pylonWide": "Hatevin’ny andry",
   "generators.bridge.truss": "Halaliny ny rafitra",
   "generators.bridge.gateAlong": "Halavan’ny vavahady",
-  "generators.bridge.gateUp": "Haavon’ny vavahady"
+  "generators.bridge.gateUp": "Haavon’ny vavahady",
+  "generators.landTitle": "Reniranona sy tendrombohitra",
+  "generators.landReset": "Averina ny tany",
+  "generators.land.river": "Sakan’ny reniranona",
+  "generators.land.riverOuter": "Sisin’ny reniranona",
+  "generators.land.mountainR": "Taratry ny tendrombohitra",
+  "generators.land.mountainH": "Haavon’ny tendrombohitra",
+  "generators.land.mountainPush": "Elanelan’ny tendrombohitra"
 }

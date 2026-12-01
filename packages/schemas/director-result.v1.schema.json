@@ -276,6 +276,17 @@
             }
           ],
           "default": null
+        },
+        "land": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "Generators",
@@ -334,6 +345,86 @@
         "role"
       ],
       "title": "InventoryEntry",
+      "type": "object"
+    },
+    "LandParams": {
+      "additionalProperties": false,
+      "description": "River and mountains round the town (`LandNorm` in the web engine); a missing value keeps the engine default.",
+      "properties": {
+        "river": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "River width, 1 = a town river.",
+          "title": "River"
+        },
+        "riverOuter": {
+          "anyOf": [
+            {
+              "maximum": 1.6,
+              "minimum": 0.9,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Outer edge as a share of the half size.",
+          "title": "Riverouter"
+        },
+        "mountainR": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mountainr"
+        },
+        "mountainH": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0.2,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mountainh"
+        },
+        "mountainPush": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mountainpush"
+        }
+      },
+      "title": "LandParams",
       "type": "object"
     },
     "LayoutPatch": {

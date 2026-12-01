@@ -1,31 +1,32 @@
 'use client';
 
+import type { BridgeSpec, LandNorm } from '@/engine/city';
 import { useT } from '@/i18n';
-import type { BridgeSpec } from '@/engine/city';
 import type { SectionProps } from '../interfaces/section.types';
-import { bridgeParamDefs } from '../lib/generator-params';
-import { pruneParams } from '../lib/param-schema';
+import { bridgeParamDefs, landParamDefs, withGeneratorValues } from '../lib/generator-params';
 import { ParamControls } from './ParamControls';
 
 /** Parameters of the generated structures (13-authored-models phase 8); more generators join here. */
 export function GeneratorsSection({ draft, update }: SectionProps) {
   const t = useT('editor');
-  const defs = bridgeParamDefs(draft.id).map((d) => ({ ...d, label: t(`generators.bridge.${d.name as keyof BridgeSpec}`) }));
-  const values = (draft.generators?.bridge ?? {}) as Record<string, number>;
+  const bridgeDefs = bridgeParamDefs(draft.id).map((d) => ({ ...d, label: t(`generators.bridge.${d.name as keyof BridgeSpec}`) }));
+  const landDefs = landParamDefs(draft.id).map((d) => ({ ...d, label: t(`generators.land.${d.name as keyof LandNorm}`) }));
   return (
-    <ParamControls
-      title={t('generators.bridge')}
-      defs={defs}
-      values={values}
-      resetLabel={t('generators.reset')}
-      onChange={(next) =>
-        update((d) => {
-          const set = pruneParams(defs, next);
-          if (Object.keys(set).length === 0) return { ...d, generators: null };
-          const bridge = { towerAlong: null, towerAcross: null, towerUp: null, pylonUp: null, pylonWide: null, truss: null, gateAlong: null, gateUp: null, ...set };
-          return { ...d, generators: { bridge } };
-        })
-      }
-    />
+    <>
+      <ParamControls
+        title={t('generators.bridge')}
+        defs={bridgeDefs}
+        values={(draft.generators?.bridge ?? {}) as Record<string, number>}
+        resetLabel={t('generators.reset')}
+        onChange={(next) => update((d) => ({ ...d, generators: withGeneratorValues(d.generators, 'bridge', bridgeDefs, next) }))}
+      />
+      <ParamControls
+        title={t('generators.landTitle')}
+        defs={landDefs}
+        values={(draft.generators?.land ?? {}) as Record<string, number>}
+        resetLabel={t('generators.landReset')}
+        onChange={(next) => update((d) => ({ ...d, generators: withGeneratorValues(d.generators, 'land', landDefs, next) }))}
+      />
+    </>
   );
 }

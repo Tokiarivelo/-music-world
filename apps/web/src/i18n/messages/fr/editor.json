@@ -535,5 +535,12 @@
   "generators.bridge.pylonWide": "Épaisseur des pylônes",
   "generators.bridge.truss": "Profondeur du treillis",
   "generators.bridge.gateAlong": "Longueur des portes",
-  "generators.bridge.gateUp": "Hauteur des portes"
+  "generators.bridge.gateUp": "Hauteur des portes",
+  "generators.landTitle": "Rivière et montagnes",
+  "generators.landReset": "Réinitialiser le terrain",
+  "generators.land.river": "Largeur de la rivière",
+  "generators.land.riverOuter": "Bord extérieur de la rivière",
+  "generators.land.mountainR": "Rayon des montagnes",
+  "generators.land.mountainH": "Hauteur des montagnes",
+  "generators.land.mountainPush": "Distance des montagnes"
 }

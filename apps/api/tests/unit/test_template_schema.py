@@ -116,3 +116,10 @@ def test_generators_bridge_accepts_in_bounds_values_and_rejects_others() -> None
         WorldTemplate.model_validate(minimal(generators={"bridge": {"towerUp": 99}}))
     with pytest.raises(ValidationError):
         WorldTemplate.model_validate(minimal(generators={"bridge": {"unknown": 1}}))
+
+
+def test_generators_land_is_bounded() -> None:
+    ok = WorldTemplate.model_validate(minimal(generators={"land": {"river": 3, "riverOuter": 1.2}}))
+    assert ok.generators is not None and ok.generators.land is not None and ok.generators.land.river == 3
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"land": {"river": 50}}))

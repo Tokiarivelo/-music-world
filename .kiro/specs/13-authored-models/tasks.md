@@ -121,7 +121,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 15_
 - [x] 8.2 Bridges: expose `BridgeSpec` (deck, tower, truss, cable proportions) with live preview, saved in the template
   - _Requirements: 15_
-- [ ] 8.3 Rivers and ground: expose river width and outward widening (`UrbanNorm.land.riverOuter`), plate and shore parameters
+- [x] 8.3 Rivers and ground: expose river width and outward widening (`UrbanNorm.land.riverOuter`), plate and shore parameters
   - _Requirements: 15_
 - [ ] 8.4 Roads and rails: street scale, lane widths, rail gauge, tie spacing as controls
   - _Requirements: 15_

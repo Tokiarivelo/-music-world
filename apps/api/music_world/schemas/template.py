@@ -240,10 +240,21 @@ class BridgeParams(ContractModel):
     gate_up: float | None = Field(default=None, ge=0.3, le=2)
 
 
+class LandParams(ContractModel):
+    """River and mountains round the town (`LandNorm` in the web engine); a missing value keeps the engine default."""
+
+    river: float | None = Field(default=None, ge=0.5, le=10, description="River width, 1 = a town river.")
+    river_outer: float | None = Field(default=None, ge=0.9, le=1.6, description="Outer edge as a share of the half size.")
+    mountain_r: float | None = Field(default=None, ge=0.5, le=4)
+    mountain_h: float | None = Field(default=None, ge=0.2, le=8)
+    mountain_push: float | None = Field(default=None, ge=0.8, le=2)
+
+
 class Generators(ContractModel):
     """Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes."""
 
     bridge: BridgeParams | None = None
+    land: LandParams | None = None
 
 
 class GeneratedBy(ContractModel):

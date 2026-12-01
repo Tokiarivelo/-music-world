@@ -26,3 +26,18 @@ describe('param-schema', () => {
     expect(pruneParams(DEFS, { width: 4, lanes: 99, other: 1 })).toEqual({ lanes: 6 });
   });
 });
+
+describe('generator-params', () => {
+  it('writes one group without losing the other and drops an all-default group', async () => {
+    const { bridgeParamDefs, landParamDefs, withGeneratorValues } = await import('./generator-params');
+    const land = landParamDefs('x');
+    const a = withGeneratorValues(null, 'land', land, { river: 3 });
+    expect(a?.land?.river).toBe(3);
+    expect(a?.land?.mountainH).toBeNull();
+    const b = withGeneratorValues(a, 'bridge', bridgeParamDefs('x'), { towerUp: 4 });
+    expect(b?.land?.river).toBe(3);
+    expect(b?.bridge?.towerUp).toBe(4);
+    expect(withGeneratorValues(b, 'land', land, {})?.land).toBeNull();
+    expect(withGeneratorValues(withGeneratorValues(a, 'land', land, {}), 'bridge', bridgeParamDefs('x'), {})).toBeNull();
+  });
+});

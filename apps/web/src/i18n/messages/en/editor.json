@@ -535,5 +535,12 @@
   "generators.bridge.pylonWide": "Pylon thickness",
   "generators.bridge.truss": "Truss depth",
   "generators.bridge.gateAlong": "Gate length",
-  "generators.bridge.gateUp": "Gate height"
+  "generators.bridge.gateUp": "Gate height",
+  "generators.landTitle": "River and mountains",
+  "generators.landReset": "Reset land",
+  "generators.land.river": "River width",
+  "generators.land.riverOuter": "River outer edge",
+  "generators.land.mountainR": "Mountain radius",
+  "generators.land.mountainH": "Mountain height",
+  "generators.land.mountainPush": "Mountain distance"
 }
