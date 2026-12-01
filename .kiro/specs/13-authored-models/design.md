@@ -181,3 +181,12 @@ pieces are editable, not their layout rules.
 - Convention checker (`lib/model-conventions.ts`, `ModelConventions`): generic part names, non-`mw:` materials, origin, length axis, size. The GLB is never rewritten: recentring, base on y = 0 and scale to the footprint are what `fitModel` already does at run time, so they are reported as handled by the world; the one fix offered is the length axis (`model.forward`).
 - Open: phase 4 (FBX / OBJ / USD conversion, thumbnails with origin and licence, end-to-end test).
 
+## As built (phase 4, `phase-K04-model-convert`)
+
+- Conversion: `models/domain/formats.py` (`detect_format`: bytes then extension; ASCII FBX and USDZ refused), `models/infrastructure/blender_converter.py` + `blender_convert.py` (the script that runs inside Blender 3.0+; falls back to `import_scene.obj` and to a glTF export without `export_image_format`). The run is jailed with bubblewrap (`--unshare-all`, read-only `/usr` and `/etc`, tmpfs `/tmp`, one scratch directory, cleared environment), `RLIMIT_AS` 3 GiB, `RLIMIT_CPU`, `RLIMIT_FSIZE` 128 MiB (Blender itself writes about 40 MiB of scratch), killed after `BLENDER_TIMEOUT_SECONDS`. Without `BLENDER_BIN` or without `bwrap`, nothing runs and the use case answers 415. The result goes through `read_glb` / `optimise` / `write_glb` like an upload.
+- Deviation: the conversion runs inside the import request, not in the job queue (2 MiB input, about 2 s): no state machine to store or poll.
+- Licences: `tests/unit/test_licenses.py` (no GPL / AGPL package installed, `bpy` imported only by the in-Blender script), documented in `tech.md` and ADR 003.
+- Inventory and thumbnails: `lib/model-origin.ts` (`modelOriginOf`, `fetchModelAssets`), `loadBlockMesh` for the thumbnail of a recipe with a `model` block; the row reads `imported model · <licence> · by <author>` or `authored`.
+- End to end: `lib/model-import.acceptance.test.ts` (import → inventory → part and shape-key edits → save round trip → world bake) and `tests/unit/test_model_recipe_contract.py`.
+- Open (human): 4.3 imported model in IWER and on a Quest, perf budget; the fallback when the file is missing is the existing `loadModelParts(...) = null` path (a recipe with no parts draws nothing).
+

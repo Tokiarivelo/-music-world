@@ -73,7 +73,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 7_
 - [x] 4.5 End-to-end test: import a GLB → edit parts and morphs → save → play the world with it
   - _Requirements: 1–7_
-- [ ] 4.6 Docs, handoff, tick, PR merged
+- [x] 4.6 Docs, handoff, tick, PR merged
 
 ## Phase 5 — Editability inventory and richer primitives (`phase-K05-all-editable`)
 
