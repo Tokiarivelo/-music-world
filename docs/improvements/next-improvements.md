@@ -42,4 +42,6 @@ above 1024 px, or more than 64 MB of decoded textures. Open on a Quest 3: how ma
   (podium, corner columns, floor belts, five stacked braces per face, crown, twin antennas). It replaces the procedural `skyscraper`
   variant (index 4) in polished city templates (`BUILDING_VARIANT_MODELS`, `fitBuildingModel`, `StructureView.useBuildingModels`);
   windows still come from the city shader. Reference photos: `docs/reference/buildings` (git-ignored).
-- Not yet seen in the app or on a Quest. Next: art-deco spire tower (Empire State), glass slab, brick apartment with water tank.
+- Also in `build_city.py`: `city_glass_tower` (variant tower), `city_brick_apartment` (apartment: brick, stone lintels, water tank, fire
+  escape, signs), `city_shop` (shop: coffee house, striped awning), `city_artdeco` (twin: Empire State setbacks and mast).
+- Not yet seen in the app or on a Quest.

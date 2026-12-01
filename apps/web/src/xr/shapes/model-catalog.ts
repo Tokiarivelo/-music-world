@@ -154,7 +154,13 @@ export function fitModel(
  * Authored models of the city building variants (`scripts/blender/build_city.py`), by index in `BUILDING_VARIANTS`. A
  * variant is a unit box (x, z in -0.5..0.5, y in 0..1) that the instance scale stretches to its footprint and height.
  */
-export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = { 4: 'city_skyscraper' };
+export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
+  0: 'city_glass_tower',
+  2: 'city_brick_apartment',
+  3: 'city_shop',
+  4: 'city_skyscraper',
+  7: 'city_artdeco',
+};
 
 /** Fits a building model in the unit box of a building variant: base at y = 0, centred, longest side 1, height 1. */
 export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {

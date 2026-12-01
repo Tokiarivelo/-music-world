@@ -376,7 +376,7 @@ export class StructureView implements WorldView {
         return mesh;
       });
       this.variantMeshes.set('building', list);
-      if (this.plan.template.fx?.material === 'polished') this.useBuildingModels(list, base);
+      if (this.plan.template.fx?.material === 'polished' || templateIsCity(this.plan.template)) this.useBuildingModels(list, base); // authored towers in polished worlds and in Living City; Neon Nocturne keeps its own look
       const make = (geometry: ReturnType<typeof scaffoldGeometry>, color: number, name: string): InstancedMesh => {
         const mesh = new InstancedMesh(geometry, new MeshBasicMaterial({ color, vertexColors: geometry.hasAttribute('color') }), SITE_CAPACITY);
         mesh.name = name;

@@ -96,3 +96,7 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |
 | `city_skyscraper.glb` | city building variant `skyscraper` (`build_city.py`, John Hancock Center style) | 3600 |
+| `city_glass_tower.glb` | city building variant `tower` (blue curtain-wall, gold bands) | 3400 |
+| `city_brick_apartment.glb` | city building variant `apartment` (brick walk-up, water tank, fire escape) | 3800 |
+| `city_shop.glb` | city building variant `shop` (coffee house, striped awning) | 3000 |
+| `city_artdeco.glb` | city building variant `twin` (setback art-deco spire tower) | 3800 |
