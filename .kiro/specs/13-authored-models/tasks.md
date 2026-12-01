@@ -77,9 +77,9 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 5 — Editability inventory and richer primitives (`phase-K05-all-editable`)
 
-- [ ] 5.1 `editability` table: every kind, engine object and generator mapped to a route (recipe, generator, model); test fails when a kind is missing
+- [x] 5.1 `editability` table: every kind, engine object and generator mapped to a route (recipe, generator, model); test fails when a kind is missing
   - _Requirements: 12_
-- [ ] 5.2 Inventory badge per object (editable as parts / parameters / model / not yet), filter "not yet editable"
+- [x] 5.2 Inventory badge per object (editable as parts / parameters / model / not yet), filter "not yet editable"
   - _Requirements: 12_
 - [ ] 5.3 Schema and builder: `lathe` and `extrude` primitives (pydantic limits, triangle-count mirror, parity test), `make schemas`
   - _Requirements: 13_

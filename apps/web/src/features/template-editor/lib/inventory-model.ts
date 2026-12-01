@@ -2,6 +2,7 @@ import { BUILDING_VARIANTS, SIGNAL_POLE_RECIPE, SITE_CRANE_RECIPE, SITE_SCAFFOLD
 import { roleOf, worldPlanKind, type ObjectRole } from '@/engine/world-plan';
 import { hasModel } from '@/xr/shapes/model-catalog';
 import type { Template } from '@/templates/generated';
+import { editabilityOf, type EditState } from './editability';
 
 /** Pure inventory of the objects a template uses (spec 12, task 2.1). No React, no I/O. */
 
@@ -30,6 +31,8 @@ export interface InventoryObject {
   readonly cityKind: 'building' | 'garden' | 'monument' | 'roadside' | null;
   /** An authored 3D model replaces the procedural shape at runtime. */
   readonly authored: boolean;
+  /** How the object can be edited (spec 13, 5.2): as parts, through parameters, as a model, or not yet. */
+  readonly editState: EditState;
   readonly usage: ObjectUsage;
   /** The engine object this recipe replaces (`building_<variant>`, `site_scaffold`, `site_crane`, `signal_pole`), if any. */
   readonly replaces: EngineObjectId | null;
@@ -71,6 +74,7 @@ export function templateObjects(template: Template): InventoryObject[] {
       recipeIndex: recipeIndex !== null && recipeIndex >= 0 ? recipeIndex : null,
       cityKind: isCityKind(kind),
       authored: hasModel(kind),
+      editState: recipeIndex !== null && recipeIndex >= 0 ? 'parts' : (editabilityOf(kind)?.state ?? 'not-yet'),
       usage: u,
       replaces: name === null ? null : engineIdOfRecipe(name),
     };
