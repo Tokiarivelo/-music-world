@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-11-30 · **Last updated by:** Antigravity (fix village collisions, object variety balance, roadside clearances)
+> **Date:** 2026-12-01 · **Last updated by:** Claude Code (New York Skyline: buildings, urban norm, funfair)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -29,35 +29,19 @@ Read docs/handoff.md and continue with the next actions.
   - Open: no walk collision with fences, zoo walls or animals; fences about 3.5k triangles per plot (48 max), not measured on Quest.
 - Checks: all 48 vitest test files (396 tests passed), API pytest (`test_rustic_village_template.py`), tsc and eslint clean.
 
-## 2. Last session (2026-11-27, Claude Code, phase I53 `phase-I53-city-colours`)
+## 2. Last session (2026-12-01, Claude Code, `phase-J3-landmarks`, New York Skyline)
 
-- Spec 12 phase 9: part colours and textures now show on city buildings; the scaffold, tower crane and traffic-light pole are
-  editable recipes (`site_scaffold`, `site_crane`, `signal_pole`, `xr/shapes/site-recipes.ts`); streets, lakes, bridges and
-  reef patches show the setting that drives them instead of an edit button.
-- Box select in solid view picks only visible parts (id render target, `ObjectStage.visibleIdsInRect`); wire and x-ray keep the
-  face-touching rule. Checked in headless Chromium: a rectangle over the roof selects "Roof" only, not the walls behind it.
-- Not screenshotted: a painted recipe in the city view (covered by `resolveBuildingGeometries` attribute tests).
-- Limits: scaffold recipe has 4 rail levels (48-part cap); streets, lakes, bridges, reef patches are not shapes.
-- Checks: see section 1.
-
-## 2a. Upload in two steps (J2, Claude Code, uncommitted on `phase-J1-judges-checklist`)
-
-- `/upload` only takes the song (+ .lrc), analyses it (the API reuses a cached analysis for the same audio hash, so a known
-  song is not analysed again) and keeps the title in "My songs". It then opens `/choose/<projectId>`
-  (`features/upload/components/TemplateChoicePage.tsx`): song metadata (key, BPM, duration, saved in the playlist), a grid of
-  templates with thumbnails (default + store, `TemplateThumbnail`: stored image or palette preview), **Play in 3D** →
-  `/play/<id>?template=<store id>`.
-- Limits: launch templates have no stored thumbnail (palette preview shown); the file is still uploaded before the API
-  recognises it (no client-side hash check).
-
-## 2b. Earlier session (phases I39–I41)
-
-- Living city (`engine/city.ts`), playlist ("My songs"), layout generation (`POST /api/projects/{id}/layout`, `layout-v2`), Enchanted Realm template + 8 Blender models, traffic (`engine/traffic.ts`) on city street grid with signals.
-- Screenshots checked (headless Chromium): realm, reef, city.
-- Not done: Quest 3 checks, black small blobs near trees in city explore view, I40 limits above.
+- Ten authored Blender buildings from the reference photos plus the Statue of Liberty (`scripts/blender/build_city.py`); template `new-york-skyline` (`featured/new-york-skyline.json`, test `templates/default/new-york-skyline.test.ts`).
+- Own glass/window material for authored buildings (`authoredBuildingMaterial` in `city-materials.ts`); real-scale footprints and heights (`AUTHORED_BUILDING_SIZE`, `authoredFootprint/Height` in `structure-view.ts`).
+- Urban norm per template (`URBAN_NORM` in `engine/city.ts`): Manhattan street width, sidewalk, lot cuts; `City.streetHalf/sidewalk/propScale/transitScale` read by traffic, transit, bridges, lamps, walk camera. Notes: `docs/reference/urban-norms.md`.
+- Seventeen building variants in urban-norm cities (`URBAN_VARIANT_TABLE`, variants 9-16 = extra InstancedMeshes in `structure-view.ts`).
+- Funfair block (`City.funfair`, `engine/funfair.ts`, `scripts/blender/build_funfair.py`, `ZooView` reused with `spin`/`orbit` items): wheel with 12 gondolas and carousel turn on the audio clock.
+- Not seen on screen (software GL cannot render here): everything above was checked by tests and offline Blender previews only. Not done: avenues/rectangular blocks (`lines` still shared and square), mountains and river rescale, drop-tower seats do not move.
+- Checks: vitest `src/engine src/xr src/templates` pass except two known load timeouts (`spawn-plan.test.ts`, `world-state.property.test.ts`, pass alone); `tsc --noEmit` clean. `validate-architecture.sh` not run.
 
 ## 3. Next actions
 
+0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, the funfair block and street widths; then avenues/rectangular blocks (variable `lines` spacing, per-street half-width), mountains and river scale (`territory-geometry.ts`).
 0. **Agent** — look at cars close up in a real
    browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Submission deadline **2026-12-04 14:00 PT**.

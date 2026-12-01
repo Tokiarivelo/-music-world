@@ -386,3 +386,7 @@ repository:
 - Skills used: `start`, `handoff`. Spec 12 tasks 5.1–5.4: recipe variants (schema `RecipeVariant`, `make schemas`),
   undo / redo / reset / diff per object, live triangle and draw-call budgets (the old triangle estimate ignored part
   trees), acceptance test of the edit-and-save round trip. No hooks fired.
+
+## 2026-12-01 — New York Skyline (Claude Code, phase J3)
+
+- Authored buildings (17 variants), Statue of Liberty and a funfair block from Blender scripts; urban norms per template; tests in `new-york-skyline.test.ts`. No hook fired; nothing seen on a headset.
