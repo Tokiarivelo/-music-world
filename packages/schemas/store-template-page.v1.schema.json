@@ -3,6 +3,126 @@
   "$id": "music-world.store-template-page.v1",
   "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
   "$defs": {
+    "BridgeParams": {
+      "additionalProperties": false,
+      "description": "Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine default.",
+      "properties": {
+        "towerAlong": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toweralong"
+        },
+        "towerAcross": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toweracross"
+        },
+        "towerUp": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Towerup"
+        },
+        "pylonUp": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pylonup"
+        },
+        "pylonWide": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pylonwide"
+        },
+        "truss": {
+          "anyOf": [
+            {
+              "maximum": 0.5,
+              "minimum": 0.01,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Truss"
+        },
+        "gateAlong": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gatealong"
+        },
+        "gateUp": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gateup"
+        }
+      },
+      "title": "BridgeParams",
+      "type": "object"
+    },
     "Budget": {
       "additionalProperties": false,
       "properties": {
@@ -108,6 +228,58 @@
       "title": "GeneratedBy",
       "type": "object"
     },
+    "Generators": {
+      "additionalProperties": false,
+      "description": "Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes.",
+      "properties": {
+        "bridge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BridgeParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "land": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LandParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roads": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoadParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RailParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Generators",
+      "type": "object"
+    },
     "InventoryEntry": {
       "additionalProperties": false,
       "description": "One kind of object the template can put in the world, with its role (what it is for).",
@@ -161,6 +333,86 @@
         "role"
       ],
       "title": "InventoryEntry",
+      "type": "object"
+    },
+    "LandParams": {
+      "additionalProperties": false,
+      "description": "River and mountains round the town (`LandNorm` in the web engine); a missing value keeps the engine default.",
+      "properties": {
+        "river": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "River width, 1 = a town river.",
+          "title": "River"
+        },
+        "riverOuter": {
+          "anyOf": [
+            {
+              "maximum": 1.6,
+              "minimum": 0.9,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Outer edge as a share of the half size.",
+          "title": "Riverouter"
+        },
+        "mountainR": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mountainr"
+        },
+        "mountainH": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0.2,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mountainh"
+        },
+        "mountainPush": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mountainpush"
+        }
+      },
+      "title": "LandParams",
       "type": "object"
     },
     "LayoutPatch": {
@@ -1142,6 +1394,44 @@
       "title": "Point2",
       "type": "object"
     },
+    "RailParams": {
+      "additionalProperties": false,
+      "description": "Metro track (`RailSpec`).",
+      "properties": {
+        "gauge": {
+          "anyOf": [
+            {
+              "maximum": 0.05,
+              "minimum": 0.015,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance of each rail from the centre line.",
+          "title": "Gauge"
+        },
+        "tieSpacing": {
+          "anyOf": [
+            {
+              "maximum": 0.2,
+              "minimum": 0.02,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance between two sleepers.",
+          "title": "Tiespacing"
+        }
+      },
+      "title": "RailParams",
+      "type": "object"
+    },
     "RecipeVariant": {
       "additionalProperties": false,
       "description": "One look of a recipe (a house type): a height factor and a colour jitter range.",
@@ -1209,6 +1499,58 @@
         }
       },
       "title": "Ring",
+      "type": "object"
+    },
+    "RoadParams": {
+      "additionalProperties": false,
+      "description": "Street scale of the town (`RoadNorm`, plate units: 1 unit = 10 m).",
+      "properties": {
+        "pitch": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance between two street axes.",
+          "title": "Pitch"
+        },
+        "streetHalf": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.05,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Half width of the asphalt.",
+          "title": "Streethalf"
+        },
+        "sidewalk": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0.02,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sidewalk"
+        }
+      },
+      "title": "RoadParams",
       "type": "object"
     },
     "Rotation": {
@@ -1825,6 +2167,18 @@
           ],
           "default": null,
           "description": "Object layout written by the director for this template's inventory."
+        },
+        "generators": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generators"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides of the generated structures."
         },
         "meta": {
           "anyOf": [

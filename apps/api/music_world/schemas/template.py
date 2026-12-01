@@ -227,6 +227,53 @@ class Fx(ContractModel):
     )
 
 
+class BridgeParams(ContractModel):
+    """Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine default."""
+
+    tower_along: float | None = Field(default=None, ge=0.5, le=8)
+    tower_across: float | None = Field(default=None, ge=0.5, le=6)
+    tower_up: float | None = Field(default=None, ge=0.5, le=6)
+    pylon_up: float | None = Field(default=None, ge=0.5, le=4)
+    pylon_wide: float | None = Field(default=None, ge=0.5, le=4)
+    truss: float | None = Field(default=None, ge=0.01, le=0.5)
+    gate_along: float | None = Field(default=None, ge=0.3, le=2)
+    gate_up: float | None = Field(default=None, ge=0.3, le=2)
+
+
+class LandParams(ContractModel):
+    """River and mountains round the town (`LandNorm` in the web engine); a missing value keeps the engine default."""
+
+    river: float | None = Field(default=None, ge=0.5, le=10, description="River width, 1 = a town river.")
+    river_outer: float | None = Field(default=None, ge=0.9, le=1.6, description="Outer edge as a share of the half size.")
+    mountain_r: float | None = Field(default=None, ge=0.5, le=4)
+    mountain_h: float | None = Field(default=None, ge=0.2, le=8)
+    mountain_push: float | None = Field(default=None, ge=0.8, le=2)
+
+
+class RoadParams(ContractModel):
+    """Street scale of the town (`RoadNorm`, plate units: 1 unit = 10 m)."""
+
+    pitch: float | None = Field(default=None, ge=1, le=20, description="Distance between two street axes.")
+    street_half: float | None = Field(default=None, ge=0.05, le=2, description="Half width of the asphalt.")
+    sidewalk: float | None = Field(default=None, ge=0.02, le=1)
+
+
+class RailParams(ContractModel):
+    """Metro track (`RailSpec`)."""
+
+    gauge: float | None = Field(default=None, ge=0.015, le=0.05, description="Distance of each rail from the centre line.")
+    tie_spacing: float | None = Field(default=None, ge=0.02, le=0.2, description="Distance between two sleepers.")
+
+
+class Generators(ContractModel):
+    """Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes."""
+
+    bridge: BridgeParams | None = None
+    land: LandParams | None = None
+    roads: RoadParams | None = None
+    rail: RailParams | None = None
+
+
 class GeneratedBy(ContractModel):
     """Which AI World Director run produced a template (05-ai-world-director requirement 1.4)."""
 
@@ -268,6 +315,7 @@ class WorldTemplate(ContractModel):
     layout: WorldLayout | None = Field(
         default=None, description="Object layout written by the director for this template's inventory."
     )
+    generators: Generators | None = Field(default=None, description="Overrides of the generated structures.")
     meta: TemplateMeta | None = None
 
     @model_validator(mode="after")

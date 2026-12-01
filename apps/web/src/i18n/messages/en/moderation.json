@@ -20,5 +20,10 @@
   "errors.CSRF_FAILED": "Your session expired. Sign in again.",
   "errors.RATE_LIMITED": "Too many decisions. Try again later.",
   "errors.NETWORK": "The server could not be reached. Try again.",
-  "errors.UNKNOWN": "Something went wrong. Try again."
+  "errors.UNKNOWN": "Something went wrong. Try again.",
+  "customised": "Tuned generators: {groups}",
+  "generator.bridge": "bridges",
+  "generator.land": "river and mountains",
+  "generator.roads": "streets",
+  "generator.rail": "metro track"
 }

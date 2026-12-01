@@ -117,20 +117,22 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 8 — Generated structures (`phase-K08-generator-params`)
 
-- [ ] 8.1 Parameter schema type (`name`, type, bounds, default) and generic control renderer from it; tests
+- [x] 8.1 Parameter schema type (`name`, type, bounds, default) and generic control renderer from it; tests
   - _Requirements: 15_
-- [ ] 8.2 Bridges: expose `BridgeSpec` (deck, tower, truss, cable proportions) with live preview, saved in the template
+- [x] 8.2 Bridges: expose `BridgeSpec` (deck, tower, truss, cable proportions) with live preview, saved in the template
   - _Requirements: 15_
-- [ ] 8.3 Rivers and ground: expose river width and outward widening (`UrbanNorm.land.riverOuter`), plate and shore parameters
+- [x] 8.3 Rivers and ground: expose river width and outward widening (`UrbanNorm.land.riverOuter`), plate and shore parameters
   - _Requirements: 15_
-- [ ] 8.4 Roads and rails: street scale, lane widths, rail gauge, tie spacing as controls
+- [x] 8.4 Roads and rails: street scale, lane widths, rail gauge, tie spacing as controls
   - _Requirements: 15_
-- [ ] 8.5 Instanced pieces as recipes (bridge tower, deck segment, rail tie, lamp): generator places the named recipe along its path, baked once per kind, draw-call test
+- [x] 8.5 Rail tie as a recipe (`rail_tie`): the metro places the named recipe along every line in one instanced draw call, replacing the box sleepers; cap per line, draw-call test
+  - _Requirements: 15, 16_
+- [ ] 8.5c The same for the other pieces: bridge tower, deck segment, lamp (bridge geometry is one merged mesh per bridge, needs splitting first)
   - _Requirements: 15, 16_
 - [x] 8.5b Metro train and cable cabin read the template: `transit-view` draws the recipe `train` / `cabin` of the template when it has one (else the authored model, else `transit-geometry.ts`); both listed as engine objects in the inventory with "make recipe" / "edit recipe"; test that an edited recipe changes the drawn geometry, draw-call test; done early (with phase 5) for every builtin kind too: a recipe `kind_<kind>` replaces the built-in shape
   - _Requirements: 12, 15, 16_
-- [ ] 8.6 Template store and moderation: new fields validated and shown in the review page
+- [x] 8.6 Template store and moderation: new fields validated and shown in the review page
   - _Requirements: 15_
 - [ ] 8.7 `xr-verify` on a Quest with an edited bridge and river, perf budget
   - _Requirements: 16_
-- [ ] 8.8 Docs, handoff, tick, PR merged
+- [x] 8.8 Docs, handoff, tick, PR merged

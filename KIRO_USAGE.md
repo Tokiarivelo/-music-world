@@ -394,3 +394,7 @@ repository:
 ## 2026-12-01 — Authored models, phase 1 (Claude Code, phase K01)
 
 - Spec 13 tasks 1.1–1.9: `ShapeRecipe.model` with part overrides as data, `loadModelParts` / `bakeModel`, model parts in the object editor (outliner, gizmo, colour roles), Blender `Builder.part` and `mw:` materials (elephant, cottage). No hook fired; not seen on screen or on a headset.
+
+## 2026-12-01 — Authored models, phase 8 (Claude Code, phase K08)
+
+- Spec 13 tasks 8.1–8.6: generator parameters (`generators.bridge|land|roads|rail`) in the schema, engine and editor; `rail_tie` recipe as an instanced mesh; moderation page lists tuned generators. No hook fired; nothing seen on a headset.

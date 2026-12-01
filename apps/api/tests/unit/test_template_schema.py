@@ -106,3 +106,29 @@ def test_a_map_layout_with_placed_objects_validates() -> None:
 def test_invalid_map_layouts_are_rejected(layout: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         WorldTemplate.model_validate(minimal(layout=layout))
+
+
+def test_generators_bridge_accepts_in_bounds_values_and_rejects_others() -> None:
+    ok = WorldTemplate.model_validate(minimal(generators={"bridge": {"towerUp": 3, "truss": 0.1}}))
+    assert ok.generators is not None and ok.generators.bridge is not None
+    assert ok.generators.bridge.tower_up == 3
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"bridge": {"towerUp": 99}}))
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"bridge": {"unknown": 1}}))
+
+
+def test_generators_land_is_bounded() -> None:
+    ok = WorldTemplate.model_validate(minimal(generators={"land": {"river": 3, "riverOuter": 1.2}}))
+    assert ok.generators is not None and ok.generators.land is not None and ok.generators.land.river == 3
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"land": {"river": 50}}))
+
+
+def test_generators_roads_and_rail_are_bounded() -> None:
+    ok = WorldTemplate.model_validate(minimal(generators={"roads": {"streetHalf": 0.3}, "rail": {"tieSpacing": 0.06}}))
+    assert ok.generators is not None and ok.generators.rail is not None and ok.generators.rail.tie_spacing == 0.06
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"rail": {"gauge": 1}}))
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"roads": {"pitch": 0}}))

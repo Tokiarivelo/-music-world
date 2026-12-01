@@ -5,6 +5,7 @@
  */
 import { BufferGeometry, Color } from 'three';
 import { CABIN_DROP, CAR_LENGTH, METRO_HALF_WIDTH, STATION_LENGTH, TRAIN_CARS, cablePoint, type CableCar, type RailLine } from '@/engine/transit';
+import { DEFAULT_RAIL, type RailSpec } from '@/engine/city';
 import { Builder, pyramid, ribbon, slab } from './ground-builder';
 
 const shade = (c: Color, k: number): Color => c.clone().multiplyScalar(k);
@@ -47,8 +48,27 @@ function box(b: Builder, line: RailLine, u0: number, u1: number, off0: number, o
   slab(b, ax, az, line.axis === 'x' ? hu : ho, line.axis === 'x' ? ho : hu, y0 * K, y1 * K, c);
 }
 
+/** Most sleepers one line may place as a recipe (a long line spreads them wider rather than exceed it). */
+export const MAX_TIES_PER_LINE = 1500;
+
+/**
+ * Where a sleeper recipe stands along a line: the plate position, the height of the rail bed and the instance size
+ * (along, up, across; a recipe is normalised to a unit footprint and height 1). Spacing widens past `MAX_TIES_PER_LINE`.
+ */
+export function tieMatrices(line: RailLine, rail: RailSpec, scale: number): Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number }> {
+  const spacing = Math.max(rail.tieSpacing, (line.to - line.from) / MAX_TIES_PER_LINE);
+  const out: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number }> = [];
+  const along = 0.018;
+  const across = 2 * (rail.gauge + 0.015) * scale;
+  for (let u = line.from + 0.03; u < line.to - 0.02; u += spacing) {
+    const [x, z] = onLine(line, u, 0);
+    out.push({ x, y: (line.height + 0.007) * scale, z, sx: line.axis === 'x' ? along : across, sy: 0.004 * scale, sz: line.axis === 'x' ? across : along });
+  }
+  return out;
+}
+
 /** The metro viaducts and stations, and the cable car pylons, cables and stations: one static geometry. */
-export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1): BufferGeometry {
+export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1, rail: RailSpec = DEFAULT_RAIL, ties = true): BufferGeometry {
   K = scale;
   const b = new Builder({ gain: 1, tint: new Color('#ffffff'), tintAmount: 0 });
   for (const line of lines) {
@@ -56,10 +76,10 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
     box(b, line, line.from, line.to, -METRO_HALF_WIDTH, METRO_HALF_WIDTH, h - DECK_THICK, h, CONCRETE); // the deck
     for (const side of [-1, 1]) {
       box(b, line, line.from, line.to, side * (METRO_HALF_WIDTH - 0.006) - 0.006, side * (METRO_HALF_WIDTH - 0.006) + 0.006, h, h + 0.03, CONCRETE_DARK); // parapets
-      box(b, line, line.from, line.to, side * 0.03 - 0.004, side * 0.03 + 0.004, h, h + 0.008, RAIL); // the two rails
+      box(b, line, line.from, line.to, side * rail.gauge - 0.004, side * rail.gauge + 0.004, h, h + 0.008, RAIL); // the two rails
     }
-    box(b, line, line.from, line.to, -0.05, 0.05, h, h + 0.007, BALLAST); // the ballast bed between the rails
-    for (let u = line.from + 0.03; u < line.to - 0.02; u += 0.045) box(b, line, u - 0.009, u + 0.009, -0.045, 0.045, h + 0.007, h + 0.011, SLEEPER); // sleepers
+    box(b, line, line.from, line.to, -(rail.gauge + 0.02), rail.gauge + 0.02, h, h + 0.007, BALLAST); // the ballast bed between the rails
+    if (ties) for (let u = line.from + 0.03; u < line.to - 0.02; u += rail.tieSpacing) box(b, line, u - 0.009, u + 0.009, -(rail.gauge + 0.015), rail.gauge + 0.015, h + 0.007, h + 0.011, SLEEPER); // sleepers
     box(b, line, line.from, line.to, 0.056 - 0.004, 0.056 + 0.004, h + 0.004, h + 0.012, THIRD_RAIL); // the live rail
     for (const off of [-0.035, 0.035]) box(b, line, line.from, line.to, off - 0.009, off + 0.009, h - DECK_THICK - 0.03, h - DECK_THICK, GIRDER); // girders under the deck
     for (let u = line.from + 0.15; u < line.to - 0.1; u += 0.3) {
