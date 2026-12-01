@@ -55,7 +55,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 7, 8_
 - [x] 3.4 Optimiser: dedup, weld, quantise, meshopt, simplify to the triangle budget; before/after report returned to the editor
   - _Requirements: 7, 6_
-- [ ] 3.5 Web: import dialog (pick, progress, report, licence and author), asset referenced by `model.file`
+- [x] 3.5 Web: import dialog (pick, progress, report, licence and author), asset referenced by `model.file`
   - _Requirements: 7_
 - [ ] 3.6 Convention checker for imported files: shows what is missing (part names, `mw:` materials, scale, origin) and offers auto-fixes (recentre, base at y = 0, scale to footprint)
   - _Requirements: 3, 7_

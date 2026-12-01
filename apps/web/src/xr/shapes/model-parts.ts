@@ -176,12 +176,17 @@ export function modelPartsOf(scene: Object3D): ModelParts | null {
 
 const cache = new Map<string, Promise<ModelParts | null>>();
 
+/** An imported model (`a_<32 hex>`, docs/decisions/003-model-import.md) is served by the API, the others by `/models`. */
+const ASSET_ID = /^a_[0-9a-f]{32}$/;
+export const isAssetModel = (file: string): boolean => ASSET_ID.test(file);
+export const modelUrl = (file: string, base = '/models'): string => (isAssetModel(file) ? `/api/models/${file}.glb` : `${base}/${file}.glb`);
+
 /** The named parts of a GLB file in `/models`, loaded once; `null` when it cannot load. */
 export function loadModelParts(file: string, base = '/models'): Promise<ModelParts | null> {
   let promise = cache.get(`${base}/${file}`);
   if (!promise) {
     promise = new GLTFLoader()
-      .loadAsync(`${base}/${file}.glb`)
+      .loadAsync(modelUrl(file, base))
       .then((gltf) => {
         return modelPartsOf(gltf.scene);
       })
