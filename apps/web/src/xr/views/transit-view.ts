@@ -9,11 +9,17 @@ import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Objec
 import type { City } from '@/engine/city';
 import { cabinAt, cableCar, CAR_LENGTH, metroLines, trainAt, type CableCar, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
+import type { PartPalette } from '../shapes/node-builder';
+import type { ShapeRecipe } from '../shapes/recipe-builder';
+import { cabinFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
 import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR } from '../shapes/transit-geometry';
 
 export interface TransitOptions {
   /** Metro lines (a literal city); the cable car is in every town and city. */
   readonly metro: boolean;
+  /** Recipes of the template: a `train` or a `cabin` replaces the built-in shape (and the authored model). */
+  readonly recipes?: readonly ShapeRecipe[];
+  readonly palette?: PartPalette;
 }
 
 /** Length of a cabin (plate metres), so the hanging cabin with its carrier is about 0.22 high. */
@@ -57,12 +63,13 @@ export class TransitView {
     this.add(fixed);
     for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ line, index });
     if (this.trains.length > 0) {
-      this.placeholderTrains = new InstancedMesh(buildTrainGeometry(), this.material, this.trains.length);
+      const edited = trainFromRecipe(options.recipes ?? [], options.palette);
+      this.placeholderTrains = new InstancedMesh(edited ?? buildTrainGeometry(), this.material, this.trains.length);
       this.placeholderTrains.name = 'transit:trains';
       this.placeholderTrains.frustumCulled = false;
       this.trains.forEach(({ line }, i) => this.placeholderTrains!.setColorAt(i, LINE_COLOR[line.id]));
       this.add(this.placeholderTrains);
-      void Promise.all([loadModelGeometry('recipe:metro_head'), loadModelGeometry('recipe:metro_car')]).then(([head, car]) => {
+      if (!edited) void Promise.all([loadModelGeometry('recipe:metro_head'), loadModelGeometry('recipe:metro_car')]).then(([head, car]) => {
         if (!head || !car || this.disposed) return;
         const count = this.trains.length;
         this.heads = this.stock('transit:heads', fit(head, 'recipe:metro_head'), count * 2);
@@ -80,12 +87,13 @@ export class TransitView {
       });
     }
     if (this.car) {
-      this.placeholderCabins = new InstancedMesh(buildCabinGeometry(), this.material, 2);
+      const editedCabin = cabinFromRecipe(options.recipes ?? [], options.palette);
+      this.placeholderCabins = new InstancedMesh(editedCabin ?? buildCabinGeometry(), this.material, 2);
       this.placeholderCabins.name = 'transit:cabins';
       this.placeholderCabins.frustumCulled = false;
       CABIN_COLORS.forEach((c, i) => this.placeholderCabins!.setColorAt(i, c));
       this.add(this.placeholderCabins);
-      void loadModelGeometry('recipe:cable_cabin').then((raw) => {
+      if (!editedCabin) void loadModelGeometry('recipe:cable_cabin').then((raw) => {
         if (!raw || this.disposed) return;
         const geometry = fit(raw, 'recipe:cable_cabin');
         geometry.computeBoundingBox();

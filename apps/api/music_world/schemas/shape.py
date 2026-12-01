@@ -10,6 +10,7 @@ instance scales the shape by (footprint, height, footprint) like the builtin kin
 operation does not use is ignored.
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
@@ -21,7 +22,7 @@ SCHEMA_ID = "music-world.shape.v1"
 RecipeName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,40}$")]
 Op = Literal["box", "prism", "spike", "stack", "cluster"]
 Primitive = Literal["box", "prism", "spike"]
-NodePrimitive = Literal["box", "cylinder", "cone", "sphere", "prism", "gable", "extrude"]
+NodePrimitive = Literal["box", "cylinder", "cone", "sphere", "prism", "gable", "extrude", "lathe", "loft"]
 NodeOperation = Literal["add", "union", "subtract"]
 NodeId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,24}$")]
 NodeName = Annotated[str, StringConstraints(min_length=1, max_length=40)]
@@ -30,11 +31,14 @@ PartHex = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 PartTexture = Literal["none", "brick", "wood", "stone", "tile", "glass"]
 MAX_NODES = 48
 MAX_PROFILE_POINTS = 12
+MIN_RINGS = 2
+MAX_RINGS = 8
 BEVELLED_BOX_TRIANGLES = 44  # 6 faces x 2 + 12 edge strips x 2 + 8 corners
 BOOLEAN_EXTRA_TRIANGLES = 48  # estimate added per union / subtract node: the real count is checked after the build
 MAX_NODE_DEPTH = 4
 SPHERE_SEGMENTS = 8  # mirrored by SPHERE_SEGMENTS / SPHERE_RINGS in xr/shapes/node-builder.ts
 SPHERE_RINGS = 6
+LOFT_TRIANGLES = 12  # two rectangular sections joined by four quads, like a box
 GABLE_TRIANGLES = 8  # two end triangles, two sloped rectangles, one bottom rectangle
 
 DEFAULT_FOOTPRINT_M = 0.25  # mirrored by RECIPE_FOOTPRINT (apps/web/src/xr/constants.ts)
@@ -89,6 +93,22 @@ class Point2(ContractModel):
     z: float = Field(default=0, ge=-0.5, le=0.5)
 
 
+class Ring(ContractModel):
+    """One ring of a lathe profile: radius `r` (unit footprint, 0.5 is the full half-width) at height `y` (0 to 1)."""
+
+    r: float = Field(default=0.5, ge=0, le=0.5)
+    y: float = Field(default=0, ge=0, le=1)
+
+
+class LoftTop(ContractModel):
+    """Top section of a loft: its width and depth as a share of the base, and how far its centre is moved."""
+
+    x: float = Field(default=1, ge=0.05, le=2)
+    z: float = Field(default=1, ge=0.05, le=2)
+    dx: float = Field(default=0, ge=-0.5, le=0.5)
+    dz: float = Field(default=0, ge=-0.5, le=0.5)
+
+
 class Rotation(ContractModel):
     """Euler angles in degrees, applied in the order y, x, z."""
 
@@ -103,13 +123,36 @@ class Size(ContractModel):
     z: float = Field(default=0.5, ge=0.02, le=2, description="Depth.")
 
 
+def lathe_triangles(radii: Sequence[float], sides: int) -> int:
+    """A lathe of `sides` segments: a quad strip (2 triangles per segment) between two rings, one triangle per segment
+    where a ring is a point (radius 0), and a fan cap on an end ring that has a radius."""
+    pole = 1e-9
+    total = 0
+    for a, b in zip(radii, radii[1:]):
+        total += sides * (2 if a > pole and b > pole else 1 if a > pole or b > pole else 0)
+    if radii and radii[0] > pole:
+        total += sides
+    if radii and radii[-1] > pole:
+        total += sides
+    return total
+
+
 def node_primitive_triangles(
-    primitive: NodePrimitive, sides: int, taper: float, bevel: float = 0, profile_points: int = 0
+    primitive: NodePrimitive,
+    sides: int,
+    taper: float,
+    bevel: float = 0,
+    profile_points: int = 0,
+    ring_radii: Sequence[float] = (),
 ) -> int:
     """Triangles of one node. box 12; cylinder 4n; cone 2n; sphere 80; prism 4n (2n when it ends in a point, taper = 0);
     gable 8."""
     if primitive == "box":
         return BEVELLED_BOX_TRIANGLES if bevel > 0 else 12
+    if primitive == "lathe":
+        return lathe_triangles(ring_radii, sides)
+    if primitive == "loft":
+        return LOFT_TRIANGLES
     if primitive == "extrude":
         return 4 * profile_points - 4  # two fan caps of n - 2 triangles, n side quads
     if primitive == "cylinder":
@@ -174,6 +217,12 @@ class PartNode(ContractModel):
     profile: list[Point2] = Field(
         default=[], max_length=MAX_PROFILE_POINTS, description="extrude: convex outline, 3 to 12 points, any winding."
     )
+    rings: list[Ring] = Field(
+        default=[],
+        max_length=MAX_RINGS,
+        description="lathe: profile revolved round the vertical axis, 2 to 8 rings from bottom to top (`sides` segments).",
+    )
+    loft: LoftTop = Field(default=LoftTop(), description="loft: top section (base is the node's width and depth).")
     operation: NodeOperation = Field(
         default="add",
         description="add: its own solid. union / subtract: merged into, or cut out of, the solid of its parent.",
@@ -186,6 +235,13 @@ class PartNode(ContractModel):
                 raise ValueError("extrude needs a profile of 3 to 12 points")
             if not _is_convex(self.profile):
                 raise ValueError("extrude profile must be convex and not flat")
+        if self.primitive == "lathe":
+            if not MIN_RINGS <= len(self.rings) <= MAX_RINGS:
+                raise ValueError("lathe needs 2 to 8 rings")
+            if any(b.y <= a.y for a, b in zip(self.rings, self.rings[1:])):
+                raise ValueError("lathe rings must go up (strictly increasing y)")
+            if all(r.r <= 1e-9 for r in self.rings):
+                raise ValueError("lathe needs at least one ring with a radius")
         if self.operation != "add" and self.parent is None:
             raise ValueError("union and subtract need a parent part")
         return self
@@ -193,7 +249,9 @@ class PartNode(ContractModel):
     def triangle_count(self) -> int:
         if self.hidden:
             return 0
-        own = node_primitive_triangles(self.primitive, self.sides, self.taper, self.bevel, len(self.profile))
+        own = node_primitive_triangles(
+            self.primitive, self.sides, self.taper, self.bevel, len(self.profile), [r.r for r in self.rings]
+        )
         return own + (BOOLEAN_EXTRA_TRIANGLES if self.operation != "add" else 0)
 
 

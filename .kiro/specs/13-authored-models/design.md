@@ -120,3 +120,22 @@ pieces are editable, not their layout rules.
   `Builder.anchor(name, pos)`. Elephant: `gros`, `haut`, `large`, anchors `trunk_tip`, `back`. Cottage: `haut`, `large`, anchors
   `door`, `chimney_top` (a third key would exceed the 256 KB file guard).
 - Not seen on screen: open the elephant in the object editor, move the shape key sliders and check the yellow handles.
+
+## As built (phase 5, `phase-K05-all-editable`)
+
+- `template-editor/lib/editability.ts`: `EDITABILITY` (builtin kinds, engine objects, generators) with `route` (`recipe` / `generator` / `model`)
+  and `state` (`parts` / `parameters` / `model` / `not-yet`); `editabilityOf(id)` (`patch.*` share one entry), `notYetEditable()`. The test fails when
+  a builtin kind, building variant or engine object is missing, and when a kind marked `parts` has no stock recipe.
+- Inventory: `InventoryObject.editState` and a badge per object (`inventory.edit.*`), checkbox "only objects not editable yet".
+- Primitives: `extrude` and `bevel` (box) were already in from spec 12. New: `lathe` (`rings` 2 to 8 `{r, y}`, y strictly up, at least one radius;
+  `latheTriangles` mirrors `lathe_triangles`) and `loft` (`loft` top section `{x, z, dx, dz}`, 12 triangles). Parity fixtures `node_lathe_vase` and
+  `node_loft_tapered` in `apps/api/tests/fixtures/shape-recipes.json`. Inspector: ring table (add, remove, radius, height) and the four loft fields.
+- Stock recipes for `spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`, `train` and `cabin`; `STOCK_OF` in
+  `object-source.ts` maps each builtin kind to its recipe, so "customise" copies it. A test compares width and depth proportions with the procedural shape.
+- Edits apply in the world (task 8.5b, done with phase 5): a template recipe named `kind_<kind>` replaces the built-in shape of that kind
+  (`kindRecipe` / `buildShapeGeometry` in `builtin-shapes.ts`; it also beats the authored model of that kind in `structure-view.ts`), and "customise"
+  on a builtin creates exactly that recipe (once). A recipe `train` or `cabin` replaces the metro train and the cable car cabin (`transit-recipes.ts`:
+  the recipe is stretched onto the box of the built-in shape; it beats the authored model); both are listed as engine objects in the inventory.
+  The city buildings keep `building_<variant>`. Proportions and the instance size stay those of the kind. In the inventory the recipe is shown on the
+  builtin kind it stands in for (`InventoryObject.customised`, `recipeIndex` of the recipe), not as an object of its own; it cannot be renamed.
+- Not seen on screen: the ring and loft inspector fields, the new stock objects in the object editor, the badge filter.

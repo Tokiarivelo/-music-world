@@ -149,6 +149,65 @@ function extrusion(profile: readonly { x: number; z: number }[]): BufferGeometry
   return g;
 }
 
+/** A unit base (x/z, y = 0) lofted to a top section (y = 1) scaled by `top.x` / `top.z` and moved by `top.dx` / `top.dz`. 12 triangles. */
+function loft(top: { x: number; z: number; dx: number; dz: number }): BufferGeometry {
+  const b = [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5]];
+  const t = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => [top.dx + x! * top.x, 1, top.dz + z! * top.z]);
+  const tris: number[][][] = [[b[0]!, b[1]!, b[2]!], [b[0]!, b[2]!, b[3]!], [t[0]!, t[1]!, t[2]!], [t[0]!, t[2]!, t[3]!]];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    tris.push([b[i]!, b[j]!, t[j]!], [b[i]!, t[j]!, t[i]!]);
+  }
+  const cx = (top.dx + 0) / 2;
+  const cz = top.dz / 2;
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(outward(tris, [cx, 0.5, cz]), 3));
+  return g;
+}
+
+/** Mirrored by `lathe_triangles` in the pydantic contract: a point ring (radius 0) makes a pole, an end ring with a radius a cap. */
+export function latheTriangles(radii: readonly number[], sides: number): number {
+  const pole = 1e-9;
+  let total = 0;
+  for (let i = 0; i + 1 < radii.length; i++) {
+    const a = radii[i]! > pole;
+    const b = radii[i + 1]! > pole;
+    total += sides * (a && b ? 2 : a || b ? 1 : 0);
+  }
+  if (radii.length > 0 && radii[0]! > pole) total += sides;
+  if (radii.length > 0 && radii[radii.length - 1]! > pole) total += sides;
+  return total;
+}
+
+/** A profile (radius, height) revolved round the vertical axis, outward-facing; `sides` segments, unit footprint. */
+function lathe(rings: readonly { r: number; y: number }[], sides: number): BufferGeometry {
+  const pole = 1e-9;
+  const at = (ring: { r: number; y: number }, k: number) => {
+    const a = (k / sides) * Math.PI * 2;
+    return [ring.r * Math.sin(a), ring.y, ring.r * Math.cos(a)];
+  };
+  const tris: number[][][] = [];
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const lo = rings[i]!;
+    const hi = rings[i + 1]!;
+    for (let k = 0; k < sides; k++) {
+      const [a, b, c, d] = [at(lo, k), at(lo, k + 1), at(hi, k), at(hi, k + 1)] as [number[], number[], number[], number[]];
+      if (lo.r > pole && hi.r > pole) tris.push([a, b, c], [b, d, c]);
+      else if (lo.r > pole) tris.push([a, b, c]);
+      else if (hi.r > pole) tris.push([a, d, c]);
+    }
+  }
+  const first = rings[0]!;
+  const last = rings[rings.length - 1]!;
+  for (let k = 0; k < sides; k++) {
+    if (first.r > pole) tris.push([[0, first.y, 0], at(first, k + 1), at(first, k)]);
+    if (last.r > pole) tris.push([[0, last.y, 0], at(last, k), at(last, k + 1)]);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(tris.flat(2), 3));
+  return g;
+}
+
 /** The primitive at unit size, base on y = 0, footprint centred on x/z; non-indexed, positions only. */
 function unitPrimitive(node: PartNode): BufferGeometry {
   const sides = node.sides ?? 8;
@@ -171,6 +230,10 @@ function unitPrimitive(node: PartNode): BufferGeometry {
       return gable();
     case "extrude":
       return extrusion(node.profile ?? []);
+    case "loft":
+      return loft(node.loft ?? { x: 1, z: 1, dx: 0, dz: 0 });
+    case "lathe":
+      return lathe(node.rings ?? [], sides);
     default:
       if ((node.bevel ?? 0) > 0) return bevelledBox(node.bevel!);
       g = new BoxGeometry(1, 1, 1);

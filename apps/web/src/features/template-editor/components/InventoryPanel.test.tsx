@@ -45,4 +45,14 @@ describe('InventoryPanel', () => {
     expect(update).not.toHaveBeenCalled();
     expect(onSelect).toHaveBeenCalledWith('recipe:building_tower');
   });
+
+  it('shows an edit badge per object and filters the ones not editable yet', () => {
+    render(<InventoryPanel draft={NEON_NOCTURNE as Template} selected={null} onSelect={() => {}} update={vi.fn()} />);
+    const before = screen.getAllByTestId('edit-badge').length;
+    expect(before).toBeGreaterThan(0);
+    fireEvent.click(screen.getByLabelText('Only objects not editable yet'));
+    const after = screen.queryAllByTestId('edit-badge');
+    expect(after.length).toBeLessThanOrEqual(before);
+    for (const b of after) expect(b.textContent).toBe('not editable yet');
+  });
 });

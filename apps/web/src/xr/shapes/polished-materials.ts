@@ -15,7 +15,7 @@ import {
   Vector2,
   type Texture,
 } from 'three';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { FOLIAGE_SWAY, FOLIAGE_SWAY_SPEED } from './city-materials';
 
 export interface Surface {
@@ -108,7 +108,7 @@ let skyPromise: Promise<Texture | null> | null = null;
 
 /** The sky used for reflections, loaded once; `null` when it cannot be loaded (materials still work without it). */
 export function loadSkyEnvironment(url = '/env/night-sky-1k.hdr'): Promise<Texture | null> {
-  skyPromise ??= new RGBELoader()
+  skyPromise ??= new HDRLoader()
     .loadAsync(url)
     .then((texture) => {
       texture.mapping = EquirectangularReflectionMapping;

@@ -41,7 +41,7 @@ function nodeOf(
     position: vec(x, f.y, z),
     rotation: vec(),
     size: vec(f.width, f.height, f.depth),
-    material: plainMaterial(), bevel: 0, profile: [], operation: "add" as const,
+    material: plainMaterial(), bevel: 0, profile: [], rings: [], loft: { x: 1, z: 1, dx: 0, dz: 0 }, operation: "add" as const,
   };
   if (of === "box") return { ...base, primitive: "box", sides: 8, taper: 1 };
   if (of === "spike")

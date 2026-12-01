@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NEON_NOCTURNE } from '@/templates/default';
 import type { Template } from '@/templates/generated';
+import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import { engineObjects, templateObjects, totalUses } from './inventory-model';
 
 const base = NEON_NOCTURNE as Template;
@@ -66,7 +67,35 @@ describe('engineObjects', () => {
   it('says which objects can be edited as a recipe and which setting drives the others', () => {
     const city = { ...base, mappings: [{ ...base.mappings[0]!, spawn: 'building' as const }] };
     const list = engineObjects(city);
-    expect(list.filter((o) => o.recipe !== null)).toHaveLength(12);
+    expect(list.filter((o) => o.recipe !== null)).toHaveLength(14);
     expect(list.filter((o) => o.recipe === null).every((o) => o.control === 'terrain')).toBe(true);
+  });
+});
+
+describe('transit engine objects', () => {
+  it('lists the metro train and the cabin of a literal city with their recipes', () => {
+    const ids = engineObjects(base).map((o) => o.id);
+    expect(ids).toContain('train');
+    expect(ids).toContain('cabin');
+    expect(engineObjects(base).find((o) => o.id === 'train')!.recipe).toBe('train');
+  });
+});
+
+describe('a customised builtin kind', () => {
+  const withRecipe = (name: string): Template => ({ ...base, recipes: [...base.recipes, { ...STOCK_RECIPES.find((r) => r.name === 'cloud')!, name } as never] });
+
+  it('is shown on its builtin kind, not as an object of its own', () => {
+    const objects = templateObjects(withRecipe('kind_cloud'));
+    expect(objects.some((o) => o.kind === 'recipe:kind_cloud')).toBe(false);
+    const cloud = objects.find((o) => o.kind === 'cloud')!;
+    expect(cloud.customised).toBe(true);
+    expect(cloud.recipeIndex).toBe(base.recipes.length);
+    expect(cloud.authored).toBe(false);
+  });
+
+  it('leaves any other recipe name alone', () => {
+    const objects = templateObjects(withRecipe('kind_ghost'));
+    expect(objects.some((o) => o.kind === 'recipe:kind_ghost')).toBe(true);
+    expect(objects.every((o) => !o.customised)).toBe(true);
   });
 });

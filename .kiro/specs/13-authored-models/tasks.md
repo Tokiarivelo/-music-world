@@ -77,19 +77,19 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 5 — Editability inventory and richer primitives (`phase-K05-all-editable`)
 
-- [ ] 5.1 `editability` table: every kind, engine object and generator mapped to a route (recipe, generator, model); test fails when a kind is missing
+- [x] 5.1 `editability` table: every kind, engine object and generator mapped to a route (recipe, generator, model); test fails when a kind is missing
   - _Requirements: 12_
-- [ ] 5.2 Inventory badge per object (editable as parts / parameters / model / not yet), filter "not yet editable"
+- [x] 5.2 Inventory badge per object (editable as parts / parameters / model / not yet), filter "not yet editable"
   - _Requirements: 12_
-- [ ] 5.3 Schema and builder: `lathe` and `extrude` primitives (pydantic limits, triangle-count mirror, parity test), `make schemas`
+- [x] 5.3 Schema and builder: `lathe` and `extrude` primitives (pydantic limits, triangle-count mirror, parity test), `make schemas`
   - _Requirements: 13_
-- [ ] 5.4 Schema and builder: `loft`, `bevel` flag, tests; inspector controls for each
+- [x] 5.4 Schema and builder: `loft`, `bevel` flag, tests; inspector controls for each
   - _Requirements: 13_
-- [ ] 5.5 Stock recipes for the remaining builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`): look compared with the procedural shape, budget tests
+- [x] 5.5 Stock recipes for the remaining builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`): look compared with the procedural shape, budget tests
   - _Requirements: 12, 13, 16_
-- [ ] 5.6 Stock recipes for train and cabin (`transit-geometry.ts`); "Personnaliser" works for every builtin kind
+- [x] 5.6 Stock recipes for train and cabin (`transit-geometry.ts`); "Personnaliser" works for every builtin kind
   - _Requirements: 12, 13_
-- [ ] 5.7 Docs (`PROJECT.md` §6), handoff, tick, PR merged
+- [x] 5.7 Docs (`PROJECT.md` §6), handoff, tick, PR merged
 
 ## Phase 6 — Bake to mesh (`phase-K06-bake-to-mesh`)
 
@@ -127,6 +127,8 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 15_
 - [ ] 8.5 Instanced pieces as recipes (bridge tower, deck segment, rail tie, lamp): generator places the named recipe along its path, baked once per kind, draw-call test
   - _Requirements: 15, 16_
+- [x] 8.5b Metro train and cable cabin read the template: `transit-view` draws the recipe `train` / `cabin` of the template when it has one (else the authored model, else `transit-geometry.ts`); both listed as engine objects in the inventory with "make recipe" / "edit recipe"; test that an edited recipe changes the drawn geometry, draw-call test; done early (with phase 5) for every builtin kind too: a recipe `kind_<kind>` replaces the built-in shape
+  - _Requirements: 12, 15, 16_
 - [ ] 8.6 Template store and moderation: new fields validated and shown in the review page
   - _Requirements: 15_
 - [ ] 8.7 `xr-verify` on a Quest with an edited bridge and river, perf budget

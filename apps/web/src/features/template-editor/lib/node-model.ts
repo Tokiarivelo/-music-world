@@ -12,12 +12,16 @@ export type NodeField = 'px' | 'py' | 'pz' | 'rx' | 'ry' | 'rz' | 'sx' | 'sy' | 
 export const MAX_NODES = 48;
 export const MAX_NODE_DEPTH = 4;
 export const NODE_NAME_MAX = 40;
-export const PRIMITIVES: readonly NodePrimitive[] = ['box', 'cylinder', 'cone', 'sphere', 'prism', 'gable', 'extrude'];
+export const PRIMITIVES: readonly NodePrimitive[] = ['box', 'cylinder', 'cone', 'sphere', 'prism', 'gable', 'extrude', 'lathe', 'loft'];
 export type NodeOperation = PartNode['operation'];
 export type ProfilePoint = PartNode['profile'][number];
 export const MAX_PROFILE_POINTS = 12;
 export const MIN_PROFILE_POINTS = 3;
 export const BEVEL_MAX = 0.45;
+export const MIN_RINGS = 2;
+export const MAX_RINGS = 8;
+/** A vase: the default profile of a new lathe part. */
+const DEFAULT_RINGS = [{ r: 0.3, y: 0 }, { r: 0.5, y: 0.35 }, { r: 0.25, y: 0.8 }, { r: 0.3, y: 1 }];
 const SQUARE_PROFILE: ProfilePoint[] = [{ x: -0.5, z: -0.5 }, { x: 0.5, z: -0.5 }, { x: 0.5, z: 0.5 }, { x: -0.5, z: 0.5 }];
 
 export const NODE_BOUNDS: Readonly<Record<NodeField, { min: number; max: number; integer?: boolean }>> = {
@@ -265,7 +269,8 @@ export function addNode(nodes: readonly PartNode[], primitive: NodePrimitive, pa
     size: { x: 0.3, y: 0.3, z: 0.3 },
     sides: 8,
     taper: 1,
-    material: plainMaterial(), bevel: 0, profile: primitive === 'extrude' ? SQUARE_PROFILE.map((q) => ({ ...q })) : [], operation: 'add' as const,
+    material: plainMaterial(), bevel: 0, profile: primitive === 'extrude' ? SQUARE_PROFILE.map((q) => ({ ...q })) : [],
+    rings: primitive === 'lathe' ? DEFAULT_RINGS.map((q) => ({ ...q })) : [], loft: { x: 0.6, z: 0.6, dx: 0, dz: 0 }, operation: 'add' as const,
   };
   if (parent === null) return [...nodes, node];
   const end = nodes.reduce((at, n, i) => (subtreeIds(nodes, parent).has(n.id) ? i : at), -1);
@@ -276,7 +281,8 @@ export function setNodePrimitive(nodes: readonly PartNode[], id: string, primiti
   return nodes.map((n) => {
     if (n.id !== id) return n;
     const profile = primitive === 'extrude' && n.profile.length < MIN_PROFILE_POINTS ? SQUARE_PROFILE.map((q) => ({ ...q })) : n.profile;
-    return { ...n, primitive, profile };
+    const rings = primitive === 'lathe' && n.rings.length < MIN_RINGS ? DEFAULT_RINGS.map((q) => ({ ...q })) : n.rings;
+    return { ...n, primitive, profile, rings };
   });
 }
 
@@ -457,4 +463,46 @@ export function patchVariant(template: Template, index: number, at: number, patc
       return { name: (next.name ?? '').slice(0, 40) || v.name, height: num(next.height, 0.5, 1.5, 1), jitter: num(next.jitter, 0, 0.5, 0), morphs };
     }),
   }));
+}
+
+export type Ring = PartNode['rings'][number];
+export type LoftTop = PartNode['loft'];
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+/** Sets one ring of a lathe: radius 0 to 0.5, height kept strictly between its neighbours so rings keep going up. */
+export function setRing(nodes: readonly PartNode[], id: string, index: number, field: 'r' | 'y', raw: number): PartNode[] {
+  return edit(nodes, id, (n) => {
+    if (index < 0 || index >= n.rings.length) return n;
+    const lo = index > 0 ? n.rings[index - 1]!.y + 0.01 : 0;
+    const hi = index < n.rings.length - 1 ? n.rings[index + 1]!.y - 0.01 : 1;
+    const value = field === 'r' ? clamp(raw, 0, 0.5) : clamp(raw, lo, Math.max(lo, hi));
+    return { ...n, rings: n.rings.map((r, i) => (i === index ? { ...r, [field]: value } : r)) };
+  });
+}
+
+/** Inserts a ring halfway between ring `index` and the next one (or above the last, towards the top). */
+export function addRing(nodes: readonly PartNode[], id: string, index: number): PartNode[] {
+  return edit(nodes, id, (n) => {
+    if (n.rings.length >= MAX_RINGS || index < 0 || index >= n.rings.length) return n;
+    const a = n.rings[index]!;
+    const b = n.rings[index + 1] ?? { r: a.r, y: Math.min(1, a.y + 0.2) };
+    if (b.y - a.y < 0.02) return n;
+    const mid = { r: (a.r + b.r) / 2, y: (a.y + b.y) / 2 };
+    return { ...n, rings: [...n.rings.slice(0, index + 1), mid, ...n.rings.slice(index + 1)] };
+  });
+}
+
+export function removeRing(nodes: readonly PartNode[], id: string, index: number): PartNode[] {
+  return edit(nodes, id, (n) => (n.rings.length <= MIN_RINGS || index < 0 || index >= n.rings.length ? n : { ...n, rings: n.rings.filter((_, i) => i !== index) }));
+}
+
+/** True when the rings can be built: going up, with at least one radius. */
+export function isValidRings(rings: readonly Ring[]): boolean {
+  return rings.length >= MIN_RINGS && rings.length <= MAX_RINGS && rings.every((r, i) => i === 0 || r.y > rings[i - 1]!.y) && rings.some((r) => r.r > 1e-9);
+}
+
+/** Top section of a loft: width and depth 0.05 to 2 (share of the base), centre moved by up to half the base. */
+export function setLoft(nodes: readonly PartNode[], id: string, field: keyof LoftTop, raw: number): PartNode[] {
+  const [lo, hi] = field === 'x' || field === 'z' ? [0.05, 2] : [-0.5, 0.5];
+  return edit(nodes, id, (n) => ({ ...n, loft: { ...n.loft, [field]: clamp(raw, lo, hi) } }));
 }

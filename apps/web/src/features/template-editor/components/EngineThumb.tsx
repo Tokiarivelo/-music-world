@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { buildingVariantGeometries, craneGeometry, scaffoldGeometry } from '@/xr/shapes/house-shapes';
 import { buildRecipeGeometry } from '@/xr/shapes/recipe-builder';
+import { buildCabinGeometry, buildTrainGeometry } from '@/xr/shapes/transit-geometry';
 import { engineRecipe } from '@/xr/shapes/site-recipes';
 import { SIGNAL_POLE_RECIPE } from '@/engine/city';
 import type { EngineObject } from '../lib/inventory-model';
@@ -17,6 +18,8 @@ export function EngineThumb({ object, color, name }: { object: EngineObject; col
     const g =
       object.shape === 'scaffold' ? scaffoldGeometry()
       : object.shape === 'crane' ? craneGeometry()
+      : object.shape === 'train' ? buildTrainGeometry()
+      : object.shape === 'cabin' ? buildCabinGeometry()
       : object.shape === 'pole' ? (pole ? buildRecipeGeometry(pole) : null)
       : buildingVariantGeometries()[object.shape];
     if (!g) return [];

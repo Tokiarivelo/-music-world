@@ -118,11 +118,24 @@ function cluster(): BufferGeometry {
   return unitHeight(new IcosahedronGeometry(0.5, 0));
 }
 
+/** A template recipe named `kind_<kind>` replaces the built-in shape of that kind (customise, spec 13: the edit applies). */
+export const KIND_RECIPE_PREFIX = 'kind_';
+export const kindRecipeName = (kind: string): string => `${KIND_RECIPE_PREFIX}${kind}`;
+
+/** The recipe that replaces the built-in `kind` in this template, or `undefined`. The city's buildings have `building_<variant>`. */
+export function kindRecipe<R extends { readonly name: string }>(recipes: readonly R[] | undefined, kind: string): R | undefined {
+  if (kind === 'building' || kind.startsWith('recipe:')) return undefined;
+  return recipes?.find((r) => r.name === kindRecipeName(kind));
+}
+
 /**
  * Geometry for a kind. `recipe:<name>` kinds are built from the template's `recipes`; a missing, invalid or over-budget
  * recipe falls back to a box, so a bad template still renders.
  */
 export function buildShapeGeometry(kind: ShapeKind, recipes: readonly ShapeRecipe[] = [], palette?: PartPalette): BufferGeometry {
+  const edited = kindRecipe(recipes, kind);
+  const own = edited ? buildRecipeGeometry(edited, palette) : null;
+  if (own) return own;
   switch (kind) {
     case 'building':
       return building();

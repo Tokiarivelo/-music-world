@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useT } from '@/i18n';
 import type { Template } from '@/templates/generated';
 import { BUTTON, FOCUS } from '../consts/ui.consts';
@@ -20,12 +20,18 @@ export interface InventoryPanelProps {
 /** Every object the template uses, with a thumbnail, its role and where it is used. */
 export function InventoryPanel({ draft, selected, onSelect, update }: InventoryPanelProps) {
   const t = useT('editor');
-  const objects = useMemo(() => templateObjects(draft), [draft]);
+  const [onlyNotYet, setOnlyNotYet] = useState(false);
+  const all = useMemo(() => templateObjects(draft), [draft]);
+  const objects = onlyNotYet ? all.filter((o) => o.editState === 'not-yet') : all;
   const engine = useMemo(() => engineObjects(draft), [draft]);
   return (
     <>
     <Section title={t('inventory.title')}>
       <p className="text-xs opacity-70">{t('inventory.count', { count: objects.length })}</p>
+      <label className="flex items-center gap-2 text-xs">
+        <input type="checkbox" checked={onlyNotYet} onChange={(e) => setOnlyNotYet(e.target.checked)} />
+        {t('inventory.filter.notYet')}
+      </label>
       <ul className="flex flex-col gap-2">
         {objects.map((o) => (
           <li key={o.kind}>
@@ -41,6 +47,8 @@ export function InventoryPanel({ draft, selected, onSelect, update }: InventoryP
                 <span className="text-xs opacity-70">
                   {t(`inventory.role.${o.role}`)} · {t(`inventory.origin.${o.origin}`)}
                   {o.authored ? ` · ${t('inventory.authored')}` : ''}
+                  {o.customised ? ` · ${t('inventory.customised')}` : ''}
+                  {` · `}<span data-testid="edit-badge">{t(`inventory.edit.${o.editState}`)}</span>
                 </span>
                 {o.replaces && <span className="text-xs text-[var(--mw-accent)]">{t('inventory.engine.replaces', { name: t(`inventory.engine.item.${o.replaces}`) })}</span>}
                 <span className="text-xs opacity-70">

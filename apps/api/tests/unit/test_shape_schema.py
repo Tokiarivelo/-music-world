@@ -273,3 +273,35 @@ def test_variant_morph_presets_are_bounded() -> None:
     assert ok.variants[0].morphs == {} and ok.variants[1].morphs == {"haut": 1}
     with pytest.raises(ValidationError):
         ShapeRecipe.model_validate({**base, "variants": [{"name": "a", "morphs": {"haut": 5}}]})
+
+
+LATHE_VASE = [{"r": 0.3, "y": 0}, {"r": 0.5, "y": 0.4}, {"r": 0.2, "y": 0.8}, {"r": 0, "y": 1}]
+
+
+def test_lathe_triangle_counts() -> None:
+    node = {"id": "a", "name": "A", "primitive": "lathe", "sides": 8, "rings": LATHE_VASE}
+    # 3 strips: two full (16 each) and one ending in a point (8), plus the bottom cap (8); the top is a point.
+    assert _recipe(node).triangle_count() == 16 + 16 + 8 + 8
+    flat = {**node, "rings": [{"r": 0.4, "y": 0}, {"r": 0.4, "y": 1}], "sides": 6}
+    assert _recipe(flat).triangle_count() == 12 + 6 + 6  # same as a 6-sided cylinder, 4n
+
+
+@pytest.mark.parametrize(
+    "rings",
+    [
+        [],
+        [{"r": 0.4, "y": 0}],
+        [{"r": 0.4, "y": 0.5}, {"r": 0.4, "y": 0.5}],  # not going up
+        [{"r": 0, "y": 0}, {"r": 0, "y": 1}],  # no radius at all
+    ],
+)
+def test_lathe_rings_must_go_up_with_a_radius(rings: list[dict]) -> None:
+    with pytest.raises(ValidationError):
+        _recipe({"id": "a", "name": "A", "primitive": "lathe", "rings": rings})
+
+
+def test_loft_is_a_twelve_triangle_solid_with_a_bounded_top() -> None:
+    node = {"id": "a", "name": "A", "primitive": "loft", "loft": {"x": 0.4, "z": 0.6, "dx": 0.1, "dz": 0}}
+    assert _recipe(node).triangle_count() == 12
+    with pytest.raises(ValidationError):
+        _recipe({**node, "loft": {"x": 0, "z": 1}})

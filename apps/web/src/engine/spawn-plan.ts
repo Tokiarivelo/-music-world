@@ -259,7 +259,7 @@ function placerFor(
       return { ...plain(kind, () => spot ?? at()), yaw: spot ? (ordinal * 2.399963) % (Math.PI * 2) : 0 };
     };
   }
-  const city = cityOf(template, seed);
+  const city = planCity(template, seed);
   const seen = { building: 0, garden: 0, monument: 0, roadside: 0 };
   return (kind, at) => {
     const cls = isCityKind(kind);
@@ -299,6 +299,17 @@ const PLAN_MIX: readonly (readonly [ShapeKind, number])[] = [
   ['car', 0.25],
   ['bicycle', 0.03],
 ];
+/** The city of a plan, built once per template and seed (the placer and the lot count both need it). */
+const CITIES = new WeakMap<WorldTemplate, Map<number, ReturnType<typeof cityOf>>>();
+function planCity(template: WorldTemplate, seed: number): ReturnType<typeof cityOf> {
+  const bySeed = CITIES.get(template) ?? new Map<number, ReturnType<typeof cityOf>>();
+  CITIES.set(template, bySeed);
+  const cached = bySeed.get(seed) ?? cityOf(template, seed);
+  bySeed.set(seed, cached);
+  return cached;
+}
+/** What a note becomes when every lot of a literal city already holds a building. */
+const OVERFLOW_KINDS: readonly ShapeKind[] = ['tree', 'car', 'bush', 'car', 'conifer'];
 /** Share of the notes that are rainbow notes. */
 const RAINBOW_SHARE = 0.14;
 
@@ -446,8 +457,27 @@ export function buildSpawnPlan(
   };
   const cityMode = templateHasCity(template);
   const reefMode = ['reef', 'realm'].includes(worldPlanKind(template));
-  const kindOf = (note: NoteEvent, mapped: ShapeKind, index: number): ShapeKind =>
+  const plainKindOf = (note: NoteEvent, mapped: ShapeKind, index: number): ShapeKind =>
     cityMode ? plannedKind(template, seed, note.id, mapped, index) : reefMode ? reefKind(template, seed, note.id, mapped, index) : mapped;
+  // A building is built once: a literal city has a fixed number of lots, so the notes beyond them become something else
+  // instead of pulling a finished building down to build it again on the same lot.
+  const overflow = new Set<number>();
+  if (cityMode && templateIsCity(template)) {
+    const city = planCity(template, seed);
+    const lots = city ? townPool(city, 'building').length : 0;
+    if (lots > 0) {
+      let built = 0;
+      notes.forEach((note, i) => {
+        if (plainKindOf(note, mapNote(note, template, edited?.lineOf.get(note.id) ?? MAIN_LINE_ID).kind, i) !== 'building') return;
+        if (built < lots) built += 1;
+        else overflow.add(i);
+      });
+    }
+  }
+  const kindOf = (note: NoteEvent, mapped: ShapeKind, index: number): ShapeKind => {
+    const kind = plainKindOf(note, mapped, index);
+    return kind === 'building' && overflow.has(index) ? OVERFLOW_KINDS[index % OVERFLOW_KINDS.length]! : kind;
+  };
   const themeTotals = new Map<string, number>();
   const countTheme = (kind: ShapeKind, n: number): void => {
     const theme = themeOf(kind);

@@ -201,5 +201,68 @@
         }
       ]
     }
+  },
+  {
+    "name": "node_lathe_vase",
+    "triangles": 48,
+    "recipe": {
+      "name": "node_lathe_vase",
+      "nodes": [
+        {
+          "id": "vase",
+          "name": "Vase",
+          "primitive": "lathe",
+          "size": {
+            "x": 0.6,
+            "y": 0.8,
+            "z": 0.6
+          },
+          "sides": 8,
+          "rings": [
+            {
+              "r": 0.3,
+              "y": 0
+            },
+            {
+              "r": 0.5,
+              "y": 0.4
+            },
+            {
+              "r": 0.2,
+              "y": 0.8
+            },
+            {
+              "r": 0,
+              "y": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "node_loft_tapered",
+    "triangles": 12,
+    "recipe": {
+      "name": "node_loft_tapered",
+      "nodes": [
+        {
+          "id": "block",
+          "name": "Block",
+          "primitive": "loft",
+          "size": {
+            "x": 0.8,
+            "y": 0.6,
+            "z": 0.8
+          },
+          "loft": {
+            "x": 0.4,
+            "z": 0.4,
+            "dx": 0,
+            "dz": 0
+          }
+        }
+      ]
+    }
   }
 ]
