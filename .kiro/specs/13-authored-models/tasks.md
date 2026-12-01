@@ -127,6 +127,8 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 15_
 - [ ] 8.5 Instanced pieces as recipes (bridge tower, deck segment, rail tie, lamp): generator places the named recipe along its path, baked once per kind, draw-call test
   - _Requirements: 15, 16_
+- [ ] 8.5b Metro train and cable cabin read the template: `transit-view` draws the recipe `train` / `cabin` of the template when it has one (else the authored model, else `transit-geometry.ts`); both listed as engine objects in the inventory with "make recipe" / "edit recipe"; test that an edited recipe changes the drawn geometry, draw-call test
+  - _Requirements: 12, 15, 16_
 - [ ] 8.6 Template store and moderation: new fields validated and shown in the review page
   - _Requirements: 15_
 - [ ] 8.7 `xr-verify` on a Quest with an edited bridge and river, perf budget

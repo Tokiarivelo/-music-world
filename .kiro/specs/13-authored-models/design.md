@@ -133,6 +133,7 @@ pieces are editable, not their layout rules.
 - Stock recipes for `spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`, `train` and `cabin`; `STOCK_OF` in
   `object-source.ts` maps each builtin kind to its recipe, so "customise" copies it. A test compares width and depth proportions with the procedural shape.
 - The recipes are editable copies: the world still draws the procedural shape (or the authored model) until a template maps a rule to the recipe. Train
-  and cabin are not yet listed as engine objects with a "make recipe" button, and the transit view does not read them.
+  and cabin are not yet listed as engine objects with a "make recipe" button, and the transit view does not read them: task 8.5b makes the
+  edit apply (an edit that the world ignores is of no use).
 - Not seen on screen: the ring and loft inspector fields, the new stock objects in the object editor, the badge filter.
 
