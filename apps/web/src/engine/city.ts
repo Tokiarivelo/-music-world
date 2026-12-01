@@ -38,13 +38,13 @@ export interface UrbanNorm {
   readonly props: number;
   /** Avenues (the streets along z, at fixed x): their spacing and half width. Cross streets (along x) keep `pitch` and `streetHalf`, so the blocks are rectangles. */
   /** Scale of the land round the town against the small-town default: the river's width, the mountains' radius and height. */
-  readonly land?: { readonly river: number; readonly mountainR: number; readonly mountainH: number; readonly mountainPush?: number };
+  readonly land?: { readonly river: number; readonly mountainR: number; readonly mountainH: number; readonly mountainPush?: number; /** Outer edge of the river as a share of the half size: it widens outward up to the mountains. */ readonly riverOuter?: number };
   readonly avenue?: { readonly pitch: number; readonly streetHalf: number };
   /** Scale of the metro (cars, viaduct, stations) and of the cable car height. */
   readonly transit: number;
 }
 /** Manhattan: 18 m cross streets, 4 m sidewalks, 2 lots of about 28 m a block side (the Empire State Building is 129 x 57 m). */
-export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 5.5, mountainR: 2, mountainH: 5, mountainPush: 1.35 } } };
+export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 5.5, mountainR: 2, mountainH: 5, mountainPush: 1.35, riverOuter: 1.22 } } };
 const URBAN_CELLS = 2;
 /** Target width of a lot of a city with an urban norm (plate units, 26 m). */
 const URBAN_LOT = 2.6;
@@ -265,7 +265,7 @@ export interface City {
   readonly avenueHalf: number;
   readonly sidewalk: number;
   /** Scale of the river, mountains radius and mountains height (`UrbanNorm.land`, 1 each by default). */
-  readonly land: { readonly river: number; readonly mountainR: number; readonly mountainH: number; readonly mountainPush?: number };
+  readonly land: { readonly river: number; readonly mountainR: number; readonly mountainH: number; readonly mountainPush?: number; readonly riverOuter?: number };
   /** Scale of vehicles and trees (`UrbanNorm.props`, 1 by default). */
   readonly propScale: number;
   /** Scale of the metro and the cable car (`UrbanNorm.transit`, 1 by default). */
@@ -384,9 +384,15 @@ function styleBridges(bridges: Bridge[], theme: BridgeTheme): Bridge[] {
 }
 
 /** The river ring: a gentle wobble, wide in a city, with the town inside it and the mountains outside. */
-function buildRiver(seed: number, half: number, theme: BridgeTheme, width = 1): River {
+function buildRiver(seed: number, half: number, theme: BridgeTheme, width = 1, outer?: number): River {
   const rng = mulberry32(hashSeed(seed, 'river'));
   const halfWidth = (theme === 'city' ? 1.2 : 1.0) * width;
+  if (outer) {
+    // The inner bank stays where `width` puts it; the river widens outward until `outer` (a share of the half size), near the mountains.
+    const inner = half * 0.84 - halfWidth;
+    const wide = Math.max(halfWidth, (outer * half - inner) / 2);
+    return { radius: inner + wide, halfWidth: wide, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
+  }
   return { radius: half * 0.84, halfWidth, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
 }
 
@@ -428,7 +434,7 @@ export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | nu
 const cache = new Map<string, City>();
 
 export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm): City {
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}` : ''}`;
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}/${norm.land?.riverOuter ?? ''}` : ''}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -452,7 +458,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const streets: Street[] = [...lines.map((at) => ({ axis: 'x' as const, at })), ...linesX.map((at) => ({ axis: 'z' as const, at }))];
 
   // The river ring (a town or a city, not a boulevard plate); the town lies inside it, beach included.
-  const river = rings ? null : buildRiver(seed, half, theme, norm?.land?.river);
+  const river = rings ? null : buildRiver(seed, half, theme, norm?.land?.river, norm?.land?.riverOuter);
   const limit = river ? river.radius - river.amp - river.halfWidth - BEACH_WIDTH : half;
   // Lakes: in dry spots clear of the boulevards, away from the very centre (none inside a ringed town: it has its river).
   const lakes: Lake[] = [];
@@ -475,6 +481,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   // get one; every other street is cut at the beach.
   const bridges: Bridge[] = [];
   const nearest0 = (values: readonly number[]): number => [...values].sort((p, q) => Math.abs(p) - Math.abs(q))[0]!;
+  const reachU = river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 0.5) : half; // a street runs on until it is across the river, even beyond the plate
   const exitAt = { x: nearest0(lines), z: nearest0(linesX) }; // the street of each axis nearest the centre
   for (const street of streets) {
     const at = (u: number): [number, number] => (street.axis === 'x' ? [u, street.at] : [street.at, u]);
@@ -492,11 +499,11 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     }
     let from: number | null = null;
     const step = 0.04;
-    for (let u = -half; u <= half + step; u += step) {
+    for (let u = -reachU; u <= reachU + step; u += step) {
       const [x, z] = at(u);
       const water = wet(x, z, (street.axis === 'x' ? streetHalf : avenueHalf) + 0.08); // the asphalt is 2 * STREET_HALF wide: a street that only grazes the water is bridged too, never laid over it
       if (water && from === null) from = u;
-      if ((!water || u > half) && from !== null) {
+      if ((!water || u > reachU) && from !== null) {
         bridges.push({ axis: street.axis, at: street.at, from: from - 0.1, to: u + 0.1, style: 'arch' });
         from = null;
       }

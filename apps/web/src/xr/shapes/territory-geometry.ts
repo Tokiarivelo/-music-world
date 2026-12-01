@@ -74,7 +74,8 @@ export function exitsOf(city: City): Exit[] {
     const near = (target: number): number => lines.reduce((best, at) => (Math.abs(at - target) < Math.abs(best - target) ? at : best), lines[0]!);
     const picks = city.river ? [near(0)] : [...new Set([near(0), near(half * 0.5)])];
     for (const at of picks) {
-      const start = Math.sqrt(Math.max(0, half * half - at * at)) - 0.2;
+      const plate = Math.sqrt(Math.max(0, half * half - at * at)) - 0.2;
+      const start = city.river ? Math.max(plate, city.river.radius + city.river.halfWidth - 0.1) : plate; // beyond the river, where the bridge lands
       for (const dir of [1, -1] as const) exits.push({ axis, at, dir, start, end: half * 3.2 });
     }
   }
