@@ -17,7 +17,7 @@ export type ModelOverride = ModelBlock['overrides'][string];
 const DEG = Math.PI / 180;
 
 /** Colours of the `mw:` roles a palette does not define. */
-export const MODEL_ROLE_FALLBACK: Readonly<Record<string, string>> = { glass: '#9fd8ff', glow: '#fff2a0' };
+export const MODEL_ROLE_FALLBACK: Readonly<Record<string, string>> = { glass: '#9fd8ff', glow: '#ffd984' };
 
 /** Palette role of a GLB material name (`mw:primary` → `primary`), or `null` when it is not a palette material. */
 export function paletteRoleOf(material: string): string | null {

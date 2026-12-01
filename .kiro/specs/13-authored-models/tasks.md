@@ -25,7 +25,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 1, 2_
 - [x] 1.7 Editor: gizmo move / rotate / scale and colour-role picker on a model part; i18n en/fr/mg
   - _Requirements: 1, 3_
-- [ ] 1.8 Blender convention: update `scripts/blender/` builders to emit `mw:*` materials and part names on the elephant, house and one animal; regenerate GLBs; fidelity check
+- [x] 1.8 Blender convention: update `scripts/blender/` builders to emit `mw:*` materials and part names on the elephant, house and one animal; regenerate GLBs; fidelity check
   - _Requirements: 3, 11_
 - [ ] 1.9 Docs (`PROJECT.md` §6/§9, design.md, `blender-3d-models` skill), handoff, tick, PR merged
 

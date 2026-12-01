@@ -31,20 +31,31 @@ def legs(b, pts, r0, r1, col, hoof=None):
 
 
 def elephant() -> bpy.types.Object:
-    """Grey African elephant (1.0 long x 0.62 wide x 0.8 high): barrel body, pillar legs, big ears, trunk, tusks."""
+    """Grey African elephant (1.0 long x 0.62 wide x 0.8 high): barrel body, pillar legs, big ears, trunk, tusks.
+    Editable parts (spec 13-authored-models): body, legs, head, trunk, ears, tusks, eyes, tail; the skin keeps its own
+    natural colour (no `mw:` material), so the default look does not change."""
     b = Builder()
     skin = lin("#a09c95")
     dark = lin("#85817a")
     ivory = lin("#efe7d2")
     st = [(-0.42, 0.0, 0.0, 0, 0.5), (-0.38, 0.17, 0.2, 0, 0.5), (-0.2, 0.3, 0.27, 0, 0.52), (0.05, 0.31, 0.28, 0, 0.52), (0.27, 0.28, 0.25, 0, 0.5), (0.4, 0.18, 0.18, 0, 0.48), (0.44, 0.0, 0.0, 0, 0.47)]
+    b.part("body")
     loft(b, st, countershade(dark, skin, 0.0, 0.8), seg=12)
+    b.part("legs")
     legs(b, [(-0.27, 0.15, 0.36), (-0.27, -0.15, 0.36), (0.22, 0.15, 0.36), (0.22, -0.15, 0.36)], 0.095, 0.085, skin, hoof=lin("#d9d2c0"))
+    b.part("head")
     ell(b, (0.5, 0, 0.55), (0.17, 0.15, 0.17), skin, seg=10, rings=6)  # head
+    b.part("trunk")
     chain(b, [(0.6, 0, 0.5), (0.68, 0, 0.36), (0.7, 0, 0.2), (0.64, 0, 0.1)], 0.075, 0.035, dark, seg=8)  # trunk
     for s in (-1, 1):
+        side = "left" if s < 0 else "right"
+        b.part(f"ear_{side}")
         ell(b, (0.45, s * 0.2, 0.55), (0.03, 0.15, 0.17), tint(dark, s + 3, 0.05), rot=(0.0, 0.0, s * 0.3), seg=10, rings=5)  # ears
+        b.part(f"tusk_{side}")
         chain(b, [(0.6, s * 0.07, 0.46), (0.72, s * 0.09, 0.4), (0.78, s * 0.08, 0.5)], 0.028, 0.008, ivory, seg=6)  # tusks
+        b.part(f"eye_{side}")
         ell(b, (0.56, s * 0.08, 0.6), (0.02, 0.02, 0.02), lin("#1d1a18"), seg=5, rings=3)  # eyes
+    b.part("tail")
     chain(b, [(-0.42, 0, 0.5), (-0.5, 0, 0.42), (-0.52, 0, 0.3)], 0.02, 0.01, dark, seg=5)  # tail
     return b.finish("elephant", BUDGET["elephant"], 0.3)
 

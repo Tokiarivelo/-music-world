@@ -3,7 +3,7 @@
  * merged geometry the runtime draws (`loadModelFile` in `model-catalog.ts`) and the parts the object editor lists, so the
  * two cannot drift. Pure data: parts carry world-space geometry and the name of their material, nothing is executed.
  */
-import { BufferGeometry, Color, Matrix4, type Material, type Object3D } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Matrix4, type Material, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** The attributes the runtime keeps; the others (uv, tangents, skin) are dropped. */
@@ -50,6 +50,18 @@ export function partsOfScene(scene: Object3D): ModelPart[] {
     if (!mesh.isMesh || !mesh.geometry || !mesh.matrixWorld) return;
     const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
     for (const name of Object.keys(geometry.attributes)) if (!KEPT_ATTRIBUTES.includes(name)) geometry.deleteAttribute(name);
+    const rgb = geometry.getAttribute('color');
+    if (rgb && (rgb.itemSize !== 3 || rgb.normalized || !(rgb.array instanceof Float32Array))) {
+      // The exporter writes the colours of a part with a material in another layout than the others: one layout for all,
+      // so the parts can be merged.
+      const flat = new Float32Array(rgb.count * 3);
+      for (let i = 0; i < rgb.count; i += 1) {
+        flat[i * 3] = rgb.getX(i);
+        flat[i * 3 + 1] = rgb.getY(i);
+        flat[i * 3 + 2] = rgb.getZ(i);
+      }
+      geometry.setAttribute('color', new Float32BufferAttribute(flat, 3));
+    }
     const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     const base = mesh.name && mesh.name.length > 0 ? mesh.name : `part_${parts.length + 1}`;
     const count = (seen.get(base) ?? 0) + 1;

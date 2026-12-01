@@ -41,9 +41,27 @@ class Builder:
     def __init__(self) -> None:
         self.bm = bmesh.new()
         self.layer = self.bm.loops.layers.color.new("Col")
+        # Editable parts (spec 13-authored-models): `part()` names what is built next; `finish` then exports one mesh per part.
+        self.part_layer = self.bm.faces.layers.int.new("part")
+        self.parts: list[tuple[str, str | None]] = []
+        self.current = 0
+
+    def part(self, name: str, role: str | None = None) -> None:
+        """Everything built from now on belongs to the editable part `name` (calling it again continues that part). `role` (`primary`, `accent`,
+        `secondary`, `glass`, `glow`...) gives the part the material `mw:<role>`, which follows the template palette: its
+        faces are then painted white (only the shading stays), instead of with their own colour."""
+        for i, (n, r) in enumerate(self.parts):
+            if n == name:
+                if r != role:
+                    raise ValueError(f"part {name!r} was started with the role {r!r}")
+                self.current = i + 1
+                return
+        self.parts.append((name, role))
+        self.current = len(self.parts)
 
     def _paint(self, faces, color) -> None:
         for f in faces:
+            f[self.part_layer] = self.current
             for loop in f.loops:
                 loop[self.layer] = color
 
@@ -118,12 +136,15 @@ class Builder:
             if flat_bottom is not None and v.co.z < zmin + flat_bottom:
                 v.co.z = zmin + flat_bottom
         for f in bm.faces:
+            role = self.parts[f[self.part_layer] - 1][1] if f[self.part_layer] > 0 else None
             for loop in f.loops:
                 h = (loop.vert.co.z - zmin) / span
                 up = max(0.0, f.normal.z)
                 shade = (1.0 - ao_strength) + ao_strength * (0.55 * h + 0.45 * up)
-                c = loop[self.layer]
+                c = (1.0, 1.0, 1.0, 1.0) if role else loop[self.layer]
                 loop[self.layer] = (c[0] * shade, c[1] * shade, c[2] * shade, 1.0)
+        if self.parts:
+            return self._finish_parts(name, budget)
         mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
         bm.free()
@@ -138,6 +159,41 @@ class Builder:
             mod.ratio = budget / tris
             bpy.ops.object.modifier_apply(modifier=mod.name)
         return obj
+
+
+    def _finish_parts(self, name: str, budget: int):
+        """One mesh per named part under an empty called `name`; `mw:<role>` parts get a material of that name."""
+        bm = self.bm
+        if len(bm.faces) > budget * 1.05:
+            raise ValueError(f"{name}: {len(bm.faces)} triangles, budget {budget} (parted models are not decimated)")
+        root = bpy.data.objects.new(name, None)
+        bpy.context.scene.collection.objects.link(root)
+        groups: dict[int, list] = {}
+        for f in bm.faces:
+            groups.setdefault(f[self.part_layer], []).append(f)
+        for index, faces in sorted(groups.items()):
+            pname, role = self.parts[index - 1] if index > 0 else ("body", None)
+            part = bmesh.new()
+            layer = part.loops.layers.color.new("Col")
+            made: dict = {}
+            for f in faces:
+                verts = [made.setdefault(v, part.verts.new(v.co)) for v in f.verts]
+                nf = part.faces.new(verts)
+                for src, dst in zip(f.loops, nf.loops):
+                    dst[layer] = src[self.layer]
+            mesh = bpy.data.meshes.new(pname)
+            part.to_mesh(mesh)
+            part.free()
+            for p in mesh.polygons:
+                p.use_smooth = True
+            if role:
+                mat = bpy.data.materials.get(f"mw:{role}") or bpy.data.materials.new(f"mw:{role}")
+                mesh.materials.append(mat)
+            obj = bpy.data.objects.new(pname, mesh)
+            obj.parent = root
+            bpy.context.scene.collection.objects.link(obj)
+        bm.free()
+        return root
 
 
 def shade(color, k: float) -> tuple[float, float, float, float]:
@@ -480,7 +536,10 @@ MODELS = {"tree": tree, "conifer": conifer, "bush": bush, "cloud": cloud, "car":
 
 def export(obj, out_dir: str) -> tuple[int, int]:
     bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
+    parted = obj.type == "EMPTY"  # a model with editable parts: the empty and its meshes, with their `mw:` materials
+    meshes = [c for c in obj.children_recursive if c.type == "MESH"] if parted else [obj]
+    for o in [obj, *meshes] if parted else [obj]:
+        o.select_set(True)
     bpy.context.view_layer.objects.active = obj
     path = os.path.join(out_dir, f"{obj.name}.glb")
     bpy.ops.export_scene.gltf(
@@ -491,14 +550,14 @@ def export(obj, out_dir: str) -> tuple[int, int]:
         export_yup=True,
         export_texcoords=False,
         export_normals=True,
-        export_materials="NONE",
+        export_materials="EXPORT" if parted else "NONE",
         export_vertex_color="ACTIVE",
         export_active_vertex_color_when_no_material=True,
         export_cameras=False,
         export_lights=False,
         export_animations=False,
     )
-    return len(obj.data.polygons), os.path.getsize(path)
+    return sum(len(o.data.polygons) for o in meshes), os.path.getsize(path)
 
 
 def main() -> int:
