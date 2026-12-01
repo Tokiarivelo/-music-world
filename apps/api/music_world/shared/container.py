@@ -48,8 +48,9 @@ from music_world.director.infrastructure.object_store_cache import ObjectStoreDi
 from music_world.director.infrastructure.prompts import DirectorPromptSet
 from music_world.director.infrastructure.providers.mock import MOCK_MODEL, MockProvider
 from music_world.director.infrastructure.providers.muse import MuseProvider
-from music_world.models.application.ports import ModelRepository, ModelStore
+from music_world.models.application.ports import ModelConverter, ModelRepository, ModelStore
 from music_world.models.application.use_cases import DeleteModel, GetModelFile, ImportModel, ListModels
+from music_world.models.infrastructure.blender_converter import BlenderConverter
 from music_world.models.infrastructure.sqlalchemy_model_repository import SqlAlchemyModelRepository
 from music_world.projects.application.ports import JobHandler
 from music_world.projects.application.use_cases.check_project_access import CheckProjectAccess
@@ -286,6 +287,14 @@ class TemplateServices:
     publish_limiter: SlidingWindowLimiter
 
 
+def blender_converter(settings: Settings) -> ModelConverter | None:
+    """The sandboxed Blender converter when `BLENDER_BIN` is set and the sandbox exists, else `None` (GLB only)."""
+    if not settings.blender_bin:
+        return None
+    converter = BlenderConverter(settings.blender_bin, settings.blender_timeout_seconds)
+    return converter if converter.available else None
+
+
 def new_object_key() -> str:
     return secrets.token_hex(16)
 
@@ -322,9 +331,9 @@ def build_templates(
     )
 
 
-def build_models(repo: ModelRepository, store: ModelStore) -> "ModelServices":
+def build_models(repo: ModelRepository, store: ModelStore, converter: ModelConverter | None = None) -> "ModelServices":
     return ModelServices(
-        import_model=ImportModel(repo, store, new_object_key, utc_now),
+        import_model=ImportModel(repo, store, new_object_key, utc_now, converter),
         list_models=ListModels(repo),
         get_file=GetModelFile(repo, store),
         delete=DeleteModel(repo),
@@ -480,7 +489,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
             SqlAlchemyReportRepository(sessions),
             SqlAlchemyModerationAudit(sessions),
         ),
-        models=build_models(SqlAlchemyModelRepository(sessions), store),
+        models=build_models(SqlAlchemyModelRepository(sessions), store, blender_converter(settings)),
         upload_limiter=SlidingWindowLimiter(settings.upload_rate_limit_per_hour, 3600.0),
         check_project_access=CheckProjectAccess(projects),
         get_project_edits=GetProjectEdits(projects),

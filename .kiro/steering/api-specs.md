@@ -22,7 +22,7 @@ fileMatchPattern: "apps/api/music_world/*/interfaces/**"
 - Ownership: load the resource, compare `owner_id` with the caller, answer **404** on mismatch.
 - Uploads: `multipart/form-data`, streamed to object storage; reject by content sniffing, size (25 MB) and
   duration (180 s) with `413` / `415` / `422`.
-- Models: `POST /api/models` (multipart `file`, `name`, `license`, `author`; signed in, CSRF, 10 per hour) validates, optimises and stores a GLB (`409 MODEL_QUOTA_EXCEEDED`, `413 MODEL_TOO_LARGE`, `415 MODEL_UNSUPPORTED`, `422 MODEL_INVALID`); `GET /api/models/{id}.glb` is public and immutable; `GET /api/models` and `DELETE /api/models/{id}` are owner-scoped (404 for anyone else).
+- Models: `POST /api/models` (multipart `file`, `name`, `license`, `author`; signed in, CSRF, 10 per hour) validates, optimises and stores a GLB (an `.fbx` binary, `.obj` or `.usd` is converted first with sandboxed headless Blender when `BLENDER_BIN` is set, then validated as any GLB; `409 MODEL_QUOTA_EXCEEDED`, `413 MODEL_TOO_LARGE`, `415 MODEL_UNSUPPORTED`, `422 MODEL_INVALID`); `GET /api/models/{id}.glb` is public and immutable; `GET /api/models` and `DELETE /api/models/{id}` are owner-scoped (404 for anyone else).
 - Body size: `shared/body_limit.py` refuses bodies over 1 MiB (26 MiB + 64 KiB + 1 MiB for `POST /api/projects`)
   with `413 REQUEST_TOO_LARGE` before FastAPI parses them; Caddy enforces the same limits. A new upload route needs
   its own entry in `path_limits` (`main.py`) and in the Caddyfile.

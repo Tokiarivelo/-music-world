@@ -63,7 +63,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 4 — FBX / OBJ / USD and polish (`phase-K04-model-convert`)
 
-- [ ] 4.1 Server job: headless Blender conversion to GLB, sandboxed, timeout, no network; same validator afterwards
+- [x] 4.1 Server job: headless Blender conversion to GLB, sandboxed, timeout, no network; same validator afterwards
   - _Requirements: 7, 8_
 - [ ] 4.2 Licence check: no GPL/AGPL dependency added; Blender stays an external tool (documented)
   - _Requirements: 8_

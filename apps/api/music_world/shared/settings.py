@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     # Comma-separated e-mails allowed to review reported templates (10-template-moderation). Empty = feature off.
     moderator_emails: str = ""
     upload_rate_limit_per_hour: int = 20
+    # Model import (13-authored-models 4.1): headless Blender that converts FBX / OBJ / USD to GLB. Empty = only GLB is
+    # accepted. The run is jailed with bubblewrap; without it nothing is run.
+    blender_bin: str = ""
+    blender_timeout_seconds: float = 60.0
 
     @property
     def storage_configured(self) -> bool:

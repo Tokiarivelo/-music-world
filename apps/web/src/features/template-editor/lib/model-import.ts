@@ -19,13 +19,14 @@ export interface ImportForm {
   readonly file: { readonly name: string; readonly size: number } | null;
 }
 
+export const IMPORT_EXTENSIONS = ['.glb', '.fbx', '.obj', '.usd', '.usda', '.usdc'] as const;
 export type ImportProblem = 'file' | 'extension' | 'size' | 'name' | 'author';
 
 /** What is wrong with the form before anything is sent (the server checks again). Empty when it can be sent. */
 export function importProblems(form: ImportForm): ImportProblem[] {
   const problems: ImportProblem[] = [];
   if (!form.file) problems.push('file');
-  else if (!form.file.name.toLowerCase().endsWith('.glb')) problems.push('extension');
+  else if (!IMPORT_EXTENSIONS.some((e) => form.file!.name.toLowerCase().endsWith(e))) problems.push('extension');
   else if (form.file.size > MAX_IMPORT_BYTES) problems.push('size');
   const name = form.name.trim();
   if (name.length < 1 || name.length > MAX_IMPORT_NAME) problems.push('name');
@@ -85,7 +86,7 @@ export function parseImported(body: unknown): { model: ImportedModel; report: Im
 /** Uploads the file; throws `ApiError` (code `MODEL_*`, `AUTH_REQUIRED`…) when the server refuses it. */
 export async function importModel(file: Blob, form: Pick<ImportForm, 'name' | 'license' | 'author'>): Promise<{ model: ImportedModel; report: ImportReport }> {
   const data = new FormData();
-  data.set('file', file, 'model.glb');
+  data.set('file', file, file instanceof File ? file.name : 'model.glb');
   data.set('name', form.name.trim());
   data.set('license', form.license);
   if (form.author.trim()) data.set('author', form.author.trim());

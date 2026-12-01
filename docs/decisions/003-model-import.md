@@ -32,4 +32,9 @@ numpy optimiser. The web build can use glTF-Transform later for offline checks.
 ## Consequences
 - A hostile file can at worst be refused; the stored GLB is rebuilt from validated arrays, so no uploaded byte is served.
 - Heavy models are simplified by clustering: the look can degrade; the report says by how much.
-- FBX, OBJ and USD (phase 4) go through a headless Blender job and then the same validator.
+- FBX, OBJ and USD (phase 4) go through headless Blender and then the same validator. The conversion runs inside the request
+  (a file is at most 2 MiB, Blender takes about 2 s; a queue would add a state machine for no gain). The format is decided from
+  the first bytes and the extension (`formats.py`; ASCII FBX and USDZ archives are refused). Blender runs under bubblewrap (no
+  network, read-only system, one scratch directory), with a memory, CPU and file-size limit, and is killed after
+  `BLENDER_TIMEOUT_SECONDS`; without `bwrap` or `BLENDER_BIN` nothing runs and only GLB is accepted. Blender (GPL) is only
+  executed as an external tool: never linked, bundled or shipped.

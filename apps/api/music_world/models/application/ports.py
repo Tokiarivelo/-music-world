@@ -1,5 +1,6 @@
 from typing import Protocol
 
+from music_world.models.domain.formats import ModelFormat
 from music_world.models.domain.model import ModelAsset
 
 
@@ -13,3 +14,9 @@ class ModelRepository(Protocol):
 class ModelStore(Protocol):
     async def put_bytes(self, key: str, data: bytes, content_type: str) -> None: ...
     async def get_bytes(self, key: str) -> bytes | None: ...
+
+
+class ModelConverter(Protocol):
+    """Turns FBX, OBJ or USD bytes into candidate GLB bytes (never trusted: the validator runs on the result)."""
+
+    async def convert(self, data: bytes, fmt: ModelFormat) -> bytes: ...
