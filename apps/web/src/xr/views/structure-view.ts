@@ -46,7 +46,7 @@ import { lightness, structureColor } from '../palette';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
-import { BUILDING_VARIANT_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -392,7 +392,7 @@ export class StructureView implements WorldView {
 
   /** Swaps the procedural shape of a building variant for its authored model (skyscraper) once the file has loaded. */
   private useBuildingModels(others: InstancedMesh[], base: InstancedMesh): void {
-    for (const [index, file] of Object.entries(BUILDING_VARIANT_MODELS)) {
+    for (const [index, file] of Object.entries(buildingModelsOf(this.plan.template.id))) {
       const variant = Number(index);
       const mesh = variant === 0 ? base : others[variant - 1];
       if (!mesh) continue;

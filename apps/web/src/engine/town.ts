@@ -23,6 +23,7 @@ export const TOWN_RECIPE_CLASS: Readonly<Record<string, TownClass>> = {
   market_stall: 'garden',
   flower_planter: 'roadside',
   stone_fountain: 'monument',
+  statue_of_liberty: 'monument',
   picket_fence: 'garden',
   village_gate: 'garden',
   rail_fence: 'garden',

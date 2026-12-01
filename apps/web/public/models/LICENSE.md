@@ -100,3 +100,8 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_brick_apartment.glb` | city building variant `apartment` (brick walk-up, water tank, fire escape) | 3800 |
 | `city_shop.glb` | city building variant `shop` (coffee house, striped awning) | 3000 |
 | `city_artdeco.glb` | city building variant `twin` (setback art-deco spire tower) | 3800 |
+| `city_brownstone.glb` | New York Skyline building variant `house` | 3000 |
+| `city_hotel.glb` | New York Skyline building variant `villa` | 3800 |
+| `city_loft.glb` | New York Skyline building variant `warehouse` | 3600 |
+| `city_chrysler.glb` | New York Skyline building variant `pagoda` | 3800 |
+| `statue_of_liberty.glb` | `recipe:statue_of_liberty` | 3600 |

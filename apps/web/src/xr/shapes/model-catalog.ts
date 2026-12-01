@@ -60,6 +60,8 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:shipwreck': { file: 'shipwreck', forward: 'x', natural: true },
   // Enchanted Realm (I40, `scripts/blender/build_fantasy.py`): used by polished templates that define a recipe of that name.
   'recipe:castle': { file: 'castle', forward: 'x', natural: true, scale: 2.4 },
+  // New York Skyline (`scripts/blender/build_city.py`): the monument of the park.
+  'recipe:statue_of_liberty': { file: 'statue_of_liberty', forward: 'x', natural: true, scale: 1.4 },
   'recipe:wizard_tower': { file: 'wizard_tower', forward: 'x', natural: true },
   'recipe:mushroom_house': { file: 'mushroom_house', forward: 'x', natural: true },
   'recipe:giant_mushroom': { file: 'giant_mushroom', forward: 'x', natural: true },
@@ -161,6 +163,22 @@ export const BUILDING_VARIANT_MODELS: Readonly<Record<number, string>> = {
   4: 'city_skyscraper',
   7: 'city_artdeco',
 };
+
+/** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
+const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+  'new-york-skyline': {
+    ...BUILDING_VARIANT_MODELS,
+    1: 'city_brownstone',
+    5: 'city_hotel',
+    6: 'city_loft',
+    8: 'city_chrysler',
+  },
+};
+
+/** The authored building model of each variant index for a template (Living City: five; New York Skyline: all nine). */
+export function buildingModelsOf(templateId: string): Readonly<Record<number, string>> {
+  return FULL_BUILDING_MODELS[templateId] ?? BUILDING_VARIANT_MODELS;
+}
 
 /** Fits a building model in the unit box of a building variant: base at y = 0, centred, longest side 1, height 1. */
 export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {

@@ -23,7 +23,7 @@ from build_ocean import lin  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400}
+BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600}
 
 
 def frustum(b: Builder, z0: float, z1: float, w0: float, d0: float, w1: float, d1: float, color, cx: float = 0.0, cy: float = 0.0):
@@ -298,12 +298,197 @@ def city_glass_tower() -> bpy.types.Object:
     return b.finish("city_glass_tower", BUDGET["city_glass_tower"], 0.25)
 
 
+def city_brownstone() -> bpy.types.Object:
+    """New York brownstone: four storeys of warm sandstone, a high stoop to an arched door, tall lintelled windows and a
+    bracketed cornice. Plan 1.0 x 0.8."""
+    b = Builder()
+    stone = lin("#7c4b3b")
+    light = lin("#c9b79b")
+    glass = lin("#232c34")
+    door = lin("#2a1b14")
+    iron = lin("#1c1c1e")
+    w, d, fh = 1.0, 0.8, 0.40
+    b.box((0, 0, 0.12), (w + 0.03, d + 0.03, 0.24), shade(stone, 0.8), bevel=0.008)  # rusticated basement
+    b.box((0, 0, 0.24 + 0.72), (w, d, 1.44), stone, bevel=0.005)
+    zs = [0.24 + fh * (k + 0.5) + 0.06 for k in range(1, 4)]
+    face_boxes(b, w, d, ("y-",), zs, 3, 0.15, 0.28, glass, sill=light, lintel=light, margin=0.14)
+    face_boxes(b, w, d, ("y+",), zs, 3, 0.15, 0.28, glass, sill=light, margin=0.14)
+    face_boxes(b, w, d, ("x+", "x-"), zs, 2, 0.14, 0.26, glass, margin=0.2)
+    b.box((-0.28, -d / 2 - 0.006, 0.12), (0.18, 0.012, 0.16), glass)  # basement window
+    for k in range(4):  # stoop
+        b.box((0.30 - 0.0, -d / 2 - 0.05 - k * 0.07, 0.04 + k * 0.05 + 0.0), (0.26, 0.07, 0.08 + k * 0.10), light)
+    b.box((0.30, -d / 2 - 0.004, 0.24 + 0.17), (0.17, 0.012, 0.27), door)  # door
+    b.cylinder((0.30, -d / 2 - 0.004, 0.24 + 0.30), (0.30, -d / 2 - 0.016, 0.24 + 0.30), 0.085, 0.085, door, seg=10)  # arch
+    for sx in (0.19, 0.41):
+        b.box((sx, -d / 2 - 0.22, 0.30), (0.01, 0.01, 0.20), iron)  # stoop rail
+    for i in range(10):  # cornice brackets
+        b.box((-0.45 + i * 0.1, -d / 2 - 0.03, 1.64), (0.04, 0.06, 0.08), light)
+    b.box((0, 0, 1.70), (w + 0.10, d + 0.10, 0.07), light, bevel=0.006)
+    b.box((0, 0, 1.76), (w + 0.02, d + 0.02, 0.05), stone)
+    b.box((-0.30, 0.18, 1.90), (0.14, 0.14, 0.26), shade(stone, 0.8), bevel=0.005)  # chimney
+    return b.finish("city_brownstone", BUDGET["city_brownstone"], 0.30)
+
+
+def city_hotel() -> bpy.types.Object:
+    """Mid-rise painted-brick hotel: teal facade with cream window surrounds, striped entrance awning, a tall vertical
+    HOTEL blade sign, fire escape and rooftop plant. Plan 1.0 x 0.8, eight floors."""
+    b = Builder()
+    teal = lin("#3f7a74")
+    cream = lin("#e6dcc2")
+    glass = lin("#22303a")
+    red = lin("#b3262a")
+    w, d, fh, floors = 1.0, 0.8, 0.36, 8
+    top = 0.34 + floors * fh
+    b.box((0, 0, 0.17), (w + 0.02, d + 0.02, 0.34), shade(cream, 0.85), bevel=0.008)
+    b.box((0, 0, 0.34 + (top - 0.34) / 2), (w, d, top - 0.34), teal, bevel=0.005)
+    zs = [0.34 + fh * (k + 0.5) + 0.02 for k in range(floors)]
+    face_boxes(b, w, d, ("y-",), zs, 4, 0.13, 0.20, glass, sill=cream, lintel=cream, margin=0.10)
+    face_boxes(b, w, d, ("y+",), zs, 4, 0.13, 0.20, glass, margin=0.10)
+    face_boxes(b, w, d, ("x+",), zs, 3, 0.13, 0.20, glass, margin=0.12)
+    for i in range(7):  # entrance awning stripes
+        b.box((-0.30 + i * 0.10, -d / 2 - 0.09, 0.26), (0.10, 0.20, 0.02), red if i % 2 == 0 else cream)
+    b.box((0, -d / 2 - 0.004, 0.14), (0.62, 0.012, 0.18), lin("#f1c27a"))
+    b.box((w / 2 + 0.03, -d / 2 + 0.05, 0.34 + fh * 4.5), (0.05, 0.13, 1.0), red, bevel=0.005)  # blade sign
+    b.box((w / 2 + 0.058, -d / 2 + 0.05, 0.34 + fh * 4.5), (0.012, 0.09, 0.9), cream)
+    for k in range(1, floors, 2):
+        b.box((0, 0, 0.34 + fh * k), (w + 0.012, d + 0.012, 0.014), cream)
+    b.box((0, 0, top + 0.03), (w + 0.07, d + 0.07, 0.06), cream, bevel=0.006)
+    water_tank(b, 0.22, 0.12, top + 0.06, 1.0)
+    fire_escape(b, w / 2, 0.15, 0.22, zs[1:], fh)
+    b.box((-0.25, -0.1, top + 0.15), (0.2, 0.2, 0.18), lin("#b8bcc0"))
+    return b.finish("city_hotel", BUDGET["city_hotel"], 0.30)
+
+
+def city_loft() -> bpy.types.Object:
+    """Converted brick loft: three storeys of tall arched steel windows, a loading-dock canopy, a water tank and a
+    chimney stack. Plan 1.0 x 0.8."""
+    b = Builder()
+    brick = lin("#8a4f3c")
+    glass = lin("#2b3842")
+    stone = lin("#cfc4af")
+    steel = lin("#2a2a2c")
+    w, d = 1.0, 0.8
+    b.box((0, 0, 0.06), (w + 0.03, d + 0.03, 0.12), shade(stone, 0.7), bevel=0.008)
+    b.box((0, 0, 0.12 + 0.62), (w, d, 1.24), brick, bevel=0.005)
+    for z in (0.50, 0.92, 1.30):
+        for face, along in (("y-", w), ("y+", w), ("x+", d), ("x-", d)):
+            n = 5 if along == w else 4
+            for c in range(n):
+                u = ((c + 0.5) / n - 0.5) * (along - 0.2)
+                if face[0] == "y":
+                    sgn = 1 if face[1] == "+" else -1
+                    b.box((u, sgn * (d / 2 + 0.004), z), (0.11, 0.012, 0.22), glass)
+                    b.cylinder((u, sgn * (d / 2 + 0.004), z + 0.11), (u, sgn * (d / 2 + 0.014), z + 0.11), 0.055, 0.055, glass, seg=8)
+                    b.box((u, sgn * (d / 2 + 0.01), z - 0.12), (0.14, 0.016, 0.02), stone)
+                else:
+                    sgn = 1 if face[1] == "+" else -1
+                    b.box((sgn * (w / 2 + 0.004), u, z), (0.012, 0.11, 0.22), glass)
+                    b.cylinder((sgn * (w / 2 + 0.004), u, z + 0.11), (sgn * (w / 2 + 0.014), u, z + 0.11), 0.055, 0.055, glass, seg=8)
+    b.box((-0.25, -d / 2 - 0.10, 0.42), (0.5, 0.20, 0.03), steel)  # loading-dock canopy
+    for sx in (-0.48, -0.02):
+        b.cylinder((sx, -d / 2 - 0.19, 0.12), (sx, -d / 2 - 0.19, 0.41), 0.01, 0.01, steel, seg=4)
+    b.box((-0.25, -d / 2 - 0.004, 0.24), (0.36, 0.014, 0.26), lin("#d9a441"))  # roll-up door
+    b.box((0, 0, 1.40), (w + 0.06, d + 0.06, 0.06), stone, bevel=0.006)
+    water_tank(b, 0.20, -0.05, 1.43, 1.2)
+    b.cylinder((-0.34, 0.2, 1.43), (-0.34, 0.2, 1.88), 0.07, 0.055, shade(brick, 0.8), seg=10)  # chimney stack
+    return b.finish("city_loft", BUDGET["city_loft"], 0.30)
+
+
+def city_chrysler() -> bpy.types.Object:
+    """Art-deco tower with a stainless-steel terraced crown of sunburst arches and a spire (Chrysler Building). Plan
+    1.0 x 1.0, brick-and-stone shaft with corner setbacks."""
+    b = Builder()
+    brick = lin("#b9ad98")
+    dark = lin("#242a30")
+    steel = lin("#d3d8dc")
+    shine = lin("#eef1f3")
+    for z0, z1, hw in [(0.0, 1.6, 0.50), (1.6, 2.7, 0.42), (2.7, 3.3, 0.34)]:
+        b.box((0, 0, (z0 + z1) / 2), (2 * hw, 2 * hw, z1 - z0), brick, bevel=0.006)
+        n = int(hw * 11)
+        for i in range(n + 1):
+            u = -hw + 2 * hw * i / n
+            for s in (-1, 1):
+                b.box((u, s * (hw + 0.004), (z0 + z1) / 2), (0.05, 0.010, z1 - z0 - 0.06), dark)
+                b.box((s * (hw + 0.004), u, (z0 + z1) / 2), (0.010, 0.05, z1 - z0 - 0.06), dark)
+        b.box((0, 0, z1), (2 * hw + 0.05, 2 * hw + 0.05, 0.03), shade(brick, 1.1))
+    for sx in (-1, 1):  # eagle gargoyles on the corners of the last setback
+        for sy in (-1, 1):
+            b.box((sx * 0.35, sy * 0.35, 3.0), (0.07, 0.07, 0.10), steel, rot_z=0.8)
+            b.cylinder((sx * 0.35, sy * 0.35, 3.05), (sx * 0.43, sy * 0.43, 3.12), 0.025, 0.008, steel, seg=4)
+    # Crown: seven receding terraces of arched steel, each a ring of flattened bulbs, then the needle
+    z = 3.33
+    for k, r in enumerate((0.30, 0.26, 0.22, 0.18, 0.14, 0.10, 0.06)):
+        b.cylinder((0, 0, z), (0, 0, z + 0.16), r * 1.12, r, steel if k % 2 == 0 else shine, seg=8)
+        for a in range(8):  # triangular arch windows
+            ang = a * math.pi / 4
+            b.box((math.cos(ang) * r * 1.02, math.sin(ang) * r * 1.02, z + 0.08), (0.03, 0.03, 0.07), dark, rot_z=ang)
+        z += 0.17
+    b.cylinder((0, 0, z), (0, 0, z + 0.9), 0.04, 0.006, shine, seg=6)
+    b.box((0, 0, 0.12), (1.04, 1.04, 0.24), dark)
+    return b.finish("city_chrysler", BUDGET["city_chrysler"], 0.25)
+
+
+def statue_of_liberty() -> bpy.types.Object:
+    """Statue of Liberty: verdigris copper figure in a flowing robe with the raised torch, the tablet and the seven-ray
+    crown, on a stepped granite pedestal and star fort base. The monument of the New York template."""
+    b = Builder()
+    green = lin("#5f9c8a")
+    dark_green = lin("#4a8272")
+    gold = lin("#e7b343")
+    flame = lin("#ffb02e")
+    granite = lin("#8f8a80")
+    window = lin("#f2b45a")
+    # Fort base: a low star-shaped plinth and two granite tiers
+    for a in range(8):
+        ang = a * math.pi / 4 + math.pi / 8
+        b.box((math.cos(ang) * 0.55, math.sin(ang) * 0.55, 0.05), (0.40, 0.16, 0.10), shade(granite, 0.85), rot_z=ang)
+    b.box((0, 0, 0.06), (1.20, 1.20, 0.12), shade(granite, 0.9), bevel=0.01)
+    for z0, z1, hw in [(0.12, 0.34, 0.50), (0.34, 0.60, 0.40), (0.60, 1.02, 0.31)]:
+        b.box((0, 0, (z0 + z1) / 2), (2 * hw, 2 * hw, z1 - z0), granite, bevel=0.008)
+        b.box((0, 0, z1), (2 * hw + 0.06, 2 * hw + 0.06, 0.03), shade(granite, 1.15))
+    for i in range(6):  # granite courses and the lit windows of the pedestal
+        b.box((0, -0.312, 0.66 + i * 0.06), (0.62, 0.012, 0.012), shade(granite, 0.7))
+    for sx in (-0.16, 0.0, 0.16):
+        b.box((sx, -0.316, 0.86), (0.07, 0.012, 0.12), window)
+    for sx in (-0.26, -0.09, 0.09, 0.26):  # colonnade
+        b.cylinder((sx, -0.32, 0.64), (sx, -0.32, 0.98), 0.014, 0.014, shade(granite, 1.2), seg=6)
+    b.box((0, 0, 1.06), (0.74, 0.74, 0.06), shade(granite, 1.2), bevel=0.006)
+    # Figure: robe (a cone with drapery folds), torso, head, crown
+    zb = 1.08
+    b.cylinder((0, 0, zb), (0, 0, zb + 1.0), 0.36, 0.20, green, seg=14)
+    for a in range(10):
+        ang = a * math.pi * 2 / 10
+        b.cylinder((math.cos(ang) * 0.36, math.sin(ang) * 0.36, zb), (math.cos(ang) * 0.20, math.sin(ang) * 0.20, zb + 0.95), 0.04, 0.022, dark_green, seg=5)
+    b.cylinder((0, 0, zb + 0.95), (0, 0, zb + 1.30), 0.20, 0.15, green, seg=12)  # torso
+    b.sphere((0, 0, zb + 1.42), (0.12, 0.12, 0.13), green, seg=10, rings=6)  # head
+    for a in range(7):  # the seven rays
+        ang = math.pi * 0.15 + a * math.pi * 0.7 / 6 - math.pi / 2 + math.pi
+        dx, dy = math.cos(ang) * 0.20, math.sin(ang) * 0.20
+        b.cylinder((0, 0, zb + 1.50), (dx * 1.1, dy * 1.1, zb + 1.50 + 0.10 + abs(math.sin(a * 0.9)) * 0.03), 0.014, 0.004, shade(green, 1.2), seg=4)
+    # Raised right arm and torch
+    b.cylinder((0.02, 0.12, zb + 1.30), (-0.04, 0.17, zb + 1.72), 0.045, 0.040, green, seg=8)
+    b.cylinder((-0.04, 0.17, zb + 1.72), (-0.04, 0.16, zb + 1.98), 0.040, 0.030, green, seg=8)
+    b.cylinder((-0.04, 0.16, zb + 1.97), (-0.04, 0.16, zb + 2.12), 0.028, 0.022, green, seg=8)  # torch grip
+    b.cylinder((-0.04, 0.16, zb + 2.11), (-0.04, 0.16, zb + 2.15), 0.085, 0.065, gold, seg=10)  # balcony
+    b.cylinder((-0.04, 0.16, zb + 2.15), (-0.04, 0.16, zb + 2.20), 0.050, 0.060, gold, seg=10)
+    b.sphere((-0.04, 0.16, zb + 2.30), (0.045, 0.045, 0.095), flame, seg=8, rings=5)  # flame
+    # Left arm with the tablet
+    b.cylinder((0.0, -0.12, zb + 1.28), (0.06, -0.20, zb + 1.0), 0.040, 0.036, green, seg=8)
+    b.box((0.10, -0.22, zb + 0.95), (0.20, 0.06, 0.30), dark_green, rot_z=0.2, bevel=0.006)
+    return b.finish("statue_of_liberty", BUDGET["statue_of_liberty"], 0.30)
+
+
 CITY = {
     "city_skyscraper": city_skyscraper,
     "city_artdeco": city_artdeco,
     "city_brick_apartment": city_brick_apartment,
     "city_shop": city_shop,
     "city_glass_tower": city_glass_tower,
+    "city_brownstone": city_brownstone,
+    "city_hotel": city_hotel,
+    "city_loft": city_loft,
+    "city_chrysler": city_chrysler,
+    "statue_of_liberty": statue_of_liberty,
 }
 
 
