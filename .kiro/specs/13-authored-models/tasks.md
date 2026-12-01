@@ -71,7 +71,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 6, 9_
 - [x] 4.4 Thumbnails and inventory show imported and authored models with their origin and licence
   - _Requirements: 7_
-- [ ] 4.5 End-to-end test: import a GLB → edit parts and morphs → save → play the world with it
+- [x] 4.5 End-to-end test: import a GLB → edit parts and morphs → save → play the world with it
   - _Requirements: 1–7_
 - [ ] 4.6 Docs, handoff, tick, PR merged
 
