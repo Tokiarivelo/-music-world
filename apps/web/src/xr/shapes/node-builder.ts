@@ -208,6 +208,35 @@ function lathe(rings: readonly { r: number; y: number }[], sides: number): Buffe
   return g;
 }
 
+/** Decodes base64 into bytes (the browser and node both have `atob`). */
+function bytesOf(text: string): Uint8Array {
+  const raw = atob(text);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+/** Mirrored by `MESH_QUANTUM` in the pydantic contract: a position is an int16 `q`, the coordinate `q / 32767`. */
+export const MESH_QUANTUM = 32767;
+
+/** The explicit triangles of a `mesh` node: little-endian int16 positions and uint16 indices, non-indexed, positions only. */
+export function meshGeometry(mesh: { positions: string; indices: string }): BufferGeometry {
+  const p = bytesOf(mesh.positions);
+  const i = bytesOf(mesh.indices);
+  const pv = new DataView(p.buffer, p.byteOffset, p.byteLength);
+  const iv = new DataView(i.buffer, i.byteOffset, i.byteLength);
+  const vertices = Math.floor(p.byteLength / 6);
+  const out: number[] = [];
+  for (let t = 0; t * 6 + 5 < i.byteLength; t += 1) {
+    const tri = [0, 1, 2].map((c) => iv.getUint16(t * 6 + c * 2, true));
+    if (tri.some((v) => v >= vertices)) continue; // a triangle that points outside the vertices is dropped whole
+    for (const v of tri) out.push(pv.getInt16(v * 6, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 2, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 4, true) / MESH_QUANTUM);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(out, 3));
+  return g;
+}
+
 /** The primitive at unit size, base on y = 0, footprint centred on x/z; non-indexed, positions only. */
 function unitPrimitive(node: PartNode): BufferGeometry {
   const sides = node.sides ?? 8;
@@ -234,6 +263,8 @@ function unitPrimitive(node: PartNode): BufferGeometry {
       return loft(node.loft ?? { x: 1, z: 1, dx: 0, dz: 0 });
     case "lathe":
       return lathe(node.rings ?? [], sides);
+    case "mesh":
+      return node.mesh ? meshGeometry(node.mesh) : new BufferGeometry();
     default:
       if ((node.bevel ?? 0) > 0) return bevelledBox(node.bevel!);
       g = new BoxGeometry(1, 1, 1);

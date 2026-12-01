@@ -93,7 +93,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 6 — Bake to mesh (`phase-K06-bake-to-mesh`)
 
-- [ ] 6.1 Schema and builder: `mesh` node (base64 int16 positions, face groups, limits per node and per recipe), tests with hostile data
+- [x] 6.1 Schema and builder: `mesh` node (base64 int16 positions, face groups, limits per node and per recipe), tests with hostile data
   - _Requirements: 13, 14_
 - [ ] 6.2 Pure `bakeToMesh(geometry)`: weld, quantise, keep part groups as face groups; round-trip test (error under one quantum)
   - _Requirements: 14_

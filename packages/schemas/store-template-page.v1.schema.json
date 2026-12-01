@@ -712,6 +712,55 @@
       "title": "MappingRule",
       "type": "object"
     },
+    "MeshData": {
+      "additionalProperties": false,
+      "description": "Explicit triangles of a `mesh` node, in the same unit space as the other primitives (footprint x/z in -0.5 to 0.5,\nheight 0 to 1): positions are little-endian int16 triples (`q / 32767`), indices little-endian uint16 triples, groups one\nbyte per triangle (the face group it belongs to, for colours). Bounded so a model cannot ship a heavy mesh.",
+      "properties": {
+        "positions": {
+          "description": "base64 of int16 x, y, z per vertex.",
+          "maxLength": 9608,
+          "title": "Positions",
+          "type": "string"
+        },
+        "indices": {
+          "description": "base64 of uint16 a, b, c per triangle.",
+          "maxLength": 8008,
+          "title": "Indices",
+          "type": "string"
+        },
+        "groups": {
+          "anyOf": [
+            {
+              "maxLength": 1341,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "base64 of one uint8 group per triangle.",
+          "title": "Groups"
+        },
+        "groupNames": {
+          "default": [],
+          "items": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Groupnames",
+          "type": "array"
+        }
+      },
+      "required": [
+        "positions",
+        "indices"
+      ],
+      "title": "MeshData",
+      "type": "object"
+    },
     "ModelBlock": {
       "additionalProperties": false,
       "description": "An authored GLB of `/models` used by a recipe, with edits stored as data (spec 13-authored-models).",
@@ -1142,7 +1191,8 @@
             "gable",
             "extrude",
             "lathe",
-            "loft"
+            "loft",
+            "mesh"
           ],
           "title": "Primitive",
           "type": "string"
@@ -1252,6 +1302,18 @@
             "dz": 0.0
           },
           "description": "loft: top section (base is the node's width and depth)."
+        },
+        "mesh": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeshData"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "mesh: explicit triangles (quantised, bounded)."
         },
         "operation": {
           "default": "add",

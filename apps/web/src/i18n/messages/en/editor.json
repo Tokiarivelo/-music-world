@@ -551,5 +551,6 @@
   "generators.roads.streetHalf": "Street half width",
   "generators.roads.sidewalk": "Sidewalk width",
   "generators.rail.gauge": "Rail gauge",
-  "generators.rail.tieSpacing": "Sleeper spacing"
+  "generators.rail.tieSpacing": "Sleeper spacing",
+  "parts.primitive.mesh": "Mesh"
 }

@@ -10,6 +10,8 @@ instance scales the shape by (footprint, height, footprint) like the builtin kin
 operation does not use is ignored.
 """
 
+import base64
+import binascii
 from collections.abc import Sequence
 from typing import Annotated, Literal
 
@@ -22,7 +24,7 @@ SCHEMA_ID = "music-world.shape.v1"
 RecipeName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,40}$")]
 Op = Literal["box", "prism", "spike", "stack", "cluster"]
 Primitive = Literal["box", "prism", "spike"]
-NodePrimitive = Literal["box", "cylinder", "cone", "sphere", "prism", "gable", "extrude", "lathe", "loft"]
+NodePrimitive = Literal["box", "cylinder", "cone", "sphere", "prism", "gable", "extrude", "lathe", "loft", "mesh"]
 NodeOperation = Literal["add", "union", "subtract"]
 NodeId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,24}$")]
 NodeName = Annotated[str, StringConstraints(min_length=1, max_length=40)]
@@ -36,6 +38,10 @@ MAX_RINGS = 8
 BEVELLED_BOX_TRIANGLES = 44  # 6 faces x 2 + 12 edge strips x 2 + 8 corners
 BOOLEAN_EXTRA_TRIANGLES = 48  # estimate added per union / subtract node: the real count is checked after the build
 MAX_NODE_DEPTH = 4
+MAX_MESH_VERTICES = 1200
+MAX_MESH_TRIANGLES = 1000
+MAX_FACE_GROUPS = 16
+MESH_QUANTUM = 32767  # a mesh position is an int16 `q`: the coordinate is q / MESH_QUANTUM (unit space, range -1 to 1)
 SPHERE_SEGMENTS = 8  # mirrored by SPHERE_SEGMENTS / SPHERE_RINGS in xr/shapes/node-builder.ts
 SPHERE_RINGS = 6
 LOFT_TRIANGLES = 12  # two rectangular sections joined by four quads, like a box
@@ -144,11 +150,14 @@ def node_primitive_triangles(
     bevel: float = 0,
     profile_points: int = 0,
     ring_radii: Sequence[float] = (),
+    mesh_triangles: int = 0,
 ) -> int:
     """Triangles of one node. box 12; cylinder 4n; cone 2n; sphere 80; prism 4n (2n when it ends in a point, taper = 0);
     gable 8."""
     if primitive == "box":
         return BEVELLED_BOX_TRIANGLES if bevel > 0 else 12
+    if primitive == "mesh":
+        return mesh_triangles
     if primitive == "lathe":
         return lathe_triangles(ring_radii, sides)
     if primitive == "loft":
@@ -164,6 +173,54 @@ def node_primitive_triangles(
     if primitive == "gable":
         return GABLE_TRIANGLES
     return 4 * sides if taper > 0 else 2 * sides
+
+
+def _decode(name: str, text: str) -> bytes:
+    try:
+        return base64.b64decode(text, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise ValueError(f"mesh.{name} is not valid base64") from error
+
+
+class MeshData(ContractModel):
+    """Explicit triangles of a `mesh` node, in the same unit space as the other primitives (footprint x/z in -0.5 to 0.5,
+    height 0 to 1): positions are little-endian int16 triples (`q / 32767`), indices little-endian uint16 triples, groups one
+    byte per triangle (the face group it belongs to, for colours). Bounded so a model cannot ship a heavy mesh."""
+
+    positions: str = Field(max_length=MAX_MESH_VERTICES * 8 + 8, description="base64 of int16 x, y, z per vertex.")
+    indices: str = Field(max_length=MAX_MESH_TRIANGLES * 8 + 8, description="base64 of uint16 a, b, c per triangle.")
+    groups: str | None = Field(
+        default=None, max_length=MAX_MESH_TRIANGLES * 4 // 3 + 8, description="base64 of one uint8 group per triangle."
+    )
+    group_names: list[NodeName] = Field(default=[], max_length=MAX_FACE_GROUPS)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "MeshData":
+        positions = _decode("positions", self.positions)
+        indices = _decode("indices", self.indices)
+        if len(positions) == 0 or len(positions) % 6 != 0:
+            raise ValueError("mesh.positions must hold whole int16 triples")
+        vertices = len(positions) // 6
+        if vertices > MAX_MESH_VERTICES:
+            raise ValueError(f"mesh has more than {MAX_MESH_VERTICES} vertices")
+        if len(indices) == 0 or len(indices) % 6 != 0:
+            raise ValueError("mesh.indices must hold whole uint16 triples")
+        triangles = len(indices) // 6
+        if triangles > MAX_MESH_TRIANGLES:
+            raise ValueError(f"mesh has more than {MAX_MESH_TRIANGLES} triangles")
+        if any(int.from_bytes(indices[i : i + 2], "little") >= vertices for i in range(0, len(indices), 2)):
+            raise ValueError("mesh.indices points outside the vertices")
+        if self.groups is not None:
+            groups = _decode("groups", self.groups)
+            if len(groups) != triangles:
+                raise ValueError("mesh.groups needs one byte per triangle")
+            if any(g >= max(1, len(self.group_names)) for g in groups):
+                raise ValueError("mesh.groups names a group that does not exist")
+        return self
+
+    @property
+    def triangles(self) -> int:
+        return len(_decode("indices", self.indices)) // 6
 
 
 class PartMaterial(ContractModel):
@@ -223,6 +280,7 @@ class PartNode(ContractModel):
         description="lathe: profile revolved round the vertical axis, 2 to 8 rings from bottom to top (`sides` segments).",
     )
     loft: LoftTop = Field(default=LoftTop(), description="loft: top section (base is the node's width and depth).")
+    mesh: MeshData | None = Field(default=None, description="mesh: explicit triangles (quantised, bounded).")
     operation: NodeOperation = Field(
         default="add",
         description="add: its own solid. union / subtract: merged into, or cut out of, the solid of its parent.",
@@ -242,6 +300,8 @@ class PartNode(ContractModel):
                 raise ValueError("lathe rings must go up (strictly increasing y)")
             if all(r.r <= 1e-9 for r in self.rings):
                 raise ValueError("lathe needs at least one ring with a radius")
+        if (self.primitive == "mesh") != (self.mesh is not None):
+            raise ValueError("a mesh node needs `mesh` data, and only a mesh node has it")
         if self.operation != "add" and self.parent is None:
             raise ValueError("union and subtract need a parent part")
         return self
@@ -250,7 +310,13 @@ class PartNode(ContractModel):
         if self.hidden:
             return 0
         own = node_primitive_triangles(
-            self.primitive, self.sides, self.taper, self.bevel, len(self.profile), [r.r for r in self.rings]
+            self.primitive,
+            self.sides,
+            self.taper,
+            self.bevel,
+            len(self.profile),
+            [r.r for r in self.rings],
+            self.mesh.triangles if self.mesh else 0,
         )
         return own + (BOOLEAN_EXTRA_TRIANGLES if self.operation != "add" else 0)
 

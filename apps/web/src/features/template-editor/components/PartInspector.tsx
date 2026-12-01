@@ -52,7 +52,7 @@ export function PartInspector({ nodes, node, onChange }: { nodes: readonly PartN
       <div className="flex flex-col gap-1">
         <label htmlFor={primitiveId} className="text-xs opacity-80">{t('inspector.primitive')}</label>
         <select id={primitiveId} className={CONTROL} value={node.primitive} onChange={(e) => onChange(setNodePrimitive(nodes, node.id, e.target.value as NodePrimitive))}>
-          {PRIMITIVES.map((p) => (
+          {(node.primitive === 'mesh' ? [...PRIMITIVES, 'mesh' as const] : PRIMITIVES).map((p) => (
             <option key={p} value={p}>{t(`parts.primitive.${p}`)}</option>
           ))}
         </select>

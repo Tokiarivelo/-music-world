@@ -551,5 +551,6 @@
   "generators.roads.streetHalf": "Antsasaky ny sakan’ny lalana",
   "generators.roads.sidewalk": "Sakan’ny sisin-dalana",
   "generators.rail.gauge": "Elanelan’ny reny",
-  "generators.rail.tieSpacing": "Elanelan’ny sleeper"
+  "generators.rail.tieSpacing": "Elanelan’ny sleeper",
+  "parts.primitive.mesh": "Mesh"
 }
