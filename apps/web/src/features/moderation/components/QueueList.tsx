@@ -1,5 +1,6 @@
 import { TemplatePreview } from '@/features/template-store';
 import { useT } from '@/i18n';
+import { customisedGenerators } from '../lib-generators';
 import type { QueueItem } from '../api/moderation.api';
 import type { Decision } from '../consts/moderation.consts';
 import { DecisionButtons } from './DecisionButtons';
@@ -25,6 +26,9 @@ export function QueueList({ items, pending, onDecide }: QueueListProps) {
             <p className="text-xs opacity-80">
               {t('by', { author: item.template.author.displayName })} · {t('reports', { count: item.reportCount })}
             </p>
+            {customisedGenerators(template).length > 0 && (
+              <p className="text-xs opacity-80">{t('customised', { groups: customisedGenerators(template).map((g) => t(`generator.${g}`)).join(', ') })}</p>
+            )}
             <ReasonList reasons={item.reasons} />
             <DecisionButtons disabled={pending !== null} onDecide={(d) => onDecide(item.template.id, d)} />
           </li>

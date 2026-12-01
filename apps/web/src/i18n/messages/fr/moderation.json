@@ -20,5 +20,10 @@
   "errors.CSRF_FAILED": "Votre session a expiré. Reconnectez-vous.",
   "errors.RATE_LIMITED": "Trop de décisions. Réessayez plus tard.",
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
-  "errors.UNKNOWN": "Une erreur est survenue. Réessayez."
+  "errors.UNKNOWN": "Une erreur est survenue. Réessayez.",
+  "customised": "Générateurs réglés : {groups}",
+  "generator.bridge": "ponts",
+  "generator.land": "rivière et montagnes",
+  "generator.roads": "rues",
+  "generator.rail": "voie du métro"
 }
