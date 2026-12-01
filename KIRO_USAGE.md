@@ -398,3 +398,7 @@ repository:
 ## 2026-12-01 — Authored models, phase 8 (Claude Code, phase K08)
 
 - Spec 13 tasks 8.1–8.6: generator parameters (`generators.bridge|land|roads|rail`) in the schema, engine and editor; `rail_tie` recipe as an instanced mesh; moderation page lists tuned generators. No hook fired; nothing seen on a headset.
+
+## 2026-12-01 — Authored models, phase 6 (Claude Code, phase K06)
+
+- Spec 13 tasks 6.1–6.5: `mesh` node, `bakeToMesh`, Convert to mesh / Back to the built-in shape, face-group colours, boolean fallback note. No hook fired; nothing seen on a headset.

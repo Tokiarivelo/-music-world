@@ -157,3 +157,11 @@ pieces are editable, not their layout rules.
   `rail_tie` is not yet listed in the editor inventory (it is editable as an ordinary recipe). Nothing seen on screen.
 
 - 8.5c: `bridgePieces(city)` gives the instances (`BridgePiece`: place, yaw, slope, size, same taller / wider mapping as the merged mesh) of recipes `bridge_lamp` (every bridge but timber), `bridge_tower` (suspension pylons) and `bridge_deck` (plain bridges); `buildBridgeGeometry(city, tone, skip)` leaves them out; `BridgeRecipePieces` draws one instanced mesh per kind (3 draw calls at most), deck then towers then lamps as `bridgeBuilt` grows. Tower-bridge and masonry towers stay in the merged mesh.
+
+## As built (phase 6, `phase-K06-bake-to-mesh`)
+
+- Schema: `PartNode.primitive = "mesh"` with `mesh: MeshData { positions, indices, groups, groupNames, groupColors }` (base64 little-endian int16 / uint16 / uint8). Unit space like the other primitives; the node size scales it. Limits `MAX_MESH_VERTICES` 1200, `MAX_MESH_TRIANGLES` 1000, `MAX_FACE_GROUPS` 16; triangles count in the recipe budget.
+- Builder: `meshGeometry` / `meshTriangleGroups` (`node-builder.ts`); a triangle pointing outside the vertices is dropped whole. Group colours (palette role or hex) tint that group's triangles.
+- Baking: `mesh-bake.ts` (`bakeToMesh`, `bakePiecesToMesh`). Editor: `object-source.ts` (`copyBuiltinAsMesh`, `resetBuiltinKind`), outliner group rows, `setMeshGroupColor`.
+- Boolean: a union / subtract that involves a mesh runs only when both solids are closed (`isManifold`); otherwise it is drawn as an addition and the inspector says so.
+- Open: soft vertex edit is phase 7.
