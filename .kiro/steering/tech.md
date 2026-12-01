@@ -22,7 +22,9 @@ inclusion: always
 | Hosting | One OVHcloud CPU instance, Docker Compose, Caddy with Let's Encrypt HTTPS |
 
 Do **not** add: React Three Fiber / Drei (conflicts with IWSDK's renderer), Essentia (AGPL), any GPL/AGPL dependency
-(the repo is MIT).
+(the repo is MIT; `apps/api/tests/unit/test_licenses.py` checks the installed Python packages). Blender (GPL) is an external
+tool only: the API runs the binary in a sandbox for model conversion and never imports `bpy` (the one script that does,
+`models/infrastructure/blender_convert.py`, runs inside Blender), links, bundles or ships it.
 
 ## Non-negotiable rules
 

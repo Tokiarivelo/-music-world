@@ -65,7 +65,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 - [x] 4.1 Server job: headless Blender conversion to GLB, sandboxed, timeout, no network; same validator afterwards
   - _Requirements: 7, 8_
-- [ ] 4.2 Licence check: no GPL/AGPL dependency added; Blender stays an external tool (documented)
+- [x] 4.2 Licence check: no GPL/AGPL dependency added; Blender stays an external tool (documented)
   - _Requirements: 8_
 - [ ] 4.3 `xr-verify`: imported model in IWER and on a Quest, perf budget, fallback when the file is missing
   - _Requirements: 6, 9_
