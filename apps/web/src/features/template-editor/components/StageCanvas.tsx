@@ -22,7 +22,11 @@ export interface StageCanvasProps extends StageCallbacks {
   modelKind?: string | null;
   /** Parts of an authored model being edited: drawn (and picked) instead of the nodes. */
   modelParts?: readonly BakedPart[] | null;
+  /** Named anchors of the authored model, shown as handles (model frame). */
+  modelAnchors?: readonly { name: string; position: readonly [number, number, number] }[];
 }
+
+const NO_ANCHORS: NonNullable<StageCanvasProps['modelAnchors']> = [];
 
 function webglAvailable(): boolean {
   try {
@@ -34,7 +38,7 @@ function webglAvailable(): boolean {
 }
 
 /** Mounts the WebGL stage on a canvas and keeps it in step with the editor state. WebGL is checked: a note replaces the canvas when it is missing. */
-export function StageCanvas({ nodes, palette, base, accent, selection, settings, request, modelKind = null, modelParts = null, onPick, onBox, onTransform, onModelTransform, onStats }: StageCanvasProps) {
+export function StageCanvas({ nodes, palette, base, accent, selection, settings, request, modelKind = null, modelParts = null, modelAnchors = NO_ANCHORS, onPick, onBox, onTransform, onModelTransform, onStats }: StageCanvasProps) {
   const t = useT('editor');
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ObjectStage | null>(null);
@@ -68,6 +72,7 @@ export function StageCanvas({ nodes, palette, base, accent, selection, settings,
     else stage.current?.setNodes(nodes, palette, { base, accent });
     stage.current?.setSelection(selection);
   }, [nodes, palette, base, accent, selection, modelParts]);
+  useEffect(() => stage.current?.setAnchors(modelParts ? modelAnchors : []), [modelParts, modelAnchors]);
   useEffect(() => stage.current?.setSelection(selection), [selection]);
   useEffect(() => stage.current?.update(settings), [settings]);
   useEffect(() => {

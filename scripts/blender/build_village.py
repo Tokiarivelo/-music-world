@@ -224,6 +224,10 @@ def village_cottage() -> bpy.types.Object:
     mullion_window(b, (0, 0.445, 0.52), size=(0.24, 0.04, 0.26), rot_z=PI * 0.5, shutters=True, flower_box=True)
     mullion_window(b, (0, -0.445, 0.52), size=(0.24, 0.04, 0.26), rot_z=-PI * 0.5, shutters=True)
 
+    b.morph("haut", (1.0, 1.0, 1.3))
+    b.morph("large", (1.0, 1.3, 1.0))
+    b.anchor("door", (0.6, 0.0, 0.3))
+    b.anchor("chimney_top", (-0.44, -0.14, 1.68))
     return b.finish("village_cottage", BUDGET["village_cottage"], 0.36)
 
 

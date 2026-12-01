@@ -47,7 +47,7 @@ import { lightness, structureColor } from '../palette';
 import { buildShapeGeometry } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
-import { bakeModel, modelSpecOf, type ModelBlock } from '../shapes/model-bake';
+import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
@@ -156,6 +156,8 @@ export class StructureView implements WorldView {
   private readonly meshes = new Map<ShapeKind, InstancedMesh>();
   /** Extra InstancedMeshes of the body variants of a kind (models loaded for polished worlds only), same slots. */
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
+  /** Number of shape key looks of a model recipe (`morphPresets`): instance slot `s` wears look `s % n`. */
+  private readonly looks = new Map<ShapeKind, number>();
   /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
   private readonly authoredVariants = new Map<number, string>();
   private authoredMaterial: MeshBasicMaterial | null = null;
@@ -455,6 +457,14 @@ export class StructureView implements WorldView {
     return recipes.find((r) => `recipe:${r.name}` === kind)?.model ?? null;
   }
 
+  /** The shape key looks of a recipe kind: its `model` block with each variant's `morphs` laid over it. */
+  private recipeLooks(kind: ShapeKind): ModelBlock[] {
+    if (!kind.startsWith('recipe:')) return [];
+    const recipes = (this.plan.template as { recipes?: readonly { name: string; model?: ModelBlock | null; variants?: readonly { morphs?: Record<string, number> }[] }[] }).recipes ?? [];
+    const r = recipes.find((x) => `recipe:${x.name}` === kind);
+    return morphPresets(r?.model, r?.variants);
+  }
+
   /** Swaps the procedural shape of `kind` for its authored model when the file has loaded. */
   private useModel(kind: ShapeKind): void {
     // The procedural shape is only a fallback: hidden while the model loads, so no old shape shows before (or inside) it.
@@ -462,10 +472,11 @@ export class StructureView implements WorldView {
     if (first) first.visible = false;
     // A recipe with a `model` block names its own GLB and edits (parts, colours); the baked result is one geometry.
     const block = this.recipeModel(kind);
+    const looks = this.recipeLooks(kind);
     const spec = modelSpecOf(MODELS[kind], block)!;
     const palette = (this.plan.template as { palette?: Record<string, string> }).palette;
     const load = block
-      ? loadModelParts(spec.file).then((model) => (model ? bakeModel(model, block, palette) : null))
+      ? loadModelParts(spec.file).then((model) => (model ? bakeModel(model, looks[0] ?? block, palette) : null))
       : loadModelGeometry(kind);
     void load.then((raw) => {
       const mesh = this.meshes.get(kind);
@@ -488,6 +499,39 @@ export class StructureView implements WorldView {
       this.lastT = Number.NaN; // redraw at once, even while paused
     });
     this.addVariants(kind);
+    if (looks.length > 1) this.addLooks(kind, looks, spec, palette);
+  }
+
+  /** One more InstancedMesh per extra shape key look (same material and slots), baked from the same parts. */
+  private addLooks(kind: ShapeKind, looks: readonly ModelBlock[], spec: ReturnType<typeof modelSpecOf> & object, palette: Record<string, string> | undefined): void {
+    const base = this.meshes.get(kind);
+    if (!base) return;
+    this.looks.set(kind, looks.length);
+    const list: InstancedMesh[] = [];
+    for (let i = 1; i < looks.length; i += 1) {
+      const mesh = new InstancedMesh(base.geometry, base.material, base.instanceMatrix.count);
+      mesh.name = `structures:${kind}:look${i}`;
+      mesh.frustumCulled = false;
+      for (let k = 0; k < mesh.instanceMatrix.count; k++) {
+        mesh.setMatrixAt(k, ZERO);
+        mesh.setColorAt(k, this.color.set(0, 0, 0));
+      }
+      mesh.count = base.count;
+      mesh.visible = false; // shares the first look's geometry until its own has baked
+      list.push(mesh);
+      this.object.add(mesh);
+      void loadModelParts(spec.file).then((model) => {
+        mesh.visible = true;
+        const raw = model ? bakeModel(model, looks[i], palette) : null;
+        if (!raw || this.disposed) return;
+        const fitted = fitModel(raw, spec, this.footprintIn(kind), nominalHeightOf(kind, this.plan.template));
+        const geometry = withLitAttributes(fitted);
+        if (geometry !== fitted) fitted.dispose();
+        mesh.geometry = geometry;
+        this.lastT = Number.NaN;
+      });
+    }
+    this.variantMeshes.set(kind, [...(this.variantMeshes.get(kind) ?? []), ...list]);
   }
 
   /** Body variants (cars: coupe and retro): one more InstancedMesh each, sharing the kind's material and slots. */
@@ -524,7 +568,8 @@ export class StructureView implements WorldView {
   /** The InstancedMesh that draws instance `slot` of `kind` (the kind's own mesh, or one of its body variants). */
   meshFor(kind: ShapeKind, slot: number, variant = 0): InstancedMesh | undefined {
     const base = this.meshes.get(kind);
-    const v = this.cityMode && kind === 'building' ? variant : variantOf(kind, slot);
+    const n = this.looks.get(kind);
+    const v = this.cityMode && kind === 'building' ? variant : n ? ((slot % n) + n) % n : variantOf(kind, slot);
     return v === 0 || !base ? base : (this.variantMeshes.get(kind)?.[v - 1] ?? base);
   }
 

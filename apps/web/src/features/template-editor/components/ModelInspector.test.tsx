@@ -4,7 +4,7 @@ import type { ModelBlock } from '@/xr/shapes/model-bake';
 import { ModelInspector } from './ModelInspector';
 
 afterEach(cleanup);
-const BLOCK: ModelBlock = { file: 'elephant', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {} };
+const BLOCK: ModelBlock = { file: 'elephant', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, morphs: {} };
 
 describe('ModelInspector', () => {
   it('asks for a selection first', () => {

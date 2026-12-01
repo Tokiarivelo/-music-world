@@ -148,18 +148,32 @@ export function fitModel(
   footprint: number,
   nominalHeight: number,
 ): BufferGeometry {
-  const g = geometry.clone();
-  if (spec.forward === 'z') g.applyMatrix4(new Matrix4().makeRotationY(Math.PI / 2));
-  if (spec.flip) g.applyMatrix4(new Matrix4().makeRotationY(Math.PI));
-  g.computeBoundingBox();
-  const box = g.boundingBox!;
-  g.translate(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2);
-  const side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
-  const k = spec.scale ?? 1;
-  g.scale(k / side, (k * footprint) / (side * nominalHeight), k / side);
+  const g = geometry.clone().applyMatrix4(fitMatrix(geometry, spec, footprint, nominalHeight));
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
+}
+
+/** The transform `fitModel` applies to `geometry`, so a point of the model (an anchor) can follow it. */
+export function fitMatrix(
+  geometry: BufferGeometry,
+  spec: Pick<ModelSpec, 'forward' | 'flip' | 'scale'>,
+  footprint: number,
+  nominalHeight: number,
+): Matrix4 {
+  const turn = new Matrix4();
+  if (spec.forward === 'z') turn.premultiply(new Matrix4().makeRotationY(Math.PI / 2));
+  if (spec.flip) turn.premultiply(new Matrix4().makeRotationY(Math.PI));
+  const turned = geometry.clone().applyMatrix4(turn);
+  turned.computeBoundingBox();
+  const box = turned.boundingBox!;
+  turned.dispose();
+  const side = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+  const k = spec.scale ?? 1;
+  return new Matrix4()
+    .makeScale(k / side, (k * footprint) / (side * nominalHeight), k / side)
+    .multiply(new Matrix4().makeTranslation(-(box.max.x + box.min.x) / 2, -box.min.y, -(box.max.z + box.min.z) / 2))
+    .multiply(turn);
 }
 
 /**

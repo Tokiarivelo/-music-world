@@ -120,7 +120,11 @@ still one draw call):
 - **Do not change the default look**: a natural model (animal) keeps its colours (no role); use a role only where the
   palette colour is what the object should show. Compare the merged triangle count and bounds before and after
   (a parted model is never decimated: it must fit its budget).
-- Y-up, metres, base at y = 0, longest side along +x. Blender shape keys (`gros`, `haut`) and `anchor:<name>` empties come in phase 2.
+- Y-up, metres, base at y = 0, longest side along +x. Parameters (phase 2): `b.morph("haut", (sx, sy, sz))` adds a shape key to every part (the model scaled about the centre of its base;
+  names `gros`, `haut`, `large`), `b.anchor("door", (x, y, z))` adds an `anchor:<name>` empty. Both are exported with a parted model
+  (positions only, no morph normals). A shape key costs ~12 bytes per vertex: keep the file under the 256 KB guard of
+  `asset-budget.test.ts` (the cottage has two keys for that reason). three.js strips `:` from node names: the editor reads
+  the real name from `userData.name`.
 - Examples: `build_zoo.py` `elephant` (named parts, natural colours), `build_village.py` `village_cottage` (windows `mw:glow`).
 
 ## 6. Wiring in the app

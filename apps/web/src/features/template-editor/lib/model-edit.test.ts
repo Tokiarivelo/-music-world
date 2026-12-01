@@ -3,7 +3,7 @@ import type { ModelBlock } from '@/xr/shapes/model-bake';
 import { applyDelta, applyDeltaTo, MAX_OVERRIDES, modelBlockOf, overrideOf, patchOverride, resetOverrides } from './model-edit';
 import type { Recipe } from './object-history';
 
-const block = (): ModelBlock => ({ file: 'elephant', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {} });
+const block = (): ModelBlock => ({ file: 'elephant', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, morphs: {} });
 const IDENTITY = [0, 0, 0, 1] as const;
 
 describe('model edits (13-authored-models 1.6)', () => {

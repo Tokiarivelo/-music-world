@@ -24,7 +24,7 @@ export function modelBlockOf(recipe: Recipe | null, kind: string): ModelBlock | 
   if (recipe.model) return recipe.model;
   const spec = MODELS[kind];
   if (!spec || (recipe.nodes?.length ?? 0) > 0) return null;
-  return { file: spec.file, forward: spec.forward, flip: spec.flip ?? false, scale: 1, rotation: { ...ZERO }, tint: null, overrides: {} };
+  return { file: spec.file, forward: spec.forward, flip: spec.flip ?? false, scale: 1, rotation: { ...ZERO }, tint: null, overrides: {}, morphs: {} };
 }
 
 function isDefault(o: ModelOverride): boolean {
@@ -105,4 +105,30 @@ export function updateModel(template: Template, index: number, block: ModelBlock
   const recipe = template.recipes[index];
   if (!recipe) return template;
   return { ...template, recipes: template.recipes.map((r, i) => (i === index ? withModel(r, block) : r)) };
+}
+
+export const MAX_MORPHS = 8;
+export const MORPH_MIN = -1;
+export const MORPH_MAX = 2;
+
+/** The model as a whole (scale, turn, tint). Defaults are stored as the defaults, so an untouched model stays untouched. */
+export function patchModelSettings(block: ModelBlock, patch: Partial<Pick<ModelBlock, 'scale' | 'rotation' | 'tint'>>): ModelBlock {
+  const next = { ...block, ...patch };
+  if (patch.scale !== undefined) next.scale = clamp(round(patch.scale), 0.1, 4);
+  return next;
+}
+
+/** One shape key weight. 0 removes the entry; a ninth shape key is refused (same block). */
+export function setMorph(block: ModelBlock, name: string, weight: number): ModelBlock {
+  const morphs = { ...(block.morphs ?? {}) };
+  const w = Number.isFinite(weight) ? clamp(round(weight, 100), MORPH_MIN, MORPH_MAX) : 0;
+  if (w === 0) delete morphs[name];
+  else if (name in morphs || Object.keys(morphs).length < MAX_MORPHS) morphs[name] = w;
+  else return block;
+  return { ...block, morphs };
+}
+
+/** Back to the file as authored for the whole model: scale, turn, tint and shape keys (part overrides stay). */
+export function resetModelSettings(block: ModelBlock): ModelBlock {
+  return { ...block, scale: 1, rotation: { ...ZERO }, tint: null, morphs: {} };
 }

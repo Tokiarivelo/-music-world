@@ -433,7 +433,7 @@ export function addVariant(template: Template, index: number): Template {
   return updateRecipe(template, index, (r) => {
     const list = r.variants ?? [];
     if (list.length >= MAX_VARIANTS) return r;
-    return { ...r, variants: [...list, { name: `Variant ${list.length + 1}`, height: 1, jitter: 0 }] };
+    return { ...r, variants: [...list, { name: `Variant ${list.length + 1}`, height: 1, jitter: 0, morphs: {} }] };
   });
 }
 
@@ -449,7 +449,12 @@ export function patchVariant(template: Template, index: number, at: number, patc
       if (i !== at) return v;
       const next = { ...v, ...patch };
       const num = (x: number | undefined, lo: number, hi: number, fb: number) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, x as number)) : fb);
-      return { name: (next.name ?? '').slice(0, 40) || v.name, height: num(next.height, 0.5, 1.5, 1), jitter: num(next.jitter, 0, 0.5, 0) };
+      const morphs: Record<string, number> = {};
+      for (const [name, w] of Object.entries(next.morphs ?? {})) {
+        const weight = Math.round(num(w, -1, 2, 0) * 100) / 100;
+        if (weight !== 0 && Object.keys(morphs).length < 8) morphs[name] = weight;
+      }
+      return { name: (next.name ?? '').slice(0, 40) || v.name, height: num(next.height, 0.5, 1.5, 1), jitter: num(next.jitter, 0, 0.5, 0), morphs };
     }),
   }));
 }

@@ -489,5 +489,18 @@
   "model.colorClear": "Ampiasao ny andraikitra na ny lokon’ny akora",
   "model.noSelection": "Tsindrio ny ampahany iray amin’ny maodely mba hamindra, hanodina, hanitatra na hanova ny lokony.",
   "model.limit": "Hatramin’ny {max} ny ampahany novana amin’ny maodely iray.",
-  "model.scale": "Habe {value}"
+  "model.scale": "Habe {value}",
+  "model.settings": "Maodely",
+  "model.globalScale": "Habe ny maodely {value}",
+  "model.rotation.x": "Fihodinana X {value}°",
+  "model.rotation.y": "Fihodinana Y {value}°",
+  "model.rotation.z": "Fihodinana Z {value}°",
+  "model.tint": "Loko fanampiny (mampitombo ny loko)",
+  "model.tintClear": "Tsy misy loko",
+  "model.morphs": "Endrika (shape keys)",
+  "model.morph": "{name} {value}",
+  "model.resetSettings": "Averina ny fanamboarana ny maodely",
+  "model.anchors": "Tsipika (tanana mavo): {names}",
+  "variants.morph": "Endrika {name}",
+  "variants.morphHint": "Solon’ny lanjan’ny maodely amin’ity endrika ity (0 = tehirizina ny fanamboarana ny maodely)."
 }

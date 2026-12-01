@@ -57,6 +57,12 @@ def elephant() -> bpy.types.Object:
         ell(b, (0.56, s * 0.08, 0.6), (0.02, 0.02, 0.02), lin("#1d1a18"), seg=5, rings=3)  # eyes
     b.part("tail")
     chain(b, [(-0.42, 0, 0.5), (-0.5, 0, 0.42), (-0.52, 0, 0.3)], 0.02, 0.01, dark, seg=5)  # tail
+    # Parameters (spec 13-authored-models, phase 2): shape keys the editor sliders drive, and points to place things at.
+    b.morph("gros", (1.08, 1.3, 1.08))
+    b.morph("haut", (1.0, 1.0, 1.3))
+    b.morph("large", (1.0, 1.35, 1.0))
+    b.anchor("trunk_tip", (0.64, 0.0, 0.1))
+    b.anchor("back", (-0.05, 0.0, 0.8))
     return b.finish("elephant", BUDGET["elephant"], 0.3)
 
 

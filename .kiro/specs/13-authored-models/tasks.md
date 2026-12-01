@@ -31,19 +31,19 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 2 — Parameters: morphs, anchors (`phase-K02-model-params`)
 
-- [ ] 2.1 `loadModelParts` exposes morph target names and anchors (`anchor:<name>` empties); tests
+- [x] 2.1 `loadModelParts` exposes morph target names and anchors (`anchor:<name>` empties); tests
   - _Requirements: 4, 5_
-- [ ] 2.2 `bakeModel` applies morph weights (positions and normals) with bounds; tests
+- [x] 2.2 `bakeModel` applies morph weights (positions and normals) with bounds; tests
   - _Requirements: 4, 6_
-- [ ] 2.3 Editor "Model" inspector: scale, rotation, tint, one slider per morph, reset; values saved in the recipe
+- [x] 2.3 Editor "Model" inspector: scale, rotation, tint, one slider per morph, reset; values saved in the recipe
   - _Requirements: 4_
-- [ ] 2.4 Anchors shown as handles in the viewport; `anchorOf(kind, name)` pure helper for placement and animation hooks
+- [x] 2.4 Anchors shown as handles in the viewport; `anchorOf(kind, name)` pure helper for placement and animation hooks
   - _Requirements: 5_
-- [ ] 2.5 Blender: shape keys (`gros`, `haut`, `large`) on the elephant and one building; `build_*.py` and checker updated
+- [x] 2.5 Blender: shape keys (`gros`, `haut`, `large`) on the elephant and one building; `build_*.py` and checker updated
   - _Requirements: 4_
-- [ ] 2.6 Variants: a recipe can name N morph presets used as instance variants (one `InstancedMesh` per variant, budget test)
+- [x] 2.6 Variants: a recipe can name N morph presets used as instance variants (one `InstancedMesh` per variant, budget test)
   - _Requirements: 4, 6_
-- [ ] 2.7 Docs, handoff, tick, PR merged
+- [x] 2.7 Docs, handoff, tick, PR merged
 
 ## Phase 3 — Import (`phase-K03-model-import`)
 

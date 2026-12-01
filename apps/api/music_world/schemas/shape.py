@@ -206,6 +206,11 @@ class ShapeBudget(ContractModel):
     )
 
 
+MAX_MODEL_MORPHS = 8
+ModelMorphName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,48}$")]
+MorphWeights = dict[ModelMorphName, Annotated[float, Field(ge=-1, le=2)]]
+
+
 class RecipeVariant(ContractModel):
     """One look of a recipe (a house type): a height factor and a colour jitter range."""
 
@@ -213,6 +218,11 @@ class RecipeVariant(ContractModel):
     height: float = Field(default=1, ge=0.5, le=1.5, description="Multiplies the instance height.")
     jitter: float = Field(
         default=0, ge=0, le=0.5, description="Colour jitter: lightness varies by up to +/- this share."
+    )
+    morphs: MorphWeights = Field(
+        default={},
+        max_length=MAX_MODEL_MORPHS,
+        description="Shape key weights laid over the recipe's `model.morphs` for this look: instances wear the looks in turn.",
     )
 
 
@@ -244,6 +254,11 @@ class ModelBlock(ContractModel):
     tint: PartHex | None = Field(default=None, description="Multiplies the natural colours.")
     overrides: dict[ModelPartName, ModelOverride] = Field(
         default={}, max_length=MAX_MODEL_OVERRIDES, description="Edits keyed by the name of a mesh of the GLB."
+    )
+    morphs: MorphWeights = Field(
+        default={},
+        max_length=MAX_MODEL_MORPHS,
+        description="Weight of each shape key of the GLB, by name (0 = unchanged, 1 = full shape key). Unknown names are ignored.",
     )
 
 

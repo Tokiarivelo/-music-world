@@ -17,6 +17,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  OctahedronGeometry,
   Quaternion,
   OrthographicCamera,
   PerspectiveCamera,
@@ -127,6 +128,8 @@ export class ObjectStage {
   private readonly parts = new Map<string, PartMesh>();
   /** Read-only authored model shown when the recipe has no editable parts. */
   private reference: Mesh | null = null;
+  /** Handles of the anchors of an authored model (`setAnchors`): visible markers, never picked. */
+  private readonly anchorHandles = new Group();
   /** True while the parts drawn are the meshes of an authored model (ids are GLB mesh names, `nodes` is empty). */
   private modelMode = false;
   private readonly grid = new GridHelper(4, 80, 0x888888, 0x444444);
@@ -231,6 +234,25 @@ export class ObjectStage {
     this.invalidate();
   }
 
+  /** Handles for the named anchors of an authored model, in the model's frame; `[]` removes them. */
+  setAnchors(anchors: readonly { name: string; position: readonly [number, number, number] }[]): void {
+    for (const child of [...this.anchorHandles.children]) {
+      (child as Mesh).geometry.dispose();
+      ((child as Mesh).material as MeshBasicMaterial).dispose();
+      this.anchorHandles.remove(child);
+    }
+    if (!this.anchorHandles.parent) this.scene.add(this.anchorHandles);
+    for (const a of anchors) {
+      const handle = new Mesh(new OctahedronGeometry(0.04), new MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true, opacity: 0.95 }));
+      handle.name = `anchor:${a.name}`;
+      handle.position.set(a.position[0], a.position[1], a.position[2]);
+      handle.renderOrder = 10;
+      handle.raycast = () => undefined;
+      this.anchorHandles.add(handle);
+    }
+    this.invalidate();
+  }
+
   /** Shows an authored model (GLB) as a non-pickable reference, or removes it with `null`. */
   setReference(geometry: RefGeometry | null): void {
     if (this.reference) {
@@ -331,6 +353,7 @@ export class ObjectStage {
     this.gizmo.removeEventListener('change', this.onGizmoChange);
     this.gizmo.removeEventListener('dragging-changed', this.onDragging);
     this.gizmo.dispose();
+    this.setAnchors([]);
     this.orbit.removeEventListener('change', this.invalidate);
     this.orbit.dispose();
     this.clearParts();

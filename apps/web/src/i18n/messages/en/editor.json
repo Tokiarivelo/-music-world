@@ -489,5 +489,18 @@
   "model.colorClear": "Use the role or material colour",
   "model.noSelection": "Click a part of the model to move, turn, scale or recolour it.",
   "model.limit": "A model keeps at most {max} edited parts.",
-  "model.scale": "Scale {value}"
+  "model.scale": "Scale {value}",
+  "model.settings": "Model",
+  "model.globalScale": "Model scale {value}",
+  "model.rotation.x": "Turn X {value}°",
+  "model.rotation.y": "Turn Y {value}°",
+  "model.rotation.z": "Turn Z {value}°",
+  "model.tint": "Tint (multiplies the colours)",
+  "model.tintClear": "No tint",
+  "model.morphs": "Shape keys",
+  "model.morph": "{name} {value}",
+  "model.resetSettings": "Reset the model settings",
+  "model.anchors": "Anchors (yellow handles): {names}",
+  "variants.morph": "Shape key {name}",
+  "variants.morphHint": "Replaces the model's weight for this look (0 = keep the model setting)."
 }

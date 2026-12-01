@@ -45,6 +45,22 @@ class Builder:
         self.part_layer = self.bm.faces.layers.int.new("part")
         self.parts: list[tuple[str, str | None]] = []
         self.current = 0
+        # Parameters (spec 13-authored-models, phase 2): shape keys and anchors, exported with a parted model.
+        self.morphs: list[tuple[str, tuple[float, float, float]]] = []
+        self.anchors: list[tuple[str, tuple[float, float, float]]] = []
+
+    def morph(self, name: str, scale: tuple[float, float, float]) -> None:
+        """A shape key `name` on every part: the whole model scaled by `scale` (x length, y width, z height) about the centre of
+        its base, so parts stay joined. `gros` (fat), `haut` (tall) and `large` (wide) are the names the editor expects."""
+        if any(n == name for n, _ in self.morphs):
+            raise ValueError(f"shape key {name!r} defined twice")
+        self.morphs.append((name, scale))
+
+    def anchor(self, name: str, position: tuple[float, float, float]) -> None:
+        """A named point (`anchor:<name>` empty) other code can place or animate things at: the tip of a trunk, a door."""
+        if any(n == name for n, _ in self.anchors):
+            raise ValueError(f"anchor {name!r} defined twice")
+        self.anchors.append((name, position))
 
     def part(self, name: str, role: str | None = None) -> None:
         """Everything built from now on belongs to the editable part `name` (calling it again continues that part). `role` (`primary`, `accent`,
@@ -171,6 +187,8 @@ class Builder:
         groups: dict[int, list] = {}
         for f in bm.faces:
             groups.setdefault(f[self.part_layer], []).append(f)
+        lo = Vector((min(v.co.x for v in bm.verts), min(v.co.y for v in bm.verts), min(v.co.z for v in bm.verts)))
+        hi = Vector((max(v.co.x for v in bm.verts), max(v.co.y for v in bm.verts), max(v.co.z for v in bm.verts)))
         for index, faces in sorted(groups.items()):
             pname, role = self.parts[index - 1] if index > 0 else ("body", None)
             part = bmesh.new()
@@ -192,8 +210,27 @@ class Builder:
             obj = bpy.data.objects.new(pname, mesh)
             obj.parent = root
             bpy.context.scene.collection.objects.link(obj)
+            self._shape_keys(obj, lo, hi)
         bm.free()
+        for aname, position in self.anchors:
+            empty = bpy.data.objects.new(f"anchor:{aname}", None)
+            empty.empty_display_size = 0.02
+            empty.location = position
+            empty.parent = root
+            bpy.context.scene.collection.objects.link(empty)
         return root
+
+    def _shape_keys(self, obj, lo: Vector, hi: Vector) -> None:
+        """Adds the model's shape keys to a part: each moves a vertex as the whole model scaled about its base centre."""
+        if not self.morphs:
+            return
+        centre = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+        obj.shape_key_add(name="Basis", from_mix=False)
+        for name, (sx, sy, sz) in self.morphs:
+            key = obj.shape_key_add(name=name, from_mix=False)
+            for i, v in enumerate(obj.data.vertices):
+                d = v.co - centre
+                key.data[i].co = centre + Vector((d.x * sx, d.y * sy, d.z * sz))
 
 
 def shade(color, k: float) -> tuple[float, float, float, float]:
@@ -538,7 +575,8 @@ def export(obj, out_dir: str) -> tuple[int, int]:
     bpy.ops.object.select_all(action="DESELECT")
     parted = obj.type == "EMPTY"  # a model with editable parts: the empty and its meshes, with their `mw:` materials
     meshes = [c for c in obj.children_recursive if c.type == "MESH"] if parted else [obj]
-    for o in [obj, *meshes] if parted else [obj]:
+    anchors = [c for c in obj.children_recursive if c.type == "EMPTY"] if parted else []
+    for o in [obj, *meshes, *anchors] if parted else [obj]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = obj
     path = os.path.join(out_dir, f"{obj.name}.glb")
@@ -556,6 +594,8 @@ def export(obj, out_dir: str) -> tuple[int, int]:
         export_cameras=False,
         export_lights=False,
         export_animations=False,
+        export_morph=True,
+        export_morph_normal=False,  # positions only: the file stays small (a shape key costs ~12 bytes per vertex)
     )
     return sum(len(o.data.polygons) for o in meshes), os.path.getsize(path)
 
