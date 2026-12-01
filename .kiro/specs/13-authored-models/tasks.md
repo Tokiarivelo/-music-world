@@ -93,17 +93,17 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 6 — Bake to mesh (`phase-K06-bake-to-mesh`)
 
-- [ ] 6.1 Schema and builder: `mesh` node (base64 int16 positions, face groups, limits per node and per recipe), tests with hostile data
+- [x] 6.1 Schema and builder: `mesh` node (base64 int16 positions, face groups, limits per node and per recipe), tests with hostile data
   - _Requirements: 13, 14_
-- [ ] 6.2 Pure `bakeToMesh(geometry)`: weld, quantise, keep part groups as face groups; round-trip test (error under one quantum)
+- [x] 6.2 Pure `bakeToMesh(geometry)`: weld, quantise, keep part groups as face groups; round-trip test (error under one quantum)
   - _Requirements: 14_
-- [ ] 6.3 Editor action "Convert to mesh" on any object with a generator and no recipe; "Reset" restores the generator
+- [x] 6.3 Editor action "Convert to mesh" on any object with a generator and no recipe; "Reset" restores the generator
   - _Requirements: 12, 14_
-- [ ] 6.4 Face-group colours: colour roles per group, shown in the outliner
+- [x] 6.4 Face-group colours: colour roles per group, shown in the outliner
   - _Requirements: 14_
-- [ ] 6.5 Boolean of a `mesh` node with primitives (union, subtract) through `node-csg.ts`, falling back to union when not manifold, with a visible note
+- [x] 6.5 Boolean of a `mesh` node with primitives (union, subtract) through `node-csg.ts`, falling back to union when not manifold, with a visible note
   - _Requirements: 14_
-- [ ] 6.6 Docs, handoff, tick, PR merged
+- [x] 6.6 Docs, handoff, tick, PR merged
 
 ## Phase 7 — Soft vertex edit (`phase-K07-vertex-edit`)
 

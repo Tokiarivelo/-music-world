@@ -551,5 +551,13 @@
   "generators.roads.streetHalf": "Demi-largeur des rues",
   "generators.roads.sidewalk": "Largeur des trottoirs",
   "generators.rail.gauge": "Écartement des rails",
-  "generators.rail.tieSpacing": "Espacement des traverses"
+  "generators.rail.tieSpacing": "Espacement des traverses",
+  "parts.primitive.mesh": "Maillage",
+  "parts.toMesh": "Convertir en maillage",
+  "parts.toMeshNote": "Fige la forme intégrée en triangles que vous pouvez déplacer et recolorer. « Retour à la forme intégrée » l’annule.",
+  "parts.toMeshFailed": "Conversion impossible : {reason}",
+  "parts.resetGenerator": "Retour à la forme intégrée",
+  "parts.groupColor": "Couleur du groupe {name}",
+  "parts.groupNoColor": "Couleur propre",
+  "tools.operationFallback": "Ce maillage n’est pas une surface fermée : la coupe est dessinée comme un ajout."
 }

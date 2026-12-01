@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildNodeGeometries, plainMaterial, type PartNode } from "./node-builder";
+import { booleanFallbackIds, buildNodeGeometries, buildNodePieces, plainMaterial, type PartNode } from "./node-builder";
+import { isManifold } from "./node-csg";
 import { buildRecipeGeometry, type ShapeRecipe } from "./recipe-builder";
 import { triangleCount } from "./builtin-shapes";
 
@@ -184,5 +185,53 @@ describe("loft primitive", () => {
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.99) { topMin = Math.min(topMin, p.getX(i)); topMax = Math.max(topMax, p.getX(i)); }
     expect(topMax - topMin).toBeCloseTo(0.4);
     expect((topMax + topMin) / 2).toBeCloseTo(0.3);
+  });
+});
+
+describe("mesh node (13-authored-models 6.1)", () => {
+  const q = (values: number[]) => {
+    const view = new DataView(new ArrayBuffer(values.length * 2));
+    values.forEach((v, i) => view.setInt16(i * 2, v, true));
+    return Buffer.from(view.buffer).toString("base64");
+  };
+  const mesh = { positions: q([0, 0, 0, 32767, 0, 0, 0, 0, 32767, 0, 32767, 0]), indices: q([0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]), groups: null, groupNames: [] };
+
+  it("decodes quantised positions into triangles in unit space and scales them by the node size", () => {
+    const [g] = buildNodeGeometries([node({ id: "m", primitive: "mesh", mesh, size: { x: 2, y: 3, z: 1 } } as never)]);
+    expect(triangleCount(g!)).toBe(4);
+    g!.computeBoundingBox();
+    expect(g!.boundingBox!.max.x).toBeCloseTo(2, 4);
+    expect(g!.boundingBox!.max.y).toBeCloseTo(3, 4);
+  });
+
+  it("skips an index outside the vertices instead of crashing", () => {
+    const [g] = buildNodeGeometries([node({ id: "m", primitive: "mesh", mesh: { ...mesh, indices: q([0, 1, 99]) } } as never)]);
+    expect(g ? triangleCount(g) : 0).toBe(0);
+  });
+});
+
+describe("boolean with a mesh node (13-authored-models 6.5)", () => {
+  const q = (values: number[]) => {
+    const view = new DataView(new ArrayBuffer(values.length * 2));
+    values.forEach((v, i) => view.setInt16(i * 2, v, true));
+    return Buffer.from(view.buffer).toString("base64");
+  };
+  const M = 16000;
+  // a closed square pyramid: 5 vertices, 6 triangles (a base of two and four sides)
+  const closed = { positions: q([-M, 0, -M, M, 0, -M, M, 0, M, -M, 0, M, 0, 2 * M, 0]), indices: q([0, 2, 1, 0, 3, 2, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]), groups: null, groupNames: [] };
+  const open = { ...closed, indices: q([0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]) }; // no base: a hole
+  const cut = node({ id: "cut", primitive: "box", parent: "m", operation: "subtract", size: { x: 0.3, y: 0.3, z: 0.3 }, position: { x: 0, y: 0.1, z: 0 } } as never);
+  const base = (mesh: typeof closed) => node({ id: "m", primitive: "mesh", mesh, size: { x: 1, y: 1, z: 1 } } as never);
+
+  it("recognises closed and open surfaces", () => {
+    expect(isManifold(buildNodeGeometries([base(closed)])[0]!.getAttribute("position").array)).toBe(true);
+    expect(isManifold(buildNodeGeometries([base(open)])[0]!.getAttribute("position").array)).toBe(false);
+  });
+
+  it("cuts a closed mesh, and falls back to a plain addition on an open one", () => {
+    expect(booleanFallbackIds([base(closed), cut])).toEqual([]);
+    expect(buildNodePieces([base(closed), cut])).toHaveLength(1);
+    expect(booleanFallbackIds([base(open), cut])).toEqual(["cut"]);
+    expect(buildNodePieces([base(open), cut])).toHaveLength(2); // the cutter is drawn as its own part
   });
 });

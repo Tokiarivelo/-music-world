@@ -31,7 +31,7 @@ function node(s: Spec): PartNode {
     size: { x: s.size[0], y: s.size[1], z: s.size[2] },
     sides: s.sides ?? 8,
     taper: s.taper ?? 1,
-    material: { ...plainMaterial(), color: s.color ?? null, emissive: s.emissive ?? 0 }, bevel: 0, profile: s.profile ?? [], rings: s.rings ?? [], loft: s.loft ?? { x: 1, z: 1, dx: 0, dz: 0 }, operation: "add" as const,
+    material: { ...plainMaterial(), color: s.color ?? null, emissive: s.emissive ?? 0 }, bevel: 0, profile: s.profile ?? [], rings: s.rings ?? [], loft: s.loft ?? { x: 1, z: 1, dx: 0, dz: 0 }, mesh: null, operation: "add" as const,
   };
 }
 

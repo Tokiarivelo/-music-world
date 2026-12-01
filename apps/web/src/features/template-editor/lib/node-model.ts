@@ -270,7 +270,7 @@ export function addNode(nodes: readonly PartNode[], primitive: NodePrimitive, pa
     sides: 8,
     taper: 1,
     material: plainMaterial(), bevel: 0, profile: primitive === 'extrude' ? SQUARE_PROFILE.map((q) => ({ ...q })) : [],
-    rings: primitive === 'lathe' ? DEFAULT_RINGS.map((q) => ({ ...q })) : [], loft: { x: 0.6, z: 0.6, dx: 0, dz: 0 }, operation: 'add' as const,
+    rings: primitive === 'lathe' ? DEFAULT_RINGS.map((q) => ({ ...q })) : [], loft: { x: 0.6, z: 0.6, dx: 0, dz: 0 }, mesh: null, operation: 'add' as const,
   };
   if (parent === null) return [...nodes, node];
   const end = nodes.reduce((at, n, i) => (subtreeIds(nodes, parent).has(n.id) ? i : at), -1);
@@ -282,7 +282,7 @@ export function setNodePrimitive(nodes: readonly PartNode[], id: string, primiti
     if (n.id !== id) return n;
     const profile = primitive === 'extrude' && n.profile.length < MIN_PROFILE_POINTS ? SQUARE_PROFILE.map((q) => ({ ...q })) : n.profile;
     const rings = primitive === 'lathe' && n.rings.length < MIN_RINGS ? DEFAULT_RINGS.map((q) => ({ ...q })) : n.rings;
-    return { ...n, primitive, profile, rings };
+    return { ...n, primitive, profile, rings, mesh: primitive === 'mesh' ? n.mesh : null };
   });
 }
 
@@ -505,4 +505,13 @@ export function isValidRings(rings: readonly Ring[]): boolean {
 export function setLoft(nodes: readonly PartNode[], id: string, field: keyof LoftTop, raw: number): PartNode[] {
   const [lo, hi] = field === 'x' || field === 'z' ? [0.05, 2] : [-0.5, 0.5];
   return edit(nodes, id, (n) => ({ ...n, loft: { ...n.loft, [field]: clamp(raw, lo, hi) } }));
+}
+
+/** Palette role or hex of one face group of a mesh node (`null` keeps the colour of the object); other nodes are unchanged. */
+export function setMeshGroupColor(nodes: readonly PartNode[], id: string, group: number, color: string | null): PartNode[] {
+  return nodes.map((n) => {
+    if (n.id !== id || !n.mesh || group < 0 || group >= n.mesh.groupNames.length) return n;
+    const colors = n.mesh.groupNames.map((_, i) => (i === group ? color : (n.mesh!.groupColors[i] ?? null)));
+    return { ...n, mesh: { ...n.mesh, groupColors: colors.some(Boolean) ? colors : [] } };
+  });
 }

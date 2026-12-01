@@ -305,3 +305,67 @@ def test_loft_is_a_twelve_triangle_solid_with_a_bounded_top() -> None:
     assert _recipe(node).triangle_count() == 12
     with pytest.raises(ValidationError):
         _recipe({**node, "loft": {"x": 0, "z": 1}})
+
+
+def _b64(values: list[int], signed: bool = False, width: int = 2) -> str:
+    import base64
+
+    return base64.b64encode(b"".join(v.to_bytes(width, "little", signed=signed) for v in values)).decode()
+
+
+# a tetrahedron: 4 vertices, 4 triangles
+TETRA = {
+    "positions": _b64([0, 0, 0, 32767, 0, 0, 0, 0, 32767, 0, 32767, 0], signed=True),
+    "indices": _b64([0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]),
+}
+
+
+def _mesh(mesh: dict) -> ShapeRecipe:
+    return _recipe({"id": "m", "name": "M", "primitive": "mesh", "mesh": mesh})
+
+
+def test_mesh_node_counts_its_triangles() -> None:
+    assert _mesh(TETRA).triangle_count() == 4
+    grouped = {**TETRA, "groups": _b64([0, 0, 1, 1], width=1), "group_names": ["roof", "wall"]}
+    assert _mesh(grouped).triangle_count() == 4
+
+
+@pytest.mark.parametrize(
+    "mesh",
+    [
+        {**TETRA, "positions": "!!!not base64"},
+        {**TETRA, "positions": _b64([0, 0], signed=True)},  # not a whole triple
+        {**TETRA, "indices": _b64([0, 1, 9])},  # outside the vertices
+        {**TETRA, "indices": _b64([0, 1])},  # not a whole triple
+        {**TETRA, "groups": _b64([0, 0, 0], width=1), "group_names": ["a"]},  # one byte short
+        {**TETRA, "groups": _b64([0, 0, 0, 5], width=1), "group_names": ["a"]},  # unknown group
+        {**TETRA, "positions": "A" * 20000},  # over the size cap
+        {**TETRA, "extra": 1},
+    ],
+)
+def test_hostile_mesh_data_is_refused(mesh: dict) -> None:
+    with pytest.raises(ValidationError):
+        _mesh(mesh)
+
+
+def test_mesh_data_belongs_to_mesh_nodes_only() -> None:
+    with pytest.raises(ValidationError):
+        _recipe({"id": "m", "name": "M", "primitive": "mesh"})
+    with pytest.raises(ValidationError):
+        _recipe({"id": "m", "name": "M", "primitive": "box", "mesh": TETRA})
+
+
+def test_mesh_triangle_limit() -> None:
+    n = 1001
+    big = {"positions": TETRA["positions"], "indices": _b64([0, 1, 2] * n)}
+    with pytest.raises(ValidationError):
+        _mesh(big)
+
+
+def test_face_group_colours() -> None:
+    grouped = {**TETRA, "groups": _b64([0, 0, 1, 1], width=1), "group_names": ["roof", "wall"]}
+    assert _mesh({**grouped, "group_colors": ["primary", "#aa8800"]}).nodes[0].mesh.group_colors == ["primary", "#aa8800"]  # type: ignore[union-attr]
+    assert _mesh({**grouped, "group_colors": [None, "accent"]})
+    for bad in (["primary", "#aa8800", "accent"], ["purple"], ["#12"]):
+        with pytest.raises(ValidationError):
+            _mesh({**grouped, "group_colors": bad})

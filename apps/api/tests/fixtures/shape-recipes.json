@@ -264,5 +264,23 @@
         }
       ]
     }
+  },
+  {
+    "name": "node_mesh_tetra",
+    "triangles": 4,
+    "recipe": {
+      "name": "node_mesh_tetra",
+      "nodes": [
+        {
+          "id": "t",
+          "name": "Tetra",
+          "primitive": "mesh",
+          "mesh": {
+            "positions": "AAAAAAAA/38AAAAAAAAAAP9/AAD/fwAA",
+            "indices": "AAABAAIAAAABAAMAAAACAAMAAQACAAMA"
+          }
+        }
+      ]
+    }
   }
 ]

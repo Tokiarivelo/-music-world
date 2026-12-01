@@ -20,7 +20,7 @@ import {
   Vector3,
 } from "three";
 import type { Template } from "@/templates/generated";
-import { combine } from "./node-csg";
+import { combine, isManifold } from "./node-csg";
 import { TEXTURE_ATTRIBUTE, textureId } from "./part-textures";
 
 type Recipe = NonNullable<Template["recipes"]>[number];
@@ -208,6 +208,46 @@ function lathe(rings: readonly { r: number; y: number }[], sides: number): Buffe
   return g;
 }
 
+/** Decodes base64 into bytes (the browser and node both have `atob`). */
+function bytesOf(text: string): Uint8Array {
+  const raw = atob(text);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+/** Mirrored by `MESH_QUANTUM` in the pydantic contract: a position is an int16 `q`, the coordinate `q / 32767`. */
+export const MESH_QUANTUM = 32767;
+
+/** Decoded triangles of a `mesh` node: non-indexed positions and the face group of each kept triangle (0 without groups). */
+function decodeMesh(mesh: { positions: string; indices: string; groups?: string | null }): { positions: number[]; groupOf: number[] } {
+  const p = bytesOf(mesh.positions);
+  const i = bytesOf(mesh.indices);
+  const groups = mesh.groups ? bytesOf(mesh.groups) : null;
+  const pv = new DataView(p.buffer, p.byteOffset, p.byteLength);
+  const iv = new DataView(i.buffer, i.byteOffset, i.byteLength);
+  const vertices = Math.floor(p.byteLength / 6);
+  const positions: number[] = [];
+  const groupOf: number[] = [];
+  for (let t = 0; t * 6 + 5 < i.byteLength; t += 1) {
+    const tri = [0, 1, 2].map((c) => iv.getUint16(t * 6 + c * 2, true));
+    if (tri.some((v) => v >= vertices)) continue; // a triangle that points outside the vertices is dropped whole
+    for (const v of tri) positions.push(pv.getInt16(v * 6, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 2, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 4, true) / MESH_QUANTUM);
+    groupOf.push(groups?.[t] ?? 0);
+  }
+  return { positions, groupOf };
+}
+
+/** The explicit triangles of a `mesh` node: little-endian int16 positions and uint16 indices, non-indexed, positions only. */
+export function meshGeometry(mesh: { positions: string; indices: string }): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(decodeMesh(mesh).positions, 3));
+  return g;
+}
+
+/** Face group of each triangle `meshGeometry` draws, in the same order. */
+export const meshTriangleGroups = (mesh: { positions: string; indices: string; groups?: string | null }): number[] => decodeMesh(mesh).groupOf;
+
 /** The primitive at unit size, base on y = 0, footprint centred on x/z; non-indexed, positions only. */
 function unitPrimitive(node: PartNode): BufferGeometry {
   const sides = node.sides ?? 8;
@@ -234,6 +274,8 @@ function unitPrimitive(node: PartNode): BufferGeometry {
       return loft(node.loft ?? { x: 1, z: 1, dx: 0, dz: 0 });
     case "lathe":
       return lathe(node.rings ?? [], sides);
+    case "mesh":
+      return node.mesh ? meshGeometry(node.mesh) : new BufferGeometry();
     default:
       if ((node.bevel ?? 0) > 0) return bevelledBox(node.bevel!);
       g = new BoxGeometry(1, 1, 1);
@@ -287,7 +329,7 @@ export function partTint(node: PartNode, palette?: PartPalette): [number, number
 
 /** True when any visible node changes the object's colour or glows. */
 export function hasPartLook(nodes: readonly PartNode[]): boolean {
-  return nodes.some((n) => !n.hidden && (n.material?.color || n.material?.colorRole || (n.material?.emissive ?? 0) > 0));
+  return nodes.some((n) => !n.hidden && (n.material?.color || n.material?.colorRole || (n.material?.emissive ?? 0) > 0 || n.mesh?.groupColors?.some(Boolean)));
 }
 
 export interface NodePiece {
@@ -325,7 +367,13 @@ export function buildNodePieces(nodes: readonly PartNode[], palette?: PartPalett
     g.applyMatrix4(matrix);
     solid.set(node.id, g);
   }
-  const combined = (n: PartNode) => (n.operation ?? "add") !== "add" && !!n.parent && solid.has(n.parent);
+  const parentOf = (n: PartNode) => nodes.find((p) => p.id === n.parent);
+  // A boolean that involves a baked mesh needs both solids closed; otherwise the operand is simply added (union) and the note says so.
+  const fallback = (n: PartNode) => {
+    const parent = parentOf(n);
+    return (n.primitive === "mesh" || parent?.primitive === "mesh") && !(isManifold(positionsOf(solid.get(n.id)!)) && isManifold(positionsOf(solid.get(n.parent!)!)));
+  };
+  const combined = (n: PartNode) => (n.operation ?? "add") !== "add" && !!n.parent && solid.has(n.parent) && !fallback(n);
   const pieces: NodePiece[] = [];
   for (const node of nodes) {
     if (combined(node) || node.hidden) continue;
@@ -351,6 +399,18 @@ export function buildNodePieces(nodes: readonly PartNode[], palette?: PartPalett
       const [r, gr, b] = partTint(node, palette);
       const colors = new Float32Array(count * 3);
       for (let v = 0; v < count; v++) colors.set([r, gr, b], v * 3);
+      const own = g === solid.get(id) && node.mesh?.groups && node.mesh.groupColors?.some(Boolean);
+      if (own) {
+        // face groups of a baked mesh: each triangle takes its group's tint (a palette role or a hex) on top of the part's own
+        const k = 1 + EMISSIVE_BOOST * (node.material?.emissive ?? 0);
+        meshTriangleGroups(node.mesh!).forEach((group, tri) => {
+          const named = node.mesh!.groupColors?.[group];
+          const hex = named ? (palette?.[named] ?? (named.startsWith("#") ? named : undefined)) : undefined;
+          if (!hex) return;
+          const c = new Color(hex);
+          for (let v = 0; v < 3; v++) colors.set([c.r * k, c.g * k, c.b * k], (tri * 3 + v) * 3);
+        });
+      }
       g.setAttribute("color", new Float32BufferAttribute(colors, 3));
     }
     if (textured) {
@@ -364,4 +424,23 @@ export function buildNodePieces(nodes: readonly PartNode[], palette?: PartPalett
 /** One geometry per visible node (see `buildNodePieces`). */
 export function buildNodeGeometries(nodes: readonly PartNode[], palette?: PartPalette): BufferGeometry[] {
   return buildNodePieces(nodes, palette).map((p) => p.geometry);
+}
+
+
+/** Ids of the union / subtract parts that cannot be a boolean because a mesh involved is not a closed surface: they are drawn as plain additions. */
+export function booleanFallbackIds(nodes: readonly PartNode[]): string[] {
+  const world = nodeWorldMatrices(nodes);
+  const solid = new Map<string, BufferGeometry>();
+  for (const n of nodes) {
+    const g = unitPrimitive(n);
+    g.scale(n.size?.x ?? 0.5, n.size?.y ?? 0.5, n.size?.z ?? 0.5);
+    g.applyMatrix4(world.get(n.id)!);
+    solid.set(n.id, g);
+  }
+  const ids = nodes
+    .filter((n) => (n.operation ?? "add") !== "add" && n.parent && solid.has(n.parent) && (n.primitive === "mesh" || nodes.find((p) => p.id === n.parent)?.primitive === "mesh"))
+    .filter((n) => !(isManifold(positionsOf(solid.get(n.id)!)) && isManifold(positionsOf(solid.get(n.parent!)!))))
+    .map((n) => n.id);
+  for (const g of solid.values()) g.dispose();
+  return ids;
 }

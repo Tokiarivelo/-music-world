@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { useT } from '@/i18n';
+import { booleanFallbackIds } from '@/xr/shapes/node-builder';
 import { BUTTON, CONTROL } from '../consts/ui.consts';
 import {
   addProfilePoint, addRing, BEVEL_MAX, canCombine, isConvexProfile, isValidRings, MAX_PROFILE_POINTS, MAX_RINGS, MIN_PROFILE_POINTS, MIN_RINGS, NODE_BOUNDS, PART_ROLES, PART_TEXTURES,
@@ -52,7 +53,7 @@ export function PartInspector({ nodes, node, onChange }: { nodes: readonly PartN
       <div className="flex flex-col gap-1">
         <label htmlFor={primitiveId} className="text-xs opacity-80">{t('inspector.primitive')}</label>
         <select id={primitiveId} className={CONTROL} value={node.primitive} onChange={(e) => onChange(setNodePrimitive(nodes, node.id, e.target.value as NodePrimitive))}>
-          {PRIMITIVES.map((p) => (
+          {(node.primitive === 'mesh' ? [...PRIMITIVES, 'mesh' as const] : PRIMITIVES).map((p) => (
             <option key={p} value={p}>{t(`parts.primitive.${p}`)}</option>
           ))}
         </select>
@@ -154,6 +155,7 @@ export function PartInspector({ nodes, node, onChange }: { nodes: readonly PartN
             ))}
           </select>
           <span className="text-xs opacity-60">{t('tools.operationHint')}</span>
+          {booleanFallbackIds(nodes).includes(node.id) && <span role="note" className="text-xs text-[var(--mw-accent)]">{t('tools.operationFallback')}</span>}
         </div>
       )}
       <fieldset className="flex flex-col gap-2 border-t border-white/10 pt-2">
