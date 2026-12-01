@@ -600,5 +600,21 @@
   "errors.MODEL_INVALID": "Tsy azo ampiasaina ho môdely ity rakitra ity. Hamarino fa glTF mety izy ao anatin'ny fetra.",
   "errors.MODEL_UNSUPPORTED": "Tsy glTF binary (.glb) ity.",
   "errors.MODEL_TOO_LARGE": "Lehibe loatra ny rakitra.",
-  "errors.MODEL_QUOTA_EXCEEDED": "Tonga amin'ny fetran'ny môdely nalainao ianao: fafao ny iray aloha."
+  "errors.MODEL_QUOTA_EXCEEDED": "Tonga amin'ny fetran'ny môdely nalainao ianao: fafao ny iray aloha.",
+  "conventions.title": "Fepetra amin'ny môdely",
+  "conventions.level.ok": "OK",
+  "conventions.level.info": "Fanamarihana",
+  "conventions.level.warn": "Fampitandremana",
+  "conventions.auto": "Ny tontolo no manitsy izany rehefa manao ny môdely.",
+  "conventions.partNames.ok": "Samy manana ny anarany ny faritra {total}.",
+  "conventions.partNames.bad": "Faritra {count} amin'ny {total} no manana anarana ankapobeny (Cube, Mesh_3…): omeo anarana ao amin'ny Blender mba hanovana azy amin'ny anarany.",
+  "conventions.materials.ok": "Manaraka ny palette ny akora rehetra (mw:<andraikitra>).",
+  "conventions.materials.bad": "Faritra {count} amin'ny {total} no mitazona ny lokony (tsy misy akora mw:<andraikitra>): tsy hovana loko amin'ny palette izy ireo; mbola mihatra ny loko fanampiny.",
+  "conventions.origin.ok": "Mipetraka eo amin'ny niandohana ny fotony.",
+  "conventions.origin.bad": "Miala amin'ny afovoan'ny fotony ny niandohana amin'ny {offset} × ny halavany.",
+  "conventions.forward.ok": "Manaraka ny axe {axis} ny halavany.",
+  "conventions.forward.bad": "Mirefy {x} amin'ny x sy {z} amin'ny z ny môdely, nefa ny halavany dia voafaritra amin'ny axe {axis}.",
+  "conventions.size.ok": "Habe {side} × {height} singa môdely.",
+  "conventions.size.bad": "{side} singa môdely ny lafiny lehibe indrindra: ovay ny refy ao amin'ny fitaovana fanaovana môdely.",
+  "conventions.fix.forward": "Ovay ny axe ny halavany"
 }

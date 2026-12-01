@@ -57,7 +57,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 7, 6_
 - [x] 3.5 Web: import dialog (pick, progress, report, licence and author), asset referenced by `model.file`
   - _Requirements: 7_
-- [ ] 3.6 Convention checker for imported files: shows what is missing (part names, `mw:` materials, scale, origin) and offers auto-fixes (recentre, base at y = 0, scale to footprint)
+- [x] 3.6 Convention checker for imported files: shows what is missing (part names, `mw:` materials, scale, origin) and offers auto-fixes (recentre, base at y = 0, scale to footprint)
   - _Requirements: 3, 7_
 - [ ] 3.7 Docs, handoff, tick, PR merged
 

@@ -600,5 +600,21 @@
   "errors.MODEL_INVALID": "This file cannot be used as a model. Check it is a valid glTF within the limits.",
   "errors.MODEL_UNSUPPORTED": "This is not a binary glTF (.glb) file.",
   "errors.MODEL_TOO_LARGE": "The file is too large.",
-  "errors.MODEL_QUOTA_EXCEEDED": "You reached your quota of imported models: delete one first."
+  "errors.MODEL_QUOTA_EXCEEDED": "You reached your quota of imported models: delete one first.",
+  "conventions.title": "Model conventions",
+  "conventions.level.ok": "OK",
+  "conventions.level.info": "Note",
+  "conventions.level.warn": "Warning",
+  "conventions.auto": "The world fixes it when it draws the model.",
+  "conventions.partNames.ok": "All {total} parts have their own name.",
+  "conventions.partNames.bad": "{count} of {total} parts have a generic name (Cube, Mesh_3…): name them in Blender to edit them by name.",
+  "conventions.materials.ok": "All materials follow the palette (mw:<role>).",
+  "conventions.materials.bad": "{count} of {total} parts keep their own colours (no mw:<role> material): the template palette will not recolour them; the tint still applies.",
+  "conventions.origin.ok": "The base rests on the origin.",
+  "conventions.origin.bad": "The origin is off the centre of the base by {offset} × the length.",
+  "conventions.forward.ok": "The length runs along the {axis} axis.",
+  "conventions.forward.bad": "The model is {x} long on x and {z} on z, but its length is set to the {axis} axis.",
+  "conventions.size.ok": "Size {side} × {height} model units.",
+  "conventions.size.bad": "The longest side is {side} model units: scale it in your modelling tool.",
+  "conventions.fix.forward": "Turn the length axis"
 }
