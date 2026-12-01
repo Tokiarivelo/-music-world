@@ -44,7 +44,7 @@ export interface UrbanNorm {
   readonly transit: number;
 }
 /** Manhattan: 18 m cross streets, 4 m sidewalks, 2 lots of about 28 m a block side (the Empire State Building is 129 x 57 m). */
-export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 2.6, mountainR: 2, mountainH: 5 } } };
+export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 4, mountainR: 2, mountainH: 5 } } };
 const URBAN_CELLS = 2;
 /** Target width of a lot of a city with an urban norm (plate units, 26 m). */
 const URBAN_LOT = 2.6;
@@ -339,7 +339,7 @@ export const BRIDGE_RISE = 0.075;
  * they stand against the towers and houses of the town; the height of a deck for traffic and walkers includes it.
  */
 export const BRIDGE_VSCALE = 2.2;
-export const BRIDGE_WSCALE = 1.6;
+export const BRIDGE_WSCALE = 2.1;
 
 /** Height of the deck of a bridge at `u` along its street, as drawn (with `BRIDGE_VSCALE`). Pure. */
 export function bridgeDeckY(bridge: Pick<Bridge, 'from' | 'to'> & { readonly style?: BridgeStyle }, u: number): number {

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { funfairLayout } from '@/engine/funfair';
 import { BUILDING_VARIANTS, cityOf, templateHasCity } from '@/engine/city';
 import { cableCar, metroLines } from '@/engine/transit';
+import { exitsOf } from '@/xr/shapes/territory-geometry';
 import { templateIsCity } from '@/engine/town';
 import { TemplateSchema } from '@/templates/generated';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, isNaturalModel } from '@/xr/shapes/model-catalog';
@@ -63,6 +64,15 @@ describe('new-york-skyline featured template', () => {
     expect(ring).toHaveLength(4);
     for (const l of ring) expect(l.stations.length).toBeGreaterThan(0);
     expect(cableCar(city)).not.toBeNull();
+  });
+
+  it('leaves the town only by the four bridges: no other road outside', () => {
+    const city = cityOf(NY, 1)!;
+    const exits = exitsOf(city);
+    expect(exits).toHaveLength(4);
+    for (const e of exits) {
+      expect(city.bridges.some((b) => !b.closed && b.axis === e.axis && b.at === e.at)).toBe(true);
+    }
   });
 
   it('has a funfair block with every ride inside its estate, the wheel and the carousel turning, and a model file per kind', () => {
