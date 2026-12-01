@@ -412,3 +412,8 @@ repository:
 - Tasks 3.1–3.7 of `13-authored-models`, one commit each. Hypothesis property tests on hostile GLB files (truncated, oversized counts, external URIs, NaN) drive the validator; the optimiser has a determinism test.
 - Steering: `api-specs.md` gained the `/api/models` contract; `.gitignore` fix so the `models` backend package is tracked.
 
+## 2026-12-01 — spec 13 phase 4 (model conversion)
+
+- Tasks 4.1, 4.2, 4.4, 4.5, 4.6 of `13-authored-models`, one commit each; 4.3 stays a human Quest check. The conversion is tested against a real Blender in bubblewrap (skipped when absent), including a garbage file and a timeout.
+- Steering: `env.md` (`BLENDER_BIN`, `BLENDER_TIMEOUT_SECONDS`), `tech.md` (Blender external, licence test), `api-specs.md` (formats).
+

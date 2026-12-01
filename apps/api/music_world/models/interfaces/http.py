@@ -88,7 +88,10 @@ async def _read_limited(upload: UploadFile) -> bytes:
 async def import_model(
     services: Services,
     caller: SignedInCaller,
-    file: Annotated[UploadFile, File(description="A binary glTF (.glb), at most 2 MiB")],
+    file: Annotated[
+        UploadFile,
+        File(description="A .glb, or an .fbx (binary), .obj or .usd when the server can convert it; at most 2 MiB"),
+    ],
     name: Annotated[str, Form(max_length=80)],
     license: Annotated[str, Form(max_length=16)],  # noqa: A002 - the wire name
     author: Annotated[str | None, Form(max_length=120)] = None,
@@ -97,7 +100,14 @@ async def import_model(
         raise RateLimitedError("too many imports, try again later")
     data = await _read_limited(file)
     done = await services.import_model.execute(
-        ImportCommand(owner_id=caller.user_id or "", data=data, name=name, license=license, author=author)
+        ImportCommand(
+            owner_id=caller.user_id or "",
+            data=data,
+            name=name,
+            license=license,
+            author=author,
+            filename=file.filename or "",
+        )
     )
     r = done.report
     return ImportedModelOut(

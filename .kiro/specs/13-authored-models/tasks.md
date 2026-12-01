@@ -63,17 +63,17 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 4 — FBX / OBJ / USD and polish (`phase-K04-model-convert`)
 
-- [ ] 4.1 Server job: headless Blender conversion to GLB, sandboxed, timeout, no network; same validator afterwards
+- [x] 4.1 Server job: headless Blender conversion to GLB, sandboxed, timeout, no network; same validator afterwards
   - _Requirements: 7, 8_
-- [ ] 4.2 Licence check: no GPL/AGPL dependency added; Blender stays an external tool (documented)
+- [x] 4.2 Licence check: no GPL/AGPL dependency added; Blender stays an external tool (documented)
   - _Requirements: 8_
 - [ ] 4.3 `xr-verify`: imported model in IWER and on a Quest, perf budget, fallback when the file is missing
   - _Requirements: 6, 9_
-- [ ] 4.4 Thumbnails and inventory show imported and authored models with their origin and licence
+- [x] 4.4 Thumbnails and inventory show imported and authored models with their origin and licence
   - _Requirements: 7_
-- [ ] 4.5 End-to-end test: import a GLB → edit parts and morphs → save → play the world with it
+- [x] 4.5 End-to-end test: import a GLB → edit parts and morphs → save → play the world with it
   - _Requirements: 1–7_
-- [ ] 4.6 Docs, handoff, tick, PR merged
+- [x] 4.6 Docs, handoff, tick, PR merged
 
 ## Phase 5 — Editability inventory and richer primitives (`phase-K05-all-editable`)
 

@@ -46,4 +46,6 @@ provider rules. Source of truth in code: `apps/api/music_world/shared/settings.p
 | `TEMPLATE_REPORT_HIDE_THRESHOLD` | `3` | Distinct reports that hide a store template |
 | `MODERATOR_EMAILS` | empty | Comma-separated e-mails (case-insensitive) that may use `/moderation`; empty disables the feature (404). Kept hashed in memory, never logged |
 | `UPLOAD_RATE_LIMIT_PER_HOUR` | `20` | Song uploads per user or client IP |
+| `BLENDER_BIN` | empty | Path of headless Blender used to convert FBX / OBJ / USD imports to GLB (spec 13, 4.1). Empty = GLB only. Needs `bwrap`: without the sandbox nothing runs |
+| `BLENDER_TIMEOUT_SECONDS` | `60` | Kill a conversion after this long |
 

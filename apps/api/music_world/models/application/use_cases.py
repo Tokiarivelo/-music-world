@@ -4,9 +4,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from music_world.models.application.ports import ModelRepository, ModelStore
+from music_world.models.application.ports import ModelConverter, ModelRepository, ModelStore
 from music_world.models.domain import limits
-from music_world.models.domain.errors import ModelError, ModelNotFoundError, ModelQuotaError
+from music_world.models.domain.errors import ModelError, ModelNotFoundError, ModelQuotaError, ModelUnsupportedError
+from music_world.models.domain.formats import CONVERTED, detect_format
 from music_world.models.domain.glb import read_glb
 from music_world.models.domain.glb_writer import write_glb
 from music_world.models.domain.model import ModelAsset
@@ -23,6 +24,7 @@ class ImportCommand:
     name: str
     license: str
     author: str | None
+    filename: str = "model.glb"
 
 
 @dataclass(frozen=True)
@@ -48,16 +50,32 @@ def check_metadata(name: str, license_id: str, author: str | None) -> tuple[str,
 
 class ImportModel:
     def __init__(
-        self, repo: ModelRepository, store: ModelStore, new_id: Callable[[], str], clock: Callable[[], datetime]
+        self,
+        repo: ModelRepository,
+        store: ModelStore,
+        new_id: Callable[[], str],
+        clock: Callable[[], datetime],
+        converter: ModelConverter | None = None,
     ) -> None:
         self._repo, self._store, self._new_id, self._clock = repo, store, new_id, clock
+        self._converter = converter
 
     async def execute(self, command: ImportCommand) -> Imported:
         name, author = check_metadata(command.name, command.license, command.author)
         mine = await self._repo.list_for_owner(command.owner_id)
         if len(mine) >= limits.MAX_MODELS_PER_USER:
             raise ModelQuotaError(f"at most {limits.MAX_MODELS_PER_USER} models per account: delete one first")
-        parsed = read_glb(command.data)
+        data = command.data
+        fmt = detect_format(data, command.filename)
+        if fmt is None:
+            raise ModelUnsupportedError("the file must be a .glb, .fbx (binary), .obj or .usd model")
+        if fmt in CONVERTED:
+            if self._converter is None:
+                raise ModelUnsupportedError(
+                    f"{fmt.value.upper()} files cannot be converted on this server: export a .glb"
+                )
+            data = await self._converter.convert(data, fmt)  # a candidate: validated like an upload below
+        parsed = read_glb(data)
         optimised, report = optimise(parsed)
         stored = write_glb(optimised)
         if sum(a.size_bytes for a in mine) + len(stored) > limits.MAX_BYTES_PER_USER:

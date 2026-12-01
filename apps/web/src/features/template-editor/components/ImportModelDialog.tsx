@@ -5,6 +5,7 @@ import { useT } from '@/i18n';
 import { ApiError } from '@/lib/api-error';
 import { BUTTON, CONTROL } from '../consts/ui.consts';
 import {
+  IMPORT_EXTENSIONS,
   IMPORT_LICENSES,
   MAX_IMPORT_AUTHOR,
   MAX_IMPORT_BYTES,
@@ -82,7 +83,7 @@ export function ImportModelDialog({ onImported, onClose }: ImportModelDialogProp
                 ref={input}
                 id={`${id}-file`}
                 type="file"
-                accept=".glb,model/gltf-binary"
+                accept={IMPORT_EXTENSIONS.join(',')}
                 className={CONTROL}
                 onChange={(e) => {
                   const picked = e.target.files?.[0] ?? null;

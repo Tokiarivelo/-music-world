@@ -575,8 +575,8 @@
   "vertex.overBudget": "Budget dépassé ({total} / {max}) : le déplacement est refusé tant que vous n’enlevez pas de triangles.",
   "import.open": "Importer un modèle 3D",
   "import.title": "Importer un modèle 3D",
-  "import.hint": "Un glTF binaire (.glb) de {mb} Mo au plus. Les textures, caméras, lumières et animations sont retirées ; le modèle est simplifié pour tenir dans le budget de triangles.",
-  "import.file": "Fichier GLB",
+  "import.hint": "Un .glb, ou un .fbx (binaire), .obj ou .usd que le serveur convertit, de {mb} Mo au plus. Les textures, caméras, lumières et animations sont retirées ; le modèle est simplifié pour tenir dans le budget de triangles.",
+  "import.file": "Fichier du modèle",
   "import.name": "Nom",
   "import.license": "Licence",
   "import.author": "Auteur",
@@ -586,7 +586,7 @@
   "import.licenses.MIT": "MIT",
   "import.licenses.own": "Mon propre travail",
   "import.problem.file": "Choisissez un fichier .glb.",
-  "import.problem.extension": "Seuls les fichiers .glb peuvent être importés.",
+  "import.problem.extension": "Ce format ne peut pas être importé : utilisez .glb, .fbx, .obj ou .usd.",
   "import.problem.size": "Le fichier dépasse {mb} Mo.",
   "import.problem.author": "Cette licence demande le nom de l’auteur (80 caractères au plus).",
   "import.send": "Importer",
@@ -616,5 +616,7 @@
   "conventions.forward.bad": "Le modèle fait {x} de long en x et {z} en z, mais sa longueur est réglée sur l’axe {axis}.",
   "conventions.size.ok": "Taille {side} × {height} unités du modèle.",
   "conventions.size.bad": "Le plus grand côté fait {side} unités du modèle : changez l’échelle dans votre outil de modélisation.",
-  "conventions.fix.forward": "Tourner l’axe de la longueur"
+  "conventions.fix.forward": "Tourner l’axe de la longueur",
+  "inventory.imported": "modèle importé",
+  "inventory.by": "par {author}"
 }

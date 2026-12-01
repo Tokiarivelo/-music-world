@@ -28,7 +28,7 @@ function setup() {
 const pick = (name: string, size = 100): void => {
   const file = new File(['x'], name);
   Object.defineProperty(file, 'size', { value: size });
-  fireEvent.change(screen.getByLabelText('GLB file'), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText('Model file'), { target: { files: [file] } });
 };
 
 describe('ImportModelDialog (13-authored-models 3.5)', () => {
@@ -36,8 +36,8 @@ describe('ImportModelDialog (13-authored-models 3.5)', () => {
     setup();
     const send = screen.getByRole('button', { name: 'Import' });
     expect((send as HTMLButtonElement).disabled).toBe(true);
-    pick('crate.fbx');
-    expect(screen.getByText('Only .glb files can be imported.')).toBeTruthy();
+    pick('crate.stl');
+    expect(screen.getByText('This format cannot be imported: use .glb, .fbx, .obj or .usd.')).toBeTruthy();
     pick('crate.glb');
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('crate');
     expect((send as HTMLButtonElement).disabled).toBe(false);

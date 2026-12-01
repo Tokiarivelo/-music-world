@@ -575,8 +575,8 @@
   "vertex.overBudget": "Tafahoatra ny teti-bola ({total} / {max}): tsy azo afindra raha tsy manala telozoro.",
   "import.open": "Maka môdely 3D",
   "import.title": "Maka môdely 3D",
-  "import.hint": "glTF binary (.glb) tsy mihoatra ny {mb} MB. Esorina ny texture, camera, jiro ary animation; ahenaina ny môdely mba hahafahany ao anatin'ny tahan'ny triangle.",
-  "import.file": "Rakitra GLB",
+  "import.hint": "Rakitra .glb, na .fbx (binary), .obj na .usd ovain'ny mpizara, tsy mihoatra ny {mb} MB. Esorina ny texture, camera, jiro ary animation; ahenaina ny môdely mba hahafahany ao anatin'ny tahan'ny triangle.",
+  "import.file": "Rakitra môdely",
   "import.name": "Anarana",
   "import.license": "Fahazoan-dalana",
   "import.author": "Mpamorona",
@@ -586,7 +586,7 @@
   "import.licenses.MIT": "MIT",
   "import.licenses.own": "Asa nataoko",
   "import.problem.file": "Misafidiana rakitra .glb.",
-  "import.problem.extension": "Rakitra .glb ihany no azo alaina.",
+  "import.problem.extension": "Tsy azo alaina ity endrika ity: ampiasao ny .glb, .fbx, .obj na .usd.",
   "import.problem.size": "Mihoatra ny {mb} MB ny rakitra.",
   "import.problem.author": "Mila ny anaran'ny mpamorona ity fahazoan-dalana ity (80 litera farafahabetsany).",
   "import.send": "Maka",
@@ -616,5 +616,7 @@
   "conventions.forward.bad": "Mirefy {x} amin'ny x sy {z} amin'ny z ny môdely, nefa ny halavany dia voafaritra amin'ny axe {axis}.",
   "conventions.size.ok": "Habe {side} × {height} singa môdely.",
   "conventions.size.bad": "{side} singa môdely ny lafiny lehibe indrindra: ovay ny refy ao amin'ny fitaovana fanaovana môdely.",
-  "conventions.fix.forward": "Ovay ny axe ny halavany"
+  "conventions.fix.forward": "Ovay ny axe ny halavany",
+  "inventory.imported": "môdely nalaina",
+  "inventory.by": "nataon'i {author}"
 }

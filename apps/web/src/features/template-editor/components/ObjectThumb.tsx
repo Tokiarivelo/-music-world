@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Template } from '@/templates/generated';
 import type { InventoryObject } from '../lib/inventory-model';
-import { loadModelMesh, toDisplayColors, type ModelMesh } from '../lib/model-mesh';
+import { loadBlockMesh, loadModelMesh, toDisplayColors, type ModelMesh } from '../lib/model-mesh';
 import { objectMesh } from '../lib/object-source';
 import { thumbnailFaces } from '../lib/thumbnail';
 import { ThumbCanvas } from './ThumbCanvas';
@@ -15,11 +15,14 @@ export function ObjectThumb({ template, object }: { template: Template; object: 
   const [model, setModel] = useState<ModelMesh | null>(null);
   useEffect(() => {
     let alive = true;
-    if (object.authored) void loadModelMesh(object.kind).then((m) => alive && setModel(m));
+    if (recipe?.model) void loadBlockMesh(recipe.model, template.palette).then((m) => alive && setModel(m)); // an imported or edited model
+    else if (object.authored) void loadModelMesh(object.kind).then((m) => alive && setModel(m));
     return () => {
       alive = false;
     };
-  }, [object.kind, object.authored]);
+    // The thumbnail follows the model block of the recipe, not the whole draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [object.kind, object.authored, recipe?.model]);
   const faces = useMemo(() => {
     if (model) return thumbnailFaces(model.positions, 0.08, undefined, model.colors ? toDisplayColors(model.colors) : undefined);
     const mesh = objectMesh(template, object);

@@ -20,7 +20,8 @@ describe('import form checks (13-authored-models 3.5)', () => {
   });
   it('names every problem', () => {
     expect(importProblems({ ...OK, file: null })).toEqual(['file']);
-    expect(importProblems({ ...OK, file: { name: 'a.fbx', size: 10 } })).toEqual(['extension']);
+    expect(importProblems({ ...OK, file: { name: 'a.stl', size: 10 } })).toEqual(['extension'])
+    expect(importProblems({ ...OK, file: { name: 'a.FBX', size: 10 } })).toEqual([]);
     expect(importProblems({ ...OK, file: { name: 'a.GLB', size: 3 * 1024 * 1024 } })).toEqual(['size']);
     expect(importProblems({ ...OK, name: '  ' })).toEqual(['name']);
     expect(importProblems({ ...OK, name: 'x'.repeat(41) })).toEqual(['name']);
