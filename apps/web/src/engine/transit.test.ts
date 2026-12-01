@@ -34,9 +34,10 @@ describe('metro', () => {
   const lines = metroLines(city);
 
   it('has two lines crossing in the middle, B under A, with stations and pillars clear of the crossings', () => {
-    expect(lines.map((l) => l.id)).toEqual(['A', 'B']);
+    expect(lines.map((l) => l.id).slice(0, 2)).toEqual(['A', 'B']);
+    expect(lines.slice(2).every((l) => l.id === 'C' && l.height > lines[0]!.height)).toBe(true); // the ring is above both
     expect(lines[0]!.height).toBeGreaterThan(lines[1]!.height);
-    for (const l of lines) {
+    for (const l of lines.slice(0, 2)) {
       expect(l.stations.length).toBeGreaterThanOrEqual(3);
       expect(l.pillars.length).toBeGreaterThan(5);
     }

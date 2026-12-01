@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { funfairLayout } from '@/engine/funfair';
 import { BUILDING_VARIANTS, cityOf, templateHasCity } from '@/engine/city';
+import { cableCar, metroLines } from '@/engine/transit';
 import { templateIsCity } from '@/engine/town';
 import { TemplateSchema } from '@/templates/generated';
 import { AUTHORED_BUILDING_SIZE, buildingModelsOf, isNaturalModel } from '@/xr/shapes/model-catalog';
@@ -50,6 +51,18 @@ describe('new-york-skyline featured template', () => {
     expect(city.land.mountainH).toBeGreaterThan(city.land.mountainR);
     expect(city.river!.halfWidth).toBeGreaterThan(2.5);
     expect(city.lots.every((l) => Math.hypot(l.x, l.z) <= city.limit)).toBe(true);
+  });
+
+  it('runs the metro across the whole town and round it, with a cable car and cars', () => {
+    const city = cityOf(NY, 1)!;
+    const lines = metroLines(city);
+    const across = lines.filter((l) => l.id !== 'C');
+    expect(across).toHaveLength(2);
+    for (const l of across) expect(l.to - l.from).toBeGreaterThan(city.limit * 1.4);
+    const ring = lines.filter((l) => l.id === 'C');
+    expect(ring).toHaveLength(4);
+    for (const l of ring) expect(l.stations.length).toBeGreaterThan(0);
+    expect(cableCar(city)).not.toBeNull();
   });
 
   it('has a funfair block with every ride inside its estate, the wheel and the carousel turning, and a model file per kind', () => {

@@ -7,7 +7,8 @@
 import { streetGrid, type City } from './city';
 
 export interface RailLine {
-  readonly id: 'A' | 'B';
+  /** A and B cross the whole city; C is the four sides of the ring line round it. */
+  readonly id: 'A' | 'B' | 'C';
   readonly axis: 'x' | 'z';
   /** The street the line runs above: its coordinate across (z for axis x, x for axis z). */
   readonly at: number;
@@ -21,14 +22,15 @@ export interface RailLine {
   readonly pillars: readonly number[];
 }
 
-export const METRO_HEIGHT: Readonly<Record<'A' | 'B', number>> = { A: 0.34, B: 0.16 };
+export const METRO_HEIGHT: Readonly<Record<'A' | 'B' | 'C', number>> = { A: 0.34, B: 0.16, C: 0.52 };
 export const METRO_HALF_WIDTH = 0.075;
 export const CAR_LENGTH = 0.3;
 export const TRAIN_CARS = 3;
 export const STATION_LENGTH = TRAIN_CARS * CAR_LENGTH + 0.2;
 const METRO_SPEED = 1.5;
 const METRO_DWELL = 3;
-const MAX_REACH = 14;
+/** Room kept between the end of a line and the edge of the town. */
+const END_MARGIN = 0.8;
 
 const uniqueSorted = (values: readonly number[]): number[] => [...new Set(values)].sort((a, b) => a - b);
 
@@ -40,14 +42,14 @@ function nearest(values: readonly number[], target: number): number {
 export function metroLines(city: City): RailLine[] {
   const { xs, zs } = streetGrid(city); // streets running along z sit at these x
   if (xs.length < 3 || zs.length < 5) return []; // the avenues of a city with an urban norm are few
-  const reach = Math.min(city.half * 0.55, MAX_REACH);
-  const make = (id: 'A' | 'B', axis: 'x' | 'z', at: number, cross: readonly number[]): RailLine => {
-    const inside = cross.filter((c) => Math.abs(c) <= reach);
+  const limit = city.limit - END_MARGIN;
+  const make = (id: 'A' | 'B' | 'C', axis: 'x' | 'z', at: number, cross: readonly number[], span: number, maxStations: number): RailLine => {
+    const inside = cross.filter((c) => Math.abs(c) <= span);
     const from = inside[0]! - 0.3;
     const to = inside[inside.length - 1]! + 0.3;
-    // stations: the middle of the blocks, four of them spread over the line
+    // stations: the middle of the blocks, spread over the line
     const mids = inside.slice(0, -1).map((c, i) => (c + inside[i + 1]!) / 2);
-    const count = Math.min(4, mids.length);
+    const count = Math.min(maxStations, mids.length);
     const stations = Array.from({ length: count }, (_, k) => mids[Math.round(((k + 0.5) / count) * mids.length - 0.5)]!);
     const pillars: number[] = [];
     for (let u = from + 0.5; u < to - 0.2; u += 0.75) {
@@ -57,7 +59,26 @@ export function metroLines(city: City): RailLine[] {
     }
     return { id, axis, at, from, to, height: METRO_HEIGHT[id], stations: uniqueSorted(stations), pillars };
   };
-  return [make('A', 'x', nearest(zs, 0), xs), make('B', 'z', nearest(xs, 0), zs)];
+  const chord = (at: number): number => Math.sqrt(Math.max(0, limit * limit - at * at)); // half the length of the town along a street at `at`
+  const az = nearest(zs, 0);
+  const bx = nearest(xs, 0);
+  const lines = [make('A', 'x', az, xs, chord(az), 6), make('B', 'z', bx, zs, chord(bx), 6)];
+  // The ring: a rectangle on the biggest avenue pair and cross-street pair whose corner still lies inside the town.
+  let best: [number, number] | null = null;
+  for (const rx of xs.filter((x) => x > 0)) {
+    for (const rz of zs.filter((z) => z > 0)) {
+      if (Math.hypot(rx, rz) > limit - 0.3 || (best && rx + rz <= best[0] + best[1])) continue;
+      best = [rx, rz];
+    }
+  }
+  if (best && best[0] > 3 && best[1] > 3) {
+    const [rx, rz] = best;
+    for (const sign of [-1, 1]) {
+      lines.push(make('C', 'x', sign * rz, xs, rx, 3)); // the two sides along x, between the two avenues of the ring
+      lines.push(make('C', 'z', sign * rx, zs, rz, 3));
+    }
+  }
+  return lines;
 }
 
 /** A trip back and forth between stops: where, which way, and whether it is moving. Eased at both ends of each leg. */
@@ -87,7 +108,7 @@ export function shuttle(stops: readonly number[], speed: number, dwell: number, 
 
 /** The train of a line at `t`: its head position along the line and its direction. Two trains per line, half a cycle apart. */
 export function trainAt(line: RailLine, index: number, t: number): { u: number; dir: 1 | -1; moving: boolean } {
-  return shuttle(line.stations, METRO_SPEED, METRO_DWELL, t, index * 0.5 + (line.id === 'B' ? 0.17 : 0));
+  return shuttle(line.stations, METRO_SPEED, METRO_DWELL, t, index * 0.5 + (line.id === 'B' ? 0.17 : line.id === 'C' ? 0.31 : 0));
 }
 
 // ---- cable car -------------------------------------------------------------------------------------------------
@@ -117,7 +138,7 @@ export function cableCar(city: City): CableCar | null {
   const pylons: Array<readonly [number, number]> = [];
   const lo = Math.floor(zs.length * 0.18);
   const hi = Math.ceil(zs.length * 0.5);
-  for (let i = lo; i <= hi; i += 3) {
+  for (let i = lo; i <= hi; i += xs.length < zs.length ? 2 : 3) { // a grid with few avenues needs closer pylons to get three
     // along the diagonal of the grid: the x line is the one at the same share of the way as the z line
     const j = Math.min(zs.length - 1, Math.round(i * 0.8) + 3);
     const x = xs[Math.min(xs.length - 1, Math.round((i / (zs.length - 1)) * (xs.length - 1)))]! + cornerX;

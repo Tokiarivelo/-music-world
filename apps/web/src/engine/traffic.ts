@@ -197,7 +197,7 @@ function rectPoint(grid: Grid, sp: Spec, f: number): { x: number; z: number } {
 
 function simulate(city: City, seed: number, durationSec: number): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[] } {
   const lines = streetGrid(city);
-  const blocks = (lines.xs.length - 1) * (lines.zs.length - 1);
+  const blocks = Math.max((lines.xs.length - 1) * (lines.zs.length - 1), (lines.zs.length - 1) ** 2); // few long blocks hold as many cars as the cross streets say
   const caps: Record<VehicleKind, number> = { car: Math.max(6, Math.min(44, Math.round(blocks / 3))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
   const total = caps.car + caps.bicycle;

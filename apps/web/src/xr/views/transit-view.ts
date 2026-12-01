@@ -19,7 +19,7 @@ export interface TransitOptions {
 /** Length of a cabin (plate metres), so the hanging cabin with its carrier is about 0.22 high. */
 const CABIN_SIZE = 0.18;
 /** The paint of each line on the authored cars (the livery colours are in the model): line A as made, line B a little greener. */
-const LINE_TINT: Readonly<Record<'A' | 'B', Color>> = { A: new Color(1, 1, 1), B: new Color(0.8, 1, 0.9) };
+const LINE_TINT: Readonly<Record<'A' | 'B' | 'C', Color>> = { A: new Color(1, 1, 1), B: new Color(0.8, 1, 0.9), C: new Color(0.85, 0.92, 1) };
 
 export class TransitView {
   readonly object = new Object3D();
