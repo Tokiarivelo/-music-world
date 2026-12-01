@@ -349,6 +349,9 @@ export interface BridgeSpec {
   readonly pylonUp: number;
   readonly pylonWide: number;
   readonly truss: number;
+  /** Gate towers of masonry bridges (gothic): along the bridge and in height, so a tower stays small against the houses. */
+  readonly gateAlong: number;
+  readonly gateUp: number;
 }
 
 /**
@@ -366,6 +369,8 @@ export function bridgeSpecOf(streetHalf: number, override: Partial<BridgeSpec> =
     pylonUp: 1 + 1.6 * f,
     pylonWide: 1 + 0.9 * f,
     truss: 0.032 + 0.15 * f,
+    gateAlong: 0.7 + 0.3 * f,
+    gateUp: 0.55 + 0.45 * f,
     ...override,
   };
 }

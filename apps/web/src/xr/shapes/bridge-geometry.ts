@@ -156,6 +156,7 @@ function slabDeck(c: Ctx, opts: { top: Color | readonly [Color, Color]; fascia: 
 function gateTower(c: Ctx, u: number, stones: readonly Color[], roof: Color, height: number, halfAlong = 0.04): void {
   surface(c, MAT.stone);
   const y0 = c.deck(u) - 0.03;
+  const first = c.b.positions.length / 3;
   const outer = c.w + 0.045;
   for (const side of [-1, 1]) c.box(u - halfAlong, u + halfAlong, side * (c.w - 0.012) - (side > 0 ? 0 : 0.057), side * (c.w - 0.012) + (side > 0 ? 0.057 : 0), y0, y0 + height, stones[0]!); // a leg
   c.box(u - halfAlong, u + halfAlong, -c.w, c.w, y0 + 0.14, y0 + height, stones[1]!); // the lintel and the chamber above the road
@@ -171,6 +172,7 @@ function gateTower(c: Ctx, u: number, stones: readonly Color[], roof: Color, hei
     c.b.quad([c.at(u + du * (halfAlong + 0.001) + du * 0.0, side * (c.w + 0.02) - 0.004, y0 + height * 0.55), c.at(u + du * (halfAlong + 0.001), side * (c.w + 0.02) + 0.004, y0 + height * 0.55), c.at(u + du * (halfAlong + 0.001), side * (c.w + 0.02) + 0.004, y0 + height * 0.55 + 0.04), c.at(u + du * (halfAlong + 0.001), side * (c.w + 0.02) - 0.004, y0 + height * 0.55 + 0.04)], WINDOW); // slits
   }
   for (const du of [-1, 1]) c.b.quad([c.at(u + du * (halfAlong + 0.001), -0.012, y0 + 0.16), c.at(u + du * (halfAlong + 0.001), 0.012, y0 + 0.16), c.at(u + du * (halfAlong + 0.001), 0.012, y0 + 0.2), c.at(u + du * (halfAlong + 0.001), -0.012, y0 + 0.2)], WINDOW); // the window of the chamber
+  enlarge(c, first, u, 0, y0, c.spec.gateAlong, 1, c.spec.gateUp); // sized against the houses of the town
 }
 
 /** Masonry bridge: semi-elliptical (stone) or pointed (gothic) arches, piers with cutwaters, a stone parapet, gate towers for gothic. */

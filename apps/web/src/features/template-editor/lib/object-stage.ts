@@ -278,8 +278,9 @@ export class ObjectStage {
       line.geometry?.dispose();
       (line.material as { dispose?(): void } | undefined)?.dispose?.();
     });
+    // No forceContextLoss(): React re-mounts the effect on the same <canvas> (Strict Mode, hot reload), and a lost
+    // context makes the next getContext() return null ("Cannot read properties of null (reading 'precision')").
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
   }
 
   // ---------------------------------------------------------------------------------------------- scene
