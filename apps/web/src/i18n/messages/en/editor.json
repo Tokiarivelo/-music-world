@@ -556,5 +556,7 @@
   "parts.toMesh": "Convert to mesh",
   "parts.toMeshNote": "Bakes the built-in shape into triangles you can move and recolour. \"Back to the built-in shape\" undoes it.",
   "parts.toMeshFailed": "Cannot convert: {reason}",
-  "parts.resetGenerator": "Back to the built-in shape"
+  "parts.resetGenerator": "Back to the built-in shape",
+  "parts.groupColor": "Colour of the group {name}",
+  "parts.groupNoColor": "Own colour"
 }

@@ -506,3 +506,12 @@ export function setLoft(nodes: readonly PartNode[], id: string, field: keyof Lof
   const [lo, hi] = field === 'x' || field === 'z' ? [0.05, 2] : [-0.5, 0.5];
   return edit(nodes, id, (n) => ({ ...n, loft: { ...n.loft, [field]: clamp(raw, lo, hi) } }));
 }
+
+/** Palette role or hex of one face group of a mesh node (`null` keeps the colour of the object); other nodes are unchanged. */
+export function setMeshGroupColor(nodes: readonly PartNode[], id: string, group: number, color: string | null): PartNode[] {
+  return nodes.map((n) => {
+    if (n.id !== id || !n.mesh || group < 0 || group >= n.mesh.groupNames.length) return n;
+    const colors = n.mesh.groupNames.map((_, i) => (i === group ? color : (n.mesh!.groupColors[i] ?? null)));
+    return { ...n, mesh: { ...n.mesh, groupColors: colors.some(Boolean) ? colors : [] } };
+  });
+}

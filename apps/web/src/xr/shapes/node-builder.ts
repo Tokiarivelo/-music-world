@@ -219,23 +219,34 @@ function bytesOf(text: string): Uint8Array {
 /** Mirrored by `MESH_QUANTUM` in the pydantic contract: a position is an int16 `q`, the coordinate `q / 32767`. */
 export const MESH_QUANTUM = 32767;
 
-/** The explicit triangles of a `mesh` node: little-endian int16 positions and uint16 indices, non-indexed, positions only. */
-export function meshGeometry(mesh: { positions: string; indices: string }): BufferGeometry {
+/** Decoded triangles of a `mesh` node: non-indexed positions and the face group of each kept triangle (0 without groups). */
+function decodeMesh(mesh: { positions: string; indices: string; groups?: string | null }): { positions: number[]; groupOf: number[] } {
   const p = bytesOf(mesh.positions);
   const i = bytesOf(mesh.indices);
+  const groups = mesh.groups ? bytesOf(mesh.groups) : null;
   const pv = new DataView(p.buffer, p.byteOffset, p.byteLength);
   const iv = new DataView(i.buffer, i.byteOffset, i.byteLength);
   const vertices = Math.floor(p.byteLength / 6);
-  const out: number[] = [];
+  const positions: number[] = [];
+  const groupOf: number[] = [];
   for (let t = 0; t * 6 + 5 < i.byteLength; t += 1) {
     const tri = [0, 1, 2].map((c) => iv.getUint16(t * 6 + c * 2, true));
     if (tri.some((v) => v >= vertices)) continue; // a triangle that points outside the vertices is dropped whole
-    for (const v of tri) out.push(pv.getInt16(v * 6, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 2, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 4, true) / MESH_QUANTUM);
+    for (const v of tri) positions.push(pv.getInt16(v * 6, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 2, true) / MESH_QUANTUM, pv.getInt16(v * 6 + 4, true) / MESH_QUANTUM);
+    groupOf.push(groups?.[t] ?? 0);
   }
+  return { positions, groupOf };
+}
+
+/** The explicit triangles of a `mesh` node: little-endian int16 positions and uint16 indices, non-indexed, positions only. */
+export function meshGeometry(mesh: { positions: string; indices: string }): BufferGeometry {
   const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(out, 3));
+  g.setAttribute("position", new Float32BufferAttribute(decodeMesh(mesh).positions, 3));
   return g;
 }
+
+/** Face group of each triangle `meshGeometry` draws, in the same order. */
+export const meshTriangleGroups = (mesh: { positions: string; indices: string; groups?: string | null }): number[] => decodeMesh(mesh).groupOf;
 
 /** The primitive at unit size, base on y = 0, footprint centred on x/z; non-indexed, positions only. */
 function unitPrimitive(node: PartNode): BufferGeometry {
@@ -318,7 +329,7 @@ export function partTint(node: PartNode, palette?: PartPalette): [number, number
 
 /** True when any visible node changes the object's colour or glows. */
 export function hasPartLook(nodes: readonly PartNode[]): boolean {
-  return nodes.some((n) => !n.hidden && (n.material?.color || n.material?.colorRole || (n.material?.emissive ?? 0) > 0));
+  return nodes.some((n) => !n.hidden && (n.material?.color || n.material?.colorRole || (n.material?.emissive ?? 0) > 0 || n.mesh?.groupColors?.some(Boolean)));
 }
 
 export interface NodePiece {
@@ -382,6 +393,18 @@ export function buildNodePieces(nodes: readonly PartNode[], palette?: PartPalett
       const [r, gr, b] = partTint(node, palette);
       const colors = new Float32Array(count * 3);
       for (let v = 0; v < count; v++) colors.set([r, gr, b], v * 3);
+      const own = g === solid.get(id) && node.mesh?.groups && node.mesh.groupColors?.some(Boolean);
+      if (own) {
+        // face groups of a baked mesh: each triangle takes its group's tint (a palette role or a hex) on top of the part's own
+        const k = 1 + EMISSIVE_BOOST * (node.material?.emissive ?? 0);
+        meshTriangleGroups(node.mesh!).forEach((group, tri) => {
+          const named = node.mesh!.groupColors?.[group];
+          const hex = named ? (palette?.[named] ?? (named.startsWith("#") ? named : undefined)) : undefined;
+          if (!hex) return;
+          const c = new Color(hex);
+          for (let v = 0; v < 3; v++) colors.set([c.r * k, c.g * k, c.b * k], (tri * 3 + v) * 3);
+        });
+      }
       g.setAttribute("color", new Float32BufferAttribute(colors, 3));
     }
     if (textured) {

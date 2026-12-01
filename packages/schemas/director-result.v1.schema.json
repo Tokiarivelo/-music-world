@@ -786,6 +786,34 @@
           "maxItems": 16,
           "title": "Groupnames",
           "type": "array"
+        },
+        "groupColors": {
+          "default": [],
+          "description": "Tint of each group, in the order of `group_names`: a palette role or a hex; null keeps the object's colour.",
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "primary",
+                  "accent",
+                  "secondary",
+                  "staff",
+                  "line"
+                ],
+                "type": "string"
+              },
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 16,
+          "title": "Groupcolors",
+          "type": "array"
         }
       },
       "required": [

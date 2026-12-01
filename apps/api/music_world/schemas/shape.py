@@ -193,9 +193,16 @@ class MeshData(ContractModel):
         default=None, max_length=MAX_MESH_TRIANGLES * 4 // 3 + 8, description="base64 of one uint8 group per triangle."
     )
     group_names: list[NodeName] = Field(default=[], max_length=MAX_FACE_GROUPS)
+    group_colors: list[PartColorRole | PartHex | None] = Field(
+        default=[],
+        max_length=MAX_FACE_GROUPS,
+        description="Tint of each group, in the order of `group_names`: a palette role or a hex; null keeps the object's colour.",
+    )
 
     @model_validator(mode="after")
     def _consistent(self) -> "MeshData":
+        if len(self.group_colors) > len(self.group_names):
+            raise ValueError("mesh.groupColors names more groups than groupNames")
         positions = _decode("positions", self.positions)
         indices = _decode("indices", self.indices)
         if len(positions) == 0 or len(positions) % 6 != 0:

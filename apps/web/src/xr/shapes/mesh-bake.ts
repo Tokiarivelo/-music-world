@@ -4,7 +4,7 @@
  * the part each triangle came from is kept as its face group. Pure; the inverse is `meshGeometry` (`node-builder.ts`).
  * Limits mirror `MAX_MESH_VERTICES` / `MAX_MESH_TRIANGLES` / `MAX_FACE_GROUPS` of the pydantic contract.
  */
-import type { BufferGeometry } from "three";
+import { BufferGeometry, Float32BufferAttribute } from "three";
 import { MESH_QUANTUM } from "./node-builder";
 
 export const MAX_MESH_VERTICES = 1200;
@@ -16,6 +16,7 @@ export interface MeshData {
   indices: string;
   groups: string | null;
   groupNames: string[];
+  groupColors?: (string | null)[];
 }
 
 export type BakeResult = { ok: true; mesh: MeshData; triangles: number; vertices: number } | { ok: false; reason: "empty" | "out-of-range" | "too-many-triangles" | "too-many-vertices" | "too-many-groups" };
@@ -74,4 +75,15 @@ export function bakeToMesh(geometry: BufferGeometry, triangleGroups?: ArrayLike<
     vertices,
     mesh: { positions: base64(new Uint8Array(p.buffer)), indices: base64(new Uint8Array(x.buffer)), groups: names.length > 0 ? base64(Uint8Array.from(kept)) : null, groupNames: names },
   };
+}
+
+/** Bakes several parts as one mesh with a face group per part (the group name is the part name), welded across parts. */
+export function bakePiecesToMesh(pieces: readonly { name: string; geometry: BufferGeometry }[]): BakeResult {
+  if (pieces.length > MAX_FACE_GROUPS) return { ok: false, reason: "too-many-groups" };
+  const flats = pieces.map((p) => (p.geometry.index ? p.geometry.toNonIndexed() : p.geometry));
+  const merged = new BufferGeometry();
+  const all = flats.flatMap((g) => Array.from(g.getAttribute("position").array));
+  merged.setAttribute("position", new Float32BufferAttribute(all, 3));
+  const groups = flats.flatMap((g, k) => new Array<number>(Math.floor(g.getAttribute("position").count / 3)).fill(k));
+  return bakeToMesh(merged, groups, pieces.map((p) => p.name));
 }

@@ -556,5 +556,7 @@
   "parts.toMesh": "Convertir en maillage",
   "parts.toMeshNote": "Fige la forme intégrée en triangles que vous pouvez déplacer et recolorer. « Retour à la forme intégrée » l’annule.",
   "parts.toMeshFailed": "Conversion impossible : {reason}",
-  "parts.resetGenerator": "Retour à la forme intégrée"
+  "parts.resetGenerator": "Retour à la forme intégrée",
+  "parts.groupColor": "Couleur du groupe {name}",
+  "parts.groupNoColor": "Couleur propre"
 }

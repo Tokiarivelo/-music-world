@@ -556,5 +556,7 @@
   "parts.toMesh": "Ovay ho mesh",
   "parts.toMeshNote": "Mamadika ny endrika voarafitra ho telozoro azo afindra sy ovaina loko. « Miverina amin’ny endrika voarafitra » manafoana izany.",
   "parts.toMeshFailed": "Tsy azo ovaina: {reason}",
-  "parts.resetGenerator": "Miverina amin’ny endrika voarafitra"
+  "parts.resetGenerator": "Miverina amin’ny endrika voarafitra",
+  "parts.groupColor": "Lokon’ny vondrona {name}",
+  "parts.groupNoColor": "Loko manokana"
 }
