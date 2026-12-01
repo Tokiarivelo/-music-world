@@ -249,6 +249,8 @@ export interface City {
   readonly blocks: readonly Block[];
   /** The zoo estate (the interior of one whole block), or null. */
   readonly zoo: ZooEstate | null;
+  /** The funfair estate (the interior of one whole block of a city with an urban norm), or null. */
+  readonly funfair: ZooEstate | null;
   readonly lakes: readonly Lake[];
   readonly bridges: readonly Bridge[];
   /** The river that surrounds the town (none on a plate that has boulevards). */
@@ -500,6 +502,33 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       }
     }
   }
+  // The funfair (cities with an urban norm only) takes another whole block, about half way out and away from the zoo.
+  let funAt: [number, number] | null = null;
+  if (norm && cellsPerSide >= 3) {
+    let best = Infinity;
+    for (let i = 0; i < cellsPerSide; i += 1) {
+      for (let j = 0; j < cellsPerSide; j += 1) {
+        if (zooAt && zooAt[0] === i && zooAt[1] === j) continue;
+        const bx0 = lines[i]!;
+        const bx1 = lines[i + 1]!;
+        const bz0 = lines[j]!;
+        const bz1 = lines[j + 1]!;
+        const cx = (bx0 + bx1) / 2;
+        const cz = (bz0 + bz1) / 2;
+        const far = Math.hypot(cx, cz) / Math.hypot(half, half);
+        const corners: Array<[number, number]> = [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1], [cx, cz]];
+        if (far < 0.25 || far > 0.65 || Math.hypot(bx1, bz1) > half || Math.hypot(bx0, bz0) > half || Math.hypot(bx1, bz0) > half || Math.hypot(bx0, bz1) > half) continue;
+        if (corners.some(([x, z]) => wet(x, z, 0.5) || roadDist(x, z) < ROAD_HALF_WIDTH + 0.3)) continue;
+        const away = zooAt ? Math.hypot(cx - (lines[zooAt[0]]! + lines[zooAt[0] + 1]!) / 2, cz - (lines[zooAt[1]]! + lines[zooAt[1] + 1]!) / 2) : 0;
+        const score = Math.abs(far - 0.45) - away * 0.02 + (i * 5 + j * 11) * 1e-6;
+        if (score < best) {
+          best = score;
+          funAt = [i, j];
+        }
+      }
+    }
+  }
+  let funfair: ZooEstate | null = null;
   let zoo: ZooEstate | null = null;
   const inner = streetHalf + sidewalkW;
   for (let i = 0; i < cellsPerSide; i += 1) {
@@ -513,9 +542,15 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       if (river && Math.hypot(mx, mz) > river.radius - river.amp - river.halfWidth) continue; // beyond the river there is no town
       const far = Math.hypot(mx, mz) / reach;
       const isZoo = zooAt !== null && zooAt[0] === i && zooAt[1] === j;
-      const park = !isZoo && far > 0.12 && blockRng() < 0.16;
-      if (isZoo) blockRng(); // the sequence of the other blocks stays what it was
-      blocks.push({ x0, x1, z0, z1, park, ...(isZoo ? { zoo: true } : {}) });
+      const isFun = funAt !== null && funAt[0] === i && funAt[1] === j;
+      const park = !isZoo && !isFun && far > 0.12 && blockRng() < 0.16;
+      if (isZoo || isFun) blockRng(); // the sequence of the other blocks stays what it was
+      blocks.push({ x0, x1, z0, z1, park, ...(isZoo || isFun ? { zoo: true } : {}) });
+      if (isFun) {
+        const gate = Math.abs(mx) >= Math.abs(mz) ? (mx > 0 ? 0 : 1) : mz > 0 ? 2 : 3;
+        funfair = { x0: x0 + inner, x1: x1 - inner, z0: z0 + inner, z1: z1 - inner, gate };
+        continue;
+      }
       if (isZoo) {
         const gate = Math.abs(mx) >= Math.abs(mz) ? (mx > 0 ? 0 : 1) : mz > 0 ? 2 : 3; // toward the town centre
         zoo = { x0: x0 + inner, x1: x1 - inner, z0: z0 + inner, z1: z1 - inner, gate };
@@ -645,7 +680,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, streetHalf, sidewalk: sidewalkW, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, blocks, zoo, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, streetHalf, sidewalk: sidewalkW, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }

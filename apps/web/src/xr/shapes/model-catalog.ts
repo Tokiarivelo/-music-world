@@ -81,6 +81,15 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:giraffe': { file: 'giraffe', forward: 'x', natural: true },
   'recipe:zebra': { file: 'zebra', forward: 'x', natural: true },
   'recipe:lion': { file: 'lion', forward: 'x', natural: true },
+  // Funfair (`scripts/blender/build_funfair.py`): the amusement park block of a city with an urban norm.
+  'recipe:fair_gate': { file: 'fair_gate', forward: 'x', natural: true },
+  'recipe:fair_ferris_frame': { file: 'fair_ferris_frame', forward: 'x', natural: true },
+  'recipe:fair_ferris_wheel': { file: 'fair_ferris_wheel', forward: 'x', natural: true },
+  'recipe:fair_ferris_gondola': { file: 'fair_ferris_gondola', forward: 'x', natural: true },
+  'recipe:fair_carousel': { file: 'fair_carousel', forward: 'x', natural: true },
+  'recipe:fair_coaster': { file: 'fair_coaster', forward: 'x', natural: true },
+  'recipe:fair_drop_tower': { file: 'fair_drop_tower', forward: 'x', natural: true },
+  'recipe:fair_big_top': { file: 'fair_big_top', forward: 'x', natural: true },
   // Transit (`scripts/blender/build_transit.py`): the metro cars and the cable car cabin of a town or city.
   'recipe:metro_head': { file: 'metro_head', forward: 'x', natural: true },
   'recipe:metro_car': { file: 'metro_car', forward: 'x', natural: true },

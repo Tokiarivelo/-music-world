@@ -95,17 +95,17 @@ def fair_ferris_wheel() -> bpy.types.Object:
     n = 28
     for side in (-1, 1):
         y = side * 0.045
-        ring(b, y, 0.5, 0.47, n, 0.008, BLUE)
-        ring(b, y, 0.5, 0.30, 18, 0.005, STEEL)
+        ring(b, y, 0.5, 0.49, n, 0.008, BLUE)
+        ring(b, y, 0.5, 0.31, 18, 0.005, STEEL)
         for k in range(16):
             a = 2 * PI * k / 16
-            b.cylinder((0, y, 0.5), (math.cos(a) * 0.47, y, 0.5 + math.sin(a) * 0.47), 0.004, 0.004, WHITE, seg=4)
+            b.cylinder((0, y, 0.5), (math.cos(a) * 0.49, y, 0.5 + math.sin(a) * 0.49), 0.004, 0.004, WHITE, seg=4)
     for k in range(24):  # cross ties between the two rims
         a = 2 * PI * k / 24
-        b.cylinder((math.cos(a) * 0.47, -0.045, 0.5 + math.sin(a) * 0.47), (math.cos(a) * 0.47, 0.045, 0.5 + math.sin(a) * 0.47), 0.004, 0.004, STEEL, seg=4)
+        b.cylinder((math.cos(a) * 0.49, -0.045, 0.5 + math.sin(a) * 0.49), (math.cos(a) * 0.49, 0.045, 0.5 + math.sin(a) * 0.49), 0.004, 0.004, STEEL, seg=4)
     for k in range(12):  # attachment points for the gondolas, and lamps
         a = 2 * PI * k / 12
-        b.sphere((math.cos(a) * 0.47, 0, 0.5 + math.sin(a) * 0.47), (0.014, 0.014, 0.014), lin("#ffe9a8"), seg=5, rings=3)
+        b.sphere((math.cos(a) * 0.49, 0, 0.5 + math.sin(a) * 0.49), (0.014, 0.014, 0.014), lin("#ffe9a8"), seg=5, rings=3)
     b.cylinder((0, -0.07, 0.5), (0, 0.07, 0.5), 0.035, 0.035, DARK, seg=10)
     return b.finish("fair_ferris_wheel", BUDGET["fair_ferris_wheel"], 0.15)
 

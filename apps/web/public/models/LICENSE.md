@@ -113,3 +113,4 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_stepped_tower.glb` | New York Skyline building variant 14 | 3600 |
 | `city_garage.glb` | New York Skyline building variant 15 | 3600 |
 | `city_townhouse_row.glb` | New York Skyline building variant 16 | 3000 |
+| `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |

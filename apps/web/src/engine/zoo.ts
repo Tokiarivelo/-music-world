@@ -9,12 +9,16 @@ import type { ZooEstate } from './city';
 export type ZooKind = 'zoo_gate' | 'stone_wall' | 'rail_fence' | 'elephant' | 'giraffe' | 'zebra' | 'lion' | 'stone_fountain' | 'park_bench';
 
 export interface ZooItem {
-  readonly kind: ZooKind;
+  readonly kind: string;
   readonly x: number;
   readonly z: number;
   readonly yaw: number;
   /** Uniform scale: the longest horizontal side of the model, in plate metres. */
   readonly size: number;
+  /** Continuous motion on the audio clock (funfair rides): turn speed in rad/s about the vertical axis (`'y'`) or the model's horizontal axle (`'z'`, through height `pivot`). */
+  readonly spin?: { readonly rate: number; readonly axis: 'y' | 'z'; readonly pivot?: number };
+  /** A piece that rides a circle (gondolas): the circle centre in the item's frame, its radius, phase and rate (rad/s). */
+  readonly orbit?: { readonly cy: number; readonly radius: number; readonly phase: number; readonly rate: number };
 }
 
 /** How far inside the estate edge the wall stands, the gate width, one wall piece, one pen side. */

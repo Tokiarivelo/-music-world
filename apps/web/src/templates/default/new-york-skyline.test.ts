@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { funfairLayout } from '@/engine/funfair';
 import { BUILDING_VARIANTS, cityOf, templateHasCity } from '@/engine/city';
 import { templateIsCity } from '@/engine/town';
 import { TemplateSchema } from '@/templates/generated';
@@ -28,6 +29,26 @@ describe('new-york-skyline featured template', () => {
     expect(new Set(Object.values(models)).size).toBe(17);
   });
 
+  it('has a funfair block with every ride inside its estate, the wheel and the carousel turning, and a model file per kind', () => {
+    const city = cityOf(NY, 1)!;
+    expect(city.funfair).not.toBeNull();
+    const f = city.funfair!;
+    const items = funfairLayout(f);
+    const kinds = new Set(items.map((i) => i.kind));
+    for (const k of ['fair_gate', 'fair_ferris_frame', 'fair_ferris_wheel', 'fair_ferris_gondola', 'fair_carousel', 'fair_coaster', 'fair_drop_tower', 'fair_big_top']) {
+      expect(kinds.has(k), k).toBe(true);
+      expect(existsSync(join(process.cwd(), 'public/models', `${k}.glb`))).toBe(true);
+    }
+    expect(items.filter((i) => i.kind === 'fair_ferris_gondola')).toHaveLength(12);
+    expect(items.filter((i) => i.spin).map((i) => i.kind).sort()).toEqual(['fair_carousel', 'fair_ferris_wheel']);
+    for (const i of items) {
+      expect(i.x).toBeGreaterThan(f.x0 - 1e-6);
+      expect(i.x).toBeLessThan(f.x1 + 1e-6);
+      expect(i.z).toBeGreaterThan(f.z0 - 1e-6);
+      expect(i.z).toBeLessThan(f.z1 + 1e-6);
+    }
+  });
+
   it('Living City keeps its four old variants and only five authored ones', () => {
     expect(Object.keys(buildingModelsOf('living-city'))).toHaveLength(5);
   });
@@ -49,6 +70,6 @@ describe('new-york-skyline featured template', () => {
     const w = lot.plot!.x1 - lot.plot!.x0;
     expect(w).toBeGreaterThan(2.2);
     expect(w).toBeLessThan(3.4);
-    expect(city.lots.length).toBeGreaterThan(100);
+    expect(city.lots.length).toBeGreaterThan(90);
   });
 });
