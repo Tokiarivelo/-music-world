@@ -500,5 +500,7 @@
   "model.morphs": "Formes (shape keys)",
   "model.morph": "{name} {value}",
   "model.resetSettings": "Réinitialiser les réglages du modèle",
-  "model.anchors": "Ancres (poignées jaunes) : {names}"
+  "model.anchors": "Ancres (poignées jaunes) : {names}",
+  "variants.morph": "Forme {name}",
+  "variants.morphHint": "Remplace le poids du modèle pour cet aspect (0 = garder le réglage du modèle)."
 }

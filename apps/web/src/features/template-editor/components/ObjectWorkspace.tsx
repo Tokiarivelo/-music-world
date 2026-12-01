@@ -273,7 +273,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
           </Section>
           {modelMode && block ? <ModelSettings block={block} morphNames={loaded?.morphNames ?? []} anchorNames={anchors.map((a) => a.name)} onChange={changeModel} /> : null}
           {modelMode && block ? <ModelInspector block={block} selection={selection} materials={modelMaterials} onChange={changeModel} /> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
-          <VariantsPanel draft={draft} update={history.edit} index={index} />
+          <VariantsPanel draft={draft} update={history.edit} index={index} morphNames={modelMode ? loaded?.morphNames : undefined} />
         </aside>
       </div>
       <WorkspaceStatusBar stats={stats} parts={nodes.length} selectedName={selected?.name ?? null} selectedCount={selection.length} tool={settings.tool} snapOn={snapOn} />

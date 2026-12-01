@@ -1149,6 +1149,20 @@
           "minimum": 0,
           "title": "Jitter",
           "type": "number"
+        },
+        "morphs": {
+          "default": {},
+          "description": "Shape key weights laid over the recipe's `model.morphs` for this look: instances wear the looks in turn.",
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[A-Za-z0-9_.-]{1,48}$": {
+              "maximum": 2,
+              "minimum": -1,
+              "type": "number"
+            }
+          },
+          "title": "Morphs",
+          "type": "object"
         }
       },
       "required": [

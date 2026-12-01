@@ -24,6 +24,16 @@ export function paletteRoleOf(material: string): string | null {
   return material.startsWith(PALETTE_MATERIAL_PREFIX) ? material.slice(PALETTE_MATERIAL_PREFIX.length) : null;
 }
 
+/**
+ * The looks of a model recipe that differ by shape keys (spec 13-authored-models 2.6): one block per recipe variant, with the
+ * variant's `morphs` laid over the block's own. Empty when no variant has a shape key weight, so a recipe without presets
+ * keeps its single draw call. Instance slot `s` wears look `s % length`, each look being one InstancedMesh.
+ */
+export function morphPresets(block: ModelBlock | null | undefined, variants: readonly { morphs?: Readonly<Record<string, number>> }[] | undefined): ModelBlock[] {
+  if (!block || !variants || variants.length < 2 || !variants.some((v) => v.morphs && Object.keys(v.morphs).length > 0)) return [];
+  return variants.map((v) => ({ ...block, morphs: { ...block.morphs, ...(v.morphs ?? {}) } }));
+}
+
 /** The catalog spec of a kind with the recipe's `model` block laid over it, field by field. */
 export function modelSpecOf(base: ModelSpec | undefined, block: ModelBlock | null | undefined): ModelSpec | undefined {
   if (!block) return base;

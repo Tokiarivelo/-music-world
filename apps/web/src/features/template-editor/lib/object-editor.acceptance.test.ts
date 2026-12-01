@@ -19,7 +19,7 @@ describe('object editor acceptance', () => {
 
     const saved = TemplateSchema.parse(JSON.parse(JSON.stringify(t)));
     const recipe = saved.recipes[index] as Recipe;
-    expect(recipe.variants).toEqual([{ name: 'Tall', height: 1.4, jitter: 0.2 }]);
+    expect(recipe.variants).toEqual([{ name: 'Tall', height: 1.4, jitter: 0.2, morphs: {} }]);
     expect(recipe.nodes![0]!.material).toMatchObject({ color: '#cc3322', texture: 'brick' });
     expect(diffRecipe(stockOf(recipe)!, recipe)).toMatchObject({ changed: 1, variants: 1 });
   });

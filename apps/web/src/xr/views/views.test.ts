@@ -142,6 +142,37 @@ describe('recipe kinds (05-ai-world-director task 6.3)', () => {
   });
 });
 
+describe('recipe shape key looks (13-authored-models 2.6)', () => {
+  const model = { file: 'elephant', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, morphs: {} };
+  const recipe = (variants: object[]) =>
+    ({ name: 'tower', parts: [], nodes: [], model, variants, budget: { maxTriangles: 2000 } }) as unknown as NonNullable<typeof DEFAULT_TEMPLATE.recipes>[number];
+  const world = (variants: object[]) => ({
+    ...DEFAULT_TEMPLATE,
+    fx: { ...DEFAULT_TEMPLATE.fx, material: 'polished' as const },
+    mappings: [{ ...DEFAULT_TEMPLATE.mappings[0]!, spawn: 'recipe:tower' }],
+    zones: [],
+    recipes: [recipe(variants)],
+  });
+  const looks = (view: StructureView) => view.object.children.filter((c) => c.name.startsWith('structures:recipe:tower'));
+
+  it('draws one InstancedMesh per look and deals the slots out in turn', () => {
+    const view = new StructureView(buildSpawnPlan(demo, world([{ name: 'a' }, { name: 'b', morphs: { haut: 1 } }, { name: 'c', morphs: { large: 1 } }]), 1));
+    expect(looks(view).length).toBe(3);
+    const meshes = [0, 1, 2, 3, 4, 5].map((s) => view.meshFor('recipe:tower', s));
+    expect(new Set(meshes).size).toBe(3);
+    expect(meshes[3]).toBe(meshes[0]);
+    expect(meshes[4]).toBe(meshes[1]);
+    // The budget counts one draw call per look: two more than the same recipe with no shape key presets.
+    const plain = new StructureView(buildSpawnPlan(demo, world([{ name: 'a' }, { name: 'b' }, { name: 'c' }]), 1));
+    expect(view.drawCalls()).toBe(plain.drawCalls() + 2);
+  });
+
+  it('keeps one draw call when no variant sets a shape key', () => {
+    const view = new StructureView(buildSpawnPlan(demo, world([{ name: 'a', height: 1 }, { name: 'b', height: 1.2 }]), 1));
+    expect(looks(view).length).toBe(1);
+  });
+});
+
 /** City ground, water, bridges, poles and lamps (5), the eight extra building variants (8), scaffolding and cranes (2). */
 const CITY_DRAW_CALLS = 21; // plus the road mesh of the boulevards
 

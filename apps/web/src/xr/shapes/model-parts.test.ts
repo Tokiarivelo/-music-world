@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bakeModel, paletteRoleOf } from './model-bake';
 import { anchorOf } from './model-anchors';
+import { morphPresets } from './model-bake';
 import { modelPartsOf, parseModelParts, partsOfScene } from './model-parts';
 
 describe('model parts (13-authored-models 1.3)', () => {
@@ -192,5 +193,15 @@ describe('Blender parameters (13-authored-models 2.5)', () => {
     box.computeBoundingBox();
     expect(tip[0]).toBeGreaterThan(0.5 * box.boundingBox!.max.x);
     expect(tip[1]).toBeLessThan(0.4 * box.boundingBox!.max.y);
+  });
+});
+
+describe('morphPresets (13-authored-models 2.6)', () => {
+  const block = { file: 'x', forward: 'x' as const, flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, morphs: { gros: 0.5, haut: 0.2 } };
+  it('lays each variant over the block weights, and is empty without presets', () => {
+    expect(morphPresets(block, [{}, { morphs: { haut: 1 } }]).map((b) => b.morphs)).toEqual([{ gros: 0.5, haut: 0.2 }, { gros: 0.5, haut: 1 }]);
+    expect(morphPresets(block, [{ morphs: {} }, { morphs: {} }])).toEqual([]);
+    expect(morphPresets(block, [{ morphs: { haut: 1 } }])).toEqual([]); // one look is the recipe itself
+    expect(morphPresets(null, [{ morphs: { haut: 1 } }, {}])).toEqual([]);
   });
 });

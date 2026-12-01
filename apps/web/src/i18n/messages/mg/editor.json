@@ -500,5 +500,7 @@
   "model.morphs": "Endrika (shape keys)",
   "model.morph": "{name} {value}",
   "model.resetSettings": "Averina ny fanamboarana ny maodely",
-  "model.anchors": "Tsipika (tanana mavo): {names}"
+  "model.anchors": "Tsipika (tanana mavo): {names}",
+  "variants.morph": "Endrika {name}",
+  "variants.morphHint": "Solon’ny lanjan’ny maodely amin’ity endrika ity (0 = tehirizina ny fanamboarana ny maodely)."
 }

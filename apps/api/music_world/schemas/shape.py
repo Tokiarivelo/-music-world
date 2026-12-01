@@ -206,6 +206,11 @@ class ShapeBudget(ContractModel):
     )
 
 
+MAX_MODEL_MORPHS = 8
+ModelMorphName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,48}$")]
+MorphWeights = dict[ModelMorphName, Annotated[float, Field(ge=-1, le=2)]]
+
+
 class RecipeVariant(ContractModel):
     """One look of a recipe (a house type): a height factor and a colour jitter range."""
 
@@ -214,14 +219,17 @@ class RecipeVariant(ContractModel):
     jitter: float = Field(
         default=0, ge=0, le=0.5, description="Colour jitter: lightness varies by up to +/- this share."
     )
+    morphs: MorphWeights = Field(
+        default={},
+        max_length=MAX_MODEL_MORPHS,
+        description="Shape key weights laid over the recipe's `model.morphs` for this look: instances wear the looks in turn.",
+    )
 
 
 MAX_VARIANTS = 9
 MAX_MODEL_OVERRIDES = 32
-MAX_MODEL_MORPHS = 8
 ModelFile = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,48}$")]
 ModelPartName = Annotated[str, StringConstraints(min_length=1, max_length=64)]
-ModelMorphName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,48}$")]
 
 
 class ModelOverride(ContractModel):
@@ -247,7 +255,7 @@ class ModelBlock(ContractModel):
     overrides: dict[ModelPartName, ModelOverride] = Field(
         default={}, max_length=MAX_MODEL_OVERRIDES, description="Edits keyed by the name of a mesh of the GLB."
     )
-    morphs: dict[ModelMorphName, Annotated[float, Field(ge=-1, le=2)]] = Field(
+    morphs: MorphWeights = Field(
         default={},
         max_length=MAX_MODEL_MORPHS,
         description="Weight of each shape key of the GLB, by name (0 = unchanged, 1 = full shape key). Unknown names are ignored.",

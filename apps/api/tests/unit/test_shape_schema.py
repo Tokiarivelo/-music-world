@@ -265,3 +265,11 @@ def test_model_morphs_are_bounded_and_named() -> None:
     for bad in ({"gros": 3}, {"gros": -2}, {"bad name": 1}, {f"m{i}": 0 for i in range(9)}):
         with pytest.raises(ValidationError):
             ShapeRecipe.model_validate({**base, "model": {"file": "elephant", "morphs": bad}})
+
+
+def test_variant_morph_presets_are_bounded() -> None:
+    base = {"name": "tall", "model": {"file": "elephant"}}
+    ok = ShapeRecipe.model_validate({**base, "variants": [{"name": "a"}, {"name": "b", "morphs": {"haut": 1}}]})
+    assert ok.variants[0].morphs == {} and ok.variants[1].morphs == {"haut": 1}
+    with pytest.raises(ValidationError):
+        ShapeRecipe.model_validate({**base, "variants": [{"name": "a", "morphs": {"haut": 5}}]})

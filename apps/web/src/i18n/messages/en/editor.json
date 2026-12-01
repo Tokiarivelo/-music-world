@@ -500,5 +500,7 @@
   "model.morphs": "Shape keys",
   "model.morph": "{name} {value}",
   "model.resetSettings": "Reset the model settings",
-  "model.anchors": "Anchors (yellow handles): {names}"
+  "model.anchors": "Anchors (yellow handles): {names}",
+  "variants.morph": "Shape key {name}",
+  "variants.morphHint": "Replaces the model's weight for this look (0 = keep the model setting)."
 }
