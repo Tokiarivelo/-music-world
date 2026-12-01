@@ -559,5 +559,18 @@
   "parts.resetGenerator": "Retour à la forme intégrée",
   "parts.groupColor": "Couleur du groupe {name}",
   "parts.groupNoColor": "Couleur propre",
-  "tools.operationFallback": "Ce maillage n’est pas une surface fermée : la coupe est dessinée comme un ajout."
+  "tools.operationFallback": "Ce maillage n’est pas une surface fermée : la coupe est dessinée comme un ajout.",
+  "vertex.title": "Sommets",
+  "vertex.start": "Éditer les sommets",
+  "vertex.stop": "Arrêter l’édition des sommets",
+  "vertex.hint": "Cliquez un point pour le sélectionner (maj ajoute), puis tirez les flèches. Sélectionnés : {count}.",
+  "vertex.radius": "Portée {value}",
+  "vertex.falloff": "Atténuation",
+  "vertex.falloff.smooth": "Douce",
+  "vertex.falloff.linear": "Linéaire",
+  "vertex.falloff.none": "Aucune (tous pareil)",
+  "vertex.symmetry": "Miroir gauche-droite (x)",
+  "vertex.clear": "Tout désélectionner",
+  "vertex.budget": "Maillage {mesh} triangles, objet {total} / {max}.",
+  "vertex.overBudget": "Budget dépassé ({total} / {max}) : le déplacement est refusé tant que vous n’enlevez pas de triangles."
 }

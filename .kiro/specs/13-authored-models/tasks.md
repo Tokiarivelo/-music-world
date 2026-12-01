@@ -107,13 +107,13 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 7 — Soft vertex edit (`phase-K07-vertex-edit`)
 
-- [ ] 7.1 Pure `moveVertices(mesh, selection, delta, falloff)` with symmetry (x mirror), undo-friendly, tests
+- [x] 7.1 Pure `moveVertices(mesh, selection, delta, falloff)` with symmetry (x mirror), undo-friendly, tests
   - _Requirements: 14_
-- [ ] 7.2 Stage tool: vertex picking, move with soft falloff, symmetry toggle, history
+- [x] 7.2 Stage tool: vertex picking, move with soft falloff, symmetry toggle, history
   - _Requirements: 14_
-- [ ] 7.3 Triangle budget guard and live counter while editing a mesh node
+- [x] 7.3 Triangle budget guard and live counter while editing a mesh node
   - _Requirements: 14, 16_
-- [ ] 7.4 Docs, handoff, tick, PR merged
+- [x] 7.4 Docs, handoff, tick, PR merged
 
 ## Phase 8 — Generated structures (`phase-K08-generator-params`)
 

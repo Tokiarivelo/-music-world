@@ -24,3 +24,24 @@ export function drawCallEstimate(template: Template): number {
   const used = templateObjects(template).filter((o) => o.usage.mappings + o.usage.scenery + o.usage.zones > 0).length;
   return BASE_DRAW_CALLS + used;
 }
+
+/** Live figures of the mesh being edited vertex by vertex: its own triangles and the recipe's total against the budget. */
+export interface MeshBudget {
+  readonly meshTriangles: number;
+  readonly triangles: number;
+  readonly max: number;
+  /** A move is refused while the recipe is over its budget: editing never makes an over-budget recipe stay in the world. */
+  readonly allowed: boolean;
+}
+
+export function meshBudget(recipe: Recipe, nodeId: string, palette: Template['palette']): MeshBudget {
+  const node = (recipe.nodes ?? []).find((n) => n.id === nodeId);
+  // the builder refuses a recipe over its budget (0 triangles), so the real count is taken with the largest budget there is
+  const triangles = liveTriangles({ ...recipe, budget: { ...recipe.budget, maxTriangles: 2000 } }, palette);
+  const max = recipe.budget.maxTriangles;
+  return { meshTriangles: node ? meshTriangleCount(node) : 0, triangles, max, allowed: triangles <= max };
+}
+
+function meshTriangleCount(node: { mesh?: { indices: string } | null }): number {
+  return node.mesh ? Math.floor((atob(node.mesh.indices).length) / 6) : 0;
+}

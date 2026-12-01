@@ -16,6 +16,9 @@ import {
   addNode, arrayNode, deleteNode, duplicateNode, effectiveRoots, MAX_NODES, mirrorNode, nudgeNode, radialArrayNode, resetNodeTransform, toggleHidden, updateNodes,
   type Axis, type NodePrimitive, type PartNode, type TransformPart,
 } from '../lib/node-model';
+import { DEFAULT_VERTEX_SETTINGS, moveNodeVertices, vertexWorldPoints, type VertexSettings } from '../lib/vertex-edit';
+import { VertexPanel } from './VertexPanel';
+import { meshBudget } from '../lib/budget-model';
 import { copyBuiltinAsMesh, copyStockAsRecipe, isGeneratorKind, recipeOf, resetBuiltinKind } from '../lib/object-source';
 import { kindRecipe } from '@/xr/shapes/builtin-shapes';
 import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/object-stage';
@@ -62,6 +65,9 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
   const [stats, setStats] = useState<StageStats>(NO_STATS);
   const [help, setHelp] = useState(false);
   const [bakeError, setBakeError] = useState<string | null>(null);
+  const [vertexOn, setVertexOn] = useState(false);
+  const [vertexSettings, setVertexSettings] = useState<VertexSettings>(DEFAULT_VERTEX_SETTINGS);
+  const [vertexPicked, setVertexPicked] = useState<readonly number[]>([]);
   const [request, setRequest] = useState<StageRequest | null>(null);
   const recipe = index >= 0 ? draft.recipes[index] ?? null : null;
   const nodes = useMemo<readonly PartNode[]>(() => recipe?.nodes ?? NO_NODES, [recipe]);
@@ -89,6 +95,17 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
   const selection = useMemo(() => picked.filter((id) => (modelMode ? modelNames.includes(id) : nodes.some((n) => n.id === id))), [picked, nodes, modelMode, modelNames]);
   const selected = modelMode ? null : nodes.find((n) => n.id === selection[selection.length - 1]) ?? null;
   const roots = useMemo(() => (modelMode ? [] : effectiveRoots(nodes, selection)), [nodes, selection, modelMode]);
+  /** The vertex tool works on the selected mesh node only; it stops when another part is selected. */
+  const vertexNode = !modelMode && vertexOn && selected?.primitive === 'mesh' ? selected : null;
+  const vertexEdit = useMemo(
+    () => (vertexNode ? { id: vertexNode.id, points: vertexWorldPoints(nodes, vertexNode.id), selected: vertexPicked } : null),
+    [vertexNode, nodes, vertexPicked],
+  );
+  const vertexBudget = useMemo(() => (vertexNode && recipe ? meshBudget(recipe, vertexNode.id, draft.palette) : undefined), [vertexNode, recipe, draft.palette]);
+  const pickVertex = useCallback(
+    (at: number | null, additive: boolean) => setVertexPicked((cur) => (at === null ? (additive ? cur : []) : additive ? (cur.includes(at) ? cur.filter((v) => v !== at) : [...cur, at]) : [at])),
+    [],
+  );
   const changeModel = useCallback((next: ModelBlock) => history.edit((d) => updateModel(d, index, next)), [history, index]);
   const transformModel = useCallback((ids: string[], delta: GizmoDelta) => block && changeModel(applyDeltaTo(block, ids, delta, modelSideOf)), [block, changeModel, modelSideOf]);
   const pick = useCallback(
@@ -246,7 +263,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               base={draft.palette.primary}
               accent={draft.palette.accent}
               selection={selection}
-              settings={stageSettings}
+              settings={vertexNode ? { ...stageSettings, tool: 'translate' } : stageSettings}
               request={request}
               modelKind={kind}
               modelParts={baked}
@@ -255,6 +272,9 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               onPick={pick}
               onBox={box}
               onMarquee={() => undefined}
+              vertexEdit={vertexEdit}
+              onVertexPick={pickVertex}
+              onVertexMove={(d) => vertexNode && vertexBudget?.allowed !== false && change(moveNodeVertices(nodes, vertexNode.id, vertexPicked, { x: d[0], y: d[1], z: d[2] }, vertexSettings))}
               onTransform={(next) => change(next)}
               onStats={setStats}
             />
@@ -294,6 +314,17 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               <PartOutliner nodes={nodes} selection={selection} onSelect={pick} onChange={change} />
             )}
           </Section>
+          {!modelMode && selected?.primitive === 'mesh' && (
+            <VertexPanel
+              active={vertexNode !== null}
+              settings={vertexSettings}
+              selectedCount={vertexPicked.length}
+              budget={vertexBudget}
+              onToggle={() => { setVertexOn((on) => !on); setVertexPicked([]); }}
+              onSettings={setVertexSettings}
+              onClear={() => setVertexPicked([])}
+            />
+          )}
           <Section title={t('workspace.budget')}>
             <BudgetMeter draft={draft} recipe={recipe} />
           </Section>

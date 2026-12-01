@@ -559,5 +559,18 @@
   "parts.resetGenerator": "Back to the built-in shape",
   "parts.groupColor": "Colour of the group {name}",
   "parts.groupNoColor": "Own colour",
-  "tools.operationFallback": "This mesh is not a closed surface, so the cut is drawn as an addition."
+  "tools.operationFallback": "This mesh is not a closed surface, so the cut is drawn as an addition.",
+  "vertex.title": "Vertices",
+  "vertex.start": "Edit vertices",
+  "vertex.stop": "Stop editing vertices",
+  "vertex.hint": "Click a point to select it (shift adds), then drag the arrows. Selected: {count}.",
+  "vertex.radius": "Reach {value}",
+  "vertex.falloff": "Fade",
+  "vertex.falloff.smooth": "Smooth",
+  "vertex.falloff.linear": "Linear",
+  "vertex.falloff.none": "None (all the same)",
+  "vertex.symmetry": "Mirror left and right (x)",
+  "vertex.clear": "Deselect all",
+  "vertex.budget": "Mesh {mesh} triangles, object {total} / {max}.",
+  "vertex.overBudget": "Over budget ({total} / {max}): moving is refused until you remove triangles."
 }

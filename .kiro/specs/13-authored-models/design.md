@@ -165,3 +165,9 @@ pieces are editable, not their layout rules.
 - Baking: `mesh-bake.ts` (`bakeToMesh`, `bakePiecesToMesh`). Editor: `object-source.ts` (`copyBuiltinAsMesh`, `resetBuiltinKind`), outliner group rows, `setMeshGroupColor`.
 - Boolean: a union / subtract that involves a mesh runs only when both solids are closed (`isManifold`); otherwise it is drawn as an addition and the inspector says so.
 - Open: soft vertex edit is phase 7.
+
+## As built (phase 7, `phase-K07-vertex-edit`)
+
+- `mesh-edit.ts`: `moveVertices(mesh, selection, delta, { radius, falloff, symmetry })` (a vertex follows its nearest handle with weight `falloffWeight`; with symmetry the vertex facing a selected one across x = 0 moves mirrored), `mirrorVertex`, `vertexPositions`.
+- `lib/vertex-edit.ts`: object-space points of a mesh node, `pickVertexOnRay`, `toLocalDelta` (through the node's place and size), `moveNodeVertices`, `selectionCentre`. Stage: `setVertexEdit`, callbacks `onVertexPick` / `onVertexMove`; the marquee is off while the tool is on.
+- `budget-model.ts` `meshBudget`: moves are refused while the recipe is over its triangle budget. A move never changes the triangle count.

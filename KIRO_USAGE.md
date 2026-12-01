@@ -402,3 +402,7 @@ repository:
 ## 2026-12-01 — Authored models, phase 6 (Claude Code, phase K06)
 
 - Spec 13 tasks 6.1–6.5: `mesh` node, `bakeToMesh`, Convert to mesh / Back to the built-in shape, face-group colours, boolean fallback note. No hook fired; nothing seen on a headset.
+
+## 2026-12-01 — Authored models, phase 7 (Claude Code, phase K07)
+
+- Spec 13 tasks 7.1–7.3: `moveVertices`, vertex tool in the stage with history, triangle counter and over-budget guard. No hook fired; nothing seen on a headset.
