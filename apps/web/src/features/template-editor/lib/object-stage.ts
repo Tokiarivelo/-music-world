@@ -28,6 +28,8 @@ import {
   Vector3,
   WebGLRenderer,
   Float32BufferAttribute,
+  Points,
+  PointsMaterial,
   LinearSRGBColorSpace,
   Material,
   WebGLRenderTarget,
@@ -40,6 +42,7 @@ import { applyGizmoDelta, worldPoseOf, type GizmoPose } from './gizmo-math';
 import { effectiveRoots, subtreeIds, type PartNode } from './node-model';
 import type { GizmoDelta } from './model-edit';
 import { triangleTouchesRect, type Rect } from './rect-hit';
+import { pickVertexOnRay, selectionCentre } from './vertex-edit';
 
 /**
  * The 3D stage of the object workspace (spec 12, phase 6): a Blender-like viewport on the part tree. Framework free (no
@@ -65,6 +68,17 @@ export interface StageCallbacks {
   onStats(stats: StageStats): void;
   /** A gizmo drag ended on authored-model parts (`setModelParts`): the delta to add to their overrides. */
   onModelTransform?(ids: string[], delta: GizmoDelta): void;
+  /** Vertex tool: a click picked this vertex of the mesh node (`null`: the click hit none). */
+  onVertexPick?(index: number | null, additive: boolean): void;
+  /** Vertex tool: a gizmo drag ended; the object-space move to give the selected vertices. */
+  onVertexMove?(delta: [number, number, number]): void;
+}
+
+/** The mesh node being edited vertex by vertex: its vertices in object space (three numbers each) and the selected ones. */
+export interface VertexEdit {
+  readonly id: string;
+  readonly points: Float64Array;
+  readonly selected: readonly number[];
 }
 
 export interface StageStats {
@@ -132,6 +146,9 @@ export class ObjectStage {
   private readonly anchorHandles = new Group();
   /** True while the parts drawn are the meshes of an authored model (ids are GLB mesh names, `nodes` is empty). */
   private modelMode = false;
+  /** Vertex tool state (`setVertexEdit`) and the points drawn for it. */
+  private vertexEdit: VertexEdit | null = null;
+  private vertexPoints: Points | null = null;
   private readonly grid = new GridHelper(4, 80, 0x888888, 0x444444);
   private readonly axes = new Group();
   private readonly raycaster = new Raycaster();
@@ -283,6 +300,32 @@ export class ObjectStage {
     this.invalidate();
   }
 
+  /** Turns the vertex tool on for a mesh node (its vertices are drawn as points and picked), or off with `null`. */
+  setVertexEdit(edit: VertexEdit | null): void {
+    this.vertexEdit = edit;
+    if (this.vertexPoints) {
+      this.scene.remove(this.vertexPoints);
+      this.vertexPoints.geometry.dispose();
+      (this.vertexPoints.material as PointsMaterial).dispose();
+      this.vertexPoints = null;
+    }
+    if (edit && edit.points.length > 0) {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new Float32BufferAttribute(Float32Array.from(edit.points), 3));
+      const colors = new Float32Array(edit.points.length);
+      const chosen = new Set(edit.selected);
+      for (let i = 0; i * 3 < colors.length; i += 1) colors.set(chosen.has(i) ? [1, 0.82, 0.25] : [0.55, 0.85, 1], i * 3);
+      g.setAttribute('color', new Float32BufferAttribute(colors, 3));
+      const material = new PointsMaterial({ size: 7, sizeAttenuation: false, vertexColors: true, depthTest: false, transparent: true });
+      this.vertexPoints = new Points(g, material);
+      this.vertexPoints.renderOrder = 11;
+      this.vertexPoints.raycast = () => undefined;
+      this.scene.add(this.vertexPoints);
+    }
+    this.attachGizmo();
+    this.invalidate();
+  }
+
   private get primary(): string | null {
     return this.selection[this.selection.length - 1] ?? null;
   }
@@ -354,6 +397,7 @@ export class ObjectStage {
     this.gizmo.removeEventListener('dragging-changed', this.onDragging);
     this.gizmo.dispose();
     this.setAnchors([]);
+    this.setVertexEdit(null);
     this.orbit.removeEventListener('change', this.invalidate);
     this.orbit.dispose();
     this.clearParts();
@@ -475,6 +519,21 @@ export class ObjectStage {
 
   /** The gizmo sits on the selected part, at its object-space pose. Nothing in `select` mode. */
   private attachGizmo(): void {
+    if (this.vertexEdit) {
+      const centre = selectionCentre(this.vertexEdit.points, this.vertexEdit.selected);
+      if (!centre || this.settings.tool !== 'translate') {
+        this.gizmo.detach();
+        return;
+      }
+      this.pivot.position.set(centre.x, centre.y, centre.z);
+      this.pivot.quaternion.set(0, 0, 0, 1);
+      this.pivot.scale.set(1, 1, 1);
+      this.pivot.updateMatrixWorld(true);
+      this.startMatrix.copy(this.pivot.matrixWorld);
+      this.startPose = { position: [centre.x, centre.y, centre.z], quaternion: [0, 0, 0, 1], scale: [1, 1, 1] };
+      if (this.gizmo.object !== this.pivot) this.gizmo.attach(this.pivot);
+      return;
+    }
     const pose = this.primary ? (this.modelMode ? this.modelPose(this.primary) : worldPoseOf(this.nodes, this.primary)) : null;
     if (!pose || this.settings.tool === 'select') {
       this.gizmo.detach();
@@ -502,7 +561,7 @@ export class ObjectStage {
 
   /** While dragging, the selected parts and their children follow the pivot (a preview; the edit lands on release). */
   private readonly onGizmoChange = (): void => {
-    if (this.gizmo.dragging && this.selection.length > 0) {
+    if (this.gizmo.dragging && !this.vertexEdit && this.selection.length > 0) {
       this.pivot.updateMatrixWorld(true);
       const delta = this.pivot.matrixWorld.clone().multiply(this.startMatrix.clone().invert());
       if (this.modelMode) for (const id of this.selection) this.parts.get(id)?.mesh.matrix.copy(delta);
@@ -513,6 +572,12 @@ export class ObjectStage {
 
   private readonly onDragging = (event: { value?: unknown }): void => {
     this.orbit.enabled = !event.value;
+    if (!event.value && this.vertexEdit) {
+      const p = this.pivot.position;
+      const [x, y, z] = this.startPose.position;
+      this.callbacks.onVertexMove?.([p.x - x, p.y - y, p.z - z]);
+      return;
+    }
     if (event.value || this.selection.length === 0) return;
     const mode = this.settings.tool;
     if (mode === 'select') return;
@@ -543,7 +608,7 @@ export class ObjectStage {
     this.down = { x: e.clientX, y: e.clientY };
     this.marquee = null;
     if (e.button !== 0 || this.gizmo.axis !== null) return;
-    const box = e.shiftKey || (this.settings.tool === 'select' && !e.altKey);
+    const box = !this.vertexEdit && (e.shiftKey || (this.settings.tool === 'select' && !e.altKey));
     if (box) {
       this.orbit.enabled = false;
       this.marquee = { x: e.clientX, y: e.clientY, additive: e.shiftKey || e.ctrlKey };
@@ -681,6 +746,13 @@ export class ObjectStage {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
+    if (this.vertexEdit) {
+      const ray = this.raycaster.ray;
+      const reach = 0.02 * this.camera.position.distanceTo(this.orbit.target);
+      const index = pickVertexOnRay(this.vertexEdit.points, ray.origin, ray.direction, reach);
+      this.callbacks.onVertexPick?.(index >= 0 ? index : null, e.shiftKey || e.ctrlKey);
+      return;
+    }
     const targets = [...this.parts.values()].filter((p) => p.mesh.visible).map((p) => p.mesh);
     const hit = this.raycaster.intersectObjects(targets, false)[0];
     this.callbacks.onPick((hit?.object.userData.id as string | undefined) ?? null, e.shiftKey || e.ctrlKey);

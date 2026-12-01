@@ -559,5 +559,16 @@
   "parts.resetGenerator": "Miverina amin’ny endrika voarafitra",
   "parts.groupColor": "Lokon’ny vondrona {name}",
   "parts.groupNoColor": "Loko manokana",
-  "tools.operationFallback": "Tsy sehatra mihidy io mesh io, ka ampiana fotsiny ny fanapahana."
+  "tools.operationFallback": "Tsy sehatra mihidy io mesh io, ka ampiana fotsiny ny fanapahana.",
+  "vertex.title": "Fiolahana",
+  "vertex.start": "Ovay ny fiolahana",
+  "vertex.stop": "Ajanony ny fanovana ny fiolahana",
+  "vertex.hint": "Tsindrio ny teboka iray hofidina (shift hanampy), avy eo sintony ny zana-tsipìka. Voafidy: {count}.",
+  "vertex.radius": "Elanelana {value}",
+  "vertex.falloff": "Fihenana",
+  "vertex.falloff.smooth": "Malefaka",
+  "vertex.falloff.linear": "Mahitsy",
+  "vertex.falloff.none": "Tsy misy (mitovy daholo)",
+  "vertex.symmetry": "Fitaratra havia-havanana (x)",
+  "vertex.clear": "Esory daholo ny fanendrena"
 }

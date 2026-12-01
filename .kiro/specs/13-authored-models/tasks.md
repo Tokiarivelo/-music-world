@@ -109,7 +109,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 - [x] 7.1 Pure `moveVertices(mesh, selection, delta, falloff)` with symmetry (x mirror), undo-friendly, tests
   - _Requirements: 14_
-- [ ] 7.2 Stage tool: vertex picking, move with soft falloff, symmetry toggle, history
+- [x] 7.2 Stage tool: vertex picking, move with soft falloff, symmetry toggle, history
   - _Requirements: 14_
 - [ ] 7.3 Triangle budget guard and live counter while editing a mesh node
   - _Requirements: 14, 16_

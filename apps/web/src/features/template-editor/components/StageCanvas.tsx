@@ -6,7 +6,7 @@ import { loadModelGeometry } from '@/xr/shapes/model-catalog';
 import type { PartPalette } from '@/xr/shapes/node-builder';
 import type { BakedPart } from '@/xr/shapes/model-bake';
 import type { PartNode } from '../lib/node-model';
-import { ObjectStage, type StageCallbacks, type StageSettings, type StageView } from '../lib/object-stage';
+import { ObjectStage, type StageCallbacks, type StageSettings, type StageView, type VertexEdit } from '../lib/object-stage';
 
 export type StageRequest = { n: number } & ({ type: 'view'; view: Exclude<StageView, 'free'> } | { type: 'frame'; ids: readonly string[] | null });
 
@@ -24,6 +24,8 @@ export interface StageCanvasProps extends StageCallbacks {
   modelParts?: readonly BakedPart[] | null;
   /** Named anchors of the authored model, shown as handles (model frame). */
   modelAnchors?: readonly { name: string; position: readonly [number, number, number] }[];
+  /** Vertex tool: the mesh node being edited, or null. */
+  vertexEdit?: VertexEdit | null;
 }
 
 const NO_ANCHORS: NonNullable<StageCanvasProps['modelAnchors']> = [];
@@ -38,15 +40,15 @@ function webglAvailable(): boolean {
 }
 
 /** Mounts the WebGL stage on a canvas and keeps it in step with the editor state. WebGL is checked: a note replaces the canvas when it is missing. */
-export function StageCanvas({ nodes, palette, base, accent, selection, settings, request, modelKind = null, modelParts = null, modelAnchors = NO_ANCHORS, onPick, onBox, onTransform, onModelTransform, onStats }: StageCanvasProps) {
+export function StageCanvas({ nodes, palette, base, accent, selection, settings, request, modelKind = null, modelParts = null, modelAnchors = NO_ANCHORS, vertexEdit = null, onPick, onBox, onTransform, onModelTransform, onVertexPick, onVertexMove, onStats }: StageCanvasProps) {
   const t = useT('editor');
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ObjectStage | null>(null);
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const callbacks = useRef<StageCallbacks>({ onPick, onBox, onMarquee: () => undefined, onTransform, onStats, onModelTransform });
+  const callbacks = useRef<StageCallbacks>({ onPick, onBox, onMarquee: () => undefined, onTransform, onStats, onModelTransform, onVertexPick, onVertexMove });
   useEffect(() => {
-    callbacks.current = { onPick, onBox, onMarquee: setMarquee, onTransform, onStats, onModelTransform };
-  }, [onPick, onBox, onTransform, onStats, onModelTransform]);
+    callbacks.current = { onPick, onBox, onMarquee: setMarquee, onTransform, onStats, onModelTransform, onVertexPick, onVertexMove };
+  }, [onPick, onBox, onTransform, onStats, onModelTransform, onVertexPick, onVertexMove]);
   const [supported] = useState(webglAvailable);
 
   useEffect(() => {
@@ -60,6 +62,8 @@ export function StageCanvas({ nodes, palette, base, accent, selection, settings,
       onTransform: (next, ids) => callbacks.current.onTransform(next, ids),
       onStats: (s) => callbacks.current.onStats(s),
       onModelTransform: (ids, delta) => callbacks.current.onModelTransform?.(ids, delta),
+      onVertexPick: (index, add) => callbacks.current.onVertexPick?.(index, add),
+      onVertexMove: (delta) => callbacks.current.onVertexMove?.(delta),
     });
     return () => {
       stage.current?.dispose();
@@ -74,6 +78,7 @@ export function StageCanvas({ nodes, palette, base, accent, selection, settings,
   }, [nodes, palette, base, accent, selection, modelParts]);
   useEffect(() => stage.current?.setAnchors(modelParts ? modelAnchors : []), [modelParts, modelAnchors]);
   useEffect(() => stage.current?.setSelection(selection), [selection]);
+  useEffect(() => stage.current?.setVertexEdit(vertexEdit), [vertexEdit, nodes]);
   useEffect(() => stage.current?.update(settings), [settings]);
   useEffect(() => {
     if (!modelKind || nodes.length > 0 || modelParts || !supported) {
