@@ -616,5 +616,7 @@
   "conventions.forward.bad": "The model is {x} long on x and {z} on z, but its length is set to the {axis} axis.",
   "conventions.size.ok": "Size {side} × {height} model units.",
   "conventions.size.bad": "The longest side is {side} model units: scale it in your modelling tool.",
-  "conventions.fix.forward": "Turn the length axis"
+  "conventions.fix.forward": "Turn the length axis",
+  "inventory.imported": "imported model",
+  "inventory.by": "by {author}"
 }

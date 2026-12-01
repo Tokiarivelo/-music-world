@@ -616,5 +616,7 @@
   "conventions.forward.bad": "Mirefy {x} amin'ny x sy {z} amin'ny z ny môdely, nefa ny halavany dia voafaritra amin'ny axe {axis}.",
   "conventions.size.ok": "Habe {side} × {height} singa môdely.",
   "conventions.size.bad": "{side} singa môdely ny lafiny lehibe indrindra: ovay ny refy ao amin'ny fitaovana fanaovana môdely.",
-  "conventions.fix.forward": "Ovay ny axe ny halavany"
+  "conventions.fix.forward": "Ovay ny axe ny halavany",
+  "inventory.imported": "môdely nalaina",
+  "inventory.by": "nataon'i {author}"
 }

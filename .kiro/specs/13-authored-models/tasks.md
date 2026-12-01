@@ -69,7 +69,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 8_
 - [ ] 4.3 `xr-verify`: imported model in IWER and on a Quest, perf budget, fallback when the file is missing
   - _Requirements: 6, 9_
-- [ ] 4.4 Thumbnails and inventory show imported and authored models with their origin and licence
+- [x] 4.4 Thumbnails and inventory show imported and authored models with their origin and licence
   - _Requirements: 7_
 - [ ] 4.5 End-to-end test: import a GLB → edit parts and morphs → save → play the world with it
   - _Requirements: 1–7_

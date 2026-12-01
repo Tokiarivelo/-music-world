@@ -34,6 +34,8 @@ export interface InventoryObject {
   readonly cityKind: 'building' | 'garden' | 'monument' | 'roadside' | null;
   /** An authored 3D model replaces the procedural shape at runtime. */
   readonly authored: boolean;
+  /** GLB the recipe of this object shows (`model.file`: a `/models` name, or `a_<hex>` for an imported one), if any. */
+  readonly modelFile: string | null;
   /** How the object can be edited (spec 13, 5.2): as parts, through parameters, as a model, or not yet. */
   readonly editState: EditState;
   readonly usage: ObjectUsage;
@@ -90,6 +92,7 @@ export function templateObjects(template: Template): InventoryObject[] {
       recipeIndex: recipeIndex !== null && recipeIndex >= 0 ? recipeIndex : null,
       cityKind: isCityKind(kind),
       authored: hasModel(kind) && standIn < 0, // an edited builtin is no longer drawn from its authored model
+      modelFile: recipeIndex !== null && recipeIndex >= 0 ? (recipes[recipeIndex]?.model?.file ?? null) : null,
       customised: standIn >= 0,
       editState: recipeIndex !== null && recipeIndex >= 0 ? 'parts' : (editabilityOf(kind)?.state ?? 'not-yet'),
       usage: u,

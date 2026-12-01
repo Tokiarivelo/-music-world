@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@/i18n';
 import type { Template } from '@/templates/generated';
 import { BUTTON, FOCUS } from '../consts/ui.consts';
 import { addEngineRecipe, engineRecipeKind } from '../lib/engine-recipe';
 import { engineObjects, templateObjects } from '../lib/inventory-model';
+import { fetchModelAssets, modelOriginOf, usesImportedModel, type ModelAssetInfo } from '../lib/model-origin';
 import { Section } from './fields/Section';
 import { EngineThumb } from './EngineThumb';
 import { ObjectThumb } from './ObjectThumb';
@@ -22,8 +23,23 @@ export function InventoryPanel({ draft, selected, onSelect, update }: InventoryP
   const t = useT('editor');
   const [onlyNotYet, setOnlyNotYet] = useState(false);
   const all = useMemo(() => templateObjects(draft), [draft]);
+  const originLabel = (o: (typeof all)[number]): string => {
+    const origin = modelOriginOf(o, assets);
+    if (origin?.kind === 'imported') return ` · ${t('inventory.imported')}${origin.license ? ` · ${origin.license}` : ''}${origin.author ? ` · ${t('inventory.by', { author: origin.author })}` : ''}`;
+    return origin?.kind === 'authored' ? ` · ${t('inventory.authored')}` : '';
+  };
   const objects = onlyNotYet ? all.filter((o) => o.editState === 'not-yet') : all;
   const engine = useMemo(() => engineObjects(draft), [draft]);
+  const [assets, setAssets] = useState<ReadonlyMap<string, ModelAssetInfo>>(new Map());
+  const importedUsed = useMemo(() => usesImportedModel(all), [all]);
+  useEffect(() => {
+    if (!importedUsed) return;
+    let alive = true;
+    void fetchModelAssets().then((m) => alive && setAssets(m));
+    return () => {
+      alive = false;
+    };
+  }, [importedUsed]);
   return (
     <>
     <Section title={t('inventory.title')}>
@@ -46,7 +62,7 @@ export function InventoryPanel({ draft, selected, onSelect, update }: InventoryP
                 <span className="truncate font-medium">{o.name}</span>
                 <span className="text-xs opacity-70">
                   {t(`inventory.role.${o.role}`)} · {t(`inventory.origin.${o.origin}`)}
-                  {o.authored ? ` · ${t('inventory.authored')}` : ''}
+                  {originLabel(o)}
                   {o.customised ? ` · ${t('inventory.customised')}` : ''}
                   {` · `}<span data-testid="edit-badge">{t(`inventory.edit.${o.editState}`)}</span>
                 </span>

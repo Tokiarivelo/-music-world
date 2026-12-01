@@ -1,4 +1,6 @@
 import { fitModel, loadModelGeometry, MODELS } from '@/xr/shapes/model-catalog';
+import { bakeModel, modelSpecOf, type ModelBlock } from '@/xr/shapes/model-bake';
+import { loadModelParts } from '@/xr/shapes/model-parts';
 
 export interface ModelMesh {
   /** Non-indexed triangle positions (x, y, z per vertex), fitted like the runtime instance (base at y = 0, length along +x). */
@@ -21,6 +23,19 @@ export async function loadModelMesh(kind: string): Promise<ModelMesh | null> {
   const raw = await loadModelGeometry(kind);
   if (!raw) return null;
   const g = fitModel(raw, spec, 1, 1);
+  const positions = Float32Array.from(g.getAttribute('position').array);
+  const colors = g.hasAttribute('color') ? Float32Array.from(g.getAttribute('color').array) : undefined;
+  g.dispose();
+  return { positions, colors };
+}
+
+/** The model of a recipe's `model` block (an authored file or an imported asset) with its edits, fitted like the world does; `null` when it cannot load. */
+export async function loadBlockMesh(block: ModelBlock, palette?: Record<string, string>): Promise<ModelMesh | null> {
+  const parts = await loadModelParts(block.file);
+  const raw = parts ? bakeModel(parts, block, palette) : null;
+  if (!raw) return null;
+  const g = fitModel(raw, modelSpecOf(undefined, block)!, 1, 1);
+  raw.dispose();
   const positions = Float32Array.from(g.getAttribute('position').array);
   const colors = g.hasAttribute('color') ? Float32Array.from(g.getAttribute('color').array) : undefined;
   g.dispose();

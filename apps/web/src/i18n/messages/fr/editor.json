@@ -616,5 +616,7 @@
   "conventions.forward.bad": "Le modèle fait {x} de long en x et {z} en z, mais sa longueur est réglée sur l’axe {axis}.",
   "conventions.size.ok": "Taille {side} × {height} unités du modèle.",
   "conventions.size.bad": "Le plus grand côté fait {side} unités du modèle : changez l’échelle dans votre outil de modélisation.",
-  "conventions.fix.forward": "Tourner l’axe de la longueur"
+  "conventions.fix.forward": "Tourner l’axe de la longueur",
+  "inventory.imported": "modèle importé",
+  "inventory.by": "par {author}"
 }
