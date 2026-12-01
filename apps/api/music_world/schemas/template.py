@@ -227,6 +227,25 @@ class Fx(ContractModel):
     )
 
 
+class BridgeParams(ContractModel):
+    """Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine default."""
+
+    tower_along: float | None = Field(default=None, ge=0.5, le=8)
+    tower_across: float | None = Field(default=None, ge=0.5, le=6)
+    tower_up: float | None = Field(default=None, ge=0.5, le=6)
+    pylon_up: float | None = Field(default=None, ge=0.5, le=4)
+    pylon_wide: float | None = Field(default=None, ge=0.5, le=4)
+    truss: float | None = Field(default=None, ge=0.01, le=0.5)
+    gate_along: float | None = Field(default=None, ge=0.3, le=2)
+    gate_up: float | None = Field(default=None, ge=0.3, le=2)
+
+
+class Generators(ContractModel):
+    """Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes."""
+
+    bridge: BridgeParams | None = None
+
+
 class GeneratedBy(ContractModel):
     """Which AI World Director run produced a template (05-ai-world-director requirement 1.4)."""
 
@@ -268,6 +287,7 @@ class WorldTemplate(ContractModel):
     layout: WorldLayout | None = Field(
         default=None, description="Object layout written by the director for this template's inventory."
     )
+    generators: Generators | None = Field(default=None, description="Overrides of the generated structures.")
     meta: TemplateMeta | None = None
 
     @model_validator(mode="after")

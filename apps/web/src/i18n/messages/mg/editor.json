@@ -525,5 +525,15 @@
   "model.resetSettings": "Averina ny fanamboarana ny maodely",
   "model.anchors": "Tsipika (tanana mavo): {names}",
   "variants.morph": "Endrika {name}",
-  "variants.morphHint": "Solon’ny lanjan’ny maodely amin’ity endrika ity (0 = tehirizina ny fanamboarana ny maodely)."
+  "variants.morphHint": "Solon’ny lanjan’ny maodely amin’ity endrika ity (0 = tehirizina ny fanamboarana ny maodely).",
+  "generators.bridge": "Tetezana",
+  "generators.reset": "Averina ny tetezana",
+  "generators.bridge.towerAlong": "Halavan’ny tilikambo",
+  "generators.bridge.towerAcross": "Sakan’ny tilikambo",
+  "generators.bridge.towerUp": "Haavon’ny tilikambo",
+  "generators.bridge.pylonUp": "Haavon’ny andry",
+  "generators.bridge.pylonWide": "Hatevin’ny andry",
+  "generators.bridge.truss": "Halaliny ny rafitra",
+  "generators.bridge.gateAlong": "Halavan’ny vavahady",
+  "generators.bridge.gateUp": "Haavon’ny vavahady"
 }

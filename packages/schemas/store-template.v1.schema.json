@@ -3,6 +3,126 @@
   "$id": "music-world.store-template.v1",
   "$comment": "GENERATED — do not edit. Source: apps/api/music_world/schemas (run `make schemas`).",
   "$defs": {
+    "BridgeParams": {
+      "additionalProperties": false,
+      "description": "Proportions of the landmark bridges (`BridgeSpec` in the web engine); a missing value keeps the engine default.",
+      "properties": {
+        "towerAlong": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toweralong"
+        },
+        "towerAcross": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toweracross"
+        },
+        "towerUp": {
+          "anyOf": [
+            {
+              "maximum": 6,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Towerup"
+        },
+        "pylonUp": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pylonup"
+        },
+        "pylonWide": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pylonwide"
+        },
+        "truss": {
+          "anyOf": [
+            {
+              "maximum": 0.5,
+              "minimum": 0.01,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Truss"
+        },
+        "gateAlong": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gatealong"
+        },
+        "gateUp": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gateup"
+        }
+      },
+      "title": "BridgeParams",
+      "type": "object"
+    },
     "Budget": {
       "additionalProperties": false,
       "properties": {
@@ -106,6 +226,25 @@
         "promptVersion"
       ],
       "title": "GeneratedBy",
+      "type": "object"
+    },
+    "Generators": {
+      "additionalProperties": false,
+      "description": "Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes.",
+      "properties": {
+        "bridge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BridgeParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Generators",
       "type": "object"
     },
     "InventoryEntry": {
@@ -1752,6 +1891,18 @@
           ],
           "default": null,
           "description": "Object layout written by the director for this template's inventory."
+        },
+        "generators": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Generators"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides of the generated structures."
         },
         "meta": {
           "anyOf": [

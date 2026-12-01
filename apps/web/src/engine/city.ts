@@ -450,8 +450,14 @@ export const templateHasZoo = (template: Pick<WorldTemplate, 'recipes'>): boolea
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
   const norm = URBAN_NORM[template.id];
-  return buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm); // the street grid is the only road network of a city
+  const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm); // the street grid is the only road network of a city
+  const own = template.generators?.bridge;
+  if (!own || Object.keys(own).length === 0) return city;
+  // The cached city is shared: the template's own proportions go on a copy (the bridge geometry reads `city.bridgeSpec` when drawn).
+  return { ...city, bridgeSpec: bridgeSpecOf(city.streetHalf, { ...norm?.bridge, ...definedOnly(own) }) };
 }
+
+const definedOnly = (o: Readonly<Record<string, number | null | undefined>>): Partial<BridgeSpec> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as Partial<BridgeSpec>;
 
 /** Big things that stand in the parks: equalizer needles, hills, crystals. */
 const MONUMENT_KINDS: ReadonlySet<string> = new Set(['spike', 'terrain_ridge', 'crystal', 'cluster']);

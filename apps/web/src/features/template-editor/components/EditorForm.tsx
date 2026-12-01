@@ -8,6 +8,7 @@ import { MappingsSection } from './MappingsSection';
 import { PaletteSection } from './PaletteSection';
 import { RecipesSection } from './RecipesSection';
 import { StaffSection } from './StaffSection';
+import { GeneratorsSection } from './GeneratorsSection';
 import { TerrainSection } from './TerrainSection';
 import { ZonesSection } from './ZonesSection';
 
@@ -35,6 +36,7 @@ export function EditorForm(props: SectionProps) {
       <IdentitySection {...props} />
       <PaletteSection {...props} />
       <TerrainSection {...props} />
+      <GeneratorsSection {...props} />
       <StaffSection {...props} />
       <EffectsSection {...props} />
       <RecipesSection {...props} />

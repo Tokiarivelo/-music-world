@@ -525,5 +525,15 @@
   "model.resetSettings": "Réinitialiser les réglages du modèle",
   "model.anchors": "Ancres (poignées jaunes) : {names}",
   "variants.morph": "Forme {name}",
-  "variants.morphHint": "Remplace le poids du modèle pour cet aspect (0 = garder le réglage du modèle)."
+  "variants.morphHint": "Remplace le poids du modèle pour cet aspect (0 = garder le réglage du modèle).",
+  "generators.bridge": "Ponts",
+  "generators.reset": "Réinitialiser les ponts",
+  "generators.bridge.towerAlong": "Longueur des tours",
+  "generators.bridge.towerAcross": "Largeur des tours",
+  "generators.bridge.towerUp": "Hauteur des tours",
+  "generators.bridge.pylonUp": "Hauteur des pylônes",
+  "generators.bridge.pylonWide": "Épaisseur des pylônes",
+  "generators.bridge.truss": "Profondeur du treillis",
+  "generators.bridge.gateAlong": "Longueur des portes",
+  "generators.bridge.gateUp": "Hauteur des portes"
 }

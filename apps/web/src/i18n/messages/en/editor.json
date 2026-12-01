@@ -525,5 +525,15 @@
   "model.resetSettings": "Reset the model settings",
   "model.anchors": "Anchors (yellow handles): {names}",
   "variants.morph": "Shape key {name}",
-  "variants.morphHint": "Replaces the model's weight for this look (0 = keep the model setting)."
+  "variants.morphHint": "Replaces the model's weight for this look (0 = keep the model setting).",
+  "generators.bridge": "Bridges",
+  "generators.reset": "Reset bridges",
+  "generators.bridge.towerAlong": "Tower length",
+  "generators.bridge.towerAcross": "Tower width",
+  "generators.bridge.towerUp": "Tower height",
+  "generators.bridge.pylonUp": "Pylon height",
+  "generators.bridge.pylonWide": "Pylon thickness",
+  "generators.bridge.truss": "Truss depth",
+  "generators.bridge.gateAlong": "Gate length",
+  "generators.bridge.gateUp": "Gate height"
 }
