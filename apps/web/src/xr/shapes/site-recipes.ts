@@ -3,12 +3,12 @@
  * crane and the traffic-light pole. A template recipe with the same name replaces the built-in shape. Frames follow the
  * built-in geometries (`house-shapes.ts`, `city-view.ts`).
  */
-import { BUILDING_VARIANTS, SIGNAL_POLE_RECIPE, SITE_CRANE_RECIPE, SITE_SCAFFOLD_RECIPE, buildingVariantOfRecipe } from '@/engine/city';
+import { BUILDING_VARIANTS, CABIN_RECIPE, SIGNAL_POLE_RECIPE, SITE_CRANE_RECIPE, SITE_SCAFFOLD_RECIPE, TRAIN_RECIPE, buildingVariantOfRecipe } from '@/engine/city';
 import type { BufferGeometry } from 'three';
 import { box, buildingRecipe } from './building-recipes';
 import type { PartPalette } from './node-builder';
 import { buildRecipeGeometry, type ShapeRecipe } from './recipe-builder';
-import { recipe, type Spec } from './stock-recipes';
+import { recipe, STOCK_RECIPES, type Spec } from './stock-recipes';
 
 /** Real height of the traffic-light pole with its head: the recipe is normalised to 1 and scaled back to this. */
 export const SIGNAL_POLE_HEIGHT = 0.365;
@@ -46,7 +46,7 @@ const POLE_PARTS: Spec[] = [
 ];
 
 /** Recipe names the editor can create for the shapes of a city, with their builders. */
-export const ENGINE_RECIPE_NAMES: readonly string[] = [...BUILDING_VARIANTS.map((v) => `building_${v}`), SITE_SCAFFOLD_RECIPE, SITE_CRANE_RECIPE, SIGNAL_POLE_RECIPE];
+export const ENGINE_RECIPE_NAMES: readonly string[] = [...BUILDING_VARIANTS.map((v) => `building_${v}`), SITE_SCAFFOLD_RECIPE, SITE_CRANE_RECIPE, SIGNAL_POLE_RECIPE, TRAIN_RECIPE, CABIN_RECIPE];
 
 /** The editable recipe that stands for a shape the city draws itself, by its recipe name; `null` for any other name. */
 export function engineRecipe(name: string): ShapeRecipe | null {
@@ -55,6 +55,7 @@ export function engineRecipe(name: string): ShapeRecipe | null {
   if (name === SITE_SCAFFOLD_RECIPE) return recipe(name, scaffoldParts(), 1);
   if (name === SITE_CRANE_RECIPE) return recipe(name, CRANE_PARTS, 1);
   if (name === SIGNAL_POLE_RECIPE) return recipe(name, POLE_PARTS, 0.1, SIGNAL_POLE_HEIGHT);
+  if (name === TRAIN_RECIPE || name === CABIN_RECIPE) return STOCK_RECIPES.find((r) => r.name === name) ?? null;
   return null;
 }
 

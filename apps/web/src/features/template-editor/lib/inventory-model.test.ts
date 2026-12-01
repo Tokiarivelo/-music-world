@@ -66,7 +66,16 @@ describe('engineObjects', () => {
   it('says which objects can be edited as a recipe and which setting drives the others', () => {
     const city = { ...base, mappings: [{ ...base.mappings[0]!, spawn: 'building' as const }] };
     const list = engineObjects(city);
-    expect(list.filter((o) => o.recipe !== null)).toHaveLength(12);
+    expect(list.filter((o) => o.recipe !== null)).toHaveLength(14);
     expect(list.filter((o) => o.recipe === null).every((o) => o.control === 'terrain')).toBe(true);
+  });
+});
+
+describe('transit engine objects', () => {
+  it('lists the metro train and the cabin of a literal city with their recipes', () => {
+    const ids = engineObjects(base).map((o) => o.id);
+    expect(ids).toContain('train');
+    expect(ids).toContain('cabin');
+    expect(engineObjects(base).find((o) => o.id === 'train')!.recipe).toBe('train');
   });
 });

@@ -132,8 +132,9 @@ pieces are editable, not their layout rules.
   `node_loft_tapered` in `apps/api/tests/fixtures/shape-recipes.json`. Inspector: ring table (add, remove, radius, height) and the four loft fields.
 - Stock recipes for `spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`, `train` and `cabin`; `STOCK_OF` in
   `object-source.ts` maps each builtin kind to its recipe, so "customise" copies it. A test compares width and depth proportions with the procedural shape.
-- The recipes are editable copies: the world still draws the procedural shape (or the authored model) until a template maps a rule to the recipe. Train
-  and cabin are not yet listed as engine objects with a "make recipe" button, and the transit view does not read them: task 8.5b makes the
-  edit apply (an edit that the world ignores is of no use).
+- Edits apply in the world (task 8.5b, done with phase 5): a template recipe named `kind_<kind>` replaces the built-in shape of that kind
+  (`kindRecipe` / `buildShapeGeometry` in `builtin-shapes.ts`; it also beats the authored model of that kind in `structure-view.ts`), and "customise"
+  on a builtin creates exactly that recipe (once). A recipe `train` or `cabin` replaces the metro train and the cable car cabin (`transit-recipes.ts`:
+  the recipe is stretched onto the box of the built-in shape; it beats the authored model); both are listed as engine objects in the inventory.
+  The city buildings keep `building_<variant>`. Proportions and the instance size stay those of the kind.
 - Not seen on screen: the ring and loft inspector fields, the new stock objects in the object editor, the badge filter.
-

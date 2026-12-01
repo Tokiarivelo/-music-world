@@ -37,7 +37,7 @@ Read docs/handoff.md and continue with the next actions.
 - Fix: in a literal city a building is built once (`overflow` in `buildSpawnPlan`): the demo song had 169 building notes for 48 New York lots, so lots were rebuilt about 3.5 times; the extra notes become trees, cars, bushes. Test `engine/city-build-once.test.ts`.
 - Open: `spawn-plan.test.ts` and `world-state.property.test.ts` property tests take 60+ s and time out (also on `main`).
 - Also: `HDRLoader` replaces the deprecated `RGBELoader` (`polished-materials.ts`).
-- Open: the recipes are editable copies, the world still draws the procedural shapes; train and cabin are not engine-object entries yet and the transit view ignores their recipes: task 8.5b. Not seen on screen (software GL): ring and loft fields, badge filter, new stock objects.
+- Edits apply: `kind_<kind>` recipes replace the builtin shapes, `train` / `cabin` replace the metro and the cabin (task 8.5b, done). Not seen on screen (software GL): ring and loft fields, badge filter, new stock objects.
 - Checks: vitest (web), `test_shape_schema.py`, `tsc --noEmit` clean.
 
 ## 3. Next actions

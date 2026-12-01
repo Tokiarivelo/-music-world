@@ -469,6 +469,8 @@
   "inventory.engine.replaces": "Remplace {name} de la ville",
   "inventory.engine.item.scaffold": "Échafaudage de chantier",
   "inventory.engine.item.crane": "Grue à tour",
+  "inventory.engine.item.train": "Rame de métro",
+  "inventory.engine.item.cabin": "Cabine du téléphérique",
   "inventory.engine.control.terrain": "Tracé par le plan de la ville et coloré par la palette du terrain : ce n'est pas une forme, donc modifiez-le dans la palette et le terrain du template.",
   "inventory.engine.control.layout": "Placée par le plan du monde autour de vos objets : ce n'est pas une forme, donc modifiez-la via les objets ci-dessus et le plan.",
   "catalog.title": "Ajouter un objet",

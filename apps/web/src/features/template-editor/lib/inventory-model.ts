@@ -1,4 +1,5 @@
-import { BUILDING_VARIANTS, SIGNAL_POLE_RECIPE, SITE_CRANE_RECIPE, SITE_SCAFFOLD_RECIPE, buildingRecipeName, buildingVariantOfRecipe, isCityKind, templateHasCity } from '@/engine/city';
+import { BUILDING_VARIANTS, CABIN_RECIPE, SIGNAL_POLE_RECIPE, SITE_CRANE_RECIPE, SITE_SCAFFOLD_RECIPE, TRAIN_RECIPE, buildingRecipeName, buildingVariantOfRecipe, isCityKind, templateHasCity } from '@/engine/city';
+import { templateIsCity } from '@/engine/town';
 import { roleOf, worldPlanKind, type ObjectRole } from '@/engine/world-plan';
 import { hasModel } from '@/xr/shapes/model-catalog';
 import type { Template } from '@/templates/generated';
@@ -90,7 +91,7 @@ export function totalUses(object: InventoryObject): number {
 const REEF_THEMES = ['keep', 'village', 'forest', 'crystal', 'kelp', 'coral', 'sand', 'wreck'] as const;
 export type EngineObjectId =
   | `building.${(typeof BUILDING_VARIANTS)[number]}`
-  | 'scaffold' | 'crane' | 'streets' | 'lakes' | 'bridges' | 'signals'
+  | 'scaffold' | 'crane' | 'train' | 'cabin' | 'streets' | 'lakes' | 'bridges' | 'signals'
   | `patch.${(typeof REEF_THEMES)[number]}`;
 
 export interface EngineObject {
@@ -98,7 +99,7 @@ export interface EngineObject {
   readonly id: EngineObjectId;
   readonly group: 'city' | 'reef';
   /** Index into `buildingVariantGeometries()` for a building; `'scaffold'`, `'crane'`, `'pole'` for the other shapes; none otherwise. */
-  readonly shape: number | 'scaffold' | 'crane' | 'pole' | null;
+  readonly shape: number | 'scaffold' | 'crane' | 'pole' | 'train' | 'cabin' | null;
   /** Name of the recipe that replaces it in this template's city, when it can be edited as a recipe. */
   readonly recipe: string | null;
   /** Where its look comes from when it is not a shape (the template setting to change), as an i18n key suffix. */
@@ -112,6 +113,8 @@ export function engineIdOfRecipe(name: string): EngineObjectId | null {
   if (name === SITE_SCAFFOLD_RECIPE) return 'scaffold';
   if (name === SITE_CRANE_RECIPE) return 'crane';
   if (name === SIGNAL_POLE_RECIPE) return 'signals';
+  if (name === TRAIN_RECIPE) return 'train';
+  if (name === CABIN_RECIPE) return 'cabin';
   return null;
 }
 
@@ -126,6 +129,8 @@ export function engineObjects(template: Template): EngineObject[] {
       { id: 'scaffold', group: 'city', shape: 'scaffold', recipe: SITE_SCAFFOLD_RECIPE, control: null },
       { id: 'crane', group: 'city', shape: 'crane', recipe: SITE_CRANE_RECIPE, control: null },
       { id: 'signals', group: 'city', shape: 'pole', recipe: SIGNAL_POLE_RECIPE, control: null },
+      ...(templateIsCity(template) ? [{ id: 'train', group: 'city', shape: 'train', recipe: TRAIN_RECIPE, control: null } as EngineObject] : []),
+      { id: 'cabin', group: 'city', shape: 'cabin', recipe: CABIN_RECIPE, control: null },
       { id: 'streets', group: 'city', shape: null, recipe: null, control: 'terrain' },
       { id: 'lakes', group: 'city', shape: null, recipe: null, control: 'terrain' },
       { id: 'bridges', group: 'city', shape: null, recipe: null, control: 'terrain' },

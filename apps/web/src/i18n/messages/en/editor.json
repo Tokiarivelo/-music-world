@@ -469,6 +469,8 @@
   "inventory.engine.replaces": "Replaces the city's {name}",
   "inventory.engine.item.scaffold": "Construction scaffold",
   "inventory.engine.item.crane": "Tower crane",
+  "inventory.engine.item.train": "Metro train",
+  "inventory.engine.item.cabin": "Cable car cabin",
   "inventory.engine.control.terrain": "Laid out by the city plan and coloured by the Terrain palette: not a shape, so change it in the template's palette and terrain settings.",
   "inventory.engine.control.layout": "Placed by the world layout around your objects: not a shape, so change it through the objects above and the layout.",
   "catalog.title": "Add an object",

@@ -44,7 +44,7 @@ import { KIND_HEIGHT, RECIPE_HEIGHT } from '@/engine/constants';
 import { KIND_FOOTPRINT, RECIPE_FOOTPRINT } from '../constants';
 import { objectScale, scaleStore } from '../scale';
 import { lightness, structureColor } from '../palette';
-import { buildShapeGeometry } from '../shapes/builtin-shapes';
+import { buildShapeGeometry, kindRecipe } from '../shapes/builtin-shapes';
 import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
@@ -277,7 +277,7 @@ export class StructureView implements WorldView {
     if (this.cityMode) this.addCity();
     if (polished) {
       for (const kind of this.litKinds) {
-        if (hasModel(kind) || this.recipeModel(kind)) this.useModel(kind);
+        if ((hasModel(kind) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
         const set = TEXTURE_SET[kind];
         const material = this.materials.get(kind) as MeshStandardMaterial;
         if (set) {
@@ -362,7 +362,7 @@ export class StructureView implements WorldView {
       this.object.add(this.lotFences.object);
     }
     if (this.city) {
-      this.transit = new TransitView(this.city, { metro: templateIsCity(this.plan.template) });
+      this.transit = new TransitView(this.city, { metro: templateIsCity(this.plan.template), recipes: this.plan.template.recipes as never, palette: this.plan.template.palette });
       this.object.add(this.transit.object);
     }
     if (this.city?.zoo) {

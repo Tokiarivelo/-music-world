@@ -69,10 +69,13 @@ export function buildingVariantOfRecipe(name: string): BuildingVariant | null {
 export const SITE_SCAFFOLD_RECIPE = 'site_scaffold';
 export const SITE_CRANE_RECIPE = 'site_crane';
 export const SIGNAL_POLE_RECIPE = 'signal_pole';
+/** Recipes that restyle the metro train and the cable car cabin (`transit-view.ts` draws them in place of its own shapes). */
+export const TRAIN_RECIPE = 'train';
+export const CABIN_RECIPE = 'cabin';
 
 /** True for a recipe that replaces a shape the city draws itself (these are not objects the notes spawn). */
 export function isEngineRecipeName(name: string): boolean {
-  return buildingVariantOfRecipe(name) !== null || name === SITE_SCAFFOLD_RECIPE || name === SITE_CRANE_RECIPE || name === SIGNAL_POLE_RECIPE;
+  return buildingVariantOfRecipe(name) !== null || name === SITE_SCAFFOLD_RECIPE || name === SITE_CRANE_RECIPE || name === SIGNAL_POLE_RECIPE || name === TRAIN_RECIPE || name === CABIN_RECIPE;
 }
 
 /** Footprint (plate metres) and height factor (× the note height) of each variant. */
