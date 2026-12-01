@@ -49,17 +49,17 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 - [x] 3.1 Requirements 7–8 detailed: limits (bytes, triangles, nodes, materials), quota, licence field; ADR `docs/decisions/NNN-model-import.md`
   - _Requirements: 7, 8_
-- [x] 3.2 API: `POST /templates/{id}/assets` (multipart, auth, quota), asset store port and adapter, error contract in `api-specs.md`
+- [x] 3.2 API: `POST /api/models` (multipart, auth, quota), asset store port and adapter, error contract in `api-specs.md`
   - _Requirements: 7, 8_
-- [x] 3.3 Validator: glTF-Transform validate + own bounds (no external URIs, no extensions outside an allow-list, textures dropped); property tests with hostile files
+- [x] 3.3 Validator: own Python reader and writer (no glTF-Transform) with bounds (no external URIs, no extensions outside an allow-list, textures dropped); property tests with hostile files
   - _Requirements: 7, 8_
-- [x] 3.4 Optimiser: dedup, weld, quantise, meshopt, simplify to the triangle budget; before/after report returned to the editor
+- [x] 3.4 Optimiser: weld, drop unused, cluster-simplify to the triangle budget; before/after report returned to the editor
   - _Requirements: 7, 6_
 - [x] 3.5 Web: import dialog (pick, progress, report, licence and author), asset referenced by `model.file`
   - _Requirements: 7_
 - [x] 3.6 Convention checker for imported files: shows what is missing (part names, `mw:` materials, scale, origin) and offers auto-fixes (recentre, base at y = 0, scale to footprint)
   - _Requirements: 3, 7_
-- [ ] 3.7 Docs, handoff, tick, PR merged
+- [x] 3.7 Docs, handoff, tick, PR merged
 
 ## Phase 4 — FBX / OBJ / USD and polish (`phase-K04-model-convert`)
 
