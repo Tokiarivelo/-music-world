@@ -21,14 +21,14 @@ const ASPHALT = new Color('#43454e');
 const DASH = new Color('#e8e4d0');
 const CONCRETE = new Color('#b4b6bd');
 const CONCRETE_DARK = new Color('#6c6f78');
-const ORANGE = new Color('#c0392b');
+const ORANGE = new Color('#c9381f'); // International Orange
 const ORANGE_DARK = new Color('#8f2a20');
 const CABLE = new Color('#d6523f');
-const STONE_PALE = new Color('#d6d0c1');
-const STONE_GREY = new Color('#aaa493');
+const STONE_PALE = new Color('#cdbf9e'); // Portland stone, warm sand
+const STONE_GREY = new Color('#a89f86');
 const SLATE = new Color('#46505c');
-const BLUE = new Color('#3a6ea5');
-const BLUE_LIGHT = new Color('#7fa8d8');
+const BLUE = new Color('#3f9fb8'); // the turquoise the bridge is painted
+const BLUE_LIGHT = new Color('#e4eef0'); // its white
 const WINDOW = new Color('#2b2e35');
 const SANDSTONE = [new Color('#d8c7a3'), new Color('#cdbb95'), new Color('#dccdab')] as const;
 const SANDSTONE_RING = new Color('#ece0c4');
@@ -127,7 +127,7 @@ function abutments(c: Ctx, color: Color): void {
 function slabDeck(c: Ctx, opts: { top: Color | readonly [Color, Color]; fascia: Color; soffit: Color; rail: 'parapet' | 'none'; railColor?: Color; centreLine?: boolean; thick?: number; road?: number; face?: number }): void {
   const road = opts.road ?? MAT.asphalt;
   const face = opts.face ?? MAT.plain;
-  const steps = Math.max(10, Math.ceil(c.len / 0.06));
+  const steps = Math.max(10, Math.min(120, Math.ceil(c.len / 0.06)));
   const t = opts.thick ?? THICK;
   for (const k of converging(steps)) {
     const u0 = c.br.from + (c.len * k) / steps;
@@ -308,8 +308,9 @@ function suspension(c: Ctx): void {
   const uB = c.br.to - c.len * 0.2;
   const top = 0.34;
   // Real proportions (Golden Gate: towers 160 m over the deck, 1280 m between them, cables sagging 1/9 of the span): the towers are stood up and thickened.
-  const TOWER_UP = 2;
-  const TOWER_WIDE = 1.6;
+  const TOWER_UP = 3.2;
+  const TOWER_WIDE = 2.2;
+  const TRUSS = 0.2; // the stiffening truss under the deck is as deep as a real one (7.6 m under a 27 m roadway)
   surface(c, MAT.stone);
   abutments(c, CONCRETE_DARK);
   surface(c, MAT.steel);
@@ -343,7 +344,7 @@ function suspension(c: Ctx): void {
   // deck with its stiffening truss: a girder under each edge with zigzag diagonals
   slabDeck(c, { top: ASPHALT, fascia: ORANGE_DARK, soffit: CONCRETE_DARK, rail: 'parapet', railColor: ORANGE, centreLine: true, road: MAT.asphalt, face: MAT.steel });
   surface(c, MAT.steel);
-  const bays = Math.ceil(c.len / 0.06);
+  const bays = Math.min(100, Math.ceil(c.len / 0.25));
   for (const k of converging(bays)) {
     const ua = c.br.from + (c.len * k) / bays;
     const ub = c.br.from + (c.len * (k + 1)) / bays;
@@ -351,9 +352,10 @@ function suspension(c: Ctx): void {
       const o = side * c.w;
       const ya = c.deck(ua) - THICK;
       const yb = c.deck(ub) - THICK;
-      ribbon(c.b, c.at(ua, o, ya - 0.032), c.at(ub, o, yb), 0.005, ORANGE_DARK);
-      ribbon(c.b, c.at(ub, o, yb - 0.032), c.at(ua, o, ya), 0.005, ORANGE_DARK);
-      ribbon(c.b, c.at(ua, o, ya - 0.032), c.at(ub, o, yb - 0.032), 0.006, ORANGE); // the lower chord
+      ribbon(c.b, c.at(ua, o, ya - TRUSS), c.at(ub, o, yb), 0.012, ORANGE_DARK);
+      ribbon(c.b, c.at(ub, o, yb - TRUSS), c.at(ua, o, ya), 0.012, ORANGE_DARK);
+      ribbon(c.b, c.at(ua, o, ya - TRUSS), c.at(ub, o, yb - TRUSS), 0.016, ORANGE); // the lower chord
+      ribbon(c.b, c.at(ua, o, ya), c.at(ub, o, yb), 0.016, ORANGE); // the upper chord
     }
   }
   // the main cables: parabolas between the tower tops, shallow ones to the banks, suspenders every few centimetres
@@ -395,9 +397,9 @@ function towerBridge(c: Ctx): void {
   const uB = c.br.to - c.len * 0.3;
   const top = 0.28;
   // Real proportions (Tower Bridge: towers 65 m tall and about 20 m wide, 61 m between them): massive towers, close together.
-  const KA = 4;
-  const KC = 3;
-  const KV = 4;
+  const KA = 8;
+  const KC = 4;
+  const KV = 3.5;
   surface(c, MAT.stone);
   abutments(c, STONE_GREY);
   for (const u of [uA, uB]) c.box(u - 0.07 * KA, u + 0.07 * KA, -c.w - 0.2, c.w + 0.2, 0.003, c.deck(u) - 0.02, STONE_GREY); // the piers

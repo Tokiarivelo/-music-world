@@ -44,7 +44,7 @@ export interface UrbanNorm {
   readonly transit: number;
 }
 /** Manhattan: 18 m cross streets, 4 m sidewalks, 2 lots of about 28 m a block side (the Empire State Building is 129 x 57 m). */
-export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 5.5, mountainR: 2, mountainH: 5, mountainPush: 1.35, riverOuter: 1.22 } } };
+export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4, avenue: { pitch: 17, streetHalf: 1.4 }, land: { river: 5.5, mountainR: 2, mountainH: 5, mountainPush: 1.25, riverOuter: 1.28 } } };
 const URBAN_CELLS = 2;
 /** Target width of a lot of a city with an urban norm (plate units, 26 m). */
 const URBAN_LOT = 2.6;
