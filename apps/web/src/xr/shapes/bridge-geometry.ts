@@ -11,7 +11,7 @@
  * fortified gate towers and battlements) and `timber` (covered bridge with a shingled roof, a window band, trestles).
  */
 import { BufferGeometry, Color } from 'three';
-import { BRIDGE_END_Y, BRIDGE_VSCALE, BRIDGE_WSCALE, bridgeDeckRaw, type Bridge, type City } from '@/engine/city';
+import { BRIDGE_END_Y, BRIDGE_VSCALE, BRIDGE_WSCALE, bridgeDeckRaw, type Bridge, type BridgeSpec, type City } from '@/engine/city';
 import { MAT } from './bridge-material';
 import { Builder, DAY_TONE, pyramid, ribbon, slab, type CityTone } from './ground-builder';
 
@@ -60,6 +60,8 @@ interface Ctx {
   readonly b: Builder;
   readonly br: Bridge;
   readonly len: number;
+  /** Proportions against the town (`bridgeSpecOf`). */
+  readonly spec: BridgeSpec;
   /** Half width of the roadway. */
   readonly w: number;
   at(u: number, off: number, y: number): Point;
@@ -68,7 +70,7 @@ interface Ctx {
   deck(u: number): number;
 }
 
-function context(b: Builder, br: Bridge, streetHalf: number): Ctx {
+function context(b: Builder, br: Bridge, streetHalf: number, spec: BridgeSpec): Ctx {
   const len = br.to - br.from;
   const w = streetHalf + 0.02;
   const alongX = br.axis === 'x';
@@ -76,6 +78,7 @@ function context(b: Builder, br: Bridge, streetHalf: number): Ctx {
     b,
     br,
     len,
+    spec,
     w,
     at: (u, off, y) => (alongX ? [u, y, br.at + off] : [br.at + off, y, u]),
     box: (u0, u1, o0, o1, y0, y1, c) => {
@@ -308,9 +311,9 @@ function suspension(c: Ctx): void {
   const uB = c.br.to - c.len * 0.2;
   const top = 0.34;
   // Real proportions (Golden Gate: towers 160 m over the deck, 1280 m between them, cables sagging 1/9 of the span): the towers are stood up and thickened.
-  const TOWER_UP = 3.2;
-  const TOWER_WIDE = 2.2;
-  const TRUSS = 0.2; // the stiffening truss under the deck is as deep as a real one (7.6 m under a 27 m roadway)
+  const TOWER_UP = c.spec.pylonUp;
+  const TOWER_WIDE = c.spec.pylonWide;
+  const TRUSS = c.spec.truss; // the stiffening truss under the deck is as deep as a real one (7.6 m under a 27 m roadway)
   surface(c, MAT.stone);
   abutments(c, CONCRETE_DARK);
   surface(c, MAT.steel);
@@ -397,9 +400,9 @@ function towerBridge(c: Ctx): void {
   const uB = c.br.to - c.len * 0.3;
   const top = 0.28;
   // Real proportions (Tower Bridge: towers 65 m tall and about 20 m wide, 61 m between them): massive towers, close together.
-  const KA = 8;
-  const KC = 4;
-  const KV = 3.5;
+  const KA = c.spec.towerAlong;
+  const KC = c.spec.towerAcross;
+  const KV = c.spec.towerUp;
   surface(c, MAT.stone);
   abutments(c, STONE_GREY);
   for (const u of [uA, uB]) c.box(u - 0.07 * KA, u + 0.07 * KA, -c.w - 0.2, c.w + 0.2, 0.003, c.deck(u) - 0.02, STONE_GREY); // the piers
@@ -486,7 +489,7 @@ export function buildBridgeGeometry(city: City, tone: CityTone = DAY_TONE): Buff
   const ordered = [...city.bridges].sort((p, q) => Math.hypot(p.axis === 'x' ? (p.from + p.to) / 2 : p.at, p.axis === 'x' ? p.at : (p.from + p.to) / 2) - Math.hypot(q.axis === 'x' ? (q.from + q.to) / 2 : q.at, q.axis === 'x' ? q.at : (q.from + q.to) / 2));
   for (const bridge of ordered) {
     if (bridge.closed) continue;
-    const c = context(b, bridge, bridge.axis === 'x' ? city.streetHalf : city.avenueHalf);
+    const c = context(b, bridge, bridge.axis === 'x' ? city.streetHalf : city.avenueHalf, city.bridgeSpec);
     const first = b.positions.length / 3;
     switch (bridge.style) {
       case 'suspension':

@@ -195,7 +195,11 @@ export class CityView implements WorldView {
     if (state.t === this.lastT) return;
     this.lastT = state.t;
     const front = cityFront(this.city, state.t, this.plan.durationSec);
-    for (const material of this.materials) setReveal(material as MeshBasicMaterial, front);
+    // The river and its bridges reach beyond the plate: once the front is near the edge it goes on to the far bank, so nothing is cut.
+    const max = this.city.maxRadius;
+    const extra = (this.city.reach - 1.05 * max) * Math.min(1, Math.max(0, (front - 0.85 * max) / (0.2 * max)));
+    const shown = front + Math.max(0, extra);
+    for (const material of this.materials) setReveal(material as MeshBasicMaterial, shown);
     // the music lays the bridges piece by piece: a growing part of the index buffer, whole triangles only
     this.bridges.geometry.setDrawRange(0, Math.floor((this.bridgeIndices * bridgeBuilt(this.noteTimes, state.t)) / 3) * 3);
     this.lanterns.update(state.t);
