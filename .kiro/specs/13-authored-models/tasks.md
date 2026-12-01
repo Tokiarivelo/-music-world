@@ -35,7 +35,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 4, 5_
 - [x] 2.2 `bakeModel` applies morph weights (positions and normals) with bounds; tests
   - _Requirements: 4, 6_
-- [ ] 2.3 Editor "Model" inspector: scale, rotation, tint, one slider per morph, reset; values saved in the recipe
+- [x] 2.3 Editor "Model" inspector: scale, rotation, tint, one slider per morph, reset; values saved in the recipe
   - _Requirements: 4_
 - [ ] 2.4 Anchors shown as handles in the viewport; `anchorOf(kind, name)` pure helper for placement and animation hooks
   - _Requirements: 5_

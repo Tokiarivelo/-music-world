@@ -21,6 +21,7 @@ import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/ob
 import type { WorkspaceCommand } from '../lib/shortcuts';
 import { BudgetMeter } from './BudgetMeter';
 import { ModelInspector } from './ModelInspector';
+import { ModelSettings } from './ModelSettings';
 import { ModelOutliner } from './ModelOutliner';
 import { ObjectHistoryBar } from './ObjectHistoryBar';
 import { PartInspector } from './PartInspector';
@@ -266,6 +267,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
           <Section title={t('workspace.budget')}>
             <BudgetMeter draft={draft} recipe={recipe} />
           </Section>
+          {modelMode && block ? <ModelSettings block={block} morphNames={loaded?.morphNames ?? []} onChange={changeModel} /> : null}
           {modelMode && block ? <ModelInspector block={block} selection={selection} materials={modelMaterials} onChange={changeModel} /> : selected ? <PartInspector nodes={nodes} node={selected} onChange={change} /> : <p className="text-sm opacity-70">{t('workspace.noSelection')}</p>}
           <VariantsPanel draft={draft} update={history.edit} index={index} />
         </aside>

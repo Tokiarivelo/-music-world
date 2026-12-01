@@ -489,5 +489,15 @@
   "model.colorClear": "Utiliser le rôle ou la couleur du matériau",
   "model.noSelection": "Cliquez sur une partie du modèle pour la déplacer, la tourner, l’agrandir ou la recolorer.",
   "model.limit": "Un modèle garde au plus {max} parties modifiées.",
-  "model.scale": "Échelle {value}"
+  "model.scale": "Échelle {value}",
+  "model.settings": "Modèle",
+  "model.globalScale": "Échelle du modèle {value}",
+  "model.rotation.x": "Rotation X {value}°",
+  "model.rotation.y": "Rotation Y {value}°",
+  "model.rotation.z": "Rotation Z {value}°",
+  "model.tint": "Teinte (multiplie les couleurs)",
+  "model.tintClear": "Sans teinte",
+  "model.morphs": "Formes (shape keys)",
+  "model.morph": "{name} {value}",
+  "model.resetSettings": "Réinitialiser les réglages du modèle"
 }
