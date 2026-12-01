@@ -552,5 +552,9 @@
   "generators.roads.sidewalk": "Largeur des trottoirs",
   "generators.rail.gauge": "Écartement des rails",
   "generators.rail.tieSpacing": "Espacement des traverses",
-  "parts.primitive.mesh": "Maillage"
+  "parts.primitive.mesh": "Maillage",
+  "parts.toMesh": "Convertir en maillage",
+  "parts.toMeshNote": "Fige la forme intégrée en triangles que vous pouvez déplacer et recolorer. « Retour à la forme intégrée » l’annule.",
+  "parts.toMeshFailed": "Conversion impossible : {reason}",
+  "parts.resetGenerator": "Retour à la forme intégrée"
 }

@@ -97,7 +97,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 13, 14_
 - [x] 6.2 Pure `bakeToMesh(geometry)`: weld, quantise, keep part groups as face groups; round-trip test (error under one quantum)
   - _Requirements: 14_
-- [ ] 6.3 Editor action "Convert to mesh" on any object with a generator and no recipe; "Reset" restores the generator
+- [x] 6.3 Editor action "Convert to mesh" on any object with a generator and no recipe; "Reset" restores the generator
   - _Requirements: 12, 14_
 - [ ] 6.4 Face-group colours: colour roles per group, shown in the outliner
   - _Requirements: 14_

@@ -552,5 +552,9 @@
   "generators.roads.sidewalk": "Sidewalk width",
   "generators.rail.gauge": "Rail gauge",
   "generators.rail.tieSpacing": "Sleeper spacing",
-  "parts.primitive.mesh": "Mesh"
+  "parts.primitive.mesh": "Mesh",
+  "parts.toMesh": "Convert to mesh",
+  "parts.toMeshNote": "Bakes the built-in shape into triangles you can move and recolour. \"Back to the built-in shape\" undoes it.",
+  "parts.toMeshFailed": "Cannot convert: {reason}",
+  "parts.resetGenerator": "Back to the built-in shape"
 }

@@ -16,7 +16,8 @@ import {
   addNode, arrayNode, deleteNode, duplicateNode, effectiveRoots, MAX_NODES, mirrorNode, nudgeNode, radialArrayNode, resetNodeTransform, toggleHidden, updateNodes,
   type Axis, type NodePrimitive, type PartNode, type TransformPart,
 } from '../lib/node-model';
-import { copyStockAsRecipe, recipeOf } from '../lib/object-source';
+import { copyBuiltinAsMesh, copyStockAsRecipe, isGeneratorKind, recipeOf, resetBuiltinKind } from '../lib/object-source';
+import { kindRecipe } from '@/xr/shapes/builtin-shapes';
 import { DEFAULT_SETTINGS, type StageSettings, type StageStats } from '../lib/object-stage';
 import type { WorkspaceCommand } from '../lib/shortcuts';
 import { BudgetMeter } from './BudgetMeter';
@@ -60,6 +61,7 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
   const [snapOn, setSnapOn] = useState(true);
   const [stats, setStats] = useState<StageStats>(NO_STATS);
   const [help, setHelp] = useState(false);
+  const [bakeError, setBakeError] = useState<string | null>(null);
   const [request, setRequest] = useState<StageRequest | null>(null);
   const recipe = index >= 0 ? draft.recipes[index] ?? null : null;
   const nodes = useMemo<readonly PartNode[]>(() => recipe?.nodes ?? NO_NODES, [recipe]);
@@ -174,6 +176,11 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
           <ObjectHistoryBar recipe={recipe} opening={history.opening} canUndo={history.canUndo} canRedo={history.canRedo} onUndo={history.undo} onRedo={history.redo} onReset={history.reset} />
         </div>
       )}
+      {object && kindRecipe(draft.recipes as never, kind) && (
+        <button type="button" className={BUTTON} onClick={() => { update(() => resetBuiltinKind(draft, kind)); onSelectKind(kind); }}>
+          {t('parts.resetGenerator')}
+        </button>
+      )}
       <button type="button" className={`${BUTTON} ml-auto`} aria-pressed={help} onClick={() => setHelp((h) => !h)}>
         {t('workspace.shortcuts')} <kbd className="ml-1 text-xs">?</kbd>
       </button>
@@ -201,6 +208,25 @@ export function ObjectWorkspace({ draft, update, kind, onSelectKind, onClose }: 
               >
                 {t('parts.customize')}
               </button>
+            )}
+            {object && isGeneratorKind(object) && (
+              <>
+                <button
+                  type="button"
+                  className={`${BUTTON} self-start`}
+                  onClick={() => {
+                    const baked = copyBuiltinAsMesh(draft, object);
+                    if (!baked.ok) return setBakeError(baked.reason);
+                    setBakeError(null);
+                    update(() => baked.template);
+                    onSelectKind(baked.kind);
+                  }}
+                >
+                  {t('parts.toMesh')}
+                </button>
+                <p className="max-w-md text-xs opacity-70">{t('parts.toMeshNote')}</p>
+                {bakeError && <p role="alert" className="text-xs text-[var(--mw-accent)]">{t('parts.toMeshFailed', { reason: bakeError })}</p>}
+              </>
             )}
           </Section>
         </div>

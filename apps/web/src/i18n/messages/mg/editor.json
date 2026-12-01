@@ -552,5 +552,9 @@
   "generators.roads.sidewalk": "Sakan’ny sisin-dalana",
   "generators.rail.gauge": "Elanelan’ny reny",
   "generators.rail.tieSpacing": "Elanelan’ny sleeper",
-  "parts.primitive.mesh": "Mesh"
+  "parts.primitive.mesh": "Mesh",
+  "parts.toMesh": "Ovay ho mesh",
+  "parts.toMeshNote": "Mamadika ny endrika voarafitra ho telozoro azo afindra sy ovaina loko. « Miverina amin’ny endrika voarafitra » manafoana izany.",
+  "parts.toMeshFailed": "Tsy azo ovaina: {reason}",
+  "parts.resetGenerator": "Miverina amin’ny endrika voarafitra"
 }

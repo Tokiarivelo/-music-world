@@ -1,6 +1,9 @@
 import { MAX_RECIPES } from '../consts/recipe.consts';
-import { addRecipe, freshRecipeName } from './recipe-model';
-import { kindRecipe, kindRecipeName } from '@/xr/shapes/builtin-shapes';
+import { addNode } from './node-model';
+import { addRecipe, freshRecipeName, removeRecipe } from './recipe-model';
+import type { ShapeKind } from '@/engine/types';
+import { buildShapeGeometry, kindRecipe, kindRecipeName } from '@/xr/shapes/builtin-shapes';
+import { bakeToMesh, type BakeResult } from '@/xr/shapes/mesh-bake';
 import { buildRecipeGeometry, type ShapeRecipe } from '@/xr/shapes/recipe-builder';
 import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import type { Template } from '@/templates/generated';
@@ -49,4 +52,36 @@ export function copyStockAsRecipe(template: Template, object: InventoryObject): 
   const name = freshRecipeName(template.recipes.map((r) => r.name), stock.name);
   const copy = { ...structuredClone(stock), name } as Template['recipes'][number];
   return { template: addRecipe(template, copy), kind: `recipe:${name}` };
+}
+
+/** Builtin kinds the engine draws from a generator (not the city's buildings, not a recipe): the ones that can be baked to a mesh. */
+export function isGeneratorKind(object: InventoryObject): boolean {
+  return object.recipeIndex === null && object.kind !== 'building' && !object.kind.startsWith('recipe:') && STOCK_OF[object.kind] !== undefined;
+}
+
+export type MeshCopy = { ok: true; template: Template; kind: string; triangles: number } | { ok: false; reason: Exclude<BakeResult, { ok: true }>['reason'] | 'not-a-generator' | 'too-many-recipes' };
+
+/**
+ * Bakes the built-in shape of a generator kind into one `mesh` node and stores it as the template's `kind_<kind>` recipe, which
+ * the world then draws in place of the generator. Refused (the template is unchanged) when the shape does not fit the limits.
+ */
+export function copyBuiltinAsMesh(template: Template, object: InventoryObject): MeshCopy {
+  if (!isGeneratorKind(object)) return { ok: false, reason: 'not-a-generator' };
+  const name = kindRecipeName(object.kind);
+  if (template.recipes.some((r) => r.name === name)) return { ok: true, template, kind: object.kind, triangles: 0 };
+  if (template.recipes.length >= MAX_RECIPES) return { ok: false, reason: 'too-many-recipes' };
+  const geometry = buildShapeGeometry(object.kind as ShapeKind, [], template.palette);
+  const baked = bakeToMesh(geometry);
+  geometry.dispose();
+  if (!baked.ok) return baked;
+  const [base] = addNode([], 'mesh', null);
+  const node = { ...base!, id: 'mesh', name: 'Mesh', size: { x: 1, y: 1, z: 1 }, mesh: baked.mesh };
+  const recipe = { ...structuredClone(STOCK_RECIPES[0]!), name, nodes: [node], parts: [], variants: [], model: null, budget: { maxTriangles: Math.min(2000, Math.max(50, Math.ceil(baked.triangles / 50) * 50)) } } as unknown as Template['recipes'][number];
+  return { ok: true, template: addRecipe(template, recipe), kind: object.kind, triangles: baked.triangles };
+}
+
+/** Drops the customised `kind_<kind>` recipe of a builtin kind: the world draws the generator again. Unchanged when there is none. */
+export function resetBuiltinKind(template: Template, kind: string): Template {
+  const index = template.recipes.findIndex((r) => r.name === kindRecipeName(kind));
+  return index < 0 ? template : removeRecipe(template, index);
 }
