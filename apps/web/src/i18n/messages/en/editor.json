@@ -173,6 +173,7 @@
   "inventory.count": "{count} objects in this template",
   "inventory.usage": "{mappings} rules · {scenery} scenery · {zones} zones",
   "inventory.authored": "3D model",
+  "inventory.customised": "customised, the world draws your edit",
   "inventory.edit.parts": "editable as parts",
   "inventory.edit.parameters": "editable by parameters",
   "inventory.edit.model": "editable as a model",

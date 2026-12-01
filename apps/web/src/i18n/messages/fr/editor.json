@@ -173,6 +173,7 @@
   "inventory.count": "{count} objets dans ce modèle",
   "inventory.usage": "{mappings} règles · {scenery} décors · {zones} zones",
   "inventory.authored": "modèle 3D",
+  "inventory.customised": "personnalisé, le monde dessine votre modification",
   "inventory.edit.parts": "éditable par parties",
   "inventory.edit.parameters": "éditable par paramètres",
   "inventory.edit.model": "éditable comme modèle",

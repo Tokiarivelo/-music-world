@@ -43,9 +43,9 @@ export function copyStockAsRecipe(template: Template, object: InventoryObject): 
   if (!stock) return null;
   // A builtin kind (not the city's buildings) is customised under `kind_<kind>`: the world draws that recipe instead of the built-in shape.
   const replaces = object.recipeIndex === null && object.kind !== 'building' && !object.kind.startsWith('recipe:') ? kindRecipeName(object.kind) : null;
-  if (replaces && template.recipes.some((r) => r.name === replaces)) return { template, kind: `recipe:${replaces}` };
+  if (replaces && template.recipes.some((r) => r.name === replaces)) return { template, kind: object.kind };
   if (template.recipes.length >= MAX_RECIPES) return null;
-  if (replaces) return { template: addRecipe(template, { ...structuredClone(stock), name: replaces } as Template['recipes'][number]), kind: `recipe:${replaces}` };
+  if (replaces) return { template: addRecipe(template, { ...structuredClone(stock), name: replaces } as Template['recipes'][number]), kind: object.kind }; // the recipe is shown on the builtin kind it stands in for
   const name = freshRecipeName(template.recipes.map((r) => r.name), stock.name);
   const copy = { ...structuredClone(stock), name } as Template['recipes'][number];
   return { template: addRecipe(template, copy), kind: `recipe:${name}` };

@@ -47,6 +47,7 @@ export function InventoryPanel({ draft, selected, onSelect, update }: InventoryP
                 <span className="text-xs opacity-70">
                   {t(`inventory.role.${o.role}`)} · {t(`inventory.origin.${o.origin}`)}
                   {o.authored ? ` · ${t('inventory.authored')}` : ''}
+                  {o.customised ? ` · ${t('inventory.customised')}` : ''}
                   {` · `}<span data-testid="edit-badge">{t(`inventory.edit.${o.editState}`)}</span>
                 </span>
                 {o.replaces && <span className="text-xs text-[var(--mw-accent)]">{t('inventory.engine.replaces', { name: t(`inventory.engine.item.${o.replaces}`) })}</span>}

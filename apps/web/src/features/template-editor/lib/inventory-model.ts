@@ -2,7 +2,9 @@ import { BUILDING_VARIANTS, CABIN_RECIPE, SIGNAL_POLE_RECIPE, SITE_CRANE_RECIPE,
 import { templateIsCity } from '@/engine/town';
 import { roleOf, worldPlanKind, type ObjectRole } from '@/engine/world-plan';
 import { hasModel } from '@/xr/shapes/model-catalog';
+import { kindRecipeName, KIND_RECIPE_PREFIX } from '@/xr/shapes/builtin-shapes';
 import type { Template } from '@/templates/generated';
+import { BUILTIN_KINDS } from '../consts/template-editor.consts';
 import { editabilityOf, type EditState } from './editability';
 
 /** Pure inventory of the objects a template uses (spec 12, task 2.1). No React, no I/O. */
@@ -35,6 +37,8 @@ export interface InventoryObject {
   /** How the object can be edited (spec 13, 5.2): as parts, through parameters, as a model, or not yet. */
   readonly editState: EditState;
   readonly usage: ObjectUsage;
+  /** A recipe `kind_<kind>` stands in for this builtin kind in the world: its edits are what the world draws. */
+  readonly customised: boolean;
   /** The engine object this recipe replaces (`building_<variant>`, `site_scaffold`, `site_crane`, `signal_pole`), if any. */
   readonly replaces: EngineObjectId | null;
 }
@@ -60,13 +64,24 @@ export function templateObjects(template: Template): InventoryObject[] {
   for (const s of template.scenery ?? []) bump(s.kind, { scenery: s.count });
   for (const z of template.zones ?? []) bump(z.kind, { zones: 1 });
   const recipes = template.recipes ?? [];
+  /** Builtin kind a `kind_<kind>` recipe stands in for: it is shown on that kind, not as an object of its own. */
+  const builtinOf = (recipeName: string): Kind | null => {
+    const k = recipeName.startsWith(KIND_RECIPE_PREFIX) ? recipeName.slice(KIND_RECIPE_PREFIX.length) : '';
+    return k !== 'building' && (BUILTIN_KINDS as readonly string[]).includes(k) ? (k as Kind) : null;
+  };
   recipes.forEach((r) => {
+    const own = builtinOf(r.name);
+    if (own) {
+      if (!usage.has(own)) usage.set(own, NO_USAGE); // a customised kind is in the inventory even when no rule uses it
+      if (!usage.has(`recipe:${r.name}` as Kind)) return;
+    }
     const kind = `recipe:${r.name}` as Kind;
     if (!usage.has(kind)) usage.set(kind, NO_USAGE); // a recipe nobody uses is still in the inventory
   });
   const objects = [...usage.entries()].map(([kind, u]): InventoryObject => {
     const name = recipeNameOf(kind);
-    const recipeIndex = name === null ? null : recipes.findIndex((r) => r.name === name);
+    const standIn = name === null && kind !== 'building' ? recipes.findIndex((r) => r.name === kindRecipeName(kind)) : -1;
+    const recipeIndex = name === null ? (standIn >= 0 ? standIn : null) : recipes.findIndex((r) => r.name === name);
     return {
       kind,
       name: name ?? kind,
@@ -74,7 +89,8 @@ export function templateObjects(template: Template): InventoryObject[] {
       origin: recipeIndex !== null && recipeIndex >= 0 ? 'recipe' : 'builtin',
       recipeIndex: recipeIndex !== null && recipeIndex >= 0 ? recipeIndex : null,
       cityKind: isCityKind(kind),
-      authored: hasModel(kind),
+      authored: hasModel(kind) && standIn < 0, // an edited builtin is no longer drawn from its authored model
+      customised: standIn >= 0,
       editState: recipeIndex !== null && recipeIndex >= 0 ? 'parts' : (editabilityOf(kind)?.state ?? 'not-yet'),
       usage: u,
       replaces: name === null ? null : engineIdOfRecipe(name),

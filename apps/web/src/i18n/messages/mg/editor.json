@@ -173,6 +173,7 @@
   "inventory.count": "zavatra {count} ao amin'ity maodely ity",
   "inventory.usage": "lalàna {mappings} · haingo {scenery} · faritra {zones}",
   "inventory.authored": "maodely 3D",
+  "inventory.customised": "nampiasaina, ny tontolo dia manao ny fanovanao",
   "inventory.edit.parts": "azo ovaina amin'ny ampahany",
   "inventory.edit.parameters": "azo ovaina amin'ny paramètre",
   "inventory.edit.model": "azo ovaina ho maodely",

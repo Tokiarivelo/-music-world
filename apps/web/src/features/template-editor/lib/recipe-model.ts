@@ -132,7 +132,7 @@ export function removeRecipe(template: Template, index: number): Template {
 /** Renames and rewrites the references. An empty or already used name is kept as typed so validation reports it. */
 export function renameRecipe(template: Template, index: number, raw: string): Template {
   const recipe = template.recipes[index];
-  if (!recipe) return template;
+  if (!recipe || recipe.name.startsWith('kind_')) return template; // `kind_<kind>` is what ties the recipe to its builtin kind
   const name = sanitizeRecipeName(raw);
   if (name === recipe.name) return template;
   const renamed = {

@@ -136,5 +136,6 @@ pieces are editable, not their layout rules.
   (`kindRecipe` / `buildShapeGeometry` in `builtin-shapes.ts`; it also beats the authored model of that kind in `structure-view.ts`), and "customise"
   on a builtin creates exactly that recipe (once). A recipe `train` or `cabin` replaces the metro train and the cable car cabin (`transit-recipes.ts`:
   the recipe is stretched onto the box of the built-in shape; it beats the authored model); both are listed as engine objects in the inventory.
-  The city buildings keep `building_<variant>`. Proportions and the instance size stay those of the kind.
+  The city buildings keep `building_<variant>`. Proportions and the instance size stay those of the kind. In the inventory the recipe is shown on the
+  builtin kind it stands in for (`InventoryObject.customised`, `recipeIndex` of the recipe), not as an object of its own; it cannot be renamed.
 - Not seen on screen: the ring and loft inspector fields, the new stock objects in the object editor, the badge filter.

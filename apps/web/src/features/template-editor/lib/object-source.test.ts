@@ -52,7 +52,7 @@ describe('object-source', () => {
   it('customises a builtin as kind_<kind>, which the world draws, and only once', () => {
     const tree = { ...templateObjects(t)[0]!, kind: 'tree' as const, recipeIndex: null };
     const once = copyStockAsRecipe(t, tree)!;
-    expect(once.kind).toBe('recipe:kind_tree');
+    expect(once.kind).toBe('tree');
     expect(copyStockAsRecipe(once.template, tree)!.template.recipes.length).toBe(once.template.recipes.length);
     expect(recipeOf(once.template, tree)?.name).toBe('kind_tree');
   });
