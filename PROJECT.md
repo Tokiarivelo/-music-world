@@ -226,6 +226,7 @@ Un LLM ne produit pas de bons maillages (des listes de sommets en texte sont imp
 
 - Opérations disponibles (liste fermée) : `box`, `prism`, `spike` (pic d'égaliseur), `stack` (étages) et `cluster` (05-ai-world-director, tâche 6). Réservées, non implémentées : `lathe`, `extrude`, `lsystem_tree`, `arch`, `emissive_bands`.
 - **Arbre de parties** (spec 12, éditeur d'objets) : `nodes` (liste plate, parents d'abord, ≤ 48 nœuds, 4 niveaux) à côté de `parts`. Chaque `PartNode` a `id`, `name`, `primitive` (`box`, `cylinder`, `cone`, `sphere`, `prism`, `gable`), `position`, `rotation` (degrés, ordre y-x-z), `size`, `hidden`, `sides`, `taper` ; position et rotation sont dans le repère du parent, pas la taille. Triangles : box 12, cylinder 4n, cone 2n, sphere 80, prism 4n (2n si `taper` = 0), gable 8 ; un nœud caché ne compte pas. Constructeur : `xr/shapes/node-builder.ts` ; `recipeToNodes` migre les anciennes opérations ; `stock-recipes.ts` donne des copies éditables (maison, tour, arbre, conifère, voiture).
+- **Modèle 3D édité** (spec 13, phase 1) : une recette peut porter un bloc `model` `{file, forward, flip, scale, rotation, tint, overrides}` qui nomme un GLB de `/models` ; `overrides` (≤ 32, clés = noms des maillages du GLB) ne contient que des données bornées (`hidden`, `position`, `rotation`, `scale`, `colorRole`, `color`). Le fichier GLB n'est jamais modifié. Les matériaux nommés `mw:<rôle>` suivent la palette du template ; les autres gardent leur couleur. À l'exécution, `bakeModel` fusionne parties, surcharges et couleurs en **une seule géométrie** par `kind` (un `InstancedMesh`, budgets inchangés). Un modèle qui ne charge pas garde la forme procédurale.
 - Budget : `budget.maxTriangles` ≤ 2000 (défaut 500), vérifié avant construction par `ShapeRecipe.triangle_count` (Python) et par le builder web ; au plus 16 recettes par template (4 pour un template généré par le directeur IA), référencées par `recipe:<name>`.
 - Chaque recette est construite une seule fois, puis réutilisée en **`InstancedMesh`** pour toutes les notes qui la déclenchent.
 - Les couleurs viennent de **rôles** de la palette (`primary`, `accent`…), pas de valeurs fixes : la forme suit le template.
@@ -331,6 +332,7 @@ Source de vérité : modèles pydantic dans `apps/api/music_world/schemas/`, enr
 `music-world.director-result.v1`, `music-world.health.v1`, `music-world.job.v1`,
 `music-world.job-accepted.v1`, `music-world.moderation-queue.v1`, `music-world.project.v1`, `music-world.project-created.v1`, `music-world.session.v1`,
 `music-world.store-template.v1`, `music-world.store-template-page.v1`, `music-world.template.v1`.
+Le schéma de forme (`music-world.shape.v1`, dans le template) a un bloc optionnel `model` pour les modèles 3D créés (§ 6).
 
 `POST /api/projects` (multipart `audio` + `lyrics` .lrc optionnel) répond `202` avec `ProjectCreated`
 (`projectId`, `jobId` nul si l'analyse du même SHA-256 est déjà en cache, `status`). `GET /api/projects/{id}` renvoie

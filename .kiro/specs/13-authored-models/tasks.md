@@ -27,7 +27,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 1, 3_
 - [x] 1.8 Blender convention: update `scripts/blender/` builders to emit `mw:*` materials and part names on the elephant, house and one animal; regenerate GLBs; fidelity check
   - _Requirements: 3, 11_
-- [ ] 1.9 Docs (`PROJECT.md` §6/§9, design.md, `blender-3d-models` skill), handoff, tick, PR merged
+- [x] 1.9 Docs (`PROJECT.md` §6/§9, design.md, `blender-3d-models` skill), handoff, tick, PR merged
 
 ## Phase 2 — Parameters: morphs, anchors (`phase-K02-model-params`)
 
