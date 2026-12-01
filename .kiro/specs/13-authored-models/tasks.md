@@ -15,7 +15,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 1–3, 6, 9, 11_
 - [x] 1.2 Schema: `ShapeRecipe.model` (file, forward, flip, scale, rotation, tint, overrides) in pydantic with limits, `make schemas`, tests
   - _Requirements: 2, 4_
-- [ ] 1.3 Web: `loadModelParts(file)` (named meshes, materials, cached) sharing one parser with `loadModelFile`; tests with a small fixture GLB
+- [x] 1.3 Web: `loadModelParts(file)` (named meshes, materials, cached) sharing one parser with `loadModelFile`; tests with a small fixture GLB
   - _Requirements: 1_
 - [ ] 1.4 Pure `bakeModel(parts, model, palette)`: overrides, `mw:<role>` material resolution, vertex colours, one merged geometry; tests (parity with `loadModelFile` when no override)
   - _Requirements: 2, 3, 6_

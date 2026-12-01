@@ -7,8 +7,8 @@
  * kind names (data).
  */
 import { BufferGeometry, Matrix4 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { loadModelParts } from './model-parts';
 
 export interface ModelSpec {
   /** File name in `/models` without extension. */
@@ -251,19 +251,10 @@ export function loadModelGeometry(kind: string, base = '/models'): Promise<Buffe
 export function loadModelFile(file: string, base = '/models'): Promise<BufferGeometry | null> {
   let promise = cache.get(file);
   if (!promise) {
-    promise = new GLTFLoader()
-      .loadAsync(`${base}/${file}.glb`)
-      .then((gltf) => {
-        const parts: BufferGeometry[] = [];
-        gltf.scene.updateMatrixWorld(true);
-        gltf.scene.traverse((o) => {
-          const mesh = o as { isMesh?: boolean; geometry?: BufferGeometry; matrixWorld?: Matrix4 };
-          if (!mesh.isMesh || !mesh.geometry || !mesh.matrixWorld) return;
-          const part = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-          for (const name of Object.keys(part.attributes)) if (!['position', 'normal', 'color'].includes(name)) part.deleteAttribute(name);
-          parts.push(part.index ? part.toNonIndexed() : part);
-        });
-        return parts.length ? mergeGeometries(parts) : null;
+    promise = loadModelParts(file, base)
+      .then((model) => {
+        if (!model) return null;
+        return mergeGeometries(model.parts.map((p) => p.geometry));
       })
       .catch(() => null);
     cache.set(file, promise);
