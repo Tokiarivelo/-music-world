@@ -106,6 +106,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Sub
 | I39–I41 city, playlist, layouts, traffic | Claude Code | done | branch `phase-I39-living-city`, PR to open |
 | 12-object-editor phases 1–9 (1.1–9.4) | Claude Code | done | branches `phase-I45-part-tree` … `phase-I53-city-colours` |
 | 13-authored-models phases 1–2 (1.1–2.7) | Claude Code | done | branches `phase-K01-model-parts`, `phase-K02-model-params`, one commit per task |
+| 13-authored-models phase 5 (5.1–5.7) | Claude Code | in progress | branch `phase-K05-all-editable` |
 | I8 GLB/LOD, Quest 3 check | — | blocked | human: GLB needs the sourcing decision (`docs/open-questions.md` 1–2, 12) |
 | I10 R2 bucket + seed | — | blocked | human: bucket, API token, `--only` seed |
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
