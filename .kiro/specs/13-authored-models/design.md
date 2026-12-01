@@ -99,3 +99,24 @@ pieces are editable, not their layout rules.
   parts: `elephant` (natural colours, 1200 triangles) and `village_cottage` (windows `mw:glow`, 3548 triangles); same
   triangles and bounds as before.
 - Not seen in a browser or on a Quest (software GL cannot render here): check the elephant and cottage in the object editor.
+
+## As built (phase 2, `phase-K02-model-params`)
+
+- Schema: `ModelBlock.morphs` (≤ 8 weights, -1 to 2, keyed by shape key name) and `RecipeVariant.morphs` (same type, laid over the
+  block's own for that look). Unknown names are ignored at bake time; weights are clamped again by `bakeParts`.
+- `loadModelParts` returns `ModelParts { parts, anchors, morphNames }`; each part carries `morphs` (`PartMorph`: per-vertex position
+  offsets, world space, non-indexed). Absolute glTF targets are turned into offsets. Anchors are nodes named `anchor:<name>`;
+  three.js strips `:` from node names, so the real name is read from `userData.name`.
+- `bakeParts` adds the weighted offsets to positions (normals of a morphed part keep the base normals: morph normals are not
+  exported, to keep files small) before the part override, so a morph and an override compose.
+- `xr/shapes/model-anchors.ts`: `bakedAnchors` (editor frame, with the block's turn) and `anchorOf(model, block, spec, name,
+  footprint, nominalHeight)` (instance frame, through `fitMatrix`, the matrix `fitModel` applies). Part overrides and morphs do
+  not move an anchor.
+- Editor: `ModelSettings` (scale, turn, tint, one slider per shape key, reset, anchor list), yellow anchor handles in the viewport
+  (`ObjectStage.setAnchors`), morph weight fields per variant in `VariantsPanel`.
+- Variants: `morphPresets(block, variants)` gives one block per variant when any variant has a weight; `StructureView.addLooks`
+  adds one InstancedMesh per extra look (same material and slots, `slot % looks`). Cost: one draw call per look (at most 9).
+- Blender: `Builder.morph(name, (sx, sy, sz))` (shape key on every part, model scaled about its base centre) and
+  `Builder.anchor(name, pos)`. Elephant: `gros`, `haut`, `large`, anchors `trunk_tip`, `back`. Cottage: `haut`, `large`, anchors
+  `door`, `chimney_top` (a third key would exceed the 256 KB file guard).
+- Not seen on screen: open the elephant in the object editor, move the shape key sliders and check the yellow handles.

@@ -43,7 +43,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 4_
 - [x] 2.6 Variants: a recipe can name N morph presets used as instance variants (one `InstancedMesh` per variant, budget test)
   - _Requirements: 4, 6_
-- [ ] 2.7 Docs, handoff, tick, PR merged
+- [x] 2.7 Docs, handoff, tick, PR merged
 
 ## Phase 3 — Import (`phase-K03-model-import`)
 
