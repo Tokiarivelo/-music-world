@@ -179,6 +179,14 @@ export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: nu
   city_skyscraper: { fill: 0.9, minAspect: 5, maxAspect: 7 },
   city_artdeco: { fill: 0.9, minAspect: 5, maxAspect: 7 },
   city_chrysler: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
+  city_bank: { fill: 0.9, minAspect: 1.1, maxAspect: 1.4 },
+  city_church: { fill: 0.9, minAspect: 1.0, maxAspect: 1.3 },
+  city_glass_slab: { fill: 0.92, minAspect: 3.6, maxAspect: 4.6 },
+  city_balcony_block: { fill: 0.9, minAspect: 2.8, maxAspect: 3.4 },
+  city_tenement: { fill: 0.88, minAspect: 2.3, maxAspect: 2.8 },
+  city_stepped_tower: { fill: 0.9, minAspect: 4, maxAspect: 5.2 },
+  city_garage: { fill: 0.9, minAspect: 1.6, maxAspect: 2 },
+  city_townhouse_row: { fill: 0.92, minAspect: 0.9, maxAspect: 1.2 },
 };
 
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
@@ -189,6 +197,15 @@ const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, stri
     5: 'city_hotel',
     6: 'city_loft',
     8: 'city_chrysler',
+    // Variants 9 and up exist only in cities with an urban norm (`URBAN_VARIANT_TABLE` in `engine/city.ts`).
+    9: 'city_bank',
+    10: 'city_church',
+    11: 'city_glass_slab',
+    12: 'city_balcony_block',
+    13: 'city_tenement',
+    14: 'city_stepped_tower',
+    15: 'city_garage',
+    16: 'city_townhouse_row',
   },
 };
 

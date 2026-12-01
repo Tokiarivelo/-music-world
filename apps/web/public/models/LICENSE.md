@@ -105,3 +105,11 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_loft.glb` | New York Skyline building variant `warehouse` | 3600 |
 | `city_chrysler.glb` | New York Skyline building variant `pagoda` | 3800 |
 | `statue_of_liberty.glb` | `recipe:statue_of_liberty` | 3600 |
+| `city_bank.glb` | New York Skyline building variant 9 | 3400 |
+| `city_church.glb` | New York Skyline building variant 10 | 3000 |
+| `city_glass_slab.glb` | New York Skyline building variant 11 | 3200 |
+| `city_balcony_block.glb` | New York Skyline building variant 12 | 3800 |
+| `city_tenement.glb` | New York Skyline building variant 13 | 3400 |
+| `city_stepped_tower.glb` | New York Skyline building variant 14 | 3600 |
+| `city_garage.glb` | New York Skyline building variant 15 | 3600 |
+| `city_townhouse_row.glb` | New York Skyline building variant 16 | 3000 |

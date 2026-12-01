@@ -61,6 +61,8 @@ import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildi
 import type { WorldView } from './world-view';
 
 const MIN_SCALE = 1e-4;
+/** Low or special buildings that never get a tower crane while they rise (house, shop, villa, warehouse, bank, church, tenement, garage, townhouse row). */
+const NO_CRANE_VARIANTS: ReadonlySet<number> = new Set([1, 3, 5, 6, 9, 10, 13, 15, 16]);
 /** A building of the town is never lower than a house of two storeys (plate units, 1 = 10 m), so nobody looks over a shop's roof. */
 const MIN_PROCEDURAL_BUILDING = 0.5;
 const RIDGE_KIND: ShapeKind = 'terrain_ridge';
@@ -381,6 +383,21 @@ export class StructureView implements WorldView {
         this.object.add(mesh);
         return mesh;
       });
+      // Variants 9 and up (urban norm cities): one more InstancedMesh each, a box until the model has loaded.
+      const authored = Object.keys(buildingModelsOf(this.plan.template.id)).map(Number);
+      for (let v = 9; v <= Math.max(8, ...authored); v += 1) {
+        const mesh = new InstancedMesh(tower!.clone(), base.material, base.instanceMatrix.count);
+        mesh.name = `structures:building:${v}`;
+        mesh.frustumCulled = false;
+        for (let k = 0; k < mesh.instanceMatrix.count; k++) {
+          mesh.setMatrixAt(k, ZERO);
+          mesh.setColorAt(k, this.color.set(0, 0, 0));
+        }
+        mesh.count = base.count;
+        mesh.visible = authored.includes(v);
+        this.object.add(mesh);
+        list.push(mesh);
+      }
       this.variantMeshes.set('building', list);
       if (this.plan.template.fx?.material === 'polished' || templateIsCity(this.plan.template)) this.useBuildingModels(list, base); // authored towers in polished worlds and in Living City; Neon Nocturne keeps its own look
       const make = (geometry: ReturnType<typeof scaffoldGeometry>, color: number, name: string): InstancedMesh => {
@@ -554,7 +571,7 @@ export class StructureView implements WorldView {
       this.site.scaffold.setMatrixAt(counts.scaffold++, this.siteM);
     }
     const full = s.full ?? this.plan.records[s.index]!.height;
-    if (counts.crane < SITE_CAPACITY && full > 0.55 && s.variant !== 1 && s.variant !== 3 && s.variant !== 5 && s.variant !== 6) {
+    if (counts.crane < SITE_CAPACITY && full > 0.55 && !NO_CRANE_VARIANTS.has(s.variant)) {
       const reach = footprint * 0.62;
       const c = Math.cos(s.yaw);
       const sn = Math.sin(s.yaw);

@@ -23,7 +23,7 @@ from build_ocean import lin  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600}
+BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600, "city_bank": 3400, "city_church": 3000, "city_glass_slab": 3200, "city_balcony_block": 3800, "city_tenement": 3400, "city_stepped_tower": 3600, "city_garage": 3600, "city_townhouse_row": 3000}
 
 
 def frustum(b: Builder, z0: float, z1: float, w0: float, d0: float, w1: float, d1: float, color, cx: float = 0.0, cy: float = 0.0):
@@ -478,6 +478,227 @@ def statue_of_liberty() -> bpy.types.Object:
     return b.finish("statue_of_liberty", BUDGET["statue_of_liberty"], 0.30)
 
 
+def city_bank() -> bpy.types.Object:
+    """Neoclassical bank: stepped stone base, a portico of six fluted columns under a pediment, a frieze, deep cornice and a
+    low dome. Plan 1.0 x 0.8."""
+    b = Builder()
+    stone = lin("#d3cbb9")
+    shade_s = shade(stone, 0.8)
+    glass = lin("#232a31")
+    bronze = lin("#6b5a3a")
+    w, d = 1.0, 0.8
+    for k in range(4):  # steps
+        b.box((0, -d / 2 - 0.03 - 0.05 * (3 - k), 0.02 + 0.02 * k), (0.9, 0.1 + 0.05 * (3 - k) * 0, 0.04 + 0.04 * k), stone, bevel=0.004)
+    b.box((0, 0, 0.45), (w, d, 0.9), stone, bevel=0.006)
+    for c in range(6):  # portico columns
+        x = -0.38 + c * 0.152
+        b.cylinder((x, -d / 2 - 0.10, 0.12), (x, -d / 2 - 0.10, 0.80), 0.032, 0.028, shade(stone, 1.1), seg=10)
+        b.box((x, -d / 2 - 0.10, 0.82), (0.085, 0.085, 0.035), stone)
+    b.box((0, -d / 2 - 0.10, 0.88), (0.98, 0.16, 0.07), stone)  # entablature
+    for i in range(8):  # pediment as stacked bars
+        t = (i + 0.5) / 8
+        b.box((0, -d / 2 - 0.10, 0.92 + t * 0.17), (0.98 * (1 - t) + 0.05, 0.16, 0.022), shade_s)
+    for sx in (-0.36, -0.12, 0.12, 0.36):  # tall bank windows
+        b.box((sx, -d / 2 - 0.002, 0.45), (0.12, 0.012, 0.42), glass)
+    b.box((0, -d / 2 - 0.004, 0.2), (0.22, 0.014, 0.28), bronze)  # bronze doors
+    face_boxes(b, w, d, ("x+", "x-", "y+"), [0.3, 0.6], 3, 0.12, 0.24, glass, sill=stone, margin=0.18)
+    b.box((0, 0, 0.93), (w + 0.04, d + 0.04, 0.05), stone, bevel=0.005)  # cornice
+    b.sphere((0, 0.05, 1.0), (0.22, 0.22, 0.14), lin("#6f9d8e"), seg=12, rings=5)  # copper dome
+    b.cylinder((0, 0.05, 1.12), (0, 0.05, 1.22), 0.03, 0.01, bronze, seg=6)
+    return b.finish("city_bank", BUDGET["city_bank"], 0.30)
+
+
+def city_church() -> bpy.types.Object:
+    """Brick parish church: a gabled nave with pointed windows, a square bell tower with a tall copper spire, a rose window
+    and stone buttresses. Plan 1.0 x 0.7 (tower at the front)."""
+    b = Builder()
+    brick = lin("#9a5340")
+    stone = lin("#cfc6b3")
+    glass = lin("#2b3a4a")
+    copper = lin("#6f9d8e")
+    slate = lin("#3d4048")
+    b.box((0, 0.05, 0.25), (0.66, 0.9, 0.5), brick, bevel=0.005)  # nave
+    for i in range(7):  # gable roof as stacked bars along y
+        t = (i + 0.5) / 7
+        b.box((0, 0.05, 0.5 + t * 0.26), (0.72 * (1 - t) + 0.04, 0.96, 0.04), slate)
+    for y in (-0.2, 0.05, 0.3):  # pointed windows on both sides
+        for s in (-1, 1):
+            b.box((s * 0.331, y, 0.28), (0.012, 0.09, 0.2), glass)
+            b.box((s * 0.331, y, 0.40), (0.012, 0.06, 0.06), glass)
+            b.box((s * 0.34, y + 0.08, 0.2), (0.04, 0.025, 0.4), stone)  # buttress
+    b.box((0, -0.62, 0.45), (0.38, 0.38, 0.9), brick, bevel=0.005)  # tower
+    for s in (-1, 1):
+        b.box((s * 0.19, -0.8, 0.45), (0.05, 0.05, 0.92), stone)
+        b.box((s * 0.19, -0.44, 0.45), (0.05, 0.05, 0.92), stone)
+    b.box((0, -0.62, 0.92), (0.42, 0.42, 0.05), stone)
+    for i in range(8):  # belfry louvres
+        b.box((0, -0.62 - 0.19, 0.74 + 0.02 * i), (0.14, 0.012, 0.01), slate)
+    b.box((0, -0.62 - 0.19, 0.74), (0.14, 0.012, 0.16), glass)
+    b.cylinder((0, -0.62, 0.95), (0, -0.62, 1.55), 0.20, 0.012, copper, seg=4)  # spire
+    b.cylinder((0, -0.62, 1.55), (0, -0.62, 1.68), 0.008, 0.008, lin("#d8c27a"), seg=4)
+    b.cylinder((0, -0.82, 0.56), (0, -0.84, 0.56), 0.075, 0.075, glass, seg=12)  # rose window
+    b.box((0, -0.80, 0.18), (0.14, 0.02, 0.26), lin("#4a2f1f"))  # doors
+    return b.finish("city_church", BUDGET["city_church"], 0.30)
+
+
+def city_glass_slab() -> bpy.types.Object:
+    """Modern glass office slab: a long curtain-wall block with a recessed lobby, a stepped crown and a roof plant, grey
+    mullions every bay. Plan 1.0 x 0.5."""
+    b = Builder()
+    blue = lin("#3b7894")
+    deep = lin("#1f4358")
+    steel = lin("#a7b2ba")
+    w, d, h = 1.0, 0.5, 3.4
+    b.box((0, 0, 0.12), (w + 0.04, d + 0.04, 0.24), deep)
+    b.box((0, 0, 0.24 + (h - 0.24) / 2), (w, d, h - 0.24), blue, bevel=0.004)
+    for u in range(-6, 7):
+        x = u * w / 13
+        for s in (-1, 1):
+            b.box((x, s * (d / 2 + 0.004), 0.24 + (h - 0.24) / 2), (0.012, 0.01, h - 0.24), steel)
+    for k in range(1, 17):
+        z = 0.24 + (h - 0.24) * k / 17
+        b.box((0, 0, z), (w + 0.01, d + 0.01, 0.012), steel if k % 4 else deep)
+    for s in (-1, 1):
+        b.box((s * (w / 2 + 0.004), 0, 0.24 + (h - 0.24) / 2), (0.01, 0.012, h - 0.24), steel)
+    b.box((0, 0, h + 0.05), (w * 0.74, d * 0.74, 0.1), steel, bevel=0.005)
+    b.box((0, 0, h + 0.13), (w * 0.5, d * 0.5, 0.07), deep, bevel=0.005)
+    b.box((0.15, 0, h + 0.22), (0.2, 0.14, 0.11), lin("#c4c9cd"))
+    b.cylinder((-0.2, 0, h + 0.17), (-0.2, 0, h + 0.5), 0.012, 0.004, steel, seg=5)
+    return b.finish("city_glass_slab", BUDGET["city_glass_slab"], 0.25)
+
+
+def city_balcony_block() -> bpy.types.Object:
+    """Mid-century apartment block: cream brick, a balcony and a window every bay on each floor, a flat roof with a
+    parapet and a stair bulkhead. Plan 1.0 x 0.7, ten floors."""
+    b = Builder()
+    cream = lin("#d9ccb0")
+    glass = lin("#26323c")
+    rail = lin("#2a2a2c")
+    slab = lin("#b8ac92")
+    w, d, fh, floors = 1.0, 0.7, 0.3, 10
+    top = 0.2 + floors * fh
+    b.box((0, 0, top / 2), (w, d, top), cream, bevel=0.005)
+    b.box((0, 0, 0.1), (w + 0.02, d + 0.02, 0.2), lin("#7a6e5a"))
+    for f in range(floors):
+        z = 0.2 + fh * (f + 0.5)
+        for c in range(4):
+            x = -0.36 + c * 0.24
+            b.box((x, -d / 2 - 0.003, z + 0.02), (0.11, 0.012, 0.15), glass)
+            if f % 2 == 1:  # balconies on alternate floors
+                b.box((x, -d / 2 - 0.05, z - 0.07), (0.20, 0.10, 0.018), slab)
+                b.box((x, -d / 2 - 0.098, z - 0.015), (0.20, 0.008, 0.09), rail)
+        for y in (-0.16, 0.16):
+            b.box((w / 2 + 0.003, y, z + 0.02), (0.012, 0.1, 0.15), glass)
+    b.box((0, 0, top + 0.03), (w + 0.04, d + 0.04, 0.06), slab)
+    b.box((-0.2, 0.1, top + 0.14), (0.24, 0.2, 0.16), lin("#c9bda3"))
+    b.box((0.25, -0.1, top + 0.10), (0.18, 0.18, 0.08), lin("#9aa0a4"))
+    return b.finish("city_balcony_block", BUDGET["city_balcony_block"], 0.30)
+
+
+def city_tenement() -> bpy.types.Object:
+    """Red-brick tenement: five narrow floors, heavy cornice, stone lintels, a fire escape on the face and a shop front.
+    Plan 0.8 x 0.9 (a narrow lot)."""
+    b = Builder()
+    brick = lin("#a8472f")
+    stone = lin("#d4cab6")
+    glass = lin("#232d36")
+    iron = lin("#1c1c1e")
+    w, d, fh, floors = 0.8, 0.9, 0.34, 5
+    top = 0.34 + floors * fh
+    b.box((0, 0, top / 2), (w, d, top), brick, bevel=0.005)
+    b.box((0, 0, 0.17), (w + 0.02, d + 0.02, 0.34), shade(stone, 0.82))
+    for sx in (-0.2, 0.2):
+        b.box((sx, -d / 2 - 0.004, 0.16), (0.24, 0.014, 0.22), lin("#e8b96a"))
+    zs = [0.34 + fh * (k + 0.5) for k in range(floors)]
+    face_boxes(b, w, d, ("y-",), zs, 3, 0.13, 0.22, glass, sill=stone, lintel=stone, margin=0.12)
+    face_boxes(b, w, d, ("x+",), zs, 3, 0.13, 0.22, glass, margin=0.12)
+    fire_escape(b, -w / 2 - 0.0, 0.0, 0.3, zs[1:], fh)
+    for i in range(8):
+        b.box((-0.35 + i * 0.1, -d / 2 - 0.035, top - 0.01), (0.05, 0.07, 0.07), stone)
+    b.box((0, 0, top + 0.03), (w + 0.08, d + 0.08, 0.07), stone, bevel=0.005)
+    b.box((0, 0, top + 0.09), (w, d, 0.05), brick)
+    b.box((0.2, 0.2, top + 0.17), (0.14, 0.14, 0.2), shade(brick, 0.85))
+    return b.finish("city_tenement", BUDGET["city_tenement"], 0.30)
+
+
+def city_stepped_tower() -> bpy.types.Object:
+    """Limestone setback tower (Rockefeller style): a broad podium, a slab with vertical piers, three setbacks and a flat
+    lit crown. Plan 1.0 x 0.6."""
+    b = Builder()
+    lime = lin("#cfc7b4")
+    dark = lin("#1f252b")
+    lamp = lin("#f0d49a")
+    tiers = [(0.0, 0.6, 0.50, 0.30), (0.6, 2.6, 0.42, 0.25), (2.6, 3.4, 0.32, 0.2), (3.4, 3.9, 0.2, 0.14)]
+    for z0, z1, hx, hy in tiers:
+        b.box((0, 0, (z0 + z1) / 2), (2 * hx, 2 * hy, z1 - z0), dark, bevel=0.005)
+        n = int(hx * 12)
+        for i in range(n + 1):
+            x = -hx + 2 * hx * i / n
+            for s in (-1, 1):
+                b.box((x, s * (hy + 0.004), (z0 + z1) / 2), (0.032, 0.012, z1 - z0), lime)
+        for s in (-1, 1):
+            for j in range(3):
+                b.box((s * (hx + 0.004), -hy * 0.6 + j * hy * 0.6, (z0 + z1) / 2), (0.012, 0.032, z1 - z0), lime)
+        b.box((0, 0, z1), (2 * hx + 0.04, 2 * hy + 0.04, 0.03), lime)
+    b.box((0, 0, 3.97), (0.3, 0.2, 0.1), lamp)
+    b.cylinder((0, 0, 4.02), (0, 0, 4.45), 0.02, 0.004, lime, seg=5)
+    return b.finish("city_stepped_tower", BUDGET["city_stepped_tower"], 0.25)
+
+
+def city_garage() -> bpy.types.Object:
+    """Open-deck parking garage: concrete floors and columns, a parapet band on each deck, ramps visible at the side and a
+    few parked cars. Plan 1.0 x 0.8, six decks."""
+    b = Builder()
+    conc = lin("#a8a8a2")
+    dark = lin("#5b5c5e")
+    cars = [lin("#b33a3a"), lin("#e8e8e8"), lin("#2d4f78"), lin("#d9b73a"), lin("#222428")]
+    w, d, dh, decks = 1.0, 0.8, 0.26, 6
+    for k in range(decks + 1):
+        b.box((0, 0, 0.02 + k * dh), (w, d, 0.04), conc)
+    for sx in (-0.46, -0.23, 0.0, 0.23, 0.46):
+        for sy in (-0.36, 0.0, 0.36):
+            b.box((sx, sy, 0.02 + decks * dh / 2), (0.04, 0.04, decks * dh), dark)
+    for k in range(decks):
+        z = 0.04 + k * dh
+        b.box((0, -d / 2 + 0.01, z + 0.05), (w, 0.02, 0.1), conc)
+        b.box((0, d / 2 - 0.01, z + 0.05), (w, 0.02, 0.1), conc)
+        for s in (-1, 1):
+            b.box((s * (w / 2 - 0.01), 0, z + 0.05), (0.02, d, 0.1), conc)
+        for c in range(4):
+            col = cars[(k + c) % len(cars)]
+            b.box((-0.33 + c * 0.22, -0.2, z + 0.04), (0.14, 0.08, 0.05), col, bevel=0.006)
+            b.box((-0.33 + c * 0.22, 0.2, z + 0.04), (0.14, 0.08, 0.05), cars[(k + c + 2) % len(cars)], bevel=0.006)
+    b.box((0, 0, decks * dh + 0.1), (0.3, 0.3, 0.14), dark)
+    b.box((0, -d / 2 - 0.004, decks * dh + 0.02), (0.5, 0.012, 0.09), lin("#2a5da8"))
+    return b.finish("city_garage", BUDGET["city_garage"], 0.30)
+
+
+def city_townhouse_row() -> bpy.types.Object:
+    """A terrace of four pastel townhouses: pink, teal, ochre and white, each with a bay window, a stoop, a cornice and
+    a different roof line. Plan 1.0 x 0.55."""
+    b = Builder()
+    colours = [lin("#d9a3a0"), lin("#7fb0a4"), lin("#d8b66a"), lin("#e6e1d3")]
+    stone = lin("#cfc6b3")
+    glass = lin("#26323c")
+    door = lin("#3a2a20")
+    d = 0.55
+    for i, col in enumerate(colours):
+        cx = -0.375 + i * 0.25
+        h = 0.78 + 0.07 * ((i * 3) % 4)
+        b.box((cx, 0, h / 2), (0.25, d, h), col, bevel=0.004)
+        b.box((cx, -d / 2 - 0.03, 0.34), (0.15, 0.06, 0.22), shade(col, 0.95))  # bay window
+        b.box((cx, -d / 2 - 0.06, 0.34), (0.13, 0.012, 0.18), glass)
+        for z in (0.58, 0.74)[: 2 if h > 0.85 else 1]:
+            b.box((cx, -d / 2 - 0.003, z), (0.10, 0.012, 0.12), glass)
+        b.box((cx + 0.06, -d / 2 - 0.03, 0.10), (0.1, 0.08, 0.20), stone)  # stoop
+        b.box((cx + 0.06, -d / 2 - 0.003, 0.17), (0.06, 0.012, 0.13), door)
+        b.box((cx, -d / 2 - 0.02, h + 0.015), (0.27, 0.06, 0.03), stone)  # cornice
+        if i % 2 == 0:
+            for t in range(3):
+                b.box((cx, 0, h + 0.05 + t * 0.03), (0.22 - t * 0.06, d - t * 0.1, 0.03), lin("#5d4a43"))
+    return b.finish("city_townhouse_row", BUDGET["city_townhouse_row"], 0.30)
+
+
 CITY = {
     "city_skyscraper": city_skyscraper,
     "city_artdeco": city_artdeco,
@@ -489,6 +710,14 @@ CITY = {
     "city_loft": city_loft,
     "city_chrysler": city_chrysler,
     "statue_of_liberty": statue_of_liberty,
+    "city_bank": city_bank,
+    "city_church": city_church,
+    "city_glass_slab": city_glass_slab,
+    "city_balcony_block": city_balcony_block,
+    "city_tenement": city_tenement,
+    "city_stepped_tower": city_stepped_tower,
+    "city_garage": city_garage,
+    "city_townhouse_row": city_townhouse_row,
 }
 
 

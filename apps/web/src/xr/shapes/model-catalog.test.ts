@@ -17,11 +17,11 @@ describe('model catalog (I21)', () => {
     }
   });
 
-  it('keeps the whole catalog small (about 4.8 MB, with the fences, the zoo and the city towers, far under the 40 MB budget)', () => {
+  it('keeps the whole catalog small (about 6 MB, with the fences, the zoo and the city buildings, far under the 40 MB budget)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(5_500_000);
+    expect(bytes).toBeLessThan(7_000_000);
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {

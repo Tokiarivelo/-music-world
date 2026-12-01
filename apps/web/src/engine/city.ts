@@ -565,9 +565,9 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const facesZ = b === 0 || b === cells - 1;
           const faceX = facesX && (!facesZ || cellRng() < 0.5);
           // No two neighbours alike: the variant is drawn again (a few times) when a lot beside it already has it.
-          let variant = pickVariant(district, cellRng());
+          let variant = pickVariant(district, cellRng(), !!norm);
           for (let tries = 0; tries < 6 && (variants.get(`${i}:${j}:${a - 1}:${b}`) === variant || variants.get(`${i}:${j}:${a}:${b - 1}`) === variant); tries += 1) {
-            variant = pickVariant(district, cellRng());
+            variant = pickVariant(district, cellRng(), !!norm);
           }
           variants.set(`${i}:${j}:${a}:${b}`, variant);
           // A lot is not dead centre: it slides inside its cell (never toward the street) and turns a little, so houses do not line up.
@@ -650,7 +650,15 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   return city;
 }
 
-function pickVariant(district: District, u: number): number {
+/** Variants of a city with its own urban norm: the nine of every city plus eight more (bank, church, glass slab, balcony block, tenement, stepped tower, garage, townhouse row). */
+const URBAN_VARIANT_TABLE: Readonly<Record<District, readonly [number, number][]>> = {
+  core: [[0, 0.12], [4, 0.22], [7, 0.32], [8, 0.42], [14, 0.54], [11, 0.66], [2, 0.72], [9, 0.78], [15, 0.84], [12, 0.92], [3, 1]],
+  mid: [[2, 0.12], [12, 0.24], [13, 0.36], [5, 0.46], [3, 0.54], [9, 0.6], [15, 0.66], [11, 0.72], [6, 0.8], [10, 0.86], [16, 0.93], [1, 1]],
+  edge: [[1, 0.2], [16, 0.42], [13, 0.56], [10, 0.64], [6, 0.74], [3, 0.84], [2, 0.92], [5, 1]],
+};
+
+function pickVariant(district: District, u: number, urban = false): number {
+  if (urban) return URBAN_VARIANT_TABLE[district].find(([, upTo]) => u <= upTo)![0];
   const table: Readonly<Record<District, readonly [number, number][]>> = {
     core: [[0, 0.22], [4, 0.4], [7, 0.58], [2, 0.74], [8, 0.86], [3, 1]],
     mid: [[2, 0.22], [3, 0.38], [0, 0.48], [7, 0.58], [8, 0.66], [6, 0.78], [5, 0.9], [1, 1]],

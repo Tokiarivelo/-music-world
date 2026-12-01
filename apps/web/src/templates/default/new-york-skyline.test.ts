@@ -19,13 +19,13 @@ describe('new-york-skyline featured template', () => {
     expect(NY.mappings.some((m) => m.spawn === 'recipe:statue_of_liberty')).toBe(true);
   });
 
-  it('draws every one of the nine building variants from an authored model (no procedural building)', () => {
+  it('draws every one of the seventeen building variants (nine of every city plus eight of its own) from an authored model (no procedural building)', () => {
     const models = buildingModelsOf(NY.id);
-    for (let i = 0; i < BUILDING_VARIANTS.length; i += 1) {
-      expect(models[i], `variant ${BUILDING_VARIANTS[i]}`).toBeTruthy();
+    for (let i = 0; i < 17; i += 1) {
+      expect(models[i], `variant ${BUILDING_VARIANTS[i] ?? i}`).toBeTruthy();
       expect(existsSync(join(process.cwd(), 'public/models', `${models[i]}.glb`))).toBe(true);
     }
-    expect(new Set(Object.values(models)).size).toBe(9);
+    expect(new Set(Object.values(models)).size).toBe(17);
   });
 
   it('Living City keeps its four old variants and only five authored ones', () => {
