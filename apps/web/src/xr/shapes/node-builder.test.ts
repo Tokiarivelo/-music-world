@@ -167,3 +167,22 @@ describe("lathe primitive", () => {
     }
   });
 });
+
+describe("loft primitive", () => {
+  const loft = (top: { x: number; z: number; dx: number; dz: number }) =>
+    node({ id: "f", primitive: "loft", loft: top, size: { x: 1, y: 1, z: 1 } } as Partial<PartNode> & { id: string });
+
+  it("has 12 triangles like the pydantic contract", () => {
+    const [g] = buildNodeGeometries([loft({ x: 0.5, z: 0.5, dx: 0, dz: 0 })]);
+    expect(g!.getAttribute("position").count / 3).toBe(12);
+  });
+
+  it("narrows to the top section and shifts it", () => {
+    const [g] = buildNodeGeometries([loft({ x: 0.4, z: 1, dx: 0.3, dz: 0 })]);
+    const p = g!.getAttribute("position");
+    let topMin = Infinity, topMax = -Infinity;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.99) { topMin = Math.min(topMin, p.getX(i)); topMax = Math.max(topMax, p.getX(i)); }
+    expect(topMax - topMin).toBeCloseTo(0.4);
+    expect((topMax + topMin) / 2).toBeCloseTo(0.3);
+  });
+});

@@ -22,7 +22,7 @@ SCHEMA_ID = "music-world.shape.v1"
 RecipeName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,40}$")]
 Op = Literal["box", "prism", "spike", "stack", "cluster"]
 Primitive = Literal["box", "prism", "spike"]
-NodePrimitive = Literal["box", "cylinder", "cone", "sphere", "prism", "gable", "extrude", "lathe"]
+NodePrimitive = Literal["box", "cylinder", "cone", "sphere", "prism", "gable", "extrude", "lathe", "loft"]
 NodeOperation = Literal["add", "union", "subtract"]
 NodeId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,24}$")]
 NodeName = Annotated[str, StringConstraints(min_length=1, max_length=40)]
@@ -38,6 +38,7 @@ BOOLEAN_EXTRA_TRIANGLES = 48  # estimate added per union / subtract node: the re
 MAX_NODE_DEPTH = 4
 SPHERE_SEGMENTS = 8  # mirrored by SPHERE_SEGMENTS / SPHERE_RINGS in xr/shapes/node-builder.ts
 SPHERE_RINGS = 6
+LOFT_TRIANGLES = 12  # two rectangular sections joined by four quads, like a box
 GABLE_TRIANGLES = 8  # two end triangles, two sloped rectangles, one bottom rectangle
 
 DEFAULT_FOOTPRINT_M = 0.25  # mirrored by RECIPE_FOOTPRINT (apps/web/src/xr/constants.ts)
@@ -99,6 +100,15 @@ class Ring(ContractModel):
     y: float = Field(default=0, ge=0, le=1)
 
 
+class LoftTop(ContractModel):
+    """Top section of a loft: its width and depth as a share of the base, and how far its centre is moved."""
+
+    x: float = Field(default=1, ge=0.05, le=2)
+    z: float = Field(default=1, ge=0.05, le=2)
+    dx: float = Field(default=0, ge=-0.5, le=0.5)
+    dz: float = Field(default=0, ge=-0.5, le=0.5)
+
+
 class Rotation(ContractModel):
     """Euler angles in degrees, applied in the order y, x, z."""
 
@@ -141,6 +151,8 @@ def node_primitive_triangles(
         return BEVELLED_BOX_TRIANGLES if bevel > 0 else 12
     if primitive == "lathe":
         return lathe_triangles(ring_radii, sides)
+    if primitive == "loft":
+        return LOFT_TRIANGLES
     if primitive == "extrude":
         return 4 * profile_points - 4  # two fan caps of n - 2 triangles, n side quads
     if primitive == "cylinder":
@@ -210,6 +222,7 @@ class PartNode(ContractModel):
         max_length=MAX_RINGS,
         description="lathe: profile revolved round the vertical axis, 2 to 8 rings from bottom to top (`sides` segments).",
     )
+    loft: LoftTop = Field(default=LoftTop(), description="loft: top section (base is the node's width and depth).")
     operation: NodeOperation = Field(
         default="add",
         description="add: its own solid. union / subtract: merged into, or cut out of, the solid of its parent.",

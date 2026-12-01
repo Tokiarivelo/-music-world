@@ -231,3 +231,36 @@ describe('variants', () => {
     expect(out.filter((n, i) => n === house[i]).length).toBeLessThan(house.length);
   });
 });
+
+describe('lathe rings and loft top', () => {
+  const lathe = m.addNode([], 'lathe', null);
+  const id = lathe[0]!.id;
+
+  it('starts a lathe with a valid vase profile', () => {
+    expect(m.isValidRings(lathe[0]!.rings)).toBe(true);
+    expect(m.addNode([], 'box', null)[0]!.rings).toEqual([]);
+  });
+
+  it('keeps the rings going up and bounded', () => {
+    const moved = m.setRing(lathe, id, 1, 'y', 5);
+    expect(moved[0]!.rings[1]!.y).toBeLessThan(moved[0]!.rings[2]!.y);
+    expect(m.setRing(lathe, id, 0, 'r', 9)[0]!.rings[0]!.r).toBe(0.5);
+    expect(m.setRing(lathe, id, 9, 'r', 0.1)).toEqual(lathe);
+  });
+
+  it('adds and removes rings within 2 to 8', () => {
+    let nodes = lathe;
+    for (let i = 0; i < 10; i++) nodes = m.addRing(nodes, id, 0);
+    expect(nodes[0]!.rings.length).toBeLessThanOrEqual(m.MAX_RINGS);
+    expect(m.isValidRings(nodes[0]!.rings)).toBe(true);
+    for (let i = 0; i < 10; i++) nodes = m.removeRing(nodes, id, 0);
+    expect(nodes[0]!.rings).toHaveLength(m.MIN_RINGS);
+  });
+
+  it('clamps the loft top', () => {
+    const loft = m.addNode([], 'loft', null);
+    const out = m.setLoft(m.setLoft(loft, loft[0]!.id, 'x', 0), loft[0]!.id, 'dz', 3);
+    expect(out[0]!.loft.x).toBe(0.05);
+    expect(out[0]!.loft.dz).toBe(0.5);
+  });
+});

@@ -83,7 +83,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 12_
 - [x] 5.3 Schema and builder: `lathe` and `extrude` primitives (pydantic limits, triangle-count mirror, parity test), `make schemas`
   - _Requirements: 13_
-- [ ] 5.4 Schema and builder: `loft`, `bevel` flag, tests; inspector controls for each
+- [x] 5.4 Schema and builder: `loft`, `bevel` flag, tests; inspector controls for each
   - _Requirements: 13_
 - [ ] 5.5 Stock recipes for the remaining builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`): look compared with the procedural shape, budget tests
   - _Requirements: 12, 13, 16_

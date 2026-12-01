@@ -239,5 +239,30 @@
         }
       ]
     }
+  },
+  {
+    "name": "node_loft_tapered",
+    "triangles": 12,
+    "recipe": {
+      "name": "node_loft_tapered",
+      "nodes": [
+        {
+          "id": "block",
+          "name": "Block",
+          "primitive": "loft",
+          "size": {
+            "x": 0.8,
+            "y": 0.6,
+            "z": 0.8
+          },
+          "loft": {
+            "x": 0.4,
+            "z": 0.4,
+            "dx": 0,
+            "dz": 0
+          }
+        }
+      ]
+    }
   }
 ]

@@ -31,4 +31,19 @@ describe('PartInspector', () => {
     render(<PartInspector nodes={NODES} node={NODES[0]!} onChange={() => {}} />);
     expect(screen.queryByLabelText('Sides')).toBeNull();
   });
+
+  it('edits the rings of a lathe and the top of a loft', () => {
+    const onChange = vi.fn();
+    const lathe = { ...NODES[0]!, primitive: 'lathe' as const, rings: [{ r: 0.3, y: 0 }, { r: 0.5, y: 0.5 }, { r: 0.2, y: 1 }] };
+    render(<PartInspector nodes={[lathe]} node={lathe} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Ring 2 radius'), { target: { value: '0.4' } });
+    expect((onChange.mock.calls[0]![0] as PartNode[])[0]!.rings[1]!.r).toBe(0.4);
+    fireEvent.click(screen.getByLabelText('Add a ring after 1'));
+    expect((onChange.mock.calls[1]![0] as PartNode[])[0]!.rings).toHaveLength(4);
+    cleanup();
+    const loft = { ...NODES[0]!, primitive: 'loft' as const, loft: { x: 0.6, z: 0.6, dx: 0, dz: 0 } };
+    render(<PartInspector nodes={[loft]} node={loft} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Top width'), { target: { value: '9' } });
+    expect((onChange.mock.calls[2]![0] as PartNode[])[0]!.loft.x).toBe(2);
+  });
 });

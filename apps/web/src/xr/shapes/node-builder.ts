@@ -149,6 +149,22 @@ function extrusion(profile: readonly { x: number; z: number }[]): BufferGeometry
   return g;
 }
 
+/** A unit base (x/z, y = 0) lofted to a top section (y = 1) scaled by `top.x` / `top.z` and moved by `top.dx` / `top.dz`. 12 triangles. */
+function loft(top: { x: number; z: number; dx: number; dz: number }): BufferGeometry {
+  const b = [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5]];
+  const t = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => [top.dx + x! * top.x, 1, top.dz + z! * top.z]);
+  const tris: number[][][] = [[b[0]!, b[1]!, b[2]!], [b[0]!, b[2]!, b[3]!], [t[0]!, t[1]!, t[2]!], [t[0]!, t[2]!, t[3]!]];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    tris.push([b[i]!, b[j]!, t[j]!], [b[i]!, t[j]!, t[i]!]);
+  }
+  const cx = (top.dx + 0) / 2;
+  const cz = top.dz / 2;
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(outward(tris, [cx, 0.5, cz]), 3));
+  return g;
+}
+
 /** Mirrored by `lathe_triangles` in the pydantic contract: a point ring (radius 0) makes a pole, an end ring with a radius a cap. */
 export function latheTriangles(radii: readonly number[], sides: number): number {
   const pole = 1e-9;
@@ -214,6 +230,8 @@ function unitPrimitive(node: PartNode): BufferGeometry {
       return gable();
     case "extrude":
       return extrusion(node.profile ?? []);
+    case "loft":
+      return loft(node.loft ?? { x: 1, z: 1, dx: 0, dz: 0 });
     case "lathe":
       return lathe(node.rings ?? [], sides);
     default:

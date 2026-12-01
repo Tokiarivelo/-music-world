@@ -298,3 +298,10 @@ def test_lathe_triangle_counts() -> None:
 def test_lathe_rings_must_go_up_with_a_radius(rings: list[dict]) -> None:
     with pytest.raises(ValidationError):
         _recipe({"id": "a", "name": "A", "primitive": "lathe", "rings": rings})
+
+
+def test_loft_is_a_twelve_triangle_solid_with_a_bounded_top() -> None:
+    node = {"id": "a", "name": "A", "primitive": "loft", "loft": {"x": 0.4, "z": 0.6, "dx": 0.1, "dz": 0}}
+    assert _recipe(node).triangle_count() == 12
+    with pytest.raises(ValidationError):
+        _recipe({**node, "loft": {"x": 0, "z": 1}})

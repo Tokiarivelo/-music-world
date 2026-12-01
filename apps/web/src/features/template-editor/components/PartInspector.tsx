@@ -4,9 +4,9 @@ import { useId } from 'react';
 import { useT } from '@/i18n';
 import { BUTTON, CONTROL } from '../consts/ui.consts';
 import {
-  addProfilePoint, BEVEL_MAX, canCombine, isConvexProfile, MAX_PROFILE_POINTS, MIN_PROFILE_POINTS, NODE_BOUNDS, PART_ROLES, PART_TEXTURES,
-  PRIMITIVES, readNodeField, regularProfile, removeProfilePoint, setNodeBevel, setNodeMaterial, setNodeNumber, setNodeOperation,
-  setNodePrimitive, setProfile, setProfilePoint,
+  addProfilePoint, addRing, BEVEL_MAX, canCombine, isConvexProfile, isValidRings, MAX_PROFILE_POINTS, MAX_RINGS, MIN_PROFILE_POINTS, MIN_RINGS, NODE_BOUNDS, PART_ROLES, PART_TEXTURES,
+  PRIMITIVES, readNodeField, regularProfile, removeProfilePoint, removeRing, setLoft, setNodeBevel, setNodeMaterial, setNodeNumber, setNodeOperation,
+  setNodePrimitive, setProfile, setProfilePoint, setRing,
   type NodeField, type NodeOperation, type NodePrimitive, type PartNode,
 } from '../lib/node-model';
 
@@ -79,6 +79,41 @@ export function PartInspector({ nodes, node, onChange }: { nodes: readonly PartN
           <NumberField label={t('tools.bevel')} field="bevel" value={node.bevel} onChange={(v) => onChange(setNodeBevel(nodes, node.id, v))} />
           <span className="text-xs opacity-60">{t('tools.bevelHint')}</span>
         </div>
+      )}
+      {node.primitive === 'lathe' && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs opacity-80">{t('tools.rings')}</legend>
+          <span className="text-xs opacity-60">{t('tools.ringsHint')}</span>
+          {!isValidRings(node.rings) && <p role="alert" className="text-xs text-[var(--mw-accent)]">{t('tools.ringsInvalid')}</p>}
+          <ol className="flex flex-col gap-1">
+            {node.rings.map((r, i) => (
+              <li key={i} className="flex items-end gap-2">
+                {(['r', 'y'] as const).map((f) => (
+                  <label key={f} className="flex min-w-0 flex-1 flex-col gap-1 text-xs opacity-80">
+                    {t(f === 'r' ? 'tools.ringRadius' : 'tools.ringHeight', { n: i + 1 })}
+                    <input type="number" className={CONTROL} min={0} max={f === 'r' ? 0.5 : 1} step={0.05} value={Number(r[f].toFixed(3))} onChange={(e) => e.target.value !== '' && onChange(setRing(nodes, node.id, i, f, e.target.valueAsNumber))} />
+                  </label>
+                ))}
+                <button type="button" className={`${BUTTON} !px-2`} disabled={node.rings.length >= MAX_RINGS} aria-label={t('tools.ringAdd', { n: i + 1 })} onClick={() => onChange(addRing(nodes, node.id, i))}>+</button>
+                <button type="button" className={`${BUTTON} !px-2`} disabled={node.rings.length <= MIN_RINGS} aria-label={t('tools.ringRemove', { n: i + 1 })} onClick={() => onChange(removeRing(nodes, node.id, i))}>−</button>
+              </li>
+            ))}
+          </ol>
+        </fieldset>
+      )}
+      {node.primitive === 'loft' && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs opacity-80">{t('tools.loft')}</legend>
+          <span className="text-xs opacity-60">{t('tools.loftHint')}</span>
+          <div className="grid grid-cols-2 gap-2">
+            {(['x', 'z', 'dx', 'dz'] as const).map((f) => (
+              <label key={f} className="flex flex-col gap-1 text-xs opacity-80">
+                {t(`tools.loft.${f}`)}
+                <input type="number" className={CONTROL} min={f.startsWith('d') ? -0.5 : 0.05} max={f.startsWith('d') ? 0.5 : 2} step={0.05} value={Number(node.loft[f].toFixed(3))} onChange={(e) => e.target.value !== '' && onChange(setLoft(nodes, node.id, f, e.target.valueAsNumber))} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )}
       {node.primitive === 'extrude' && (
         <fieldset className="flex flex-col gap-2">

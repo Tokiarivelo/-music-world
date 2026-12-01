@@ -275,6 +275,42 @@
       "title": "LayoutStep",
       "type": "object"
     },
+    "LoftTop": {
+      "additionalProperties": false,
+      "description": "Top section of a loft: its width and depth as a share of the base, and how far its centre is moved.",
+      "properties": {
+        "x": {
+          "default": 1,
+          "maximum": 2,
+          "minimum": 0.05,
+          "title": "X",
+          "type": "number"
+        },
+        "z": {
+          "default": 1,
+          "maximum": 2,
+          "minimum": 0.05,
+          "title": "Z",
+          "type": "number"
+        },
+        "dx": {
+          "default": 0,
+          "maximum": 0.5,
+          "minimum": -0.5,
+          "title": "Dx",
+          "type": "number"
+        },
+        "dz": {
+          "default": 0,
+          "maximum": 0.5,
+          "minimum": -0.5,
+          "title": "Dz",
+          "type": "number"
+        }
+      },
+      "title": "LoftTop",
+      "type": "object"
+    },
     "MappingCondition": {
       "additionalProperties": false,
       "description": "All present fields must match (AND); an empty condition matches every note.",
@@ -893,7 +929,8 @@
             "prism",
             "gable",
             "extrude",
-            "lathe"
+            "lathe",
+            "loft"
           ],
           "title": "Primitive",
           "type": "string"
@@ -993,6 +1030,16 @@
           "maxItems": 8,
           "title": "Rings",
           "type": "array"
+        },
+        "loft": {
+          "$ref": "#/$defs/LoftTop",
+          "default": {
+            "x": 1.0,
+            "z": 1.0,
+            "dx": 0.0,
+            "dz": 0.0
+          },
+          "description": "loft: top section (base is the node's width and depth)."
         },
         "operation": {
           "default": "add",
