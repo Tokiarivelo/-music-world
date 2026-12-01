@@ -24,7 +24,7 @@ describe('object-source', () => {
   });
 
   it('has nothing to copy for a kind without a stock recipe', () => {
-    const cloud = { ...templateObjects(t)[0]!, kind: 'cloud' as const, recipeIndex: null };
+    const cloud = { ...templateObjects(t)[0]!, kind: 'recipe:ghost' as const, recipeIndex: null };
     expect(copyStockAsRecipe(t, cloud)).toBeNull();
   });
 });

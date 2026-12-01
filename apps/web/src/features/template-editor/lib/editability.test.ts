@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDING_VARIANTS } from '@/engine/city';
 import { BUILTIN_KINDS } from '../consts/template-editor.consts';
+import { recipeOf } from './object-source';
+import { templateObjects } from './inventory-model';
+import { NEON_NOCTURNE } from '@/templates/default';
+import type { Template } from '@/templates/generated';
 import { EDITABILITY, editabilityOf, notYetEditable } from './editability';
 
 describe('editability table', () => {
@@ -21,7 +25,17 @@ describe('editability table', () => {
   });
 
   it('lists what is not editable yet', () => {
-    expect(notYetEditable().map((e) => e.id)).toContain('spike');
+    expect(notYetEditable().map((e) => e.id)).toContain('streets');
     expect(notYetEditable().every((e) => e.state === 'not-yet')).toBe(true);
+  });
+
+  it('every builtin kind marked as parts has a stock recipe to open', () => {
+    const base = NEON_NOCTURNE as Template;
+    for (const k of BUILTIN_KINDS) {
+      const e = editabilityOf(k)!;
+      if (e.state !== 'parts') continue;
+      const object = { ...templateObjects(base)[0]!, kind: k, recipeIndex: null };
+      expect(recipeOf(base, object), k).not.toBeNull();
+    }
   });
 });

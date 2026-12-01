@@ -85,7 +85,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 13_
 - [x] 5.4 Schema and builder: `loft`, `bevel` flag, tests; inspector controls for each
   - _Requirements: 13_
-- [ ] 5.5 Stock recipes for the remaining builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`): look compared with the procedural shape, budget tests
+- [x] 5.5 Stock recipes for the remaining builtin kinds (`spike`, `crystal`, `cluster`, `cloud`, `bush`, `bicycle`, `airplane`, `terrain_ridge`): look compared with the procedural shape, budget tests
   - _Requirements: 12, 13, 16_
 - [ ] 5.6 Stock recipes for train and cabin (`transit-geometry.ts`); "Personnaliser" works for every builtin kind
   - _Requirements: 12, 13_

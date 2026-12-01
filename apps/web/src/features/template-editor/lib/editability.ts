@@ -24,20 +24,20 @@ const kind = (id: (typeof BUILTIN_KINDS)[number], route: EditRoute, state: EditS
 const engine = (id: string, route: EditRoute, state: EditState): Editability => ({ id, group: 'engine', route, state });
 const generator = (id: string, state: EditState): Editability => ({ id, group: 'generator', route: 'generator', state });
 
-/** Builtin kinds: those with an authored model are editable as a model; the rest wait for their stock recipe (5.5). */
+/** Builtin kinds: each has a stock recipe (`STOCK_OF` in `object-source.ts`), so "customise" opens it as parts. */
 const KINDS: Record<(typeof BUILTIN_KINDS)[number], Editability> = {
-  terrain_ridge: kind('terrain_ridge', 'recipe', 'not-yet'),
+  terrain_ridge: kind('terrain_ridge', 'recipe', 'parts'),
   building: kind('building', 'recipe', 'parts'),
-  spike: kind('spike', 'recipe', 'not-yet'),
-  crystal: kind('crystal', 'recipe', 'not-yet'),
-  cluster: kind('cluster', 'recipe', 'not-yet'),
-  cloud: kind('cloud', 'recipe', 'not-yet'),
+  spike: kind('spike', 'recipe', 'parts'),
+  crystal: kind('crystal', 'recipe', 'parts'),
+  cluster: kind('cluster', 'recipe', 'parts'),
+  cloud: kind('cloud', 'recipe', 'parts'),
   tree: kind('tree', 'recipe', 'parts'),
   conifer: kind('conifer', 'recipe', 'parts'),
-  bush: kind('bush', 'recipe', 'not-yet'),
+  bush: kind('bush', 'recipe', 'parts'),
   car: kind('car', 'recipe', 'parts'),
-  bicycle: kind('bicycle', 'recipe', 'not-yet'),
-  airplane: kind('airplane', 'recipe', 'not-yet'),
+  bicycle: kind('bicycle', 'recipe', 'parts'),
+  airplane: kind('airplane', 'recipe', 'parts'),
 };
 
 /** Engine objects (`EngineObjectId` ids, patches grouped under `patch`). */

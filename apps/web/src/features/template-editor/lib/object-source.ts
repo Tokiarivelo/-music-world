@@ -6,7 +6,10 @@ import type { Template } from '@/templates/generated';
 import type { InventoryObject } from './inventory-model';
 
 /** Stock recipe that stands for a runtime builtin kind in the editor. */
-const STOCK_OF: Readonly<Record<string, string>> = { building: 'house', tree: 'tree', conifer: 'conifer', car: 'car' };
+const STOCK_OF: Readonly<Record<string, string>> = {
+  building: 'house', tree: 'tree', conifer: 'conifer', car: 'car', spike: 'spike', crystal: 'crystal', cluster: 'cluster', cloud: 'cloud',
+  bush: 'bush', bicycle: 'bicycle', airplane: 'airplane', terrain_ridge: 'terrain_ridge',
+};
 
 /** The editable recipe of an inventory object: its own recipe, or the stock copy of a builtin; null when none. */
 export function recipeOf(template: Template, object: InventoryObject): ShapeRecipe | null {

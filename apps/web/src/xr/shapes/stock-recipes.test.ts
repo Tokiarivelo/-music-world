@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TemplateSchema } from "@/templates/generated";
 import { NEON_NOCTURNE } from "@/templates/default";
-import { triangleCount } from "./builtin-shapes";
+import { buildShapeGeometry, triangleCount } from "./builtin-shapes";
 import { buildRecipeGeometry } from "./recipe-builder";
 import { STOCK_RECIPES } from "./stock-recipes";
 import { SHAPE_TRIANGLE_BUDGET } from "../constants";
@@ -31,4 +31,22 @@ describe("stock recipes", () => {
     });
     expect(parsed.success).toBe(true);
   });
+
+  // 5.5: the editable copy of a builtin kind keeps the look of the procedural shape (same width and depth proportions).
+  it.each(["spike", "crystal", "cluster", "cloud", "bush", "bicycle", "airplane", "terrain_ridge", "tree", "conifer", "car"] as const)(
+    "%s: the recipe has the proportions of the procedural shape",
+    (kind) => {
+      const size = (g: ReturnType<typeof buildShapeGeometry>) => {
+        g.computeBoundingBox();
+        const b = g.boundingBox!;
+        return { w: b.max.x - b.min.x, d: b.max.z - b.min.z };
+      };
+      const stock = size(buildRecipeGeometry(STOCK_RECIPES.find((r) => r.name === kind)!)!);
+      const proc = size(buildShapeGeometry(kind));
+      expect(stock.w / proc.w).toBeGreaterThan(0.55);
+      expect(stock.w / proc.w).toBeLessThan(1.8);
+      expect(stock.d / proc.d).toBeGreaterThan(0.4);
+      expect(stock.d / proc.d).toBeLessThan(2.5);
+    },
+  );
 });
