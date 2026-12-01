@@ -36,6 +36,8 @@ const RISE_HEIGHT = 0.3;
 const REST_HEIGHT = 0.14;
 /** The ring stays inside the mountains. */
 const MAX_RADIUS = 0.97;
+/** Size of the lines, clefs and notes on a tiny circle, as a share of their full size: they grow with the circle up to 1. */
+const MIN_STAFF_SCALE = 0.3;
 /** Seconds before the end when the lines start to rise, and when they break up. */
 const RISE_SEC = 9;
 const BURST_BEFORE_END_SEC = 3;
@@ -262,6 +264,11 @@ export class RingStaff {
     this.disposables.push(points, this.fireflies);
   }
 
+  /** Size of the staff at `t`: small on a small circle, full size on the whole world (the notes follow it). */
+  scaleAt(t: number): number {
+    return MIN_STAFF_SCALE + (1 - MIN_STAFF_SCALE) * Math.min(1, this.radiusAt(t) / (this.half * MAX_RADIUS));
+  }
+
   /** Radius of the circle at time `t`: the front of the world that the music has built. */
   radiusAt(t: number): number {
     return Math.min(this.half * MAX_RADIUS, cityFront({ maxRadius: this.half }, t, this.duration));
@@ -294,7 +301,7 @@ export class RingStaff {
   pointAt(u: number, dy: number, t: number): { x: number; y: number; z: number } {
     const a = this.angleOf(u);
     const r = this.radiusAt(t);
-    return { x: Math.cos(a) * r, y: this.baseAt(t) + dy * this.grow, z: Math.sin(a) * r };
+    return { x: Math.cos(a) * r, y: this.baseAt(t) + dy * this.grow * this.scaleAt(t), z: Math.sin(a) * r };
   }
 
   /** Heading that turns the front of a glyph away from the centre. */
@@ -311,12 +318,14 @@ export class RingStaff {
     this.object.visible = visible;
     if (!visible) return;
     const r = this.radiusAt(t);
-    this.lines.scale.set(r, 1, r);
+    const k = this.scaleAt(t);
+    this.lines.scale.set(r, k, r); // the five lines close up with the notes on a small circle
     this.lines.position.y = this.baseAt(t);
     this.clefs.forEach((clef, k) => {
       const a = PLAYHEAD_ANGLE + 0.3 + (k * Math.PI * 2) / CLEFS;
       clef.position.set(Math.cos(a) * r, this.baseAt(t), Math.sin(a) * r);
       clef.rotation.y = Math.PI / 2 - a;
+      clef.scale.setScalar(k);
       clef.visible = this.lineMaterial.opacity > 0.001;
     });
     const burst = this.burstAt(t);
