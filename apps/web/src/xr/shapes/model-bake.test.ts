@@ -2,7 +2,9 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bakeModel, modelSpecOf, paletteRoleOf, type ModelBlock } from './model-bake';
-import { partsOfScene } from './model-parts';
+import { parseModelParts, partsOfScene } from './model-parts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 function parts(...defs: [string, string, number][]) {
@@ -71,5 +73,17 @@ describe('bakeModel (13-authored-models 1.4)', () => {
   it('merges the catalog spec and the recipe block field by field', () => {
     expect(modelSpecOf({ file: 'elephant', forward: 'z', scale: 2 }, block({ file: 'elephant', forward: 'x', scale: 1.5 }))).toMatchObject({ forward: 'x', scale: 3 });
     expect(modelSpecOf({ file: 'a', forward: 'x' }, null)).toEqual({ file: 'a', forward: 'x' });
+  });
+
+  it('keeps a catalog model within its triangle count whatever is edited: one geometry, never more triangles', async () => {
+    const file = readFileSync(join(process.cwd(), 'public/models/elephant.glb'));
+    const loaded = (await parseModelParts(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)))!;
+    const plain = bakeModel(loaded, null)!;
+    const name = loaded.parts[0]!.name;
+    const edited = bakeModel(loaded, block({ tint: '#ffffff', overrides: { [name]: { scale: 2, position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 10, y: 0, z: 0 }, colorRole: 'accent' } as never } }), { accent: '#ff00ff' })!;
+    const triangles = (g: typeof plain) => g.getAttribute('position').count / 3;
+    expect(triangles(edited)).toBe(triangles(plain));
+    expect(triangles(plain)).toBeLessThanOrEqual(5000);
+    expect(edited.index).toBeNull();
   });
 });

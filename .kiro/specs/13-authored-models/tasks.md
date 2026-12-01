@@ -19,7 +19,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 1_
 - [x] 1.4 Pure `bakeModel(parts, model, palette)`: overrides, `mw:<role>` material resolution, vertex colours, one merged geometry; tests (parity with `loadModelFile` when no override)
   - _Requirements: 2, 3, 6_
-- [ ] 1.5 Runtime: kinds with a `model` recipe use `bakeModel`; models without it are unchanged; draw-call and triangle budget tests
+- [x] 1.5 Runtime: kinds with a `model` recipe use `bakeModel`; models without it are unchanged; draw-call and triangle budget tests
   - _Requirements: 6, 9, 11_
 - [ ] 1.6 Editor: model parts in the outliner and viewport (select, hide, outline), edits write `model.overrides`; history and undo
   - _Requirements: 1, 2_
