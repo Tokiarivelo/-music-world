@@ -36,6 +36,20 @@ export interface LandNorm {
   readonly riverOuter?: number;
 }
 
+/** Street scale a template can tune on its own (`generators.roads`), over its norm or the town defaults. */
+export interface RoadNorm {
+  readonly pitch: number;
+  readonly streetHalf: number;
+  readonly sidewalk: number;
+}
+
+/** Metro track: distance of each rail from the centre line and distance between two sleepers (plate units). */
+export interface RailSpec {
+  readonly gauge: number;
+  readonly tieSpacing: number;
+}
+export const DEFAULT_RAIL: RailSpec = { gauge: 0.03, tieSpacing: 0.045 };
+
 export interface UrbanNorm {
   /** Distance between two street axes. */
   readonly pitch: number;
@@ -284,6 +298,8 @@ export interface City {
   readonly propScale: number;
   /** Scale of the metro and the cable car (`UrbanNorm.transit`, 1 by default). */
   readonly transitScale: number;
+  /** Gauge and sleeper spacing of the metro track (`generators.rail`). */
+  readonly rail: RailSpec;
   readonly blocks: readonly Block[];
   /** The zoo estate (the interior of one whole block), or null. */
   readonly zoo: ZooEstate | null;
@@ -464,12 +480,22 @@ export function landOverrideOf(template: Pick<WorldTemplate, 'generators'>): Par
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
   const norm = URBAN_NORM[template.id];
-  const land = landOverrideOf(template);
-  const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, land); // the street grid is the only road network of a city
+  const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, landOverrideOf(template), roadOverrideOf(template)); // the street grid is the only road network of a city
   const own = template.generators?.bridge;
-  if (!own || Object.keys(own).length === 0) return city;
-  // The cached city is shared: the template's own proportions go on a copy (the bridge geometry reads `city.bridgeSpec` when drawn).
-  return { ...city, bridgeSpec: bridgeSpecOf(city.streetHalf, { ...norm?.bridge, ...definedOnly(own) } as Partial<BridgeSpec>) };
+  const rail = definedOnly(template.generators?.rail ?? {});
+  const hasBridge = !!own && Object.keys(definedOnly(own)).length > 0;
+  if (!hasBridge && Object.keys(rail).length === 0) return city;
+  // The cached city is shared: the template's own proportions and track go on a copy (the views read `bridgeSpec` and `rail` when they draw).
+  return {
+    ...city,
+    bridgeSpec: hasBridge ? bridgeSpecOf(city.streetHalf, { ...norm?.bridge, ...definedOnly(own) } as Partial<BridgeSpec>) : city.bridgeSpec,
+    rail: { ...DEFAULT_RAIL, ...rail },
+  };
+}
+
+/** The street values a template sets itself (`generators.roads`, null = the engine default). */
+export function roadOverrideOf(template: Pick<WorldTemplate, 'generators'>): Partial<RoadNorm> {
+  return definedOnly(template.generators?.roads ?? {}) as Partial<RoadNorm>;
 }
 
 const definedOnly = (o: Readonly<Record<string, number | null | undefined>>): Record<string, number> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as Record<string, number>;
@@ -502,9 +528,9 @@ export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | nu
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm, landOverride?: Partial<LandNorm>): City {
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm, landOverride?: Partial<LandNorm>, roadOverride?: Partial<RoadNorm>): City {
   const landNorm: LandNorm | undefined = landOverride && Object.keys(landOverride).length ? { ...(norm?.land ?? { river: 1, mountainR: 1, mountainH: 1 }), ...landOverride } : norm?.land;
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}/${norm.land?.riverOuter ?? ''}/${JSON.stringify(norm.bridge ?? {})}` : ''}:${JSON.stringify(landOverride ?? {})}`;
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}/${norm.land?.riverOuter ?? ''}/${JSON.stringify(norm.bridge ?? {})}` : ''}:${JSON.stringify(landOverride ?? {})}:${JSON.stringify(roadOverride ?? {})}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -513,9 +539,9 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const roadDist = (x: number, z: number): number => (roads ? nearestRoad(roads, x, z).dist : Infinity);
   // A template with its own urban norm (`URBAN_BLOCK_PITCH`) cuts big, equal lots like a city; without one, two cells per side means a town.
   const townMode = cells === TOWN_CELLS && !norm;
-  const blockPitch = norm?.pitch ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
-  const streetHalf = norm?.streetHalf ?? STREET_HALF;
-  const sidewalkW = norm?.sidewalk ?? SIDEWALK;
+  const blockPitch = roadOverride?.pitch ?? norm?.pitch ?? (townMode ? TOWN_BLOCK_PITCH : BLOCK_PITCH);
+  const streetHalf = roadOverride?.streetHalf ?? norm?.streetHalf ?? STREET_HALF;
+  const sidewalkW = roadOverride?.sidewalk ?? norm?.sidewalk ?? SIDEWALK;
   const cellsPerSide = Math.max(2, Math.round((2 * half) / blockPitch));
   const avenueHalf = norm?.avenue?.streetHalf ?? streetHalf;
   const edge = half - streetHalf - 0.04;
@@ -796,7 +822,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half };
+  const city: City = { half, streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half };
   cache.set(key, city);
   return city;
 }

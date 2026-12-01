@@ -250,11 +250,28 @@ class LandParams(ContractModel):
     mountain_push: float | None = Field(default=None, ge=0.8, le=2)
 
 
+class RoadParams(ContractModel):
+    """Street scale of the town (`RoadNorm`, plate units: 1 unit = 10 m)."""
+
+    pitch: float | None = Field(default=None, ge=1, le=20, description="Distance between two street axes.")
+    street_half: float | None = Field(default=None, ge=0.05, le=2, description="Half width of the asphalt.")
+    sidewalk: float | None = Field(default=None, ge=0.02, le=1)
+
+
+class RailParams(ContractModel):
+    """Metro track (`RailSpec`)."""
+
+    gauge: float | None = Field(default=None, ge=0.015, le=0.05, description="Distance of each rail from the centre line.")
+    tie_spacing: float | None = Field(default=None, ge=0.02, le=0.2, description="Distance between two sleepers.")
+
+
 class Generators(ContractModel):
     """Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes."""
 
     bridge: BridgeParams | None = None
     land: LandParams | None = None
+    roads: RoadParams | None = None
+    rail: RailParams | None = None
 
 
 class GeneratedBy(ContractModel):

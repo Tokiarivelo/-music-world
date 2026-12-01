@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Template } from '@/templates/generated';
-import { bridgeSpecOf, cityOf, STREET_HALF } from './city';
+import { bridgeSpecOf, cityOf, DEFAULT_RAIL, STREET_HALF } from './city';
 import { DEFAULT_TEMPLATE } from '@/templates/default';
 
 describe('template bridge parameters (13-authored-models 8.2)', () => {
@@ -21,5 +21,16 @@ describe('template bridge parameters (13-authored-models 8.2)', () => {
     expect(wide.land.mountainH).toBe(2);
     if (plain.river && wide.river) expect(wide.river.halfWidth).toBeGreaterThan(plain.river.halfWidth);
     expect(plain.land.river).toBe(1);
+  });
+
+  it('street and rail values of the template reach the city (8.4)', () => {
+    const base = { ...DEFAULT_TEMPLATE, id: 'road-test' } as Template;
+    const plain = cityOf(base, 5);
+    const edited = cityOf({ ...base, generators: { bridge: null, land: null, roads: { pitch: null, streetHalf: 0.3, sidewalk: 0.2 }, rail: { gauge: 0.04, tieSpacing: null } } } as Template, 5);
+    expect(edited.streetHalf).toBe(0.3);
+    expect(edited.sidewalk).toBe(0.2);
+    expect(plain.streetHalf).toBe(STREET_HALF);
+    expect(edited.rail).toEqual({ gauge: 0.04, tieSpacing: DEFAULT_RAIL.tieSpacing });
+    expect(plain.rail).toEqual(DEFAULT_RAIL);
   });
 });

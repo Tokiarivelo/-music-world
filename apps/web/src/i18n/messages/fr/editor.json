@@ -542,5 +542,14 @@
   "generators.land.riverOuter": "Bord extérieur de la rivière",
   "generators.land.mountainR": "Rayon des montagnes",
   "generators.land.mountainH": "Hauteur des montagnes",
-  "generators.land.mountainPush": "Distance des montagnes"
+  "generators.land.mountainPush": "Distance des montagnes",
+  "generators.roadsTitle": "Rues",
+  "generators.roadsReset": "Réinitialiser les rues",
+  "generators.railTitle": "Voie du métro",
+  "generators.railReset": "Réinitialiser la voie",
+  "generators.roads.pitch": "Espacement des rues",
+  "generators.roads.streetHalf": "Demi-largeur des rues",
+  "generators.roads.sidewalk": "Largeur des trottoirs",
+  "generators.rail.gauge": "Écartement des rails",
+  "generators.rail.tieSpacing": "Espacement des traverses"
 }

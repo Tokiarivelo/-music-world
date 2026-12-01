@@ -5,6 +5,7 @@
  */
 import { BufferGeometry, Color } from 'three';
 import { CABIN_DROP, CAR_LENGTH, METRO_HALF_WIDTH, STATION_LENGTH, TRAIN_CARS, cablePoint, type CableCar, type RailLine } from '@/engine/transit';
+import { DEFAULT_RAIL, type RailSpec } from '@/engine/city';
 import { Builder, pyramid, ribbon, slab } from './ground-builder';
 
 const shade = (c: Color, k: number): Color => c.clone().multiplyScalar(k);
@@ -48,7 +49,7 @@ function box(b: Builder, line: RailLine, u0: number, u1: number, off0: number, o
 }
 
 /** The metro viaducts and stations, and the cable car pylons, cables and stations: one static geometry. */
-export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1): BufferGeometry {
+export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1, rail: RailSpec = DEFAULT_RAIL): BufferGeometry {
   K = scale;
   const b = new Builder({ gain: 1, tint: new Color('#ffffff'), tintAmount: 0 });
   for (const line of lines) {
@@ -56,10 +57,10 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
     box(b, line, line.from, line.to, -METRO_HALF_WIDTH, METRO_HALF_WIDTH, h - DECK_THICK, h, CONCRETE); // the deck
     for (const side of [-1, 1]) {
       box(b, line, line.from, line.to, side * (METRO_HALF_WIDTH - 0.006) - 0.006, side * (METRO_HALF_WIDTH - 0.006) + 0.006, h, h + 0.03, CONCRETE_DARK); // parapets
-      box(b, line, line.from, line.to, side * 0.03 - 0.004, side * 0.03 + 0.004, h, h + 0.008, RAIL); // the two rails
+      box(b, line, line.from, line.to, side * rail.gauge - 0.004, side * rail.gauge + 0.004, h, h + 0.008, RAIL); // the two rails
     }
-    box(b, line, line.from, line.to, -0.05, 0.05, h, h + 0.007, BALLAST); // the ballast bed between the rails
-    for (let u = line.from + 0.03; u < line.to - 0.02; u += 0.045) box(b, line, u - 0.009, u + 0.009, -0.045, 0.045, h + 0.007, h + 0.011, SLEEPER); // sleepers
+    box(b, line, line.from, line.to, -(rail.gauge + 0.02), rail.gauge + 0.02, h, h + 0.007, BALLAST); // the ballast bed between the rails
+    for (let u = line.from + 0.03; u < line.to - 0.02; u += rail.tieSpacing) box(b, line, u - 0.009, u + 0.009, -(rail.gauge + 0.015), rail.gauge + 0.015, h + 0.007, h + 0.011, SLEEPER); // sleepers
     box(b, line, line.from, line.to, 0.056 - 0.004, 0.056 + 0.004, h + 0.004, h + 0.012, THIRD_RAIL); // the live rail
     for (const off of [-0.035, 0.035]) box(b, line, line.from, line.to, off - 0.009, off + 0.009, h - DECK_THICK - 0.03, h - DECK_THICK, GIRDER); // girders under the deck
     for (let u = line.from + 0.15; u < line.to - 0.1; u += 0.3) {

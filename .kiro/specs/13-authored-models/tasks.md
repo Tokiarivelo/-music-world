@@ -123,7 +123,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 15_
 - [x] 8.3 Rivers and ground: expose river width and outward widening (`UrbanNorm.land.riverOuter`), plate and shore parameters
   - _Requirements: 15_
-- [ ] 8.4 Roads and rails: street scale, lane widths, rail gauge, tie spacing as controls
+- [x] 8.4 Roads and rails: street scale, lane widths, rail gauge, tie spacing as controls
   - _Requirements: 15_
 - [ ] 8.5 Instanced pieces as recipes (bridge tower, deck segment, rail tie, lamp): generator places the named recipe along its path, baked once per kind, draw-call test
   - _Requirements: 15, 16_

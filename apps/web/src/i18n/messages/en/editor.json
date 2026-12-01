@@ -542,5 +542,14 @@
   "generators.land.riverOuter": "River outer edge",
   "generators.land.mountainR": "Mountain radius",
   "generators.land.mountainH": "Mountain height",
-  "generators.land.mountainPush": "Mountain distance"
+  "generators.land.mountainPush": "Mountain distance",
+  "generators.roadsTitle": "Streets",
+  "generators.roadsReset": "Reset streets",
+  "generators.railTitle": "Metro track",
+  "generators.railReset": "Reset track",
+  "generators.roads.pitch": "Street spacing",
+  "generators.roads.streetHalf": "Street half width",
+  "generators.roads.sidewalk": "Sidewalk width",
+  "generators.rail.gauge": "Rail gauge",
+  "generators.rail.tieSpacing": "Sleeper spacing"
 }

@@ -542,5 +542,14 @@
   "generators.land.riverOuter": "Sisin’ny reniranona",
   "generators.land.mountainR": "Taratry ny tendrombohitra",
   "generators.land.mountainH": "Haavon’ny tendrombohitra",
-  "generators.land.mountainPush": "Elanelan’ny tendrombohitra"
+  "generators.land.mountainPush": "Elanelan’ny tendrombohitra",
+  "generators.roadsTitle": "Lalana",
+  "generators.roadsReset": "Averina ny lalana",
+  "generators.railTitle": "Làlan’ny metro",
+  "generators.railReset": "Averina ny làlana",
+  "generators.roads.pitch": "Elanelan’ny lalana",
+  "generators.roads.streetHalf": "Antsasaky ny sakan’ny lalana",
+  "generators.roads.sidewalk": "Sakan’ny sisin-dalana",
+  "generators.rail.gauge": "Elanelan’ny reny",
+  "generators.rail.tieSpacing": "Elanelan’ny sleeper"
 }

@@ -253,6 +253,28 @@
             }
           ],
           "default": null
+        },
+        "roads": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoadParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RailParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "Generators",
@@ -1372,6 +1394,44 @@
       "title": "Point2",
       "type": "object"
     },
+    "RailParams": {
+      "additionalProperties": false,
+      "description": "Metro track (`RailSpec`).",
+      "properties": {
+        "gauge": {
+          "anyOf": [
+            {
+              "maximum": 0.05,
+              "minimum": 0.015,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance of each rail from the centre line.",
+          "title": "Gauge"
+        },
+        "tieSpacing": {
+          "anyOf": [
+            {
+              "maximum": 0.2,
+              "minimum": 0.02,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance between two sleepers.",
+          "title": "Tiespacing"
+        }
+      },
+      "title": "RailParams",
+      "type": "object"
+    },
     "RecipeVariant": {
       "additionalProperties": false,
       "description": "One look of a recipe (a house type): a height factor and a colour jitter range.",
@@ -1439,6 +1499,58 @@
         }
       },
       "title": "Ring",
+      "type": "object"
+    },
+    "RoadParams": {
+      "additionalProperties": false,
+      "description": "Street scale of the town (`RoadNorm`, plate units: 1 unit = 10 m).",
+      "properties": {
+        "pitch": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance between two street axes.",
+          "title": "Pitch"
+        },
+        "streetHalf": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.05,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Half width of the asphalt.",
+          "title": "Streethalf"
+        },
+        "sidewalk": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0.02,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sidewalk"
+        }
+      },
+      "title": "RoadParams",
       "type": "object"
     },
     "Rotation": {

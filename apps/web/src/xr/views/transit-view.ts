@@ -57,7 +57,7 @@ export class TransitView {
     this.lines = options.metro ? metroLines(city) : [];
     this.car = cableCar(city);
     if (this.lines.length === 0 && !this.car) return;
-    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k), this.material);
+    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail), this.material);
     fixed.name = 'transit:fixed';
     fixed.frustumCulled = false;
     this.add(fixed);

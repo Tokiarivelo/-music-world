@@ -123,3 +123,12 @@ def test_generators_land_is_bounded() -> None:
     assert ok.generators is not None and ok.generators.land is not None and ok.generators.land.river == 3
     with pytest.raises(ValidationError):
         WorldTemplate.model_validate(minimal(generators={"land": {"river": 50}}))
+
+
+def test_generators_roads_and_rail_are_bounded() -> None:
+    ok = WorldTemplate.model_validate(minimal(generators={"roads": {"streetHalf": 0.3}, "rail": {"tieSpacing": 0.06}}))
+    assert ok.generators is not None and ok.generators.rail is not None and ok.generators.rail.tie_spacing == 0.06
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"rail": {"gauge": 1}}))
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"roads": {"pitch": 0}}))
