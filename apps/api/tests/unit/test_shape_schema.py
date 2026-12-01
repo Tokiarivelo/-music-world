@@ -255,3 +255,13 @@ def test_model_block_is_bounded() -> None:
             ShapeRecipe.model_validate({"name": "x", "model": block})
     with pytest.raises(ValidationError):
         ShapeRecipe.model_validate({"name": "x"})  # still needs a part, a node or a model
+
+
+def test_model_morphs_are_bounded_and_named() -> None:
+    base = {"name": "tall", "model": {"file": "elephant"}}
+    ok = ShapeRecipe.model_validate({**base, "model": {"file": "elephant", "morphs": {"gros": 0.5, "haut": 1}}})
+    assert ok.model is not None and ok.model.morphs == {"gros": 0.5, "haut": 1}
+    assert ShapeRecipe.model_validate(base).model.morphs == {}  # type: ignore[union-attr]
+    for bad in ({"gros": 3}, {"gros": -2}, {"bad name": 1}, {f"m{i}": 0 for i in range(9)}):
+        with pytest.raises(ValidationError):
+            ShapeRecipe.model_validate({**base, "model": {"file": "elephant", "morphs": bad}})

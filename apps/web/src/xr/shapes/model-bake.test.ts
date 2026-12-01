@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bakeModel, modelSpecOf, paletteRoleOf, type ModelBlock } from './model-bake';
 import { modelPartsOf, parseModelParts } from './model-parts';
@@ -17,7 +17,7 @@ function parts(...defs: [string, string, number][]) {
   }
   return modelPartsOf(scene)!;
 }
-const block = (over: Partial<ModelBlock> = {}): ModelBlock => ({ file: 'x', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, ...over });
+const block = (over: Partial<ModelBlock> = {}): ModelBlock => ({ file: 'x', forward: 'x', flip: false, scale: 1, rotation: { x: 0, y: 0, z: 0 }, tint: null, overrides: {}, morphs: {}, ...over });
 
 describe('bakeModel (13-authored-models 1.4)', () => {
   const model = parts(['body', 'mw:primary', 0], ['tail', 'skin', 3]);
@@ -85,5 +85,48 @@ describe('bakeModel (13-authored-models 1.4)', () => {
     expect(triangles(edited)).toBe(triangles(plain));
     expect(triangles(plain)).toBeLessThanOrEqual(5000);
     expect(edited.index).toBeNull();
+  });
+});
+
+describe('bakeModel morphs (13-authored-models 2.2)', () => {
+  function tall() {
+    const scene = new Group();
+    const geometry = new BoxGeometry(1, 1, 1);
+    const n = geometry.getAttribute('position').count;
+    const up = new Float32Array(n * 3);
+    for (let i = 0; i < n; i += 1) up[i * 3 + 1] = geometry.getAttribute('position').getY(i) > 0 ? 1 : 0;
+    geometry.morphAttributes.position = [new Float32BufferAttribute(up, 3)];
+    geometry.morphTargetsRelative = true;
+    const mesh = new Mesh(geometry, new MeshStandardMaterial({ name: 'skin' }));
+    mesh.name = 'body';
+    mesh.morphTargetDictionary = { haut: 0 };
+    scene.add(mesh);
+    return modelPartsOf(scene)!;
+  }
+  const height = (g: ReturnType<typeof bakeModel>) => {
+    g!.computeBoundingBox();
+    return g!.boundingBox!.max.y - g!.boundingBox!.min.y;
+  };
+
+  it('stretches the part by the weight of its shape key and leaves the source parts untouched', () => {
+    const model = tall();
+    expect(height(bakeModel(model, block()))).toBeCloseTo(1);
+    expect(height(bakeModel(model, block({ morphs: { haut: 1 } })))).toBeCloseTo(2);
+    expect(height(bakeModel(model, block({ morphs: { haut: 0.5 } })))).toBeCloseTo(1.5);
+    expect(height(bakeModel(model, block()))).toBeCloseTo(1);
+  });
+
+  it('bounds the weight and ignores unknown names and non-finite weights', () => {
+    const model = tall();
+    expect(height(bakeModel(model, block({ morphs: { haut: 50 } })))).toBeCloseTo(3);
+    expect(height(bakeModel(model, block({ morphs: { haut: Number.NaN, inconnu: 1 } })))).toBeCloseTo(1);
+  });
+
+  it('keeps unit normals and composes with a part override', () => {
+    const model = tall();
+    const g = bakeModel(model, block({ morphs: { haut: 1 }, overrides: { body: { hidden: false, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 2, colorRole: null, color: null } } }))!;
+    const n = g.getAttribute('normal');
+    expect(Math.hypot(n.getX(0), n.getY(0), n.getZ(0))).toBeCloseTo(1);
+    expect(height(g)).toBeCloseTo(4);
   });
 });

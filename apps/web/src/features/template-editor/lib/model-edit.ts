@@ -24,7 +24,7 @@ export function modelBlockOf(recipe: Recipe | null, kind: string): ModelBlock | 
   if (recipe.model) return recipe.model;
   const spec = MODELS[kind];
   if (!spec || (recipe.nodes?.length ?? 0) > 0) return null;
-  return { file: spec.file, forward: spec.forward, flip: spec.flip ?? false, scale: 1, rotation: { ...ZERO }, tint: null, overrides: {} };
+  return { file: spec.file, forward: spec.forward, flip: spec.flip ?? false, scale: 1, rotation: { ...ZERO }, tint: null, overrides: {}, morphs: {} };
 }
 
 function isDefault(o: ModelOverride): boolean {

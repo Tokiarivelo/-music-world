@@ -6,7 +6,7 @@
  */
 import { BufferGeometry, Color, Euler, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PALETTE_MATERIAL_PREFIX, type ModelParts } from './model-parts';
+import { PALETTE_MATERIAL_PREFIX, type ModelParts, type PartMorph } from './model-parts';
 import type { ModelSpec } from './model-catalog';
 import type { PartPalette } from './node-builder';
 import type { ShapeRecipe } from './recipe-builder';
@@ -50,6 +50,41 @@ function localMatrix(o: ModelOverride, side: number, centre: Vector3): Matrix4 {
   return turn.multiply(new Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z)).premultiply(new Matrix4().makeTranslation(centre.x, centre.y, centre.z));
 }
 
+/** Weights of the morph targets are bounded like the schema (`ModelBlock.morphs`), whatever a saved recipe says. */
+export const MORPH_WEIGHT_MIN = -1;
+export const MORPH_WEIGHT_MAX = 2;
+
+/** Adds the weighted shape keys of a part to its positions and normals (in place, on an owned clone). */
+function applyMorphs(g: BufferGeometry, morphs: readonly PartMorph[], weights: Readonly<Record<string, number>>): void {
+  const position = g.getAttribute('position');
+  const normal = g.getAttribute('normal');
+  let moved = false;
+  for (const m of morphs) {
+    const raw = weights[m.name];
+    if (!raw || !Number.isFinite(raw) || m.position.length !== position.count * 3) continue;
+    const w = Math.min(MORPH_WEIGHT_MAX, Math.max(MORPH_WEIGHT_MIN, raw));
+    for (let i = 0; i < m.position.length; i += 1) (position.array as Float32Array)[i]! += m.position[i]! * w;
+    if (normal && m.normal && m.normal.length === m.position.length) {
+      for (let i = 0; i < m.normal.length; i += 1) (normal.array as Float32Array)[i]! += m.normal[i]! * w;
+    }
+    moved = true;
+  }
+  if (!moved) return;
+  position.needsUpdate = true;
+  if (normal) {
+    const n = normal.array as Float32Array;
+    for (let i = 0; i < n.length; i += 3) {
+      const len = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) || 1;
+      n[i] = n[i]! / len;
+      n[i + 1] = n[i + 1]! / len;
+      n[i + 2] = n[i + 2]! / len;
+    }
+    normal.needsUpdate = true;
+  }
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+}
+
 function isIdentity(o: ModelOverride): boolean {
   const p = o.position;
   const r = o.rotation;
@@ -83,11 +118,13 @@ export function bakeParts(parts: ModelParts, block: ModelBlock | null | undefine
   const side = Object.keys(overrides).length > 0 ? modelSide(parts) : 1;
   const painted = tint !== null || parts.parts.some((p) => p.geometry.hasAttribute('color') || paletteRoleOf(p.material) !== null) ||
     Object.values(overrides).some((o) => o.color || o.colorRole);
+  const morphWeights = block?.morphs && Object.keys(block.morphs).length > 0 ? block.morphs : null;
   const baked: BakedPart[] = [];
   for (const part of parts.parts) {
     const o = overrides[part.name];
     if (o?.hidden) continue;
     const g = part.geometry.clone();
+    if (morphWeights && part.morphs.length > 0) applyMorphs(g, part.morphs, morphWeights);
     if (o && !isIdentity(o)) {
       g.computeBoundingBox();
       g.applyMatrix4(localMatrix(o, side, g.boundingBox!.getCenter(new Vector3())));

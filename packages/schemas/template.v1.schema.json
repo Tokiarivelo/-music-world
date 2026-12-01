@@ -491,6 +491,20 @@
           },
           "title": "Overrides",
           "type": "object"
+        },
+        "morphs": {
+          "default": {},
+          "description": "Weight of each shape key of the GLB, by name (0 = unchanged, 1 = full shape key). Unknown names are ignored.",
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[A-Za-z0-9_.-]{1,48}$": {
+              "maximum": 2,
+              "minimum": -1,
+              "type": "number"
+            }
+          },
+          "title": "Morphs",
+          "type": "object"
         }
       },
       "required": [
