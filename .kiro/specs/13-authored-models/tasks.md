@@ -89,7 +89,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 12, 13, 16_
 - [x] 5.6 Stock recipes for train and cabin (`transit-geometry.ts`); "Personnaliser" works for every builtin kind
   - _Requirements: 12, 13_
-- [ ] 5.7 Docs (`PROJECT.md` §6), handoff, tick, PR merged
+- [x] 5.7 Docs (`PROJECT.md` §6), handoff, tick, PR merged
 
 ## Phase 6 — Bake to mesh (`phase-K06-bake-to-mesh`)
 
