@@ -293,7 +293,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
         if (ahead <= 0 || ahead > LOOK_AHEAD) continue;
         const side = Math.abs(-dx * hz + dz * hx);
         if (side > 0.09) continue;
-        const gap = ahead - (LENGTH[kinds[c]!] + LENGTH[kinds[o]!]) / 2 - MIN_GAP;
+        const gap = ahead - ((LENGTH[kinds[c]!] + LENGTH[kinds[o]!]) * city.propScale) / 2 - MIN_GAP;
         limit = Math.min(limit, Math.sqrt(2 * BRAKE * Math.max(0, gap)));
       }
       const target = Math.max(0, limit);

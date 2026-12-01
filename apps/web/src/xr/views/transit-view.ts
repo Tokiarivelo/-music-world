@@ -42,13 +42,16 @@ export class TransitView {
   private readonly tilt = new Euler();
   private lastT = Number.NaN;
   private disposed = false;
+  /** Scale of the metro and the cable car of this city (`City.transitScale`). */
+  private readonly k: number;
 
   constructor(city: City, options: TransitOptions) {
     this.object.name = 'transit';
+    this.k = city.transitScale;
     this.lines = options.metro ? metroLines(city) : [];
     this.car = cableCar(city);
     if (this.lines.length === 0 && !this.car) return;
-    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car), this.material);
+    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k), this.material);
     fixed.name = 'transit:fixed';
     fixed.frustumCulled = false;
     this.add(fixed);
@@ -126,17 +129,18 @@ export class TransitView {
       const yaw = along ? (tr.dir > 0 ? 0 : Math.PI) : tr.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
       if (this.heads && this.cars) {
         // cab car in front, middle car, cab car behind turned round; the cars touch end to end
-        const front = [CAR_LENGTH, 0, -CAR_LENGTH] as const;
+        const k = this.k;
+        const front = [CAR_LENGTH * k, 0, -CAR_LENGTH * k] as const;
         front.forEach((offset, k) => {
           const u = tr.u + tr.dir * offset;
           this.q.setFromAxisAngle(this.axis, yaw + (k === 2 ? Math.PI : 0));
-          this.m.compose(this.pos.set(along ? u : line.at, line.height, along ? line.at : u), this.q, this.scale.setScalar(CAR_LENGTH));
+          this.m.compose(this.pos.set(along ? u : line.at, line.height * k, along ? line.at : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
           if (k === 1) this.cars!.setMatrixAt(i, this.m);
           else this.heads!.setMatrixAt(i * 2 + (k === 0 ? 0 : 1), this.m);
         });
       } else if (this.placeholderTrains) {
         this.q.setFromAxisAngle(this.axis, yaw);
-        this.m.compose(this.pos.set(along ? tr.u : line.at, line.height, along ? line.at : tr.u), this.q, this.one);
+        this.m.compose(this.pos.set(along ? tr.u : line.at, line.height * this.k, along ? line.at : tr.u), this.q, this.scale.setScalar(this.k));
         this.placeholderTrains.setMatrixAt(i, this.m);
       }
     });
@@ -147,7 +151,7 @@ export class TransitView {
         for (const index of [0, 1] as const) {
           const c = cabinAt(this.car, index, t);
           this.q.setFromEuler(this.tilt.set(c.sway, 0, c.sway * 0.6));
-          this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.cabins ? this.scale.setScalar(CABIN_SIZE) : this.one);
+          this.m.compose(this.pos.set(c.x, c.y, c.z), this.q, this.scale.setScalar(this.cabins ? CABIN_SIZE * this.k : this.k));
           target.setMatrixAt(index, this.m);
         }
         target.instanceMatrix.needsUpdate = true;

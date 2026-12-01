@@ -37,15 +37,19 @@ function onLine(line: RailLine, u: number, off: number): [number, number] {
   return line.axis === 'x' ? [u, line.at + off] : [line.at + off, u];
 }
 
+/** Scale of the metro being built (`City.transitScale`): widths across the line and heights grow, lengths along it stay. */
+let K = 1;
+
 function box(b: Builder, line: RailLine, u0: number, u1: number, off0: number, off1: number, y0: number, y1: number, c: Color): void {
-  const [ax, az] = onLine(line, (u0 + u1) / 2, (off0 + off1) / 2);
-  const hu = Math.abs(u1 - u0) / 2;
-  const ho = Math.abs(off1 - off0) / 2;
-  slab(b, ax, az, line.axis === 'x' ? hu : ho, line.axis === 'x' ? ho : hu, y0, y1, c);
+  const [ax, az] = onLine(line, (u0 + u1) / 2, ((off0 + off1) / 2) * K);
+  const hu = (Math.abs(u1 - u0) / 2) * (Math.abs(u1 - u0) < 0.4 ? K : 1);
+  const ho = (Math.abs(off1 - off0) / 2) * K;
+  slab(b, ax, az, line.axis === 'x' ? hu : ho, line.axis === 'x' ? ho : hu, y0 * K, y1 * K, c);
 }
 
 /** The metro viaducts and stations, and the cable car pylons, cables and stations: one static geometry. */
-export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null): BufferGeometry {
+export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1): BufferGeometry {
+  K = scale;
   const b = new Builder({ gain: 1, tint: new Color('#ffffff'), tintAmount: 0 });
   for (const line of lines) {
     const h = line.height;
@@ -66,7 +70,7 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
       box(b, line, u - 0.035, u + 0.035, -0.125, 0.125, h - DECK_THICK - 0.03, h - DECK_THICK, CONCRETE); // the cap beam
     }
     for (const u of line.stations) {
-      const half = STATION_LENGTH / 2;
+      const half = (STATION_LENGTH * K) / 2;
       for (const end of [-1, 1]) for (const side of [-1, 1]) box(b, line, u + end * (half - 0.05) - 0.025, u + end * (half - 0.05) + 0.025, side * 0.1 - 0.022, side * 0.1 + 0.022, 0, h - DECK_THICK, CONCRETE_DARK); // station supports
       box(b, line, u - half, u + half, -0.13, 0.13, h - DECK_THICK, h, CONCRETE); // wider platform deck
       box(b, line, u - half, u + half, -0.13, 0.13, h + 0.14, h + 0.16, LINE_COLOR[line.id]); // canopy in the colour of the line
@@ -79,11 +83,11 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
     }
   }
   if (car) {
-    const H = car.height;
+    const H = car.height; // already scaled by the city
     car.pylons.forEach(([x, z], k) => {
       const end = k === 0 || k === car.pylons.length - 1;
-      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) ribbon(b, [x + dx * 0.055, 0, z + dz * 0.055], [x + dx * 0.012, H, z + dz * 0.012], 0.012, PYLON); // four slanted legs
-      const radius = (f: number): number => 0.055 - 0.043 * f;
+      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) ribbon(b, [x + dx * 0.055 * K, 0, z + dz * 0.055 * K], [x + dx * 0.012 * K, H, z + dz * 0.012 * K], 0.012 * K, PYLON); // four slanted legs
+      const radius = (f: number): number => (0.055 - 0.043 * f) * K;
       const levels = [0, 0.2, 0.4, 0.6, 0.8, 1];
       levels.slice(1, -1).forEach((f) => slab(b, x, z, radius(f), radius(f), H * f, H * f + 0.008, PYLON)); // ring braces
       levels.slice(0, -1).forEach((f0, n) => {
@@ -112,6 +116,7 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
       }
     }
   }
+  K = 1;
   return b.geometry();
 }
 

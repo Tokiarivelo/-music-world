@@ -263,7 +263,7 @@ export function obstaclesAt(
         at(
           pose.x,
           pose.z,
-          ((city && CITY_FOOTPRINT[record.kind]) ||
+          ((city && CITY_FOOTPRINT[record.kind] !== undefined ? CITY_FOOTPRINT[record.kind]! * city.propScale : 0) ||
             KIND_FOOTPRINT[record.kind] ||
             RECIPE_FOOTPRINT) / 2,
         );
@@ -292,9 +292,9 @@ export function obstaclesAt(
               ? (BUILDING_VARIANT_FOOTPRINT[
                   (spot as (typeof city.lots)[number]).variant
                 ] ?? 0.4) * 0.6
-              : (CITY_FOOTPRINT[record.kind] ??
-                  KIND_FOOTPRINT[record.kind] ??
-                  RECIPE_FOOTPRINT) / 2;
+              : (CITY_FOOTPRINT[record.kind] !== undefined
+                  ? CITY_FOOTPRINT[record.kind]! * city.propScale
+                  : (KIND_FOOTPRINT[record.kind] ?? RECIPE_FOOTPRINT)) / 2;
         at(spot.x, spot.z, half);
       }
       continue;

@@ -34,9 +34,13 @@ export interface UrbanNorm {
   readonly streetHalf: number;
   /** Width of a sidewalk. */
   readonly sidewalk: number;
+  /** Scale of the vehicles, trees and bushes (1 = the small town size): a car is 4.5 m at 2.6. */
+  readonly props: number;
+  /** Scale of the metro (cars, viaduct, stations) and of the cable car height. */
+  readonly transit: number;
 }
 /** Manhattan: 18 m cross streets, 4 m sidewalks, 2 lots of about 28 m a block side (the Empire State Building is 129 x 57 m). */
-export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4 } };
+export const URBAN_NORM: Readonly<Record<string, UrbanNorm>> = { 'new-york-skyline': { pitch: 7.6, streetHalf: 0.9, sidewalk: 0.4, props: 2.6, transit: 2.4 } };
 const URBAN_CELLS = 2;
 /** Radius around the middle of a town park kept free of garden pieces (the monument stands there). */
 const TOWN_PARK_CLEAR = 0.55;
@@ -238,6 +242,10 @@ export interface City {
   /** Half width of the asphalt and width of the sidewalks of this city (`UrbanNorm`, or the small defaults). */
   readonly streetHalf: number;
   readonly sidewalk: number;
+  /** Scale of vehicles and trees (`UrbanNorm.props`, 1 by default). */
+  readonly propScale: number;
+  /** Scale of the metro and the cable car (`UrbanNorm.transit`, 1 by default). */
+  readonly transitScale: number;
   readonly blocks: readonly Block[];
   /** The zoo estate (the interior of one whole block), or null. */
   readonly zoo: ZooEstate | null;
@@ -637,7 +645,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, streetHalf, sidewalk: sidewalkW, blocks, zoo, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
+  const city: City = { half, streets, streetHalf, sidewalk: sidewalkW, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, blocks, zoo, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half };
   cache.set(key, city);
   return city;
 }

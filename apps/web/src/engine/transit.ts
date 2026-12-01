@@ -53,7 +53,7 @@ export function metroLines(city: City): RailLine[] {
     const pillars: number[] = [];
     for (let u = from + 0.5; u < to - 0.2; u += 0.75) {
       if (cross.some((c) => Math.abs(c - u) < city.streetHalf + 0.14)) continue; // never in a crossing
-      if (stations.some((s) => Math.abs(s - u) < STATION_LENGTH / 2)) continue; // the station has its own supports
+      if (stations.some((s) => Math.abs(s - u) < (STATION_LENGTH * city.transitScale) / 2)) continue; // the station has its own supports
       pillars.push(u);
     }
     return { id, axis, at, from, to, height: METRO_HEIGHT[id], stations: uniqueSorted(stations), pillars };
@@ -125,7 +125,7 @@ export function cableCar(city: City): CableCar | null {
   if (pylons.length < 3) return null;
   const arc = [0];
   for (let i = 1; i < pylons.length; i += 1) arc.push(arc[i - 1]! + Math.hypot(pylons[i]![0] - pylons[i - 1]![0], pylons[i]![1] - pylons[i - 1]![1]));
-  return { pylons, height: CABLE_HEIGHT, sag: 0.1, arc, length: arc[arc.length - 1]! };
+  return { pylons, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
 }
 
 /** Where the cable is at arc length `s`: plate x, y, z (the cable sags between two pylons). */

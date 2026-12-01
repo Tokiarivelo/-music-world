@@ -142,7 +142,8 @@ export class StructureView implements WorldView {
   private footprintIn(kind: ShapeKind): number {
     if (!this.cityMode) return footprintOf(kind, this.plan.template);
     const own = CITY_FOOTPRINT[kind];
-    if (own !== undefined) return kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template); // trees and bushes stand next to the houses of their world
+    const props = this.city?.propScale ?? 1; // a city with its own urban norm has full-size cars and trees
+    if (own !== undefined) return (kind === 'car' || kind === 'bicycle' ? own : own * gardenGrowOf(this.plan.template)) * props; // trees and bushes stand next to the houses of their world
     return townFootprint(kind, recipeScale(this.plan.template, kind).footprint) ?? footprintOf(kind, this.plan.template);
   }
 
