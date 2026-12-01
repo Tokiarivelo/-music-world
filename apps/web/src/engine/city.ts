@@ -97,10 +97,14 @@ export const TRAIN_RECIPE = 'train';
 export const CABIN_RECIPE = 'cabin';
 /** Recipe placed along every metro line in place of the box sleepers (one instanced draw call, `transit-view.ts`). */
 export const RAIL_TIE_RECIPE = 'rail_tie';
+/** Recipes the bridges place as instances in place of their own lamp, suspension tower and plain deck segment (`city-view.ts`). */
+export const BRIDGE_LAMP_RECIPE = 'bridge_lamp';
+export const BRIDGE_TOWER_RECIPE = 'bridge_tower';
+export const BRIDGE_DECK_RECIPE = 'bridge_deck';
 
 /** True for a recipe that replaces a shape the city draws itself (these are not objects the notes spawn). */
 export function isEngineRecipeName(name: string): boolean {
-  return buildingVariantOfRecipe(name) !== null || name === SITE_SCAFFOLD_RECIPE || name === SITE_CRANE_RECIPE || name === SIGNAL_POLE_RECIPE || name === TRAIN_RECIPE || name === CABIN_RECIPE || name === RAIL_TIE_RECIPE;
+  return buildingVariantOfRecipe(name) !== null || name === SITE_SCAFFOLD_RECIPE || name === SITE_CRANE_RECIPE || name === SIGNAL_POLE_RECIPE || name === TRAIN_RECIPE || name === CABIN_RECIPE || name === RAIL_TIE_RECIPE || name === BRIDGE_LAMP_RECIPE || name === BRIDGE_TOWER_RECIPE || name === BRIDGE_DECK_RECIPE;
 }
 
 /** Footprint (plate metres) and height factor (× the note height) of each variant. */

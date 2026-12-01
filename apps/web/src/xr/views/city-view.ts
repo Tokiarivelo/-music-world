@@ -27,6 +27,7 @@ import { templateKeepsPlate } from '@/engine/town';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
 import { buildBridgeGeometry } from '../shapes/bridge-geometry';
+import { BridgeRecipePieces, bridgeSkipOf } from './bridge-recipe-pieces';
 import { bridgeMaterial } from '../shapes/bridge-material';
 import { buildCityGeometry, buildWaterGeometry, type CityTone } from '../shapes/city-geometry';
 import { waterMaterial, syncWater } from '../shapes/water-material';
@@ -103,6 +104,8 @@ export class CityView implements WorldView {
   private readonly bridges: Mesh;
   private readonly noteTimes: readonly number[];
   private readonly bridgeIndices: number;
+  /** Deck, towers and lamps the template draws from its own recipes: one instanced mesh each. */
+  private readonly bridgePieces: BridgeRecipePieces;
   private readonly poles: InstancedMesh;
   private readonly lamps: InstancedMesh[];
   private readonly materials: Material[];
@@ -125,8 +128,11 @@ export class CityView implements WorldView {
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
     this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan)), groundMaterial);
     this.ground.name = 'city:ground';
-    this.bridges = new Mesh(buildBridgeGeometry(this.city, toneOf(plan)), bridgeMat);
+    this.bridges = new Mesh(buildBridgeGeometry(this.city, toneOf(plan), bridgeSkipOf(plan.template.recipes as never)), bridgeMat);
     this.bridges.name = 'city:bridges';
+    const pieceMaterial = revealMaterial({ vertexColors: true });
+    this.materials.push(pieceMaterial);
+    this.bridgePieces = new BridgeRecipePieces(this.city, plan.template.recipes as never, pieceMaterial, plan.template.palette);
     this.bridgeIndices = this.bridges.geometry.index?.count ?? 0;
     this.noteTimes = plan.records.filter((r) => r.landAt >= 0).map((r) => r.landAt); // the template's own scenery landed before t = 0
     this.water = new Mesh(buildWaterGeometry(this.city, toneOf(plan)), waterMat);
@@ -150,6 +156,7 @@ export class CityView implements WorldView {
       mesh.frustumCulled = false;
       this.object.add(mesh);
     }
+    for (const { mesh } of this.bridgePieces.meshes) this.object.add(mesh);
     this.lanterns = new StreetLamps(this.city, plan.durationSec);
     this.object.add(this.lanterns.object);
     if (!templateKeepsPlate(plan.template)) this.addTerritory();
@@ -202,6 +209,7 @@ export class CityView implements WorldView {
     for (const material of this.materials) setReveal(material as MeshBasicMaterial, shown);
     // the music lays the bridges piece by piece: a growing part of the index buffer, whole triangles only
     this.bridges.geometry.setDrawRange(0, Math.floor((this.bridgeIndices * bridgeBuilt(this.noteTimes, state.t)) / 3) * 3);
+    this.bridgePieces.update(bridgeBuilt(this.noteTimes, state.t));
     this.lanterns.update(state.t);
     this.city.lights.forEach((light, i) => {
       // Only the lens of the current colour shines: red on top, amber in the middle, green at the foot.
@@ -216,5 +224,6 @@ export class CityView implements WorldView {
     for (const material of this.materials) material.dispose();
     for (const d of this.territoryDisposables) d.dispose();
     this.lanterns.dispose();
+    this.bridgePieces.dispose();
   }
 }

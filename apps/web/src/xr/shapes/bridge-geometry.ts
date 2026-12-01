@@ -56,12 +56,21 @@ const surface = (c: Ctx, kind: number): void => {
 const boards = (c: Ctx): number => (c.br.axis === 'x' ? MAT.boardsX : MAT.boardsZ);
 const shingles = (c: Ctx): number => (c.br.axis === 'x' ? MAT.shinglesX : MAT.shinglesZ);
 
+/** Which pieces are left out of the merged mesh because a recipe stands in for them. */
+export interface BridgeSkip {
+  readonly lamps?: boolean;
+  readonly towers?: boolean;
+  readonly deck?: boolean;
+}
+
 interface Ctx {
   readonly b: Builder;
   readonly br: Bridge;
   readonly len: number;
   /** Proportions against the town (`bridgeSpecOf`). */
   readonly spec: BridgeSpec;
+  /** Pieces the template draws itself as recipes (`bridgePieces`): not built into the merged mesh. */
+  readonly skip: BridgeSkip;
   /** Half width of the roadway. */
   readonly w: number;
   at(u: number, off: number, y: number): Point;
@@ -70,7 +79,7 @@ interface Ctx {
   deck(u: number): number;
 }
 
-function context(b: Builder, br: Bridge, streetHalf: number, spec: BridgeSpec): Ctx {
+function context(b: Builder, br: Bridge, streetHalf: number, spec: BridgeSpec, skip: BridgeSkip): Ctx {
   const len = br.to - br.from;
   const w = streetHalf + 0.02;
   const alongX = br.axis === 'x';
@@ -79,6 +88,7 @@ function context(b: Builder, br: Bridge, streetHalf: number, spec: BridgeSpec): 
     br,
     len,
     spec,
+    skip,
     w,
     at: (u, off, y) => (alongX ? [u, y, br.at + off] : [br.at + off, y, u]),
     box: (u0, u1, o0, o1, y0, y1, c) => {
@@ -324,7 +334,7 @@ function suspension(c: Ctx): void {
     const y = c.deck(u);
     c.box(u - half, u + half, side * (c.w + 0.02) - half, side * (c.w + 0.02) + half, y + top * f0, y + top * f1, ORANGE);
   };
-  for (const u of [uA, uB]) {
+  for (const u of c.skip.towers ? [] : [uA, uB]) {
     const first = c.b.positions.length / 3;
     for (const side of [-1, 1]) {
       leg(u, side, -0.06, 0.3, 0.026);
@@ -469,29 +479,107 @@ function towerBridge(c: Ctx): void {
   }
 }
 
+/** Where the street lamps of a bridge stand: both edges of the roadway, the arm pointing to the road. */
+function lampSpots(c: Ctx): Array<{ u: number; o: number; side: number; y: number }> {
+  const n = Math.max(2, Math.round(c.len / 0.3));
+  const out: Array<{ u: number; o: number; side: number; y: number }> = [];
+  for (let i = 0; i <= n; i += 1) {
+    const u = c.br.from + 0.05 + ((c.len - 0.1) * i) / n;
+    for (const side of [-1, 1]) out.push({ u, o: side * (c.w - 0.014), side, y: c.deck(u) });
+  }
+  return out;
+}
+
 /** Street lamps along both edges of the roadway: a post, an arm and a warm lantern. */
 function lamps(c: Ctx): void {
   surface(c, MAT.steel);
-  const n = Math.max(2, Math.round(c.len / 0.3));
-  for (let i = 0; i <= n; i += 1) {
-    const u = c.br.from + 0.05 + ((c.len - 0.1) * i) / n;
-    const y = c.deck(u);
-    for (const side of [-1, 1]) {
-      const o = side * (c.w - 0.014);
-      c.box(u - 0.003, u + 0.003, o - 0.003, o + 0.003, y, y + 0.1, LAMP_POST);
-      c.box(u - 0.003, u + 0.003, o - side * 0.014, o, y + 0.095, y + 0.1, LAMP_POST);
-      c.box(u - 0.008, u + 0.008, o - side * 0.022 - 0.008, o - side * 0.022 + 0.008, y + 0.085, y + 0.097, LAMP_GLOW);
-    }
+  for (const { u, o, side, y } of lampSpots(c)) {
+    c.box(u - 0.003, u + 0.003, o - 0.003, o + 0.003, y, y + 0.1, LAMP_POST);
+    c.box(u - 0.003, u + 0.003, o - side * 0.014, o, y + 0.095, y + 0.1, LAMP_POST);
+    c.box(u - 0.008, u + 0.008, o - side * 0.022 - 0.008, o - side * 0.022 + 0.008, y + 0.085, y + 0.097, LAMP_GLOW);
   }
 }
 
+/** One instance of a bridge piece drawn from a recipe (a unit footprint on the ground, height 1): where, how it turns, how big. */
+export interface BridgePiece {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Turn about the vertical axis so the piece's x runs along the bridge (plus a half turn for the far side). */
+  readonly yaw: number;
+  /** Slope of the deck under the piece. */
+  readonly pitch: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly sz: number;
+}
+
+export interface BridgePieces {
+  readonly lamps: BridgePiece[];
+  readonly towers: BridgePiece[];
+  readonly deck: BridgePiece[];
+}
+
+/** Positions of the pieces as drawn: taller and wider than modelled, like the merged mesh (`BRIDGE_VSCALE`, `BRIDGE_WSCALE`). */
+function piece(c: Ctx, u: number, off: number, y: number, along: number, up: number, across: number, extra: { pitch?: number; turn?: number } = {}): BridgePiece {
+  const [x, , z] = c.at(u, off * BRIDGE_WSCALE, 0);
+  return {
+    x,
+    y: BRIDGE_END_Y + (y - BRIDGE_END_Y) * BRIDGE_VSCALE,
+    z,
+    yaw: (c.br.axis === 'x' ? 0 : -Math.PI / 2) + (extra.turn ?? 0),
+    pitch: extra.pitch ?? 0,
+    sx: along,
+    sy: up * BRIDGE_VSCALE,
+    sz: across * BRIDGE_WSCALE,
+  };
+}
+
+/**
+ * The instances a template's own recipes (`bridge_lamp`, `bridge_tower`, `bridge_deck`) are drawn at, bridge by bridge in the
+ * order they are built. Lamps stand on every bridge but the timber one, towers on suspension bridges, deck segments on plain ones.
+ */
+export function bridgePieces(city: City): BridgePieces {
+  const out: BridgePieces = { lamps: [], towers: [], deck: [] };
+  for (const bridge of orderedBridges(city)) {
+    const c = context(new Builder(DAY_TONE), bridge, bridge.axis === 'x' ? city.streetHalf : city.avenueHalf, city.bridgeSpec, {});
+    if (bridge.style !== 'timber') {
+      for (const { u, o, side, y } of lampSpots(c)) out.lamps.push(piece(c, u, o, y, 0.016, 0.1, 0.03, { turn: side > 0 ? Math.PI : 0 }));
+    }
+    if (bridge.style === 'suspension') {
+      const top = 0.34;
+      const up = c.spec.pylonUp;
+      for (const u of [bridge.from + c.len * 0.2, bridge.to - c.len * 0.2]) {
+        const y = c.deck(u);
+        out.towers.push(piece(c, u, 0, y - 0.06 * top * up, 0.056 * c.spec.pylonWide, (1.06 * top + 0.012) * up, 2 * (c.w + 0.02 + 0.026)));
+      }
+    }
+    if (!['suspension', 'tower', 'stone', 'gothic', 'timber'].includes(bridge.style)) {
+      const steps = Math.max(10, Math.min(120, Math.ceil(c.len / 0.06)));
+      for (const k of converging(steps)) {
+        const u0 = c.br.from + (c.len * k) / steps;
+        const u1 = c.br.from + (c.len * (k + 1)) / steps;
+        const y0 = c.deck(u0);
+        const y1 = c.deck(u1);
+        const run = Math.hypot(u1 - u0, (y1 - y0) * BRIDGE_VSCALE);
+        out.deck.push({ ...piece(c, (u0 + u1) / 2, 0, (y0 + y1) / 2 - THICK, run, THICK + PARAPET, 2 * c.w), pitch: Math.atan2((y1 - y0) * BRIDGE_VSCALE, u1 - u0) });
+      }
+    }
+  }
+  return out;
+}
+
+function orderedBridges(city: City): Bridge[] {
+  const mid = (p: Bridge): number => Math.hypot(p.axis === 'x' ? (p.from + p.to) / 2 : p.at, p.axis === 'x' ? p.at : (p.from + p.to) / 2);
+  return [...city.bridges].filter((br) => !br.closed).sort((p, q) => mid(p) - mid(q));
+}
+
 /** All bridges of a city in one geometry, in the order they are built: the first bridge's pieces come before the second's. */
-export function buildBridgeGeometry(city: City, tone: CityTone = DAY_TONE): BufferGeometry {
+export function buildBridgeGeometry(city: City, tone: CityTone = DAY_TONE, skip: BridgeSkip = {}): BufferGeometry {
   const b = new Builder(tone);
-  const ordered = [...city.bridges].sort((p, q) => Math.hypot(p.axis === 'x' ? (p.from + p.to) / 2 : p.at, p.axis === 'x' ? p.at : (p.from + p.to) / 2) - Math.hypot(q.axis === 'x' ? (q.from + q.to) / 2 : q.at, q.axis === 'x' ? q.at : (q.from + q.to) / 2));
+  const ordered = orderedBridges(city);
   for (const bridge of ordered) {
-    if (bridge.closed) continue;
-    const c = context(b, bridge, bridge.axis === 'x' ? city.streetHalf : city.avenueHalf, city.bridgeSpec);
+    const c = context(b, bridge, bridge.axis === 'x' ? city.streetHalf : city.avenueHalf, city.bridgeSpec, skip);
     const first = b.positions.length / 3;
     switch (bridge.style) {
       case 'suspension':
@@ -512,9 +600,9 @@ export function buildBridgeGeometry(city: City, tone: CityTone = DAY_TONE): Buff
       default:
         surface(c, MAT.plain);
         abutments(c, CONCRETE_DARK);
-        slabDeck(c, { top: ASPHALT, fascia: CONCRETE_DARK, soffit: CONCRETE_DARK, rail: 'parapet', centreLine: true });
+        if (!skip.deck) slabDeck(c, { top: ASPHALT, fascia: CONCRETE_DARK, soffit: CONCRETE_DARK, rail: 'parapet', centreLine: true });
     }
-    if (bridge.style !== 'timber') lamps(c);
+    if (bridge.style !== 'timber' && !skip.lamps) lamps(c);
     // drawn taller and wider than modelled, about the ends of the deck and the street axis
     for (let i = first; i < b.positions.length / 3; i += 1) {
       b.positions[i * 3 + 1] = BRIDGE_END_Y + (b.positions[i * 3 + 1]! - BRIDGE_END_Y) * BRIDGE_VSCALE;
