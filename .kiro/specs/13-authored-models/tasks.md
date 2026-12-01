@@ -21,7 +21,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 2, 3, 6_
 - [x] 1.5 Runtime: kinds with a `model` recipe use `bakeModel`; models without it are unchanged; draw-call and triangle budget tests
   - _Requirements: 6, 9, 11_
-- [ ] 1.6 Editor: model parts in the outliner and viewport (select, hide, outline), edits write `model.overrides`; history and undo
+- [x] 1.6 Editor: model parts in the outliner and viewport (select, hide, outline), edits write `model.overrides`; history and undo
   - _Requirements: 1, 2_
 - [ ] 1.7 Editor: gizmo move / rotate / scale and colour-role picker on a model part; i18n en/fr/mg
   - _Requirements: 1, 3_

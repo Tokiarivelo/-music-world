@@ -17,6 +17,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  Quaternion,
   OrthographicCamera,
   PerspectiveCamera,
   Raycaster,
@@ -36,6 +37,7 @@ import type { BufferGeometry as RefGeometry } from 'three';
 import { buildNodePieces, type PartPalette } from '@/xr/shapes/node-builder';
 import { applyGizmoDelta, worldPoseOf, type GizmoPose } from './gizmo-math';
 import { effectiveRoots, subtreeIds, type PartNode } from './node-model';
+import type { GizmoDelta } from './model-edit';
 import { triangleTouchesRect, type Rect } from './rect-hit';
 
 /**
@@ -60,6 +62,8 @@ export interface StageCallbacks {
   onTransform(nodes: PartNode[], ids: string[]): void;
   /** The scene changed: triangle count and the size of the object in metres. */
   onStats(stats: StageStats): void;
+  /** A gizmo drag ended on authored-model parts (`setModelParts`): the delta to add to their overrides. */
+  onModelTransform?(ids: string[], delta: GizmoDelta): void;
 }
 
 export interface StageStats {
@@ -123,6 +127,8 @@ export class ObjectStage {
   private readonly parts = new Map<string, PartMesh>();
   /** Read-only authored model shown when the recipe has no editable parts. */
   private reference: Mesh | null = null;
+  /** True while the parts drawn are the meshes of an authored model (ids are GLB mesh names, `nodes` is empty). */
+  private modelMode = false;
   private readonly grid = new GridHelper(4, 80, 0x888888, 0x444444);
   private readonly axes = new Group();
   private readonly raycaster = new Raycaster();
@@ -184,6 +190,7 @@ export class ObjectStage {
 
   /** The part tree to draw. Keeps the camera, the selection and the settings; rebuilds the meshes. */
   setNodes(nodes: readonly PartNode[], palette?: PartPalette, colors?: { base: string; accent: string }): void {
+    this.modelMode = false;
     this.nodes = nodes;
     this.palette = palette;
     if (colors) this.colors = colors;
@@ -192,6 +199,36 @@ export class ObjectStage {
       this.frame(null);
       this.fitted = true;
     }
+  }
+
+  /**
+   * The parts of an authored model, one pickable mesh each (ids are the GLB mesh names). Hidden parts are simply not
+   * passed. Edits come back through `onModelTransform`, never as nodes.
+   */
+  setModelParts(items: readonly { name: string; geometry: BufferGeometry }[], colors?: { base: string; accent: string }): void {
+    this.modelMode = true;
+    this.nodes = [];
+    if (colors) this.colors = colors;
+    this.clearParts();
+    let triangles = 0;
+    const box = new Box3();
+    for (const item of items) {
+      this.addPiece(item.name, item.geometry);
+      triangles += item.geometry.getAttribute('position').count / 3;
+      item.geometry.computeBoundingBox();
+      if (item.geometry.boundingBox) box.union(item.geometry.boundingBox);
+    }
+    const size = box.isEmpty() ? new Vector3() : box.getSize(new Vector3());
+    this.callbacks.onStats({ triangles, size: [size.x, size.y, size.z] });
+    this.selection = this.selection.filter((id) => this.parts.has(id));
+    this.refreshLook();
+    this.refreshVisibility();
+    this.attachGizmo();
+    if (!this.fitted && this.parts.size > 0) {
+      this.frame(null);
+      this.fitted = true;
+    }
+    this.invalidate();
   }
 
   /** Shows an authored model (GLB) as a non-pickable reference, or removes it with `null`. */
@@ -217,7 +254,7 @@ export class ObjectStage {
 
   /** The selected parts; the last one is the primary (the gizmo sits on it). */
   setSelection(ids: readonly string[]): void {
-    this.selection = ids.filter((id) => this.nodes.some((n) => n.id === id));
+    this.selection = ids.filter((id) => (this.modelMode ? this.parts.has(id) : this.nodes.some((n) => n.id === id)));
     this.refreshLook();
     this.attachGizmo();
     if (this.settings.isolate) this.refreshVisibility();
@@ -334,6 +371,18 @@ export class ObjectStage {
     this.parts.clear();
   }
 
+  private addPiece(id: string, g: BufferGeometry): void {
+    const hasColor = g.hasAttribute('color');
+    const mesh = new Mesh(g, new MeshStandardMaterial({ color: hasColor ? 0xffffff : new Color(this.colors.base), vertexColors: hasColor, roughness: 0.75, metalness: 0.02, flatShading: true }));
+    mesh.userData.id = id;
+    const edges = new LineSegments(new EdgesGeometry(g, 28), new LineBasicMaterial({ color: 0x111418, transparent: true, opacity: 0.55 }));
+    edges.raycast = () => undefined; // clicks pick the faces, not the outline
+    mesh.add(edges);
+    mesh.matrixAutoUpdate = false;
+    this.group.add(mesh);
+    this.parts.set(id, { mesh, edges });
+  }
+
   private rebuild(): void {
     this.clearParts();
     const pieces = buildNodePieces(this.nodes, this.palette);
@@ -341,15 +390,7 @@ export class ObjectStage {
     const box = new Box3();
     for (const piece of pieces) {
       const g = piece.geometry;
-      const hasColor = g.hasAttribute('color');
-      const mesh = new Mesh(g, new MeshStandardMaterial({ color: hasColor ? 0xffffff : new Color(this.colors.base), vertexColors: hasColor, roughness: 0.75, metalness: 0.02, flatShading: true }));
-      mesh.userData.id = piece.id;
-      const edges = new LineSegments(new EdgesGeometry(g, 28), new LineBasicMaterial({ color: 0x111418, transparent: true, opacity: 0.55 }));
-      edges.raycast = () => undefined; // clicks pick the faces, not the outline
-      mesh.add(edges);
-      mesh.matrixAutoUpdate = false;
-      this.group.add(mesh);
-      this.parts.set(piece.id, { mesh, edges });
+      this.addPiece(piece.id, g);
       triangles += g.getAttribute('position').count / 3;
       g.computeBoundingBox();
       if (g.boundingBox) box.union(g.boundingBox);
@@ -411,7 +452,7 @@ export class ObjectStage {
 
   /** The gizmo sits on the selected part, at its object-space pose. Nothing in `select` mode. */
   private attachGizmo(): void {
-    const pose = this.primary ? worldPoseOf(this.nodes, this.primary) : null;
+    const pose = this.primary ? (this.modelMode ? this.modelPose(this.primary) : worldPoseOf(this.nodes, this.primary)) : null;
     if (!pose || this.settings.tool === 'select') {
       this.gizmo.detach();
       return;
@@ -425,6 +466,15 @@ export class ObjectStage {
     if (this.gizmo.object !== this.pivot) this.gizmo.attach(this.pivot);
   }
 
+  /** A model part's gizmo sits on the centre of its bounding box, axes aligned with the model. */
+  private modelPose(id: string): { position: [number, number, number]; quaternion: [number, number, number, number] } | null {
+    const part = this.parts.get(id);
+    if (!part) return null;
+    part.mesh.geometry.computeBoundingBox();
+    const c = part.mesh.geometry.boundingBox!.getCenter(new Vector3());
+    return { position: [c.x, c.y, c.z], quaternion: [0, 0, 0, 1] };
+  }
+
   // ---------------------------------------------------------------------------------------------- gizmo and picking
 
   /** While dragging, the selected parts and their children follow the pivot (a preview; the edit lands on release). */
@@ -432,7 +482,8 @@ export class ObjectStage {
     if (this.gizmo.dragging && this.selection.length > 0) {
       this.pivot.updateMatrixWorld(true);
       const delta = this.pivot.matrixWorld.clone().multiply(this.startMatrix.clone().invert());
-      for (const root of effectiveRoots(this.nodes, this.selection)) for (const id of subtreeIds(this.nodes, root)) this.parts.get(id)?.mesh.matrix.copy(delta);
+      if (this.modelMode) for (const id of this.selection) this.parts.get(id)?.mesh.matrix.copy(delta);
+      else for (const root of effectiveRoots(this.nodes, this.selection)) for (const id of subtreeIds(this.nodes, root)) this.parts.get(id)?.mesh.matrix.copy(delta);
     }
     this.invalidate();
   };
@@ -447,6 +498,18 @@ export class ObjectStage {
       quaternion: [this.pivot.quaternion.x, this.pivot.quaternion.y, this.pivot.quaternion.z, this.pivot.quaternion.w],
       scale: [this.pivot.scale.x, this.pivot.scale.y, this.pivot.scale.z],
     };
+    if (this.modelMode) {
+      for (const { mesh } of this.parts.values()) mesh.matrix.identity();
+      const start = new Quaternion(...this.startPose.quaternion);
+      const turn = new Quaternion(...now.quaternion).multiply(start.invert());
+      this.callbacks.onModelTransform?.([...this.selection], {
+        mode,
+        translation: [now.position[0] - this.startPose.position[0], now.position[1] - this.startPose.position[1], now.position[2] - this.startPose.position[2]],
+        quaternion: [turn.x, turn.y, turn.z, turn.w],
+        scale: now.scale,
+      });
+      return;
+    }
     const next = applyGizmoDelta(this.nodes, this.selection, mode, this.startPose, now);
     for (const { mesh } of this.parts.values()) mesh.matrix.identity();
     this.callbacks.onTransform(next, [...this.selection]);

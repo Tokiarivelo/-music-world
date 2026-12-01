@@ -56,31 +56,34 @@ function isIdentity(o: ModelOverride): boolean {
   return !(p?.x || p?.y || p?.z || r?.x || r?.y || r?.z) && (o.scale ?? 1) === 1;
 }
 
+/** Longest side of the unedited model's bounding box: the unit of the position overrides. */
+export function modelSide(parts: ModelParts): number {
+  const all = mergeGeometries(parts.parts.map((p) => p.geometry));
+  if (!all) return 1;
+  all.computeBoundingBox();
+  const size = all.boundingBox!.getSize(new Vector3());
+  all.dispose();
+  return Math.max(size.x, size.y, size.z) || 1;
+}
+
+export interface BakedPart {
+  readonly name: string;
+  readonly geometry: BufferGeometry;
+}
+
 /**
- * One merged geometry in the model's own frame (before `fitModel`). `side` for the position overrides is the longest
- * side of the unedited model's bounding box, so a position of 1 moves a part by the model's own length.
- * Returns `null` when no part is visible.
+ * The visible parts with their overrides, colours and the tint applied, one geometry each (in the model's own frame,
+ * before `fitModel`). The object editor draws these one by one to pick them; `bakeModel` merges them.
+ * `side` for the position overrides is the longest side of the unedited model's bounding box, so a position of 1 moves a
+ * part by the model's own length.
  */
-export function bakeModel(parts: ModelParts, block: ModelBlock | null | undefined, palette?: PartPalette): BufferGeometry | null {
+export function bakeParts(parts: ModelParts, block: ModelBlock | null | undefined, palette?: PartPalette): BakedPart[] {
   const overrides = block?.overrides ?? {};
   const tint = block?.tint ? new Color(block.tint) : null;
-  const turn = block?.rotation;
-  const modelTurn = turn && (turn.x || turn.y || turn.z);
-
-  let side = 1;
-  if (Object.keys(overrides).length > 0) {
-    const all = mergeGeometries(parts.parts.map((p) => p.geometry));
-    if (all) {
-      all.computeBoundingBox();
-      const size = all.boundingBox!.getSize(new Vector3());
-      side = Math.max(size.x, size.y, size.z) || 1;
-      all.dispose();
-    }
-  }
-
+  const side = Object.keys(overrides).length > 0 ? modelSide(parts) : 1;
   const painted = tint !== null || parts.parts.some((p) => p.geometry.hasAttribute('color') || paletteRoleOf(p.material) !== null) ||
     Object.values(overrides).some((o) => o.color || o.colorRole);
-  const pieces: BufferGeometry[] = [];
+  const baked: BakedPart[] = [];
   for (const part of parts.parts) {
     const o = overrides[part.name];
     if (o?.hidden) continue;
@@ -105,8 +108,16 @@ export function bakeModel(parts: ModelParts, block: ModelBlock | null | undefine
       }
       g.setAttribute('color', new Float32BufferAttribute(out, 3));
     }
-    pieces.push(g);
+    baked.push({ name: part.name, geometry: g });
   }
+  return baked;
+}
+
+/** One merged geometry in the model's own frame (before `fitModel`), or `null` when no part is visible. */
+export function bakeModel(parts: ModelParts, block: ModelBlock | null | undefined, palette?: PartPalette): BufferGeometry | null {
+  const turn = block?.rotation;
+  const modelTurn = turn && (turn.x || turn.y || turn.z);
+  const pieces = bakeParts(parts, block, palette).map((p) => p.geometry);
   if (pieces.length === 0) return null;
   const merged = mergeGeometries(pieces);
   for (const g of pieces) g.dispose();
