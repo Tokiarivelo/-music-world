@@ -8,7 +8,9 @@ import { kindRecipe, buildShapeGeometry, kindRecipeName, triangleCount } from ".
 import { buildRecipeGeometry, type ShapeRecipe } from "./recipe-builder";
 import { STOCK_RECIPES } from "./stock-recipes";
 import { buildCabinGeometry, buildTrainGeometry } from "./transit-geometry";
-import { cabinFromRecipe, trainFromRecipe } from "./transit-recipes";
+import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from "./transit-recipes";
+import { MAX_TIES_PER_LINE, tieMatrices } from "./transit-geometry";
+import { metroLines } from "@/engine/transit";
 
 const box = (g: { getAttribute(n: string): unknown }) => new Box3().setFromBufferAttribute(g.getAttribute("position") as never);
 const stock = (name: string) => STOCK_RECIPES.find((r) => r.name === name)! as ShapeRecipe;
@@ -62,5 +64,40 @@ describe("a kind_<kind> recipe replaces the built-in shape", () => {
     const recipe = { ...stock("house"), name: kindRecipeName("building") } as ShapeRecipe;
     expect(kindRecipe([recipe], "building")).toBeUndefined();
     expect(kindRecipe([recipe], "recipe:house")).toBeUndefined();
+  });
+});
+
+describe("rail_tie recipe (13-authored-models 8.5)", () => {
+  const tie = { ...structuredClone(stock("house")), name: "rail_tie" } as ShapeRecipe;
+  const template = NEON_NOCTURNE as Template;
+  const city = cityOf(template, 1);
+  const view = (recipes: ShapeRecipe[]) => new TransitView(city, { metro: true, recipes, palette: template.palette });
+
+  it("is normalised to a unit footprint on the ground", () => {
+    const b = box(tieFromRecipe([tie])!);
+    expect(b.min.y).toBeCloseTo(0, 5);
+    expect(b.max.x - b.min.x).toBeCloseTo(1, 4);
+    expect(b.max.y - b.min.y).toBeCloseTo(1, 4);
+    expect(tieFromRecipe([])).toBeNull();
+  });
+
+  it("is placed along every line as one instanced mesh, one draw call, in place of the box sleepers", () => {
+    const plain = view([]);
+    const edited = view([tie]);
+    const ties = edited.object.getObjectByName("transit:ties") as { count: number } | undefined;
+    expect(plain.object.getObjectByName("transit:ties")).toBeUndefined();
+    expect(ties!.count).toBe(metroLines(city).reduce((n, line) => n + tieMatrices(line, city.rail, city.transitScale).length, 0));
+    expect(edited.object.children.length).toBe(plain.object.children.length + 1);
+    const fixed = (v: typeof plain) => triangleCount((v.object.getObjectByName("transit:fixed") as unknown as { geometry: Parameters<typeof triangleCount>[0] }).geometry);
+    expect(fixed(edited)).toBeLessThan(fixed(plain));
+    plain.dispose();
+    edited.dispose();
+  });
+
+  it("never places more than the cap per line, and follows the track spacing", () => {
+    for (const line of metroLines(city)) {
+      expect(tieMatrices(line, { gauge: 0.03, tieSpacing: 0.001 }, 1).length).toBeLessThanOrEqual(MAX_TIES_PER_LINE + 1);
+      expect(tieMatrices(line, { gauge: 0.03, tieSpacing: 0.2 }, 1).length).toBeLessThan(tieMatrices(line, { gauge: 0.03, tieSpacing: 0.045 }, 1).length);
+    }
   });
 });

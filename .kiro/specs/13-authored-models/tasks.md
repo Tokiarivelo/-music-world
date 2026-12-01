@@ -125,7 +125,9 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 15_
 - [x] 8.4 Roads and rails: street scale, lane widths, rail gauge, tie spacing as controls
   - _Requirements: 15_
-- [ ] 8.5 Instanced pieces as recipes (bridge tower, deck segment, rail tie, lamp): generator places the named recipe along its path, baked once per kind, draw-call test
+- [x] 8.5 Rail tie as a recipe (`rail_tie`): the metro places the named recipe along every line in one instanced draw call, replacing the box sleepers; cap per line, draw-call test
+  - _Requirements: 15, 16_
+- [ ] 8.5c The same for the other pieces: bridge tower, deck segment, lamp (bridge geometry is one merged mesh per bridge, needs splitting first)
   - _Requirements: 15, 16_
 - [x] 8.5b Metro train and cable cabin read the template: `transit-view` draws the recipe `train` / `cabin` of the template when it has one (else the authored model, else `transit-geometry.ts`); both listed as engine objects in the inventory with "make recipe" / "edit recipe"; test that an edited recipe changes the drawn geometry, draw-call test; done early (with phase 5) for every builtin kind too: a recipe `kind_<kind>` replaces the built-in shape
   - _Requirements: 12, 15, 16_

@@ -11,8 +11,8 @@ import { cabinAt, cableCar, CAR_LENGTH, metroLines, trainAt, type CableCar, type
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import type { PartPalette } from '../shapes/node-builder';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
-import { cabinFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
-import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR } from '../shapes/transit-geometry';
+import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
+import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR, tieMatrices } from '../shapes/transit-geometry';
 
 export interface TransitOptions {
   /** Metro lines (a literal city); the cable car is in every town and city. */
@@ -57,10 +57,12 @@ export class TransitView {
     this.lines = options.metro ? metroLines(city) : [];
     this.car = cableCar(city);
     if (this.lines.length === 0 && !this.car) return;
-    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail), this.material);
+    const tie = this.lines.length > 0 ? tieFromRecipe(options.recipes ?? [], options.palette) : null;
+    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail, !tie), this.material);
     fixed.name = 'transit:fixed';
     fixed.frustumCulled = false;
     this.add(fixed);
+    if (tie) this.addTies(tie, city);
     for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ line, index });
     if (this.trains.length > 0) {
       const edited = trainFromRecipe(options.recipes ?? [], options.palette);
@@ -104,6 +106,18 @@ export class TransitView {
         this.lastT = Number.NaN;
       });
     }
+  }
+
+  /** The sleepers of the `rail_tie` recipe: one instanced draw call for every line. */
+  private addTies(geometry: BufferGeometry, city: City): void {
+    const all = this.lines.flatMap((line) => tieMatrices(line, city.rail, this.k));
+    const mesh = new InstancedMesh(geometry, this.material, all.length);
+    mesh.name = 'transit:ties';
+    mesh.frustumCulled = false;
+    const m = new Matrix4();
+    all.forEach((t, i) => mesh.setMatrixAt(i, m.compose(new Vector3(t.x, t.y, t.z), new Quaternion(), new Vector3(t.sx, t.sy, t.sz))));
+    mesh.instanceMatrix.needsUpdate = true;
+    this.add(mesh);
   }
 
   private stock(name: string, geometry: BufferGeometry, count: number): InstancedMesh {
