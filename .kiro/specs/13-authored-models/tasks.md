@@ -10,7 +10,8 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
 
 ## Phase 1 — Named parts and overrides (`phase-K01-model-parts`)
 
-- [ ] 1.1 Spec review: requirements 1–3, 6, 9, 11 confirmed, deviations noted in the handoff
+- [x] 1.1 Spec review: requirements 1–3, 6, 9, 11 confirmed, deviations noted in the handoff
+  - Deviations: phase 1 ships `model` without `morphs` (phase 2 adds them); `file` is a `/models` name only (asset ids come with phase 3); `natural` stays in `MODELS` (not in the recipe block).
   - _Requirements: 1–3, 6, 9, 11_
 - [ ] 1.2 Schema: `ShapeRecipe.model` (file, forward, flip, scale, rotation, tint, overrides) in pydantic with limits, `make schemas`, tests
   - _Requirements: 2, 4_
