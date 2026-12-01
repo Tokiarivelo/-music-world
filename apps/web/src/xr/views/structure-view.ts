@@ -57,7 +57,7 @@ import {
   polishedMaterial,
   TEXTURE_SET,
 } from '../shapes/polished-materials';
-import { blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
+import { authoredBuildingMaterial, blobShadowMaterial, blobShadowTexture, buildingMaterial, foliageMaterial, spikeMaterial } from '../shapes/city-materials';
 import type { WorldView } from './world-view';
 
 const MIN_SCALE = 1e-4;
@@ -148,6 +148,9 @@ export class StructureView implements WorldView {
   private readonly meshes = new Map<ShapeKind, InstancedMesh>();
   /** Extra InstancedMeshes of the body variants of a kind (models loaded for polished worlds only), same slots. */
   private readonly variantMeshes = new Map<ShapeKind, InstancedMesh[]>();
+  /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
+  private readonly authoredVariants = new Set<number>();
+  private authoredMaterial: MeshBasicMaterial | null = null;
   private readonly materials = new Map<ShapeKind, Material>();
   private disposed = false;
   private readonly litKinds = new Set<ShapeKind>();
@@ -409,16 +412,9 @@ export class StructureView implements WorldView {
         }
         mesh.geometry = fitted;
         old.dispose();
-        const material = base.material as MeshBasicMaterial;
-        if (!material.vertexColors) {
-          // The model has its own colours: the other variants get white (no tint) so the shared material can read them.
-          for (const m of [base, ...others]) {
-            const g = m.geometry;
-            if (!g.hasAttribute('color')) g.setAttribute('color', new Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(1), 3));
-          }
-          material.vertexColors = true;
-          material.needsUpdate = true;
-        }
+        this.authoredMaterial ??= authoredBuildingMaterial();
+        mesh.material = this.authoredMaterial; // its own material: the model's colours, a fixed sun and a fine window grid
+        this.authoredVariants.add(variant);
         this.lastT = Number.NaN;
       });
     }
@@ -712,7 +708,10 @@ export class StructureView implements WorldView {
       }
       if (s.kind === RIDGE_KIND) mesh.setColorAt(s.slot, this.color.copy(this.ridgeColor));
       else if (this.cityMode && NATURAL_CITY_KINDS.has(s.kind) && !s.structureHex) {
-        this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
+        if (s.kind === 'building' && this.authoredVariants.has(s.variant)) {
+          const v = 0.88 + 0.24 * unitHash(s.index * 53.7 + s.slot);
+          this.color.setRGB(v, v, v * (0.96 + 0.08 * unitHash(s.index * 7.9)));
+        } else this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
         if (s.kind === 'tree' || s.kind === 'conifer' || s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
@@ -772,6 +771,7 @@ export class StructureView implements WorldView {
     this.cityView?.dispose();
     this.lotFences?.dispose();
     this.zooView?.dispose();
+    this.authoredMaterial?.dispose();
     this.transit?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
