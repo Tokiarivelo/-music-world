@@ -558,5 +558,6 @@
   "parts.toMeshFailed": "Cannot convert: {reason}",
   "parts.resetGenerator": "Back to the built-in shape",
   "parts.groupColor": "Colour of the group {name}",
-  "parts.groupNoColor": "Own colour"
+  "parts.groupNoColor": "Own colour",
+  "tools.operationFallback": "This mesh is not a closed surface, so the cut is drawn as an addition."
 }

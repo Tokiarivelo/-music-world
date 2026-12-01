@@ -558,5 +558,6 @@
   "parts.toMeshFailed": "Conversion impossible : {reason}",
   "parts.resetGenerator": "Retour à la forme intégrée",
   "parts.groupColor": "Couleur du groupe {name}",
-  "parts.groupNoColor": "Couleur propre"
+  "parts.groupNoColor": "Couleur propre",
+  "tools.operationFallback": "Ce maillage n’est pas une surface fermée : la coupe est dessinée comme un ajout."
 }

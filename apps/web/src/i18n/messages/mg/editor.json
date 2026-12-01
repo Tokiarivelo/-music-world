@@ -558,5 +558,6 @@
   "parts.toMeshFailed": "Tsy azo ovaina: {reason}",
   "parts.resetGenerator": "Miverina amin’ny endrika voarafitra",
   "parts.groupColor": "Lokon’ny vondrona {name}",
-  "parts.groupNoColor": "Loko manokana"
+  "parts.groupNoColor": "Loko manokana",
+  "tools.operationFallback": "Tsy sehatra mihidy io mesh io, ka ampiana fotsiny ny fanapahana."
 }

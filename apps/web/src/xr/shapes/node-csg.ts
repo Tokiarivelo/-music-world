@@ -63,3 +63,37 @@ export function combine(
   result.geometry.dispose();
   return { base, children };
 }
+
+const WELD = 1e5;
+
+/**
+ * True when the triangle soup is a closed surface: after welding corners that are equal to 1e-5, every edge of every
+ * non-degenerate triangle is shared by exactly two triangles. The boolean needs this; a baked mesh may not have it
+ * (a hole where two shapes met, a flat sheet).
+ */
+export function isManifold(positions: ArrayLike<number>): boolean {
+  const ids = new Map<string, number>();
+  const id = (i: number): number => {
+    const key = `${Math.round(positions[i * 3]! * WELD)},${Math.round(positions[i * 3 + 1]! * WELD)},${Math.round(positions[i * 3 + 2]! * WELD)}`;
+    let v = ids.get(key);
+    if (v === undefined) {
+      v = ids.size;
+      ids.set(key, v);
+    }
+    return v;
+  };
+  const edges = new Map<string, number>();
+  let triangles = 0;
+  for (let t = 0; t * 9 + 8 < positions.length; t += 1) {
+    const [a, b, c] = [id(t * 3), id(t * 3 + 1), id(t * 3 + 2)] as [number, number, number];
+    if (a === b || b === c || a === c) continue;
+    triangles += 1;
+    for (const [p, q] of [[a, b], [b, c], [c, a]] as const) {
+      const key = p < q ? `${p}:${q}` : `${q}:${p}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+  }
+  if (triangles === 0) return false;
+  for (const n of edges.values()) if (n !== 2) return false;
+  return true;
+}

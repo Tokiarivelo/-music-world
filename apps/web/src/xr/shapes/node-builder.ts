@@ -20,7 +20,7 @@ import {
   Vector3,
 } from "three";
 import type { Template } from "@/templates/generated";
-import { combine } from "./node-csg";
+import { combine, isManifold } from "./node-csg";
 import { TEXTURE_ATTRIBUTE, textureId } from "./part-textures";
 
 type Recipe = NonNullable<Template["recipes"]>[number];
@@ -367,7 +367,13 @@ export function buildNodePieces(nodes: readonly PartNode[], palette?: PartPalett
     g.applyMatrix4(matrix);
     solid.set(node.id, g);
   }
-  const combined = (n: PartNode) => (n.operation ?? "add") !== "add" && !!n.parent && solid.has(n.parent);
+  const parentOf = (n: PartNode) => nodes.find((p) => p.id === n.parent);
+  // A boolean that involves a baked mesh needs both solids closed; otherwise the operand is simply added (union) and the note says so.
+  const fallback = (n: PartNode) => {
+    const parent = parentOf(n);
+    return (n.primitive === "mesh" || parent?.primitive === "mesh") && !(isManifold(positionsOf(solid.get(n.id)!)) && isManifold(positionsOf(solid.get(n.parent!)!)));
+  };
+  const combined = (n: PartNode) => (n.operation ?? "add") !== "add" && !!n.parent && solid.has(n.parent) && !fallback(n);
   const pieces: NodePiece[] = [];
   for (const node of nodes) {
     if (combined(node) || node.hidden) continue;
@@ -418,4 +424,23 @@ export function buildNodePieces(nodes: readonly PartNode[], palette?: PartPalett
 /** One geometry per visible node (see `buildNodePieces`). */
 export function buildNodeGeometries(nodes: readonly PartNode[], palette?: PartPalette): BufferGeometry[] {
   return buildNodePieces(nodes, palette).map((p) => p.geometry);
+}
+
+
+/** Ids of the union / subtract parts that cannot be a boolean because a mesh involved is not a closed surface: they are drawn as plain additions. */
+export function booleanFallbackIds(nodes: readonly PartNode[]): string[] {
+  const world = nodeWorldMatrices(nodes);
+  const solid = new Map<string, BufferGeometry>();
+  for (const n of nodes) {
+    const g = unitPrimitive(n);
+    g.scale(n.size?.x ?? 0.5, n.size?.y ?? 0.5, n.size?.z ?? 0.5);
+    g.applyMatrix4(world.get(n.id)!);
+    solid.set(n.id, g);
+  }
+  const ids = nodes
+    .filter((n) => (n.operation ?? "add") !== "add" && n.parent && solid.has(n.parent) && (n.primitive === "mesh" || nodes.find((p) => p.id === n.parent)?.primitive === "mesh"))
+    .filter((n) => !(isManifold(positionsOf(solid.get(n.id)!)) && isManifold(positionsOf(solid.get(n.parent!)!))))
+    .map((n) => n.id);
+  for (const g of solid.values()) g.dispose();
+  return ids;
 }

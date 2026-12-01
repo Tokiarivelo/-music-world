@@ -101,7 +101,7 @@ One task = one commit (`13-authored-models: <n> <summary>`). One phase = one bra
   - _Requirements: 12, 14_
 - [x] 6.4 Face-group colours: colour roles per group, shown in the outliner
   - _Requirements: 14_
-- [ ] 6.5 Boolean of a `mesh` node with primitives (union, subtract) through `node-csg.ts`, falling back to union when not manifold, with a visible note
+- [x] 6.5 Boolean of a `mesh` node with primitives (union, subtract) through `node-csg.ts`, falling back to union when not manifold, with a visible note
   - _Requirements: 14_
 - [ ] 6.6 Docs, handoff, tick, PR merged
 
