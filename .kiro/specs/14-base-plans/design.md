@@ -35,3 +35,10 @@
 - Deviations: streets stay on the axis-aligned grid (traffic, lamps, metro, bridges and the walk map all read it), so a plan changes which streets exist, not their direction; "radial" is the orientation of the houses, not of the streets. The river is still a ring (its shape changes), so a plan has no river through the town. The editor shows the plan as a select with a hint, not a preview picture.
 - Not seen in the browser or on a Quest: only a top view drawn from `buildCity` (lots, streets, walls, river) was checked.
 - Featured templates: ids `...00a` to `...00e`, copies of the village without its zoo, with their own palette and `generators.plan`.
+
+## As built (phase 2: 3D miniature carousel)
+
+- `xr/miniature/miniature-scene.ts` (`buildMiniature(template, plan?)`, pure): ground (with walls and fields), water, mountains (`buildTerritory`) and a rotated house per lot (up to 1 500, about 24 triangles each), colours from the palette; a world without a town is a round plate with rocks. `orbit-state.ts` is the pure camera (turn, zoom, limits: never under the ground); `miniature-stage.ts` is the WebGL class (one canvas, basic vertex-coloured materials, pointer, pinch, wheel and key handlers, no picking).
+- `features/world-view`: `WorldMiniature` (WebGL check, fallback note, reduced motion) and `MiniatureCarousel` (previous / next, dots, caption, an `actions` slot), both exported from the barrel. The carousel loads the miniature with `next/dynamic` so the light pages (`/templates`) do not carry three.js; `make bundle-check` passes.
+- Users: the editor's plan picker (six plans drawn with the draft's own palette; "Use this ground plan" applies the shown one; the miniature is rebuilt only when name, palette, land, roads or terrain change) and the store (`TemplateCarousel` above the gallery, with the same use and edit-copy links).
+- Not done: thumbnails in the player's template picker (2D and VR) still use the stored image; the miniature has no houses of the template's own recipes (boxes with roofs, not the authored models); nothing seen in a browser, on a phone or on a Quest.

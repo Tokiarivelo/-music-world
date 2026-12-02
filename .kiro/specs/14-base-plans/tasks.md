@@ -30,4 +30,4 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 11_
 - [x] 2.5 Store: a carousel of 3D miniatures of the published templates above the gallery, "Use this template" under the current one
   - _Requirements: 11_
-- [ ] 2.6 Docs, handoff, tick, PR merged
+- [x] 2.6 Docs, handoff, tick, PR merged

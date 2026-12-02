@@ -423,3 +423,7 @@ repository:
 - New spec `14-base-plans`: tasks 1.1 to 1.7, one commit each. Placement (lots, gardens, monuments) is regenerated per plan, as the owner asked mid-task; requirement 10 and the task 1.1 scope were extended in the spec first.
 - Checked with a top-view plot of `buildCity` for each plan (matplotlib from a vitest dump), which showed the island was too small and led to `town` 0.78.
 - Steering: skill `world-base` gained the plan row.
+
+## 2026-12-02 — spec 14 phase 2 (3D miniature carousel)
+
+- Tasks 2.1 to 2.6, requirements 11 and 12 added to the spec first. The orbit camera is a pure class so its limits are unit-tested without WebGL; `check-bundle` caught nothing because the miniature is lazy-loaded (it would have failed the light-page rule otherwise).
