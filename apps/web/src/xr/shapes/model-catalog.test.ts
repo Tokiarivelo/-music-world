@@ -92,3 +92,13 @@ describe('city building models', () => {
     expect((box.max.z + box.min.z) / 2).toBeCloseTo(0);
   });
 });
+
+describe('buildingModelsOf on a base plan (14-base-plans 8.7)', () => {
+  it('swaps the house, villa and warehouse boxes for authored models only on a plan', async () => {
+    const { buildingModelsOf } = await import('./model-catalog');
+    expect(buildingModelsOf('neon-nocturne')[1]).toBeUndefined();
+    const planned = buildingModelsOf('neon-nocturne', true);
+    expect([planned[1], planned[5], planned[6]]).toEqual(['city_brownstone', 'city_townhouse_row', 'city_loft']);
+    expect(planned[8]).toBeUndefined(); // the pagoda stays procedural
+  });
+});

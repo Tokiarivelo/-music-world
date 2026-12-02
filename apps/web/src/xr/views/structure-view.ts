@@ -394,7 +394,7 @@ export class StructureView implements WorldView {
         return mesh;
       });
       // Variants 9 and up (urban norm cities): one more InstancedMesh each, a box until the model has loaded.
-      const authored = Object.keys(buildingModelsOf(this.plan.template.id)).map(Number);
+      const authored = Object.keys(buildingModelsOf(this.plan.template.id, !!this.plan.template.generators?.plan)).map(Number);
       for (let v = 9; v <= Math.max(8, ...authored); v += 1) {
         const mesh = new InstancedMesh(tower!.clone(), base.material, base.instanceMatrix.count);
         mesh.name = `structures:building:${v}`;
@@ -425,7 +425,7 @@ export class StructureView implements WorldView {
 
   /** Swaps the procedural shape of a building variant for its authored model (skyscraper) once the file has loaded. */
   private useBuildingModels(others: InstancedMesh[], base: InstancedMesh): void {
-    for (const [index, file] of Object.entries(buildingModelsOf(this.plan.template.id))) {
+    for (const [index, file] of Object.entries(buildingModelsOf(this.plan.template.id, !!this.plan.template.generators?.plan))) {
       const variant = Number(index);
       const mesh = variant === 0 ? base : others[variant - 1];
       if (!mesh) continue;

@@ -234,9 +234,15 @@ const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, stri
 };
 
 /** The authored building model of each variant index for a template (Living City: five; New York Skyline: all nine). */
-export function buildingModelsOf(templateId: string): Readonly<Record<number, string>> {
-  return FULL_BUILDING_MODELS[templateId] ?? BUILDING_VARIANT_MODELS;
+export function buildingModelsOf(templateId: string, planned = false): Readonly<Record<number, string>> {
+  return FULL_BUILDING_MODELS[templateId] ?? (planned ? PLAN_BUILDING_MODELS : BUILDING_VARIANT_MODELS);
 }
+
+/**
+ * A world on a base plan (`generators.plan`): its houses, villas and warehouses are the authored brownstone, townhouse
+ * row and loft instead of boxes (the pagoda stays procedural). The same files as New York Skyline, so no new download.
+ */
+const PLAN_BUILDING_MODELS: Readonly<Record<number, string>> = { ...BUILDING_VARIANT_MODELS, 1: 'city_brownstone', 5: 'city_townhouse_row', 6: 'city_loft' };
 
 /** Fits a building model in the unit box of a building variant: base at y = 0, centred, longest side 1, height 1. */
 export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {
