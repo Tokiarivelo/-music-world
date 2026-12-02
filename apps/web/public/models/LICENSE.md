@@ -11,7 +11,9 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 
 | File | Kind | Triangle budget |
 |---|---|---|
-| `tree.glb` | `tree` | 3800 |
+| `tree.glb` | `tree` (London plane, `build_trees.py`) | 6700 |
+| `tree_oak.glb`, `tree_linden.glb`, `tree_birch.glb`, `tree_poplar.glb`, `tree_willow.glb` | variants of `tree` (English oak, small-leaved lime, silver birch, Lombardy poplar, weeping willow; `build_trees.py`) | 5600 to 10700 |
+| `conifer_pine.glb` | variant of `conifer` (stone pine; `conifer.glb` is now a Norway spruce; `build_trees.py`) | 3000 |
 | `conifer.glb` | `conifer` | 1200 |
 | `bush.glb` | `bush` | 800 |
 | `cloud.glb` | `cloud` | 700 |

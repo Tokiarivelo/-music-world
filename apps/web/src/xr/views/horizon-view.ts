@@ -179,6 +179,7 @@ export class HorizonView implements WorldView {
         mesh.setMatrixAt(i, m);
         if (underwater && CORAL_KINDS.has(kind)) color.set(REEF_PALETTE[Math.floor(rng() * REEF_PALETTE.length)]!);
         else if (tinted) roleColor(plan.template.palette, roles[Math.floor(rng() * roles.length)]!, color);
+        else if (lit && (kind === 'tree' || kind === 'conifer') && hasModel(kind)) color.setScalar(0.55 * (0.9 + 0.2 * rng())); // species models keep their own colours
         else foliageTint(kind, rng, color).multiplyScalar(lit ? 0.62 * POLISH_GAIN : 0.95);
         mesh.setColorAt(i, color);
       }

@@ -17,11 +17,11 @@ describe('model catalog (I21)', () => {
     }
   });
 
-  it('keeps the whole catalog small (about 6 MB, with the fences, the zoo and the city buildings, far under the 40 MB budget)', () => {
+  it('keeps the whole catalog small (about 10 MB, 3 MB of them tree species, with the fences, the zoo and the city buildings, far under the 40 MB budget)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(7_000_000);
+    expect(bytes).toBeLessThan(10_500_000);
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {
@@ -66,7 +66,7 @@ describe('model files (Blender build)', () => {
         expect('color' in g.attributes, `${kind} has vertex colors`).toBe(true);
         tris += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
       }
-      expect(tris, kind).toBeLessThanOrEqual(4300);
+      expect(tris, kind).toBeLessThanOrEqual(11000);
     }
   });
 });
@@ -76,7 +76,10 @@ describe('body variants', () => {
     expect(MODEL_VARIANTS.car).toEqual(['car_coupe', 'car_retro']);
     for (const f of MODEL_VARIANTS.car!) expect(MODELS[f]).toBeDefined();
     expect([0, 1, 2, 3, 4, 5].map((s) => variantOf('car', s))).toEqual([0, 1, 2, 0, 1, 2]);
-    expect(variantOf('tree', 7)).toBe(0);
+    expect(MODEL_VARIANTS.tree).toHaveLength(5);
+    for (const f of [...MODEL_VARIANTS.tree!, ...MODEL_VARIANTS.conifer!]) expect(MODELS[f]).toBeDefined();
+    expect(variantOf('bush', 7)).toBe(0);
+    expect([0, 1, 2, 3, 4, 5, 6].map((s) => variantOf('tree', s))).toEqual([0, 1, 2, 3, 4, 5, 0]);
     expect(variantOf('car', -1)).toBe(2);
   });
 });

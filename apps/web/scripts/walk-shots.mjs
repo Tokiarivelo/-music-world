@@ -57,7 +57,43 @@ console.log(
     return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?";
   }),
 );
+if (process.env.MW_TREES) {
+  // Lists where the tree and conifer instances stand (world metres), to choose walk poses at the foot of trees.
+  const found = await page.evaluate(() => {
+    const out = [];
+    try { globalThis.__mwWorld.scene.traverse((o) => {
+      if (!o.isInstancedMesh) return;
+      if (!/^structures:(tree|conifer)/.test(o.name) && !(o.count === 18 && o.name === "")) return;
+      o.updateWorldMatrix(true, false);
+      const w = o.matrixWorld.elements;
+      const e = o.instanceMatrix.array;
+      out.push(o.name + ":" + o.count);
+      for (let k = 0; k < Math.min(o.count, 8); k++) {
+        if (Math.abs(e[k * 16]) < 1e-4) continue;
+        const x = e[k * 16 + 12], y = e[k * 16 + 13], z = e[k * 16 + 14];
+        out.push([+(w[0] * x + w[4] * y + w[8] * z + w[12]).toFixed(1), +(w[2] * x + w[6] * y + w[10] * z + w[14]).toFixed(1), +(e[k * 16] * w[0]).toFixed(2)]);
+      }
+    }); } catch { /* first match is enough */ }
+    return out;
+  });
+  console.log(JSON.stringify(found));
+}
 let i = 0;
+if (process.env.MW_EXPLORE) {
+  // Overview in the Explore view (isometric camera), to find where trees, parks and gardens are before choosing walk poses.
+  await click(["Explore", "Explorer"]);
+  if (process.env.MW_VIEW) { await page.waitForTimeout(1500); await click(process.env.MW_VIEW.split(",")); }
+  if (process.env.MW_ZOOM) {
+    const [zx, zy, dy] = process.env.MW_ZOOM.split(",").map(Number);
+    await page.mouse.move(zx, zy);
+    for (let n = 0; n < 8; n++) { await page.mouse.wheel(0, dy / 8); await page.waitForTimeout(150); }
+  }
+  await page.waitForTimeout(Number(process.env.SETTLE ?? 4000));
+  await page.screenshot({ path: `${prefix}-explore.png`, timeout: 120000 });
+  console.log("shot", `${prefix}-explore.png`);
+  await browser.close();
+  process.exit(0);
+}
 for (const p of poses) {
   // Development hook `__mwNav` (navigation controller): sets the walker pose directly.
   await page.evaluate((p) => {

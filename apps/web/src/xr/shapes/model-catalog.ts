@@ -25,8 +25,16 @@ export interface ModelSpec {
 
 /** Kind (`tree`, `recipe:shark`…) to model. Kinds not listed keep their procedural shape. */
 export const MODELS: Readonly<Record<string, ModelSpec>> = {
-  tree: { file: 'tree', forward: 'x' },
-  conifer: { file: 'conifer', forward: 'x' },
+  // Real tree species (`scripts/blender/build_trees.py`), painted in their own colours. `scale` is the crown width relative to
+  // the London plane (`tree`), so an oak is broad, a birch slim and a poplar a narrow column at the same footprint.
+  tree: { file: 'tree', forward: 'x', natural: true },
+  tree_oak: { file: 'tree_oak', forward: 'x', natural: true, scale: 1.45 },
+  tree_linden: { file: 'tree_linden', forward: 'x', natural: true, scale: 0.93 },
+  tree_birch: { file: 'tree_birch', forward: 'x', natural: true, scale: 0.68 },
+  tree_poplar: { file: 'tree_poplar', forward: 'x', natural: true, scale: 0.43 },
+  tree_willow: { file: 'tree_willow', forward: 'x', natural: true, scale: 1.3 },
+  conifer: { file: 'conifer', forward: 'x', natural: true },
+  conifer_pine: { file: 'conifer_pine', forward: 'x', natural: true, scale: 1.15 },
   bush: { file: 'bush', forward: 'x' },
   cloud: { file: 'cloud', forward: 'x' },
   car: { file: 'car', forward: 'z' },
@@ -121,6 +129,8 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
  */
 export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   car: ['car_coupe', 'car_retro'],
+  tree: ['tree_oak', 'tree_linden', 'tree_birch', 'tree_poplar', 'tree_willow'],
+  conifer: ['conifer_pine'],
 };
 
 export function variantOf(kind: string, slot: number): number {

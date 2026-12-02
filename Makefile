@@ -161,6 +161,9 @@ ocean-models: ## Rebuild the ocean life models (same bpy setup as `make models`)
 town-props: ## Rebuild the street and garden props of the towns (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_town_props.py --out apps/web/public/models
 
+trees: ## Rebuild the real tree species (same bpy setup as `make models`)
+	$(or $(PYTHON),python3) -I scripts/blender/build_trees.py --out apps/web/public/models
+
 fantasy-models: ## Rebuild the Enchanted Realm models (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_fantasy.py --out apps/web/public/models
 

@@ -80,6 +80,8 @@ const SHADOW_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush', 'c
 const FOLIAGE_KINDS: ReadonlySet<string> = new Set(['tree', 'conifer', 'bush']);
 /** Lit materials are shaded darker than unlit colors: lift the tint, and the sky reflection, to the same brightness. */
 const POLISH_GAIN = 1.9;
+/** Instance colour of a tree whose model has its own colours: 1 / POLISH_GAIN, so the lift of lit materials gives the file's colours back. */
+const TREE_NEUTRAL = 0.55;
 const POLISH_REFLECTION = 2.2;
 /** Natural-colour models (ocean life): share of the palette tint mixed into their own colours, and their brightness. */
 const NATURAL_TINT = 0.18;
@@ -674,6 +676,10 @@ export class StructureView implements WorldView {
     } else if (kind.startsWith('recipe:')) {
       const a = AD_COLORS[Math.floor(u * AD_COLORS.length)]!;
       this.color.setRGB(a[0], a[1], a[2]).lerp(WHITE, 0.35);
+    } else if (kind === 'tree' || kind === 'conifer') {
+      // Real species models carry their own bark and leaf colours: the instance only varies the light a little.
+      const v = 0.92 + 0.16 * u;
+      this.color.setRGB(v, v, v * (0.97 + 0.06 * unitHash(seed * 2.3))).multiplyScalar(TREE_NEUTRAL);
     } else {
       let n = 0;
       foliageTint(kind, () => unitHash(seed + ++n * 7.7), this.color).multiplyScalar(0.62);
@@ -818,7 +824,7 @@ export class StructureView implements WorldView {
           const v = 0.88 + 0.24 * unitHash(s.index * 53.7 + s.slot);
           this.color.setRGB(v, v, v * (0.96 + 0.08 * unitHash(s.index * 7.9)));
         } else this.naturalColor(s.kind, s.index * 131 + s.slot, s.emissive);
-        if (s.kind === 'tree' || s.kind === 'conifer' || s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
+        if (s.kind === 'bush') this.varyProp(s.index * 71 + s.slot);
         if (s.kind === 'building' && s.growth < 1) this.color.lerp(CONCRETE_TINT, (1 - smooth(s.growth * 1.15)) * 0.75);
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC

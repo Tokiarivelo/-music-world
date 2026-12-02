@@ -11,6 +11,11 @@ const PUBLIC = join(__dirname, '../../../public');
 // above this, decimate the model or draw far instances with the procedural shape.
 const MODEL_TRIANGLES = 4500;
 const MODEL_BYTES = 256 * 1024;
+// Real tree species (`build_trees.py`): ragged crowns of many small clumps, drawn a few dozen times. The Quest budget is suspended
+// for realism (`tech.md`); restore a decimated set before a Quest release.
+const SPECIES = /^(tree|conifer)(_[a-z]+)?\.glb$/;
+const SPECIES_TRIANGLES = 11000;
+const SPECIES_BYTES = 600 * 1024;
 const TEXTURE_SIDE = 1024;
 const TEXTURE_MEMORY = 64 * 1024 * 1024; // decoded RGBA with mipmaps, all textures together (budget is 256 MB)
 
@@ -64,8 +69,9 @@ describe('bundled asset budgets (I28)', () => {
   it.each(models)('%s stays under the triangle and size budgets, with no embedded image or animation', (name) => {
     const path = join(PUBLIC, 'models', name);
     const glb = readGlb(path);
-    expect(triangles(glb)).toBeLessThanOrEqual(MODEL_TRIANGLES);
-    expect(statSync(path).size).toBeLessThanOrEqual(MODEL_BYTES);
+    const species = SPECIES.test(name);
+    expect(triangles(glb)).toBeLessThanOrEqual(species ? SPECIES_TRIANGLES : MODEL_TRIANGLES);
+    expect(statSync(path).size).toBeLessThanOrEqual(species ? SPECIES_BYTES : MODEL_BYTES);
     expect(glb.images ?? []).toHaveLength(0); // colors are baked into vertex colors: no texture memory
     expect(glb.animations ?? []).toHaveLength(0);
   });
