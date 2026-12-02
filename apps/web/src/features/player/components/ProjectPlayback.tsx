@@ -24,16 +24,20 @@ import { seedFromHash } from "../lib/seed";
 import { PlayerBar } from "./PlayerBar";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
 
+import type { PlanId } from "@/engine/base-plan";
+
 interface ProjectWorldProps {
   projectId: string;
   analysis: Analysis;
   storeTemplateId: string | null;
+  planId: PlanId | null;
 }
 
 function ProjectWorld({
   projectId,
   analysis: initial,
   storeTemplateId,
+  planId,
 }: ProjectWorldProps) {
   const t = useT("player");
   const deps = useMemo(
@@ -54,7 +58,7 @@ function ProjectWorld({
   );
   const director = useDirector(source);
   const store = useStoreTemplates(storeTemplateId);
-  const choice = useAiTemplateChoice(director, store);
+  const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
   const controls = useWorldControls(player, t("projectTitle"), choice);
   const { clock } = player;
@@ -63,8 +67,8 @@ function ProjectWorld({
   const { ready: playlistReady, played } = usePlaylist();
   const { durationSec, key: songKey, tempoBpm } = analysis;
   useEffect(() => {
-    if (player.run > 0 && playlistReady) played(projectId, t("projectTitle"), { durationSec, key: songKey, tempoBpm, templateRef: storeTemplateId });
-  }, [player.run, playlistReady, played, projectId, t, durationSec, songKey, tempoBpm, storeTemplateId]);
+    if (player.run > 0 && playlistReady) played(projectId, t("projectTitle"), { durationSec, key: songKey, tempoBpm, templateRef: storeTemplateId, planRef: choice.plan });
+  }, [player.run, playlistReady, played, projectId, t, durationSec, songKey, tempoBpm, storeTemplateId, choice.plan]);
   const seed = usePlaySeed(player.run, seedFromHash(analysis.audioHash));
   const editsRemote = useMemo(() => projectEditsRemote(projectId), [projectId]);
   // A song longer than the analysed first 5 minutes plays whole, with generic notes after the analysis ends.
@@ -108,9 +112,11 @@ function ProjectWorld({
 export function ProjectPlayback({
   projectId,
   storeTemplateId = null,
+  planId = null,
 }: {
   projectId: string;
   storeTemplateId?: string | null;
+  planId?: PlanId | null;
 }) {
   const t = useT("player");
   const state = useProjectAnalysis(projectId);
@@ -120,6 +126,7 @@ export function ProjectPlayback({
         projectId={projectId}
         analysis={state.analysis}
         storeTemplateId={storeTemplateId}
+        planId={planId}
       />
     );
   }

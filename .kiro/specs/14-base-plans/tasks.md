@@ -36,7 +36,7 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 
 - [x] 3.1 `withPlan(template, plan)`; the template choice state carries a plan (null = the world's own); the player's picker shows two carousels (worlds, plans drawn with the chosen world)
   - _Requirements: 13_
-- [ ] 3.2 `?plan=<id>` on the play pages and `planRef` in the playlist, kept through replay; invalid ids ignored
+- [x] 3.2 `?plan=<id>` on the play pages and `planRef` in the playlist, kept through replay; invalid ids ignored
   - _Requirements: 13_
 - [ ] 3.3 `/choose/<song>`: the same two carousels, "Play" carries both
   - _Requirements: 13_
