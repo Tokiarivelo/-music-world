@@ -5,7 +5,7 @@
  */
 import { createSystem, type World } from '@iwsdk/core';
 import { ENV_FOG_FAR_M, IMMERSIVE_ENV_SCALE, NAV_MAX_STEP_SEC } from '../constants';
-import { VIEW_SCALE, scaleStore, viewToWorld } from '../scale';
+import { scaleStore, viewDistanceScale, viewToWorld } from '../scale';
 import { NavigationController } from '../navigation/navigation-controller';
 import { poseToCamera, type OrbitPose } from '../navigation/orbit-camera';
 import { isImmersive } from './xr-systems';
@@ -55,7 +55,7 @@ export class NavigationSystem extends createSystem({}) {
     b.camera.position.set(this.eye.x, this.eye.y, this.eye.z);
     b.camera.lookAt(this.at.x, this.at.y, this.at.z);
     // From high above the plate the fog must still let the whole world through.
-    const reach = pose.distance * (mode === 'immersive' ? VIEW_SCALE : 1) * 2.4;
+    const reach = pose.distance * viewDistanceScale(mode) * 2.4; // the camera's real distance, as `viewToWorld` maps it (a wide town included)
     scaleStore.setFogBoost(reach / (ENV_FOG_FAR_M * (mode === 'immersive' ? IMMERSIVE_ENV_SCALE : 1)));
   }
 }
