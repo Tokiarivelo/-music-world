@@ -17,7 +17,7 @@ concentric walled districts with gates, a walled capital with a keep on a hill, 
 6. Traffic, lamps, metro, bridges, walk map and the editor keep working on every plan (they read the `City`).
 7. The set of plans is an enum in the schema (pydantic, zod) and in the editor; the director never invents one.
 8. At least five featured templates, one per plan, each passing the notes-build-world and look checks.
-9. Budget: ground geometry stays one draw call; walls and fields add under 6 000 triangles per plan.
+9. Budget: ground geometry stays one draw call; walls and fields add under 12 000 triangles per plan.
 10. Placement follows the plan: lots, gardens, monuments and roadside spots are generated from the plan, not from the
     ring grid. Density depends on the band (inside the inner wall, between walls, outside), houses turn toward the
     centre or the keep when the plan says so (`radial`), tall variants cluster near the keep, and the first spots are
