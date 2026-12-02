@@ -89,7 +89,7 @@ describe('life on free roads (14-base-plans 7.3)', () => {
         const p = traffic.poseAt('car', slot, t);
         if (!p) continue;
         seen += 1;
-        expect(nearestPath(c.paths.filter((q) => q.kind === 'ring'), p.x, p.z).edge).toBeLessThan(0);
+        expect(nearestPath(c.paths.filter((q) => q.kind === 'ring' || q.kind === 'spoke'), p.x, p.z).edge).toBeLessThan(0);
       }
     }
     expect(seen).toBeGreaterThan(0);

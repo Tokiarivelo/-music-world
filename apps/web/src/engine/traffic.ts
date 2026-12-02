@@ -12,6 +12,7 @@
  */
 import { bridgeDeckY, CITY_FOOTPRINT, cityFront, cityOf, inLake, signalColor, signalPhase, streetGrid, type City } from './city';
 import { hashSeed, mulberry32, uniform } from './prng';
+import { pathCrossings, type PathCrossing } from './road-paths';
 import type { Pose } from './motion';
 import type { SpawnPlan } from './spawn-plan';
 
@@ -197,26 +198,103 @@ function rectPoint(grid: Grid, sp: Spec, f: number): { x: number; z: number } {
 
 const LANE_SHARE_FREE_BIKE = 0.5;
 
-/** Closed right-hand lane along every ring road of a free plan (no crossings are signalled: the avenues are quiet). */
-function ringRoutes(city: City): Route[] {
-  return city.paths.filter((p) => p.kind === 'ring').map((p) => {
-    const lane = p.half * 0.45;
-    const n = p.pts.length - 1;
+/** Margin kept between a stop line and the edge of the road it waits for (plate metres). */
+const FREE_STOP_MARGIN = 0.05;
+
+/** Stop lines along a lane polyline `[lo, hi]` (sample range) for the crossings of the roads it meets, one per crossing. */
+function freeStops(city: City, xs: readonly number[], zs: readonly number[], cum: readonly number[], lo: number, hi: number, crossings: readonly PathCrossing[], kind: 'ring' | 'spoke', length: number): Stop[] {
+  const stops: Stop[] = [];
+  for (const c of crossings) {
+    let best = lo;
+    let bestD = Infinity;
+    for (let i = lo; i <= hi; i += 1) {
+      const d = Math.hypot(xs[i]! - c.x, zs[i]! - c.z);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    if (bestD > 0.3) continue; // this lane does not meet that crossing
+    const other = city.paths[kind === 'ring' ? c.spoke : c.ring]!.half;
+    const before = (other + FREE_STOP_MARGIN) / Math.max(0.5, c.sin);
+    stops.push({ s: (((cum[best]! - before) % length) + length) % length, axis: kind === 'ring' ? 0 : 1, phase: signalPhase(c.x, c.z) });
+  }
+  return stops;
+}
+
+/**
+ * Free plans: closed right-hand lanes. A car circles a ring road, or goes out along a spoke on the right-hand lane,
+ * turns round at its end and comes back on the other lane. A ring and a spoke meet at a signal (`City.lights`); both
+ * wait at a stop line on red, as on the grid, so the rule and the lights are the same thing.
+ */
+function freeRoutes(city: City): Route[] {
+  const crossings = pathCrossings(city.paths);
+  const routes: Route[] = [];
+  city.paths.forEach((p, pi) => {
+    if (p.kind !== 'ring' && p.kind !== 'spoke') return;
+    const mine = crossings.filter((c) => (p.kind === 'ring' ? c.ring : c.spoke) === pi);
+    const lane = p.half * (p.kind === 'ring' ? 0.45 : 0.55);
     const xs: number[] = [];
     const zs: number[] = [];
-    for (let i = 0; i < n; i += 1) {
-      const a = p.pts[i]!;
-      const b = p.pts[i + 1]!;
-      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      xs.push(a[0] - ((b[1] - a[1]) / d) * lane); // right of the heading (x right, z down)
-      zs.push(a[1] + ((b[0] - a[0]) / d) * lane);
+    let outEnd = 0;
+    let inStart = 0;
+    if (p.kind === 'ring') {
+      const n = p.pts.length - 1;
+      for (let i = 0; i < n; i += 1) {
+        const a = p.pts[i]!;
+        const b = p.pts[i + 1]!;
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        xs.push(a[0] - ((b[1] - a[1]) / d) * lane);
+        zs.push(a[1] + ((b[0] - a[0]) / d) * lane);
+      }
+      xs.push(xs[0]!);
+      zs.push(zs[0]!);
+    } else {
+      const n = p.pts.length;
+      /** Unit heading of the spoke at point k going outward (`dir` 1) or inward (-1). */
+      const heading = (k: number, dir: 1 | -1): [number, number] => {
+        const i0 = dir === 1 ? Math.min(k, n - 2) : Math.max(k, 1);
+        const a = p.pts[dir === 1 ? i0 : i0]!;
+        const b = p.pts[dir === 1 ? i0 + 1 : i0 - 1]!;
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        return [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
+      };
+      const lanePoint = (k: number, dir: 1 | -1): void => {
+        const [hx, hz] = heading(k, dir);
+        xs.push(p.pts[k]![0] - hz * lane); // right of the heading (x right, z down)
+        zs.push(p.pts[k]![1] + hx * lane);
+      };
+      /** A half turn round `centre` from the lane we are on to the other one, bulging toward `(hx, hz)`. */
+      const turn = (centre: readonly [number, number], hx: number, hz: number): void => {
+        const rx = xs[xs.length - 1]! - centre[0];
+        const rz = zs[zs.length - 1]! - centre[1];
+        for (let m = 1; m <= 5; m += 1) {
+          const ang = (Math.PI * m) / 6;
+          xs.push(centre[0] + rx * Math.cos(ang) + hx * lane * Math.sin(ang));
+          zs.push(centre[1] + rz * Math.cos(ang) + hz * lane * Math.sin(ang));
+        }
+      };
+      for (let k = 0; k < n; k += 1) lanePoint(k, 1);
+      outEnd = xs.length - 1;
+      const [ohx, ohz] = heading(n - 1, 1);
+      turn(p.pts[n - 1]!, ohx, ohz);
+      inStart = xs.length;
+      for (let k = n - 1; k >= 0; k -= 1) lanePoint(k, -1);
+      const [ihx, ihz] = heading(0, -1);
+      turn(p.pts[0]!, ihx, ihz);
+      xs.push(xs[0]!);
+      zs.push(zs[0]!);
     }
-    xs.push(xs[0]!);
-    zs.push(zs[0]!);
-    let length = 0;
-    for (let i = 1; i < xs.length; i += 1) length += Math.hypot(xs[i]! - xs[i - 1]!, zs[i]! - zs[i - 1]!);
-    return { length, x: Float64Array.from(xs), z: Float64Array.from(zs), stops: [], reach: Math.max(...xs.map((x, i) => Math.hypot(x, zs[i]!))) };
+    const cum = [0];
+    for (let i = 1; i < xs.length; i += 1) cum.push(cum[i - 1]! + Math.hypot(xs[i]! - xs[i - 1]!, zs[i]! - zs[i - 1]!));
+    const length = cum[cum.length - 1]!;
+    const stops =
+      p.kind === 'ring'
+        ? freeStops(city, xs, zs, cum, 0, xs.length - 1, mine, 'ring', length)
+        : [...freeStops(city, xs, zs, cum, 0, outEnd, mine, 'spoke', length), ...freeStops(city, xs, zs, cum, inStart, inStart + p.pts.length - 1, mine, 'spoke', length)];
+    routes.push({ length, x: Float64Array.from(xs), z: Float64Array.from(zs), stops, reach: Math.max(...xs.map((x, i) => Math.hypot(x, zs[i]!))) });
   });
+  return routes.sort((p, q) => p.reach - q.reach);
 }
 
 /** The same loop pushed to the kerb (bicycles ride nearer the edge). */
@@ -239,10 +317,10 @@ function shifted(route: Route, k: number): Route {
 function simulate(city: City, seed: number, durationSec: number): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[] } {
   const lines = streetGrid(city);
   const blocks = Math.max((lines.xs.length - 1) * (lines.zs.length - 1), (lines.zs.length - 1) ** 2); // few long blocks hold as many cars as the cross streets say
-  const loops = city.free ? ringRoutes(city) : [];
+  const loops = city.free ? freeRoutes(city) : [];
   const loopLength = loops.reduce((sum, r) => sum + r.length, 0);
   const caps: Record<VehicleKind, number> = city.free
-    ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(30, Math.round(loopLength / 3))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
+    ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(36, Math.round(loopLength / 3))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
     : { car: Math.max(6, Math.min(44, Math.round(blocks / 3))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
   const total = caps.car + caps.bicycle;
@@ -352,6 +430,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
         const dz = pz[o]! - pz[c]!;
         const ahead = dx * hx + dz * hz;
         if (ahead <= 0 || ahead > LOOK_AHEAD) continue;
+        if (Math.cos(pyaw[o]! - pyaw[c]!) < 0.5) continue; // an oncoming or crossing vehicle is not a leader (the signals keep crossings apart)
         const side = Math.abs(-dx * hz + dz * hx);
         if (side > 0.09) continue;
         const gap = ahead - ((LENGTH[kinds[c]!] + LENGTH[kinds[o]!]) * city.propScale) / 2 - MIN_GAP;
