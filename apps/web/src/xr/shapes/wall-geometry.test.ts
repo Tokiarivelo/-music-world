@@ -3,8 +3,8 @@ import { PLAN_IDS } from '@/engine/base-plan';
 import { buildCity, onStreet } from '@/engine/city';
 import { buildCityGeometry } from './city-geometry';
 import { Builder, DAY_TONE } from './ground-builder';
-import { metroLines } from '@/engine/transit';
-import { buildPlanGeometry, wallSegments } from './wall-geometry';
+import { metroLines, metroLoop } from '@/engine/transit';
+import { buildPlanGeometry, loopTunnels, wallSegments } from './wall-geometry';
 
 const city = (id: (typeof PLAN_IDS)[number]) => buildCity(7, 84, false, 2, false, 'city', undefined, undefined, undefined, id);
 
@@ -49,5 +49,31 @@ describe('plan walls and keep (14-base-plans 1.2)', () => {
     buildPlanGeometry(tunnelled, c, lines);
     expect(tunnelled.indices.length).toBeGreaterThan(plain.indices.length);
     expect(tunnelled.indices.length / 3).toBeLessThan(12000);
+  });
+});
+
+describe('metro loop under walls (14-base-plans 8.5)', () => {
+  it('draws a lintel wherever the loop crosses a wall, and nothing when it does not', () => {
+    for (const id of PLAN_IDS) {
+      const c = city(id);
+      const loop = metroLoop(c);
+      if (!loop) continue;
+      const b = new Builder(DAY_TONE);
+      let tunnels = 0;
+      for (const w of c.walls) tunnels += loopTunnels(b, c, w, loop);
+      expect(b.indices.length > 0, id).toBe(tunnels > 0);
+    }
+  });
+  it('a synthetic loop that crosses the citadel walls gets one lintel per crossing', () => {
+    const c = city('citadel');
+    const w = c.walls[0]!;
+    const r0 = w.radius - 0.8;
+    const r1 = w.radius + 0.8;
+    const pts: [number, number][] = [[r0, 0], [r1, 0], [r1, 0.3], [r0, 0.3], [r0, 0]];
+    const cum = [0, 1.6, 1.9, 3.5, 3.8];
+    const b = new Builder(DAY_TONE);
+    const n = loopTunnels(b, c, w, { id: 'C', pts, cum, length: 3.8, height: 0.2, stations: [], pillars: [] });
+    expect(n).toBe(2);
+    expect(b.indices.length / 3).toBeGreaterThan(10);
   });
 });

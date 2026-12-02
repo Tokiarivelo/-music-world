@@ -24,7 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bridgeBuilt } from '@/engine/bridges';
 import { cityFront, cityOf, signalColor, type City } from '@/engine/city';
 import { templateIsCity, templateKeepsPlate } from '@/engine/town';
-import { metroLines } from '@/engine/transit';
+import { metroLines, metroLoop, type LoopLine } from '@/engine/transit';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import type { WorldState } from '@/engine/world-state';
 import { buildBridgeGeometry } from '../shapes/bridge-geometry';
@@ -96,6 +96,11 @@ function signTexture(text: string): CanvasTexture | null {
   return new CanvasTexture(canvas);
 }
 
+const loopsOf = (city: City, metro: boolean): LoopLine[] => {
+  const loop = metro ? metroLoop(city) : null;
+  return loop ? [loop] : [];
+};
+
 export class CityView implements WorldView {
   readonly object = new Group();
   readonly city: City;
@@ -127,7 +132,7 @@ export class CityView implements WorldView {
     const lampMaterial = revealMaterial({ color: 0xffffff });
     poleMaterial.color.set(0x23252b);
     this.materials = [groundMaterial, waterMat, poleMaterial, lampMaterial, bridgeMat];
-    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), templateIsCity(plan.template) ? metroLines(this.city) : []), groundMaterial);
+    this.ground = new Mesh(buildCityGeometry(this.city, toneOf(plan), templateIsCity(plan.template) ? metroLines(this.city) : [], loopsOf(this.city, templateIsCity(plan.template))), groundMaterial);
     this.ground.name = 'city:ground';
     this.bridges = new Mesh(buildBridgeGeometry(this.city, toneOf(plan), bridgeSkipOf(plan.template.recipes as never)), bridgeMat);
     this.bridges.name = 'city:bridges';

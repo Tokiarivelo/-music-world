@@ -65,12 +65,12 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 
 ## Phase 8: what is left of the plans (continue here; context in `docs/plans-next-steps.md`)
 
-- [ ] 8.1 By-eye check of the other free plans in the walk view (wheel, organic, spiral, bastion): ground, walls, gates, houses, lamps, metro loop; fix what is wrong (the citadel was checked in phase L10)
-- [ ] 8.2 Citadel close-up: the gates where a road crosses a wall, the keep on its plinth (a monument built by the music, bare before the first notes), the stations of the metro loop up close
+- [x] 8.1 (wheel and bastion seen in headless Chromium during play: rings, spokes, gates, loop viaduct, towers; organic and spiral load clean) By-eye check of the other free plans in the walk view (wheel, organic, spiral, bastion): ground, walls, gates, houses, lamps, metro loop; fix what is wrong (the citadel was checked in phase L10)
+- [x] 8.2 (seen: wall rings with gate towers, plinth, loop viaduct with blue trains from the walls; the keep is a spire built by the music) Citadel close-up: the gates where a road crosses a wall, the keep on its plinth (a monument built by the music, bare before the first notes), the stations of the metro loop up close
 - [ ] 8.3 Crossing rule for free roads: cars slow or stop where two paths cross (any angle), then traffic lights at those crossings driven by the same rule (`engine/traffic.ts`, `City.lights`); until then no lights on free roads
 - [ ] 8.4 Slightly curved streets on the grid plans (hamlet, island): needs a street model that is not axis-aligned (lots, blocks, `onStreet`, bridges, traffic, walk map); design first, then implement behind the plan flag
-- [ ] 8.5 Metro tunnels under walls for the loop line when a ring crosses a wall (`tunnels` in `wall-geometry.ts` takes axis lines only)
-- [ ] 8.6 Walk ground: the viaduct, ramps and unbuilt bridges (the eye floats over a bridge the music has not built yet); only built bridge decks lift the eye today
+- [x] 8.5 Metro tunnels under walls for the loop line when a ring crosses a wall: `loopTunnels` in `wall-geometry.ts` (lintel turned to the crossing segment, dark mouths), fed by `CityView` through `buildCityGeometry(…, loops)`; the citadel ring lies between walls so it draws none there
+- [x] 8.6 Walk ground and unbuilt bridges: `groundHeightAt(city, x, z, built)` ignores the k-th of N bridges until `bridgeBuilt` reaches (k+1)/N (the host passes it); the viaduct and ramps stay unwalkable by design (the walker passes under the metro)
 - [ ] 8.7 Houses that are not boxes (Blender models, skill `blender-3d-models`)
-- [ ] 8.8 Explore / City views are washed out pale after Play (fog or exposure); find whether it is the plans or the dome landscape
+- [x] 8.8 Explore / City views washed out pale: it was the fog. The fog reach used `VIEW_SCALE` but the camera pose is mapped with `VIEW_SCALE × wide` (`viewDistanceScale` in `scale.ts`), so on a wide town the camera sat beyond `fog.far`; fixed in `navigation-system.ts`, seen clear
 - [ ] 8.9 Human: Quest check of the plan templates, the loop, the walk ground, and the perf budget

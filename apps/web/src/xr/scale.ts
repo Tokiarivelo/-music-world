@@ -97,6 +97,11 @@ export function cameraFar(mode: ScaleMode): number {
  */
 export const VIEW_SCALE = IMMERSIVE_PLATE_M / DIORAMA_WIDTH_M;
 
+/** Metres of the world per metre of the orbit pose (the factor `viewToWorld` applies to distances). */
+export function viewDistanceScale(mode: ScaleMode): number {
+  return mode === 'immersive' ? VIEW_SCALE * Math.min(span, DIORAMA_FRAME_SPAN) : 1;
+}
+
 export function viewToWorld(p: Vec3, mode: ScaleMode, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
   if (mode !== 'immersive') {
     out.x = p.x;
