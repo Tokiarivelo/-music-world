@@ -618,5 +618,19 @@
   "conventions.size.bad": "Le plus grand côté fait {side} unités du modèle : changez l’échelle dans votre outil de modélisation.",
   "conventions.fix.forward": "Tourner l’axe de la longueur",
   "inventory.imported": "modèle importé",
-  "inventory.by": "par {author}"
+  "inventory.by": "par {author}",
+  "generators.planTitle": "Plan du socle",
+  "generators.plan": "Plan du terrain",
+  "generators.plan.ring": "Anneau (défaut)",
+  "generators.plan.ring.hint": "Ville ronde dans un anneau de rivière, grille de rues complète.",
+  "generators.plan.hamlet": "Hameau",
+  "generators.plan.hamlet.hint": "Quelques chemins, fermes éparses, champs tout autour, rivière sinueuse.",
+  "generators.plan.districts": "Quartiers fortifiés",
+  "generators.plan.districts.hint": "Centre dense, couronne de maisons, deux remparts avec portes.",
+  "generators.plan.citadel": "Citadelle",
+  "generators.plan.citadel.hint": "Trois remparts, un donjon sur un socle, maisons en anneaux tournées vers lui.",
+  "generators.plan.bastion": "Fort étoilé",
+  "generators.plan.bastion.hint": "Douve et rempart à cinq branches, maisons en éventail depuis le centre.",
+  "generators.plan.island": "Ville-île",
+  "generators.plan.island.hint": "Une ville sur une île dans un large lac, reliée par des ponts."
 }

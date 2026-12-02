@@ -12,7 +12,7 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 4, 9_
 - [x] 1.4 Schema `generators.plan` (pydantic enum, `make schemas`, zod), `cityOf` reads it; contract test
   - _Requirements: 1, 7_
-- [ ] 1.5 Editor: plan picker in the generators panel (preview, i18n en/fr/mg)
+- [x] 1.5 Editor: plan picker in the generators panel (preview, i18n en/fr/mg)
   - _Requirements: 7_
 - [ ] 1.6 Featured templates: one per plan (`hamlet`, `districts`, `citadel`, `bastion`, `island`), notes-build-world and budget tests
   - _Requirements: 8_

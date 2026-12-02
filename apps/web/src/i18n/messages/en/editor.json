@@ -618,5 +618,19 @@
   "conventions.size.bad": "The longest side is {side} model units: scale it in your modelling tool.",
   "conventions.fix.forward": "Turn the length axis",
   "inventory.imported": "imported model",
-  "inventory.by": "by {author}"
+  "inventory.by": "by {author}",
+  "generators.planTitle": "Ground plan",
+  "generators.plan": "Plan of the ground",
+  "generators.plan.ring": "Ring (default)",
+  "generators.plan.ring.hint": "Round town inside a river ring, full street grid.",
+  "generators.plan.hamlet": "Hamlet",
+  "generators.plan.hamlet.hint": "A few lanes, scattered farms, fields all round, a winding river.",
+  "generators.plan.districts": "Walled districts",
+  "generators.plan.districts.hint": "Dense inner town, outer ring of houses, two walls with gates.",
+  "generators.plan.citadel": "Citadel",
+  "generators.plan.citadel.hint": "Three walls, a keep on a plinth, houses in rings facing it.",
+  "generators.plan.bastion": "Star fort",
+  "generators.plan.bastion.hint": "Five-pointed moat and wall, houses fanning out from the centre.",
+  "generators.plan.island": "Island town",
+  "generators.plan.island.hint": "A town on an island in a wide lake, reached by bridges."
 }

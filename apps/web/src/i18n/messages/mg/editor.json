@@ -618,5 +618,19 @@
   "conventions.size.bad": "{side} singa môdely ny lafiny lehibe indrindra: ovay ny refy ao amin'ny fitaovana fanaovana môdely.",
   "conventions.fix.forward": "Ovay ny axe ny halavany",
   "inventory.imported": "môdely nalaina",
-  "inventory.by": "nataon'i {author}"
+  "inventory.by": "nataon'i {author}",
+  "generators.planTitle": "Drafitra ny tany",
+  "generators.plan": "Drafitra ny tany",
+  "generators.plan.ring": "Peratra (mahazatra)",
+  "generators.plan.ring.hint": "Tanàna boribory ao anaty peratran’ny renirano.",
+  "generators.plan.hamlet": "Vohitra kely",
+  "generators.plan.hamlet.hint": "Lalana vitsivitsy, toeram-pambolena manodidina, renirano miolikolika.",
+  "generators.plan.districts": "Faritra mimanda",
+  "generators.plan.districts.hint": "Afovoany matevina, manda roa misy vavahady.",
+  "generators.plan.citadel": "Citadelle",
+  "generators.plan.citadel.hint": "Manda telo, lapa eo ambony tendrombohitra, trano mihodina.",
+  "generators.plan.bastion": "Fort kintana",
+  "generators.plan.bastion.hint": "Lavaka sy manda lima zoro, trano miparitaka avy eo afovoany.",
+  "generators.plan.island": "Tanàna nosy",
+  "generators.plan.island.hint": "Tanàna eo amin’ny nosy ao anaty farihy lehibe, misy tetezana."
 }
