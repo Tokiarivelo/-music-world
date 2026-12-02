@@ -195,10 +195,55 @@ function rectPoint(grid: Grid, sp: Spec, f: number): { x: number; z: number } {
   return { x: x0, z: z1 - (d - 2 * w - h) };
 }
 
+const LANE_SHARE_FREE_BIKE = 0.5;
+
+/** Closed right-hand lane along every ring road of a free plan (no crossings are signalled: the avenues are quiet). */
+function ringRoutes(city: City): Route[] {
+  return city.paths.filter((p) => p.kind === 'ring').map((p) => {
+    const lane = p.half * 0.45;
+    const n = p.pts.length - 1;
+    const xs: number[] = [];
+    const zs: number[] = [];
+    for (let i = 0; i < n; i += 1) {
+      const a = p.pts[i]!;
+      const b = p.pts[i + 1]!;
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      xs.push(a[0] - ((b[1] - a[1]) / d) * lane); // right of the heading (x right, z down)
+      zs.push(a[1] + ((b[0] - a[0]) / d) * lane);
+    }
+    xs.push(xs[0]!);
+    zs.push(zs[0]!);
+    let length = 0;
+    for (let i = 1; i < xs.length; i += 1) length += Math.hypot(xs[i]! - xs[i - 1]!, zs[i]! - zs[i - 1]!);
+    return { length, x: Float64Array.from(xs), z: Float64Array.from(zs), stops: [], reach: Math.max(...xs.map((x, i) => Math.hypot(x, zs[i]!))) };
+  });
+}
+
+/** The same loop pushed to the kerb (bicycles ride nearer the edge). */
+function shifted(route: Route, k: number): Route {
+  const n = route.x.length - 1;
+  const x = Float64Array.from(route.x);
+  const z = Float64Array.from(route.z);
+  for (let i = 0; i < n; i += 1) {
+    const dx = route.x[i + 1]! - route.x[i]!;
+    const dz = route.z[i + 1]! - route.z[i]!;
+    const d = Math.hypot(dx, dz) || 1;
+    x[i] = route.x[i]! - (dz / d) * 0.03 * k;
+    z[i] = route.z[i]! + (dx / d) * 0.03 * k;
+  }
+  x[n] = x[0]!;
+  z[n] = z[0]!;
+  return { ...route, x, z };
+}
+
 function simulate(city: City, seed: number, durationSec: number): { traffic: Table; caps: Record<VehicleKind, number>; routes: Route[]; kinds: VehicleKind[] } {
   const lines = streetGrid(city);
   const blocks = Math.max((lines.xs.length - 1) * (lines.zs.length - 1), (lines.zs.length - 1) ** 2); // few long blocks hold as many cars as the cross streets say
-  const caps: Record<VehicleKind, number> = { car: Math.max(6, Math.min(44, Math.round(blocks / 3))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
+  const loops = city.free ? ringRoutes(city) : [];
+  const loopLength = loops.reduce((sum, r) => sum + r.length, 0);
+  const caps: Record<VehicleKind, number> = city.free
+    ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(30, Math.round(loopLength / 3))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
+    : { car: Math.max(6, Math.min(44, Math.round(blocks / 3))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
   const total = caps.car + caps.bicycle;
   const kinds: VehicleKind[] = [...Array(caps.car).fill('car'), ...Array(caps.bicycle).fill('bicycle')];
@@ -218,6 +263,16 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
   const offsets: number[] = [];
   const spots: { x: number; z: number }[] = [];
   kinds.forEach((kind, slot) => {
+    if (city.free) {
+      // Free plans: a vehicle circles one of the ring roads, nearest the centre first as the town grows.
+      const rank = kind === 'car' ? slot : slot - caps.car;
+      const route = loops[Math.min(loops.length - 1, Math.floor(Math.sqrt((rank + 0.5) / (kind === 'car' ? caps.car : caps.bicycle)) * loops.length))]!;
+      const f = (rank * 0.618 + (kind === 'car' ? 0 : 0.31)) % 1;
+      routes.push(kind === 'car' ? route : shifted(route, LANE_SHARE_FREE_BIKE));
+      offsets.push(f * route.length);
+      spots.push({ x: 0, z: 0 });
+      return;
+    }
     const pool = kind === 'car' ? carRoutes : bikeRoutes;
     const rank = kind === 'car' ? slot : slot - caps.car;
     const count = kind === 'car' ? caps.car : caps.bicycle;
@@ -323,6 +378,7 @@ export function streetTrafficOf(plan: Pick<SpawnPlan, 'seed' | 'template' | 'dur
   const traffic: StreetTraffic = {
     caps: sim.caps,
     poseAt(kind, slot, t) {
+      if (sim.caps[kind] === 0) return null;
       const c = base[kind] + (slot % sim.caps[kind]);
       const front = cityFront(city, t, plan.durationSec);
       if (sim.routes[c]!.reach > front + 0.5) return null;
