@@ -62,3 +62,15 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 - [x] 7.2 Ground ribbons for the free roads; plans without a grid (`free`): citadel (circular roads in each compartment, avenues through a gate in every wall), bastion, and three new plans: `wheel`, `organic`, `spiral`; schema, picker and editor names in en/fr/mg
 - [x] 7.3 Life on free roads: lamps every ~1.1 m along each road, cars and bicycles circling the ring roads (right-hand lane), roads on the walk map, no empty cross where the old grid lines ran (lots tile right up to them); the spiral plan gets an outer ring. Not done: metro and cable car (rails are axis-aligned boxes; a free plan has none), houses stay boxes
 - [x] 7.4 Metro loop on free plans: `metroLoop(city)` (`engine/transit.ts`) follows the middle ring road with 4 stations and 3 trains that stop at each; polyline ribbons for deck, parapets, rails, pillars and stations (`shapes/transit-geometry.ts`), cars that follow the curve (`views/transit-view.ts`); seen in the browser from a landing at the ring (viaduct, pillars, a train on the bend)
+
+## Phase 8: what is left of the plans (continue here; context in `docs/plans-next-steps.md`)
+
+- [ ] 8.1 By-eye check of the other free plans in the walk view (wheel, organic, spiral, bastion): ground, walls, gates, houses, lamps, metro loop; fix what is wrong (the citadel was checked in phase L10)
+- [ ] 8.2 Citadel close-up: the gates where a road crosses a wall, the keep on its plinth (a monument built by the music, bare before the first notes), the stations of the metro loop up close
+- [ ] 8.3 Crossing rule for free roads: cars slow or stop where two paths cross (any angle), then traffic lights at those crossings driven by the same rule (`engine/traffic.ts`, `City.lights`); until then no lights on free roads
+- [ ] 8.4 Slightly curved streets on the grid plans (hamlet, island): needs a street model that is not axis-aligned (lots, blocks, `onStreet`, bridges, traffic, walk map); design first, then implement behind the plan flag
+- [ ] 8.5 Metro tunnels under walls for the loop line when a ring crosses a wall (`tunnels` in `wall-geometry.ts` takes axis lines only)
+- [ ] 8.6 Walk ground: the viaduct, ramps and unbuilt bridges (the eye floats over a bridge the music has not built yet); only built bridge decks lift the eye today
+- [ ] 8.7 Houses that are not boxes (Blender models, skill `blender-3d-models`)
+- [ ] 8.8 Explore / City views are washed out pale after Play (fog or exposure); find whether it is the plans or the dome landscape
+- [ ] 8.9 Human: Quest check of the plan templates, the loop, the walk ground, and the perf budget
