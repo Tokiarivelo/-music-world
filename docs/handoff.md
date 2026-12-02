@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-01 · **Last updated by:** Claude Code (New York Skyline: avenues, land scale, drop tower)
+> **Date:** 2026-12-02 · **Last updated by:** Claude Code (spec 14 phase 8: tunnels, unbuilt bridges, fog)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -22,21 +22,16 @@ Read docs/handoff.md and continue with the next actions.
   - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, and `webglcontextlost` handling in `world-host.ts`. `object-stage.ts` no longer calls `forceContextLoss()` on dispose (it broke the re-mount on the same canvas: `getContext` returned null in the object editor).
 - Checks: all 48 vitest test files (396 tests passed), API pytest (`test_rustic_village_template.py`), tsc and eslint clean.
 
-## 2. Last session (2026-12-02, Claude Code, `phase-L04-plan-list-and-walls`, spec 14 phase 4)
+## 2. Last session (2026-12-02, Claude Code, `phase-L13-plans-polish`, spec 14 phase 8, PR #95)
 
-- Phase 7 (`phase-L08-road-shapes`): free roads (rings, spokes, lanes, spiral) in `engine/road-paths.ts`; citadel and bastion now circular with gates; new plans wheel, organic, spiral; free plans have no traffic, lamps or metro yet. Metro tunnels under tall walls; train cars fixed (loop index shadowed the scale); picker writes ?template= and ?plan=.
-- Owner asked for a vertical right-hand list in the player's picker (long lists were tiring to step through) and taller citadel walls (Attack on Titan references). Done: `MiniatureCarousel list`, citadel walls 1.4 / 1.9 / 2.5. Not seen in a browser yet.
-- Phase 3 (before): 
-- Owner asked for two separate choices: the world (New York, village…) and the ground plan its objects stand on; no plan chosen = the world's own. `withPlan(template, plan|null)` (`engine/base-plan.ts`); `useTemplateChoice` carries `plan` / `selectPlan`.
-- `WorldPlanPicker` (`features/world-view`): a world carousel and a plan carousel (plans drawn with the chosen world, first item "the world's own plan"). Used by `/choose/<song>` and the player's `TemplatePickerDialog`.
-- `?plan=<id>` on the play pages (invalid ignored), `PlaylistEntry.planRef`, `PLAY_PATH(project, template, plan)`.
-- Not done: the VR panel picker has no plan choice; the store carousel picks a world only; nothing seen in a browser or on a Quest.
-- Checks: vitest (engine plan, player, playlist, upload, world-view, template-store, template-editor, i18n), tsc, eslint.
-- Phases 1 and 2 (plans, walls, fields, five templates, miniature carousel) are in the archive, PR #83 and #84.
+- Done: 8.1/8.2 plans seen in headless Chromium (wheel, bastion, citadel: rings, spokes, gates, loop viaduct, trains); 8.5 `loopTunnels` (`wall-geometry.ts`); 8.6 `groundHeightAt(…, built)` ignores unbuilt bridges; 8.8 the pale Explore/City views were fog: `viewDistanceScale` (`scale.ts`) now sizes the fog reach in `navigation-system.ts`.
+- Not done, as open questions 18–20 (`docs/open-questions.md`): 8.3 (no cross traffic exists on free plans), 8.4 (curved grid streets), 8.7 (non-box houses). 8.9 is the Quest check (human).
+- Headless tip and pitfalls: `docs/plans-next-steps.md` (the song resets after ~57 s: shoot within ~50 s of Play).
+- `validate-architecture.sh` flags `engine/sky.ts` (imports `three`, `Math.random` hits in comments): older than this session, not touched.
 
 ## 3. Next actions
 
-000. **Agent** — by-eye check of free plans (2026-12-02, headless Chromium + SwiftShader, `/play/demo?plan=<id>`, Explore → City after the song): citadel, wheel, organic, spiral load with no page error; rings and spokes read correctly (wheel: 2 rings + 6 spokes; spiral: ring arms). Seen: Explore/City views are washed out pale (fog or exposure too bright, roads and lots read as white squares); walls, keep and buildings are not distinguishable at that zoom; the staff ribbon covers the plan. Walk view in the citadel (Playwright: load `/play/demo?plan=citadel`, Skip, Play; Walk is already on at load and the Walk button toggles it OFF, do not click it): works, WASD and Q/E move and turn, the minimap shows rings and spokes, buildings and lamps stand beyond a water ring, a low grey wall ring with red roofs behind. Fixed (branch `phase-L10-plan-visual-check`): the black shards were the meadow rocks and flowers (`xr/views/meadow-decor.ts`, `vertexColors` without a `color` attribute); the walk eye now follows bridge decks (`engine/ground-height.ts`, `nav.setGroundHeight`, eased lift). Not checked by eye on a bridge. Also fixed: the "bare field" was the keep plinth (the walker started on it in dome mode) over a missing ground: free plans had no land between roads, and the dome's meadow river (fixed through the world centre, `meadow-decor.ts`) showed through. Now `groundDisc` (`city-geometry.ts`) lays grass under free plans, the meadow decor is not added to worlds with a town (`environment-view.ts`), the walk starts south of the keep plinth (`WalkBounds.startDz`, `walkStartDz` in `world-host.ts`), citadel walls are 2.2 / 3 / 4 high. Seen in the browser: land, plinth with a monument hill, walls behind; gates and the keep itself still not looked at closely, walker moved little in the SwiftShader run. Metro loop on free plans done (spec 14 task 7.4, branch `phase-L11-metro-ring`; viaduct seen, stations and a train close up not). Next: slightly curved streets on grid plans (hamlet, island), then traffic lights and street furniture on free roads; trains on the loop do not yet have tunnels under walls (the ring lies between walls).
+000. **Agent** — spec 14 phase 8 is nearly done (`docs/plans-next-steps.md`): decide open questions 18–20 (cars on spokes + lights, curved grid streets, Blender houses) or skip them; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 00. **Agent — START HERE: specs `13-authored-models` and `14-base-plans` are done (human Quest checks 4.3 and 8.7 stay).** Next free agent work: look at the five plan templates in a browser (`/play/demo?template=<store id>`: walls, gates, fields, keep, traffic through gates; tune `BASE_PLANS`), `docs/backlog-agent.md`, or the New York Skyline check below.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen.
 0. **Agent** — look at cars close up in a real
@@ -111,6 +106,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Sub
 | 14-base-plans 1.1–1.7 | Claude Code | done | branch `phase-L01-base-plans`, one commit per task; plans seen only in a top view |
 | 14-base-plans 2.1–2.6 | Claude Code | done | branch `phase-L02-plan-carousel`; miniature carousel not seen in a browser |
 | 14-base-plans 3.1–3.4 | Claude Code | done | branch `phase-L03-template-and-plan`; two choices, not seen in a browser |
+| 14-base-plans 8.9 | — | blocked | Quest check of plans, loop, walk ground, fog (human) |
 | I8 GLB/LOD, Quest 3 check | — | blocked | human: GLB needs the sourcing decision (`docs/open-questions.md` 1–2, 12) |
 | I10 R2 bucket + seed | — | blocked | human: bucket, API token, `--only` seed |
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
@@ -149,5 +145,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 10-template-moderation | 6/7 done | 7 (human: review a real hidden template) | design.md § As built |
 | 12-object-editor | all phases done (1.1–9.4) | — (optional: variants for scenery) | design.md § As built (phases 1–9) |
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
-| 14-base-plans | phases 1–7 done (7.3: lamps, ring traffic, walk map; no metro on free plans) | by-eye check of the plan templates and the carousel | design.md § As built |
+| 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
