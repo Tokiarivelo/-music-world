@@ -5,6 +5,7 @@
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
 import { streetGrid, type City } from './city';
+import type { Pt, RoadPath } from './road-paths';
 
 export interface RailLine {
   /** A and B cross the whole city; C is the four sides of the ring line round it. */
@@ -109,6 +110,142 @@ export function shuttle(stops: readonly number[], speed: number, dwell: number, 
 /** The train of a line at `t`: its head position along the line and its direction. Two trains per line, half a cycle apart. */
 export function trainAt(line: RailLine, index: number, t: number): { u: number; dir: 1 | -1; moving: boolean } {
   return shuttle(line.stations, METRO_SPEED, METRO_DWELL, t, index * 0.5 + (line.id === 'B' ? 0.17 : line.id === 'C' ? 0.31 : 0));
+}
+
+// ---- loop line -------------------------------------------------------------------------------------------------
+
+/**
+ * A closed metro line along a ring road of a free plan (citadel, wheel, organic…): where `metroLines` follows the straight
+ * grid streets, this one follows a polyline. Stations are arc positions; trains stop at each and go round.
+ */
+export interface LoopLine {
+  readonly id: 'C';
+  /** The ring, closed (the last point is the first). */
+  readonly pts: readonly Pt[];
+  /** Arc length at each point (`cum[0]` = 0, the last = `length`). */
+  readonly cum: readonly number[];
+  readonly length: number;
+  readonly height: number;
+  /** Arc positions of the stations, sorted. */
+  readonly stations: readonly number[];
+  /** Arc positions of the pillars (never on a road crossing, never inside a station). */
+  readonly pillars: readonly number[];
+}
+
+const LOOP_STATIONS = 4;
+/** Room kept either side of a crossing road, besides its half width (plate metres). */
+const LOOP_CROSSING_MARGIN = 0.14;
+
+const meanRadius = (path: RoadPath): number => path.pts.reduce((sum, [x, z]) => sum + Math.hypot(x, z), 0) / Math.max(1, path.pts.length);
+
+function distanceToPath(x: number, z: number, path: RoadPath): number {
+  let best = Infinity;
+  for (let i = 1; i < path.pts.length; i += 1) {
+    const [ax, az] = path.pts[i - 1]!;
+    const [bx, bz] = path.pts[i]!;
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len2));
+    best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)));
+  }
+  return best;
+}
+
+const headingOf = (a: Pt, b: Pt): number => Math.atan2(b[1] - a[1], b[0] - a[0]);
+
+/** Position and heading (radians, atan2(dz, dx)) of the loop at arc `s` (wraps). Pure. */
+export function loopFrame(loop: Pick<LoopLine, 'pts' | 'cum' | 'length'>, s: number): { x: number; z: number; angle: number } {
+  const L = loop.length;
+  const arc = ((s % L) + L) % L;
+  let i = 1;
+  while (i < loop.cum.length - 1 && loop.cum[i]! <= arc) i += 1;
+  const a = loop.pts[i - 1]!;
+  const b = loop.pts[i]!;
+  const f = (arc - loop.cum[i - 1]!) / Math.max(1e-9, loop.cum[i]! - loop.cum[i - 1]!);
+  return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, angle: headingOf(a, b) };
+}
+
+/**
+ * Point `i` of the closed ring (wraps): its position, the mean heading of the two segments that meet there, and the
+ * miter factor (1 / cos of half the turn) by which a ribbon's offset grows so the edges stay joined.
+ */
+export function loopVertex(loop: Pick<LoopLine, 'pts'>, i: number): { x: number; z: number; angle: number; miter: number } {
+  const n = loop.pts.length - 1; // the last point repeats the first
+  const k = ((i % n) + n) % n;
+  const here = loop.pts[k]!;
+  const prev = loop.pts[(k - 1 + n) % n]!;
+  const next = loop.pts[(k + 1) % n]!;
+  const a0 = headingOf(prev, here);
+  const turn = Math.atan2(Math.sin(headingOf(here, next) - a0), Math.cos(headingOf(here, next) - a0));
+  return { x: here[0], z: here[1], angle: a0 + turn / 2, miter: 1 / Math.max(0.3, Math.cos(turn / 2)) };
+}
+
+/** The loop of a city: on the middle ring road of a free plan with at least two rings; null otherwise. Pure in the city. */
+export function metroLoop(city: City): LoopLine | null {
+  if (!city.free) return null;
+  const rings = city.paths.filter((p) => p.kind === 'ring' && p.pts.length > 8).sort((a, b) => meanRadius(a) - meanRadius(b));
+  if (rings.length < 2) return null;
+  const ring = rings[Math.floor(rings.length / 2)]!;
+  const cum = [0];
+  for (let i = 1; i < ring.pts.length; i += 1) cum.push(cum[i - 1]! + Math.hypot(ring.pts[i]![0] - ring.pts[i - 1]![0], ring.pts[i]![1] - ring.pts[i - 1]![1]));
+  const length = cum[cum.length - 1]!;
+  const others = city.paths.filter((p) => p !== ring);
+  const clear = (s: number, margin: number): boolean => {
+    const f = loopFrame({ pts: ring.pts, cum, length }, s);
+    return others.every((o) => distanceToPath(f.x, f.z, o) > o.half + margin);
+  };
+  const stations: number[] = [];
+  for (let k = 0; k < LOOP_STATIONS; k += 1) {
+    const base = ((k + 0.5) / LOOP_STATIONS) * length;
+    // nudge a station off a crossing road: try along the ring, alternately either side
+    let found = base;
+    for (let step = 0; step < 12; step += 1) {
+      const cand = base + (step % 2 === 0 ? 1 : -1) * Math.ceil(step / 2) * 0.35;
+      if (clear(cand, STATION_LENGTH * city.transitScale * 0.5 + LOOP_CROSSING_MARGIN)) {
+        found = cand;
+        break;
+      }
+    }
+    stations.push(((found % length) + length) % length);
+  }
+  stations.sort((a, b) => a - b);
+  const pillars: number[] = [];
+  const arcDist = (a: number, b: number): number => {
+    const d = Math.abs(a - b) % length;
+    return Math.min(d, length - d);
+  };
+  for (let s = 0.4; s < length - 0.2; s += 0.75) {
+    if (!clear(s, LOOP_CROSSING_MARGIN)) continue;
+    if (stations.some((st) => arcDist(st, s) < (STATION_LENGTH * city.transitScale) / 2)) continue;
+    pillars.push(s);
+  }
+  return { id: 'C', pts: ring.pts, cum, length, height: METRO_HEIGHT.B + 0.18, stations, pillars };
+}
+
+/** Trains per loop: spaced evenly round it. */
+export const LOOP_TRAINS = 3;
+
+/** A train of the loop at `t`: arc position of its head, and whether it moves. Stops at every station, eased like `shuttle`. */
+export function loopTrainAt(loop: LoopLine, index: number, t: number): { s: number; moving: boolean } {
+  const st = loop.stations;
+  if (st.length < 2) return { s: 0, moving: false };
+  const legs = st.map((a, i) => {
+    const b = i + 1 < st.length ? st[i + 1]! : st[0]! + loop.length;
+    return { a, b, travel: (b - a) / METRO_SPEED };
+  });
+  const cycle = legs.reduce((sum, l) => sum + l.travel + METRO_DWELL, 0);
+  let clock = ((((t + (index / LOOP_TRAINS) * cycle) % cycle) + cycle) % cycle);
+  for (const leg of legs) {
+    if (clock < METRO_DWELL) return { s: leg.a, moving: false };
+    clock -= METRO_DWELL;
+    if (clock < leg.travel) {
+      const f = clock / leg.travel;
+      return { s: leg.a + (leg.b - leg.a) * (f * f * (3 - 2 * f)), moving: true };
+    }
+    clock -= leg.travel;
+  }
+  return { s: legs[0]!.a, moving: false };
 }
 
 // ---- cable car -------------------------------------------------------------------------------------------------

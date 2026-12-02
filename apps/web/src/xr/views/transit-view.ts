@@ -7,12 +7,12 @@
  */
 import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { City } from '@/engine/city';
-import { cabinAt, cableCar, CAR_LENGTH, metroLines, trainAt, type CableCar, type RailLine } from '@/engine/transit';
+import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import type { PartPalette } from '../shapes/node-builder';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
 import { cabinFromRecipe, tieFromRecipe, trainFromRecipe } from '../shapes/transit-recipes';
-import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR, tieMatrices } from '../shapes/transit-geometry';
+import { buildCabinGeometry, buildTrainGeometry, buildTransitGeometry, CABIN_COLORS, LINE_COLOR, loopTieMatrices, tieMatrices } from '../shapes/transit-geometry';
 
 export interface TransitOptions {
   /** Metro lines (a literal city); the cable car is in every town and city. */
@@ -30,10 +30,11 @@ const LINE_TINT: Readonly<Record<'A' | 'B' | 'C', Color>> = { A: new Color(1, 1,
 export class TransitView {
   readonly object = new Object3D();
   private readonly lines: readonly RailLine[];
+  private readonly loops: readonly LoopLine[];
   private readonly car: CableCar | null;
   private readonly material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
   private readonly meshes: Array<Mesh | InstancedMesh> = [];
-  private readonly trains: Array<{ line: RailLine; index: number }> = [];
+  private readonly trains: Array<{ id: RailLine['id']; line?: RailLine; loop?: LoopLine; index: number }> = [];
   private placeholderTrains: InstancedMesh | null = null;
   private placeholderCabins: InstancedMesh | null = null;
   private heads: InstancedMesh | null = null;
@@ -55,33 +56,36 @@ export class TransitView {
     this.object.name = 'transit';
     this.k = city.transitScale;
     this.lines = options.metro ? metroLines(city) : [];
+    const loop = options.metro ? metroLoop(city) : null;
+    this.loops = loop ? [loop] : [];
     this.car = cableCar(city);
-    if (this.lines.length === 0 && !this.car) return;
-    const tie = this.lines.length > 0 ? tieFromRecipe(options.recipes ?? [], options.palette) : null;
-    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail, !tie), this.material);
+    if (this.lines.length === 0 && this.loops.length === 0 && !this.car) return;
+    const tie = this.lines.length > 0 || this.loops.length > 0 ? tieFromRecipe(options.recipes ?? [], options.palette) : null;
+    const fixed = new Mesh(buildTransitGeometry(this.lines, this.car, this.k, city.rail, !tie, this.loops), this.material);
     fixed.name = 'transit:fixed';
     fixed.frustumCulled = false;
     this.add(fixed);
     if (tie) this.addTies(tie, city);
-    for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ line, index });
+    for (const line of this.lines) for (const index of [0, 1]) this.trains.push({ id: line.id, line, index });
+    for (const l of this.loops) for (let index = 0; index < LOOP_TRAINS; index += 1) this.trains.push({ id: l.id, loop: l, index });
     if (this.trains.length > 0) {
       const edited = trainFromRecipe(options.recipes ?? [], options.palette);
       this.placeholderTrains = new InstancedMesh(edited ?? buildTrainGeometry(), this.material, this.trains.length);
       this.placeholderTrains.name = 'transit:trains';
       this.placeholderTrains.frustumCulled = false;
-      this.trains.forEach(({ line }, i) => this.placeholderTrains!.setColorAt(i, LINE_COLOR[line.id]));
+      this.trains.forEach(({ id }, i) => this.placeholderTrains!.setColorAt(i, LINE_COLOR[id]));
       this.add(this.placeholderTrains);
       if (!edited) void Promise.all([loadModelGeometry('recipe:metro_head'), loadModelGeometry('recipe:metro_car')]).then(([head, car]) => {
         if (!head || !car || this.disposed) return;
         const count = this.trains.length;
         this.heads = this.stock('transit:heads', fit(head, 'recipe:metro_head'), count * 2);
         this.cars = this.stock('transit:cars', fit(car, 'recipe:metro_car'), count);
-        this.trains.forEach(({ line }, i) => {
+        this.trains.forEach(({ id }, i) => {
           for (const mesh of [this.heads!, this.cars!]) {
             if (mesh === this.heads) {
-              mesh.setColorAt(i * 2, LINE_TINT[line.id]);
-              mesh.setColorAt(i * 2 + 1, LINE_TINT[line.id]);
-            } else mesh.setColorAt(i, LINE_TINT[line.id]);
+              mesh.setColorAt(i * 2, LINE_TINT[id]);
+              mesh.setColorAt(i * 2 + 1, LINE_TINT[id]);
+            } else mesh.setColorAt(i, LINE_TINT[id]);
           }
         });
         this.hide(this.placeholderTrains);
@@ -110,12 +114,12 @@ export class TransitView {
 
   /** The sleepers of the `rail_tie` recipe: one instanced draw call for every line. */
   private addTies(geometry: BufferGeometry, city: City): void {
-    const all = this.lines.flatMap((line) => tieMatrices(line, city.rail, this.k));
+    const all = [...this.lines.flatMap((line) => tieMatrices(line, city.rail, this.k).map((t) => ({ ...t, yaw: 0 }))), ...this.loops.flatMap((l) => loopTieMatrices(l, city.rail, this.k))];
     const mesh = new InstancedMesh(geometry, this.material, all.length);
     mesh.name = 'transit:ties';
     mesh.frustumCulled = false;
     const m = new Matrix4();
-    all.forEach((t, i) => mesh.setMatrixAt(i, m.compose(new Vector3(t.x, t.y, t.z), new Quaternion(), new Vector3(t.sx, t.sy, t.sz))));
+    all.forEach((t, i) => mesh.setMatrixAt(i, m.compose(new Vector3(t.x, t.y, t.z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), t.yaw), new Vector3(t.sx, t.sy, t.sz))));
     mesh.instanceMatrix.needsUpdate = true;
     this.add(mesh);
   }
@@ -145,7 +149,28 @@ export class TransitView {
   update(t: number): void {
     if (t === this.lastT) return;
     this.lastT = t;
-    this.trains.forEach(({ line, index }, i) => {
+    this.trains.forEach(({ line, loop, index }, i) => {
+      if (loop) {
+        // On the ring the cars follow the curve: each car sits at its own arc position and turns with the track.
+        const head = loopTrainAt(loop, index, t).s;
+        const k = this.k;
+        if (this.heads && this.cars) {
+          [CAR_LENGTH * k, 0, -CAR_LENGTH * k].forEach((offset, part) => {
+            const f = loopFrame(loop, head + offset);
+            this.q.setFromAxisAngle(this.axis, -f.angle + (part === 2 ? Math.PI : 0));
+            this.m.compose(this.pos.set(f.x, loop.height * k, f.z), this.q, this.scale.setScalar(CAR_LENGTH * k));
+            if (part === 1) this.cars!.setMatrixAt(i, this.m);
+            else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
+          });
+        } else if (this.placeholderTrains) {
+          const f = loopFrame(loop, head);
+          this.q.setFromAxisAngle(this.axis, -f.angle);
+          this.m.compose(this.pos.set(f.x, loop.height * k, f.z), this.q, this.scale.setScalar(k));
+          this.placeholderTrains.setMatrixAt(i, this.m);
+        }
+        return;
+      }
+      if (!line) return;
       const tr = trainAt(line, index, t);
       const along = line.axis === 'x';
       const yaw = along ? (tr.dir > 0 ? 0 : Math.PI) : tr.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
