@@ -22,3 +22,8 @@ concentric walled districts with gates, a walled capital with a keep on a hill, 
     ring grid. Density depends on the band (inside the inner wall, between walls, outside), houses turn toward the
     centre or the keep when the plan says so (`radial`), tall variants cluster near the keep, and the first spots are
     always the centre of the plan, so the music still builds the world from the middle outwards.
+11. Choosing a template or a ground plan uses a carousel of 3D miniatures: the ground, water, mountains and a house for
+    every lot of the world, small enough to see the plan at a glance. The current miniature turns by itself, can be
+    turned and zoomed with the mouse, a finger or the keyboard, and can never be edited (no picking, no tools).
+12. One WebGL canvas per carousel (the others are cheap placeholders), a visible fallback when WebGL is missing, reduced
+    motion stops the turning, every control is labelled in en/fr/mg.
