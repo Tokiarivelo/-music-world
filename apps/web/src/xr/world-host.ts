@@ -27,6 +27,7 @@ import {
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
+import { bridgeBuilt } from "@/engine/bridges";
 import { groundHeightAt } from "@/engine/ground-height";
 import { obstaclesAt, type Circle } from "./navigation/walk-camera";
 import { activityAt, type Activity, type HiddenLayers } from "@/engine/layers";
@@ -655,7 +656,7 @@ async function buildWorld(
     return cache.circles;
   });
   // Walk mode follows the ground: the deck of a bridge lifts the eye (plate units to metres through the plate scale).
-  let groundCache: { plan: SpawnPlan; city: City | null } | null = null;
+  let groundCache: { plan: SpawnPlan; city: City | null; noteTimes: number[] } | null = null;
   nav.setGroundHeight((x, z) => {
     if (!basePlan) return 0;
     if (groundCache?.plan !== basePlan) {
@@ -664,11 +665,13 @@ async function buildWorld(
         city: templateHasCity(basePlan.template)
           ? cityOf(basePlan.template, basePlan.seed)
           : null,
+        noteTimes: basePlan.records.filter((r) => r.landAt >= 0).map((r) => r.landAt), // as the city view lays its bridges
       };
     }
     if (!groundCache.city) return 0;
     const k = rootScale("immersive", basePlan.template.terrain.size);
-    return groundHeightAt(groundCache.city, (x - centre.x) / k, (z - centre.z) / k) * k;
+    const built = bridgeBuilt(groundCache.noteTimes, baseClock?.now() ?? 0);
+    return groundHeightAt(groundCache.city, (x - centre.x) / k, (z - centre.z) / k, built) * k;
   });
   // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
   const walkStartDz = (): number | undefined => {

@@ -24,6 +24,16 @@ describe('groundHeightAt', () => {
   });
 });
 
+describe('groundHeightAt on unbuilt bridges', () => {
+  const two = { ...city, bridges: [bridge, { ...bridge, at: 3 }] };
+  it('ignores a bridge the music has not laid yet', () => {
+    expect(groundHeightAt(two, 0, 1, 0)).toBe(0);
+    expect(groundHeightAt(two, 0, 1, 0.5)).toBeGreaterThan(0);
+    expect(groundHeightAt(two, 0, 3, 0.5)).toBe(0);
+    expect(groundHeightAt(two, 0, 3, 1)).toBeGreaterThan(0);
+  });
+});
+
 describe('walkCamera lift', () => {
   it('raises the eye and the look point together', () => {
     const cam = walkCamera({ x: 0, z: 0, yaw: 0, pitch: 0 }, 0.3);

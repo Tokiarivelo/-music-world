@@ -5,7 +5,7 @@
  */
 import { Color } from 'three';
 import { onStreet, wallRadius, type City, type CityWall } from '@/engine/city';
-import type { RailLine } from '@/engine/transit';
+import { METRO_HALF_WIDTH, type LoopLine, type RailLine } from '@/engine/transit';
 import { pyramid, type Builder } from './ground-builder';
 
 const STONE = new Color('#a39e92');
@@ -114,6 +114,44 @@ function tunnels(b: Builder, city: City, wall: CityWall, lines: readonly RailLin
   }
 }
 
+/**
+ * Where the metro loop (a ring polyline, not an axis line) crosses a wall: the same stone lintel over the track, turned
+ * to the direction of the crossing segment. Returns how many tunnels were drawn.
+ */
+export function loopTunnels(b: Builder, city: City, wall: CityWall, loop: LoopLine): number {
+  const bottom = (loop.height + 0.3) * city.transitScale;
+  if (bottom > wall.height - 0.1) return 0;
+  const gate = METRO_HALF_WIDTH * city.transitScale + 0.08;
+  const along = wall.thick / 2 + 0.08;
+  const over = (i: number): number => Math.hypot(loop.pts[i]![0], loop.pts[i]![1]) - wallRadius(wall, Math.atan2(loop.pts[i]![1], loop.pts[i]![0]));
+  let count = 0;
+  for (let i = 0; i + 1 < loop.pts.length; i += 1) {
+    if (over(i) * over(i + 1) > 0) continue;
+    const [x0, z0] = loop.pts[i]!;
+    const [x1, z1] = loop.pts[i + 1]!;
+    const len = Math.hypot(x1 - x0, z1 - z0) || 1;
+    const ux = (x1 - x0) / len; // along the track
+    const uz = (z1 - z0) / len;
+    const cx = (x0 + x1) / 2;
+    const cz = (z0 + z1) / 2;
+    const corner = (a: number, c: number): [number, number] => [cx + ux * a * along - uz * c * gate, cz + uz * a * along + ux * c * gate];
+    const ring = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+    for (let k = 0; k < 4; k += 1) {
+      const p = ring[k]!;
+      const q = ring[(k + 1) % 4]!;
+      b.wall(p[0], p[1], q[0], q[1], bottom, wall.height, STONE);
+    }
+    b.quad(ring.map(([x, z]) => [x, wall.height, z] as const), STONE_TOP);
+    for (const a of [-1, 1]) {
+      const p = corner(a * 1.001, -1);
+      const q = corner(a * 1.001, 1);
+      b.wall(p[0], p[1], q[0], q[1], bottom - 0.12, bottom, PORTAL);
+    }
+    count += 1;
+  }
+  return count;
+}
+
 /** A stepped round plinth for the keep at the centre of the plan. */
 function plinth(b: Builder, radius: number): void {
   const steps: ReadonlyArray<readonly [number, number]> = [[1, 0.02], [0.82, 0.035], [0.62, 0.05]];
@@ -133,10 +171,11 @@ function plinth(b: Builder, radius: number): void {
 }
 
 /** Walls, gate towers and the keep plinth of the city's plan; nothing for the ring. */
-export function buildPlanGeometry(b: Builder, city: City, metro: readonly RailLine[] = []): void {
+export function buildPlanGeometry(b: Builder, city: City, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = []): void {
   for (const wall of city.walls) {
     oneWall(b, city, wall);
     tunnels(b, city, wall, metro);
+    for (const loop of loops) loopTunnels(b, city, wall, loop);
   }
   if (city.keep > 0) plinth(b, city.keep);
 }

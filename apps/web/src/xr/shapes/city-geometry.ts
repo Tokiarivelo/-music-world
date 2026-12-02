@@ -30,7 +30,7 @@ const WATER_DEEP = new Color('#1f6fa8');
 export { Builder, DAY_TONE, type CityTone } from './ground-builder';
 import { Builder, DAY_TONE, pyramid, type CityTone } from './ground-builder';
 import { buildFarmland, hasFarmland } from './farm-geometry';
-import type { RailLine } from '@/engine/transit';
+import type { LoopLine, RailLine } from '@/engine/transit';
 import { buildPlanGeometry } from './wall-geometry';
 
 /** The parts of the line `[-half, half]` that are not inside a bridge. */
@@ -90,7 +90,7 @@ function drawPaths(b: Builder, city: City): void {
   }
 }
 
-export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = []): BufferGeometry {
+export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = [], loops: readonly LoopLine[] = []): BufferGeometry {
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
@@ -147,7 +147,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
   if (city.river) riverBanks(b, city);
   if (city.river) beachDecor(b, city);
   buildFarmland(b, city);
-  buildPlanGeometry(b, city, metro);
+  buildPlanGeometry(b, city, metro, loops);
   return b.geometry();
 }
 

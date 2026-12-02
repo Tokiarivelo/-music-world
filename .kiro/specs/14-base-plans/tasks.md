@@ -69,8 +69,8 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 - [ ] 8.2 Citadel close-up: the gates where a road crosses a wall, the keep on its plinth (a monument built by the music, bare before the first notes), the stations of the metro loop up close
 - [ ] 8.3 Crossing rule for free roads: cars slow or stop where two paths cross (any angle), then traffic lights at those crossings driven by the same rule (`engine/traffic.ts`, `City.lights`); until then no lights on free roads
 - [ ] 8.4 Slightly curved streets on the grid plans (hamlet, island): needs a street model that is not axis-aligned (lots, blocks, `onStreet`, bridges, traffic, walk map); design first, then implement behind the plan flag
-- [ ] 8.5 Metro tunnels under walls for the loop line when a ring crosses a wall (`tunnels` in `wall-geometry.ts` takes axis lines only)
-- [ ] 8.6 Walk ground: the viaduct, ramps and unbuilt bridges (the eye floats over a bridge the music has not built yet); only built bridge decks lift the eye today
+- [x] 8.5 Metro tunnels under walls for the loop line when a ring crosses a wall: `loopTunnels` in `wall-geometry.ts` (lintel turned to the crossing segment, dark mouths), fed by `CityView` through `buildCityGeometry(…, loops)`; the citadel ring lies between walls so it draws none there
+- [x] 8.6 Walk ground and unbuilt bridges: `groundHeightAt(city, x, z, built)` ignores the k-th of N bridges until `bridgeBuilt` reaches (k+1)/N (the host passes it); the viaduct and ramps stay unwalkable by design (the walker passes under the metro)
 - [ ] 8.7 Houses that are not boxes (Blender models, skill `blender-3d-models`)
 - [ ] 8.8 Explore / City views are washed out pale after Play (fog or exposure); find whether it is the plans or the dome landscape
 - [ ] 8.9 Human: Quest check of the plan templates, the loop, the walk ground, and the perf budget

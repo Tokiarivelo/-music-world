@@ -20,10 +20,16 @@ export function bridgeGroundAt(bridge: Bridge, streetHalf: number, x: number, z:
   return bridgeDeckY(bridge, u);
 }
 
-/** Highest walkable surface under (x, z) of the city (0 off every bridge). */
-export function groundHeightAt(city: Pick<City, 'bridges' | 'streetHalf' | 'avenueHalf'>, x: number, z: number): number {
+/**
+ * Highest walkable surface under (x, z) of the city (0 off every bridge). `built` is how much of the bridges the music
+ * has laid (`bridgeBuilt`, 0 to 1, default all): they are laid one after another, so the k-th of N open bridges can be
+ * walked once `built` reaches (k + 1) / N; before that its deck is not there and the eye stays at ground level.
+ */
+export function groundHeightAt(city: Pick<City, 'bridges' | 'streetHalf' | 'avenueHalf'>, x: number, z: number, built = 1): number {
   let y = 0;
+  const open = city.bridges.filter((b) => !b.closed);
   for (const b of city.bridges) {
+    if (!b.closed && built < (open.indexOf(b) + 1) / open.length - 1e-9) continue;
     const half = b.axis === 'x' ? city.streetHalf : city.avenueHalf;
     const h = bridgeGroundAt(b, half, x, z);
     if (h !== null && h > y) y = h;
