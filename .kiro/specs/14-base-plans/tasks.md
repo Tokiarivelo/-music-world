@@ -51,3 +51,7 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 
 - [x] 5.1 The player's picker writes `?template=` and `?plan=` into the address when applied (`features/player/lib/choice-url.ts`)
 - [x] 5.2 Metro trains floating above the track: the loop index `k` shadowed the city transit scale in `transit-view.ts`, so the cars got a height and size of 0, 1 and 2 times; renamed to `part`
+
+## Phase 6: metro tunnels
+
+- [x] 6.1 Where a metro line crosses a plan wall the wall closes over the track (stone lintel above the train, dark mouths, street open below): `tunnels` in `wall-geometry.ts`, lines passed by `CityView` for literal cities
