@@ -10,6 +10,7 @@
  */
 import { BENTHIC_THEME } from './benthic';
 import { PLATE_INSET } from './constants';
+import { planOf, type BasePlan, type PlanId } from './base-plan';
 import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
@@ -330,6 +331,35 @@ export interface City {
   readonly bridgeSpec: BridgeSpec;
   /** Outer extent of what is drawn (the river and its beach reach beyond the plate): the reveal front goes on to it. */
   readonly reach: number;
+  /** The base plan this city was cut from (`base-plan.ts`). */
+  readonly plan: PlanId;
+  /** Radius of the built disc (`limit` x the plan's town share); farmland lies between it and the river. */
+  readonly built: number;
+  /** Walls of the plan, outermost last; a gate stands wherever a street crosses one. */
+  readonly walls: readonly CityWall[];
+  /** Radius of the plinth of the keep at the centre; 0 = none. */
+  readonly keep: number;
+}
+
+/** A wall ring: radius `radius` at the angle zero, wobbling with the same lobes as the river so a star moat has a star wall. */
+export interface CityWall {
+  readonly radius: number;
+  readonly amp: number;
+  readonly lobes: number;
+  readonly phase: number;
+  readonly height: number;
+  readonly thick: number;
+  readonly tower: number;
+}
+
+/** Radius of the centre line of a wall at the angle `a`. */
+export function wallRadius(wall: CityWall, a: number): number {
+  return wall.radius + wall.amp * Math.sin(wall.lobes * a + wall.phase);
+}
+
+/** Is `(x, z)` on the asphalt of a street (plus `margin`)? A wall leaves a gate there. */
+export function onStreet(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'>, x: number, z: number, margin = 0): boolean {
+  return city.streets.some((s) => (s.axis === 'x' ? Math.abs(z - s.at) < city.streetHalf + margin : Math.abs(x - s.at) < city.avenueHalf + margin));
 }
 
 /** Does the template stand on the town base: notes make buildings (Neon Nocturne, Living City) or a recipe is a building (village, manor, realm). */
@@ -463,16 +493,18 @@ function styleBridges(bridges: Bridge[], theme: BridgeTheme): Bridge[] {
 }
 
 /** The river ring: a gentle wobble, wide in a city, with the town inside it and the mountains outside. */
-function buildRiver(seed: number, half: number, theme: BridgeTheme, width = 1, outer?: number): River {
+function buildRiver(seed: number, half: number, theme: BridgeTheme, width = 1, outer?: number, shape?: { readonly lobes: number; readonly amp: number }): River {
   const rng = mulberry32(hashSeed(seed, 'river'));
   const halfWidth = (theme === 'city' ? 1.2 : 1.0) * width;
   if (outer) {
     // The inner bank stays where `width` puts it; the river widens outward until `outer` (a share of the half size), near the mountains.
     const inner = half * 0.84 - halfWidth;
     const wide = Math.max(halfWidth, (outer * half - inner) / 2);
-    return { radius: inner + wide, halfWidth: wide, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
+    return { radius: inner + wide, halfWidth: wide, amp: shape?.amp ?? uniform(rng, 0.15, 0.4), lobes: shape?.lobes ?? 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
   }
-  return { radius: half * 0.84, halfWidth, amp: uniform(rng, 0.15, 0.4), lobes: 2 + Math.floor(rng() * 3), phase: rng() * Math.PI * 2 };
+  const amp = uniform(rng, 0.15, 0.4);
+  const lobes = 2 + Math.floor(rng() * 3);
+  return { radius: half * 0.84, halfWidth, amp: shape?.amp ?? amp, lobes: shape?.lobes ?? lobes, phase: rng() * Math.PI * 2 };
 }
 
 /** Does the template have a zoo (a recipe named `zoo_gate`)? */
@@ -486,7 +518,7 @@ export function landOverrideOf(template: Pick<WorldTemplate, 'generators'>): Par
 /** The city of a world: streets in a grid with traffic lights at the crossings (the traffic follows them, `traffic.ts`). */
 export function cityOf(template: WorldTemplate, seed: number): City {
   const norm = URBAN_NORM[template.id];
-  const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, landOverrideOf(template), roadOverrideOf(template)); // the street grid is the only road network of a city
+  const city = buildCity(seed, worldSize(template), false, norm ? URBAN_CELLS : templateIsCity(template) ? CELLS : TOWN_CELLS, templateHasZoo(template), bridgeThemeOf(template), norm, landOverrideOf(template), roadOverrideOf(template), norm ? undefined : (template.generators?.plan ?? undefined)); // the street grid is the only road network of a city
   const own = template.generators?.bridge;
   const rail = definedOnly(template.generators?.rail ?? {});
   const hasBridge = !!own && Object.keys(definedOnly(own)).length > 0;
@@ -534,9 +566,12 @@ export function inLake(city: Pick<City, 'lakes'> & { readonly river?: River | nu
 
 const cache = new Map<string, City>();
 
-export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm, landOverride?: Partial<LandNorm>, roadOverride?: Partial<RoadNorm>): City {
-  const landNorm: LandNorm | undefined = landOverride && Object.keys(landOverride).length ? { ...(norm?.land ?? { river: 1, mountainR: 1, mountainH: 1 }), ...landOverride } : norm?.land;
-  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}/${norm.land?.riverOuter ?? ''}/${JSON.stringify(norm.bridge ?? {})}` : ''}:${JSON.stringify(landOverride ?? {})}:${JSON.stringify(roadOverride ?? {})}`;
+export function buildCity(seed: number, size: number, rings = true, cells = CELLS, withZoo = false, theme: BridgeTheme = 'city', norm?: UrbanNorm, landOverride?: Partial<LandNorm>, roadOverride?: Partial<RoadNorm>, planId?: PlanId): City {
+  const plan: BasePlan = planOf(planId);
+  const planned = plan.id !== 'ring';
+  const landBase: LandNorm | undefined = planned && plan.land ? { river: 1, mountainR: 1, mountainH: 1, ...norm?.land, ...plan.land } : norm?.land;
+  const landNorm: LandNorm | undefined = landOverride && Object.keys(landOverride).length ? { ...(landBase ?? { river: 1, mountainR: 1, mountainH: 1 }), ...landOverride } : landBase;
+  const key = `${seed}:${size}:${rings}:${cells}:${withZoo}:${theme}:${norm ? `${norm.pitch}/${norm.streetHalf}/${norm.sidewalk}/${norm.avenue?.pitch ?? ''}/${norm.avenue?.streetHalf ?? ''}/${norm.land?.river ?? ''}/${norm.land?.riverOuter ?? ''}/${JSON.stringify(norm.bridge ?? {})}` : ''}:${JSON.stringify(landOverride ?? {})}:${JSON.stringify(roadOverride ?? {})}:${planned ? plan.id : ''}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const half = (size / 2) * PLATE_INSET;
@@ -552,16 +587,33 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const avenueHalf = norm?.avenue?.streetHalf ?? streetHalf;
   const edge = half - streetHalf - 0.04;
   const pitch = (2 * edge) / cellsPerSide;
-  const lines = Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch); // the cross streets (along x), at these z
+  // A plan keeps only every k-th street (the one nearest the centre stays): fewer, longer streets and bigger blocks.
+  const thin = (all: number[]): number[] => {
+    if (plan.keepEvery <= 1) return all;
+    const mid = all.reduce((best, v, i) => (Math.abs(v) < Math.abs(all[best]!) ? i : best), 0);
+    return all.filter((_, i) => (i - mid) % plan.keepEvery === 0);
+  };
+  const lines = thin(Array.from({ length: cellsPerSide + 1 }, (_, i) => -edge + i * pitch)); // the cross streets (along x), at these z
   // The avenues (along z) are fewer and wider: blocks are rectangles, long along x.
-  const avenueCells = norm?.avenue ? Math.max(2, Math.round((2 * half) / norm.avenue.pitch)) : cellsPerSide;
+  const avenueCells0 = norm?.avenue ? Math.max(2, Math.round((2 * half) / norm.avenue.pitch)) : cellsPerSide;
   const edgeX = half - avenueHalf - 0.04;
-  const linesX = norm?.avenue ? Array.from({ length: avenueCells + 1 }, (_, i) => -edgeX + (i * 2 * edgeX) / avenueCells) : lines; // at these x
+  const linesX = norm?.avenue ? thin(Array.from({ length: avenueCells0 + 1 }, (_, i) => -edgeX + (i * 2 * edgeX) / avenueCells0)) : lines; // at these x
+  const avenueCells = linesX.length - 1;
+  const rowCells = lines.length - 1;
   const streets: Street[] = [...lines.map((at) => ({ axis: 'x' as const, at })), ...linesX.map((at) => ({ axis: 'z' as const, at }))];
 
   // The river ring (a town or a city, not a boulevard plate); the town lies inside it, beach included.
-  const river = rings ? null : buildRiver(seed, half, theme, landNorm?.river, landNorm?.riverOuter);
+  const river = rings ? null : buildRiver(seed, half, theme, landNorm?.river, landNorm?.riverOuter, planned ? plan.river : undefined);
   const limit = river ? river.radius - river.amp - river.halfWidth - BEACH_WIDTH : half;
+  // The built disc of the plan; the rest, up to the river, is farmland.
+  const built = planned && river ? limit * plan.town : limit;
+  const walls: CityWall[] = !planned || !river ? [] : plan.walls.map((w) => ({ radius: w.at * built, amp: w.at * river.amp, lobes: river.lobes, phase: river.phase, height: w.height, thick: w.thick, tower: w.tower }));
+  const keep = planned ? plan.keep : 0;
+  const nearWall = (x: number, z: number): boolean => {
+    const a = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    return walls.some((w) => Math.abs(r - wallRadius(w, a)) < w.thick + 0.32);
+  };
   // Lakes: in dry spots clear of the boulevards, away from the very centre (none inside a ringed town: it has its river).
   const lakes: Lake[] = [];
   const wanted = river ? 0 : 2 + Math.floor(rng() * 2);
@@ -619,10 +671,10 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const blockRng = mulberry32(hashSeed(seed, 'city-blocks'));
   // The zoo takes a whole block (four lots in one): the one near a third of the way out, clear of lakes and roads.
   let zooAt: [number, number] | null = null;
-  if (withZoo && cellsPerSide >= 3) {
+  if (withZoo && rowCells >= 3) {
     let best = Infinity;
     for (let i = 0; i < avenueCells; i += 1) {
-      for (let j = 0; j < cellsPerSide; j += 1) {
+      for (let j = 0; j < rowCells; j += 1) {
         const bx0 = linesX[i]!;
         const bx1 = linesX[i + 1]!;
         const bz0 = lines[j]!;
@@ -643,10 +695,10 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   // The funfair (cities with an urban norm only) takes another whole block, about half way out and away from the zoo.
   let funAt: [number, number] | null = null;
-  if (norm && cellsPerSide >= 3) {
+  if (norm && rowCells >= 3) {
     let best = Infinity;
     for (let i = 0; i < avenueCells; i += 1) {
-      for (let j = 0; j < cellsPerSide; j += 1) {
+      for (let j = 0; j < rowCells; j += 1) {
         if (zooAt && zooAt[0] === i && zooAt[1] === j) continue;
         const bx0 = linesX[i]!;
         const bx1 = linesX[i + 1]!;
@@ -672,7 +724,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const innerX = avenueHalf + sidewalkW; // from an avenue to the lots
   const innerZ = streetHalf + sidewalkW;
   for (let i = 0; i < avenueCells; i += 1) {
-    for (let j = 0; j < cellsPerSide; j += 1) {
+    for (let j = 0; j < rowCells; j += 1) {
       const x0 = linesX[i]!;
       const x1 = linesX[i + 1]!;
       const z0 = lines[j]!;
@@ -703,7 +755,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         const total = span - 2 * inner;
         if (!townMode && !norm) return Array.from({ length: cells }, () => total / cells);
         const f = norm ? 0.34 + 0.32 * split() : 0.44 + 0.12 * split(); // a city block is cut where its own seed says: wide and narrow lots, never a chessboard
-        const count = norm ? Math.max(2, Math.round(total / URBAN_LOT)) : 2; // a long block side of a city holds more lots
+        const count = norm ? Math.max(2, Math.round(total / URBAN_LOT)) : planned && plan.lotWidth > 0 ? Math.max(2, Math.round(total / plan.lotWidth)) : 2; // a long block side of a city holds more lots
         if (count === 2) return [total * f, total * (1 - f)];
         const weights = Array.from({ length: count }, () => 0.6 + 0.8 * split());
         const sum = weights.reduce((u, v) => u + v, 0);
@@ -721,17 +773,20 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const d = cd[b]!;
           const x = x0 + innerX + offX[a]! + w / 2;
           const z = z0 + innerZ + offZ[b]! + d / 2;
-          if (Math.hypot(x, z) > limit) continue; // the world is a disc, not a square: no lot in the corners (nor beyond the river)
+          if (Math.hypot(x, z) > built) continue; // the world is a disc, not a square: no lot in the corners (nor beyond the river)
           if (wet(x, z, 0.35)) continue;
+          if (keep > 0 && Math.hypot(x, z) < keep + 0.3) continue; // the plinth of the keep
+          if (walls.length > 0 && nearWall(x, z)) continue; // a wall is not built over
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
-          const district: District = r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge';
+          const band = planned && plan.bands ? (plan.bands.find((b) => Math.hypot(x, z) / built <= b.upTo) ?? plan.bands[plan.bands.length - 1]!) : null;
+          const district: District = band ? band.district : r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge';
           const cellRng = mulberry32(hashSeed(seed, `cell:${i}:${j}:${a}:${b}`));
           const ragged = r * reach * (0.8 + 0.4 * cellRng());
           // Not every cell is built: dense in the core, scattered at the edge; the rest is garden or open yard.
-          const built = !park && cellRng() < BUILT_SHARE[district];
-          const garden = park || (!built && cellRng() < 0.55);
-          if (!built && !garden) continue;
+          const isBuilt = !park && cellRng() < (band ? band.built : BUILT_SHARE[district]);
+          const garden = park || (!isBuilt && cellRng() < 0.55);
+          if (!isBuilt && !garden) continue;
           if (garden) {
             const spots = park ? 2 : 1;
             for (let k = 0; k < spots; k += 1) {
@@ -759,11 +814,13 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const jx = slide(a === 0, a === cellsX - 1, w);
           const jz = slide(b === 0, b === cellsZ - 1, d);
           const flip = cellRng() < 0.5 ? Math.PI : 0;
-          const yaw = (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
+          const radial = planned && plan.orient === 'radial';
+          // A radial plan turns every house toward the centre (the keep), so the houses stand in rings; a grid plan turns them toward their street.
+          const yaw = radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
           const px0 = x0 + innerX + offX[a]!;
           const pz0 = z0 + innerZ + offZ[b]!;
           const gate = a === 0 ? 0 : a === cellsX - 1 ? 1 : b === 0 ? 2 : 3;
-          lots.push({ x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
+          lots.push(radial ? { x: x + jx, z: z + jz, yaw, district, variant, key: ragged } : { x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
         }
       }
     }
@@ -783,6 +840,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
       monuments.push({ x: mx + dx * spread, z: mz + dz * spread, key: Math.hypot(mx, mz) + n * 1e-4 });
     }
   });
+  if (keep > 0) monuments.push({ x: 0, z: 0, key: -1 }); // the keep stands first, in the middle
   monuments.sort((p, q) => p.key - q.key);
 
   const lights: TrafficLight[] = [];
@@ -828,7 +886,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half };
+  const city: City = { half, streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half, plan: plan.id, built, walls, keep };
   cache.set(key, city);
   return city;
 }
