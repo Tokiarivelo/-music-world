@@ -153,12 +153,12 @@ export class TransitView {
         // cab car in front, middle car, cab car behind turned round; the cars touch end to end
         const k = this.k;
         const front = [CAR_LENGTH * k, 0, -CAR_LENGTH * k] as const;
-        front.forEach((offset, k) => {
+        front.forEach((offset, part) => {
           const u = tr.u + tr.dir * offset;
-          this.q.setFromAxisAngle(this.axis, yaw + (k === 2 ? Math.PI : 0));
+          this.q.setFromAxisAngle(this.axis, yaw + (part === 2 ? Math.PI : 0));
           this.m.compose(this.pos.set(along ? u : line.at, line.height * k, along ? line.at : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
-          if (k === 1) this.cars!.setMatrixAt(i, this.m);
-          else this.heads!.setMatrixAt(i * 2 + (k === 0 ? 0 : 1), this.m);
+          if (part === 1) this.cars!.setMatrixAt(i, this.m);
+          else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
         });
       } else if (this.placeholderTrains) {
         this.q.setFromAxisAngle(this.axis, yaw);
