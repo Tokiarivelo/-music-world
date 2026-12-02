@@ -50,3 +50,9 @@
 - UI: `WorldPlanPicker` (`features/world-view`) = two `MiniatureCarousel`s (worlds; plans drawn with the chosen world), used by `/choose/<song>` and by the player's `TemplatePickerDialog` ("Apply and play again" applies both). The store gallery carousel (phase 2) chooses a world only and plays with its own plan; the editor carousel sets a template's default plan.
 - URL and playlist: `?plan=<id>` on `/play/demo` and `/play/<id>` (invalid ids ignored), `PlaylistEntry.planRef`, `PLAY_PATH(project, template, plan)`.
 - Not done: the VR panel picker still lists worlds only (no plan choice); not seen in a browser or on a Quest.
+
+## As built (phase 4: list and walls)
+
+- `MiniatureCarousel` takes `list`: the 3D preview with previous / next on the left, a scrolling vertical list of every item on the right (the current one highlighted and kept in view). `WorldPlanPicker` uses it for both choices and stacks them; the dots remain for the plain carousel.
+- Citadel walls are 1.4 / 1.9 / 2.5 plate units high (houses are about 0.3 to 1), thick 0.22 / 0.28 / 0.36, towers further apart; same segment counts, so the triangle budget is unchanged.
+

@@ -22,8 +22,10 @@ Read docs/handoff.md and continue with the next actions.
   - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, and `webglcontextlost` handling in `world-host.ts`. `object-stage.ts` no longer calls `forceContextLoss()` on dispose (it broke the re-mount on the same canvas: `getContext` returned null in the object editor).
 - Checks: all 48 vitest test files (396 tests passed), API pytest (`test_rustic_village_template.py`), tsc and eslint clean.
 
-## 2. Last session (2026-12-02, Claude Code, `phase-L03-template-and-plan`, spec 14 phase 3)
+## 2. Last session (2026-12-02, Claude Code, `phase-L04-plan-list-and-walls`, spec 14 phase 4)
 
+- Owner asked for a vertical right-hand list in the player's picker (long lists were tiring to step through) and taller citadel walls (Attack on Titan references). Done: `MiniatureCarousel list`, citadel walls 1.4 / 1.9 / 2.5. Not seen in a browser yet.
+- Phase 3 (before): 
 - Owner asked for two separate choices: the world (New York, village…) and the ground plan its objects stand on; no plan chosen = the world's own. `withPlan(template, plan|null)` (`engine/base-plan.ts`); `useTemplateChoice` carries `plan` / `selectPlan`.
 - `WorldPlanPicker` (`features/world-view`): a world carousel and a plan carousel (plans drawn with the chosen world, first item "the world's own plan"). Used by `/choose/<song>` and the player's `TemplatePickerDialog`.
 - `?plan=<id>` on the play pages (invalid ignored), `PlaylistEntry.planRef`, `PLAY_PATH(project, template, plan)`.
