@@ -25,5 +25,6 @@
   "generator.bridge": "bridges",
   "generator.land": "river and mountains",
   "generator.roads": "streets",
-  "generator.rail": "metro track"
+  "generator.rail": "metro track",
+  "generator.plan": "base plan"
 }

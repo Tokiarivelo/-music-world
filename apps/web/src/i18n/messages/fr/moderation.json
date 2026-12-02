@@ -25,5 +25,6 @@
   "generator.bridge": "ponts",
   "generator.land": "rivière et montagnes",
   "generator.roads": "rues",
-  "generator.rail": "voie du métro"
+  "generator.rail": "voie du métro",
+  "generator.plan": "plan du socle"
 }

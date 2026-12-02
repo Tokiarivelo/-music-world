@@ -265,6 +265,9 @@ class RailParams(ContractModel):
     tie_spacing: float | None = Field(default=None, ge=0.02, le=0.2, description="Distance between two sleepers.")
 
 
+PlanId = Literal["ring", "hamlet", "districts", "citadel", "bastion", "island"]
+
+
 class Generators(ContractModel):
     """Parameters of the generated structures (bridges, river, roads, rails): not objects, so not recipes."""
 
@@ -272,6 +275,10 @@ class Generators(ContractModel):
     land: LandParams | None = None
     roads: RoadParams | None = None
     rail: RailParams | None = None
+    plan: PlanId | None = Field(
+        default=None,
+        description="Base plan: the shape of the ground (streets, walls, farmland, keep, placement); none = ring.",
+    )
 
 
 class GeneratedBy(ContractModel):

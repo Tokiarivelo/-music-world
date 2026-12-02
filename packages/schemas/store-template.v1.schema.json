@@ -275,6 +275,27 @@
             }
           ],
           "default": null
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "enum": [
+                "ring",
+                "hamlet",
+                "districts",
+                "citadel",
+                "bastion",
+                "island"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Base plan: the shape of the ground (streets, walls, farmland, keep, placement); none = ring.",
+          "title": "Plan"
         }
       },
       "title": "Generators",
