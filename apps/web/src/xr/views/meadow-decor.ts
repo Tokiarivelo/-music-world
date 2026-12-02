@@ -135,10 +135,19 @@ function buildRibbonGeometry(points: Vector3[], width: number, segments = 64): B
   return geometry;
 }
 
+/**
+ * A material with `vertexColors: true` multiplies by the `color` attribute; a geometry without one reads (0, 0, 0)
+ * and draws black. The per-instance colour then needs a white base.
+ */
+function whiteVertexColors(geom: BufferGeometry): BufferGeometry {
+  const n = geom.getAttribute('position').count;
+  geom.setAttribute('color', new Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  return geom;
+}
+
 /** Stylized wildflower blossom geometry (5 petal cross with center). */
 function buildBlossomGeometry(): BufferGeometry {
-  const geom = new PlaneGeometry(0.42, 0.42, 1, 1).rotateX(-Math.PI / 2);
-  return geom;
+  return whiteVertexColors(new PlaneGeometry(0.42, 0.42, 1, 1).rotateX(-Math.PI / 2));
 }
 
 /** Stylized low-poly deformed rock geometry. */
@@ -155,7 +164,7 @@ function buildRockGeometry(seed: number): BufferGeometry {
     pos.setXYZ(i, x * deform * 1.25, Math.max(0.02, y * deform * 0.75), z * deform * 1.25);
   }
   geom.computeVertexNormals();
-  return geom;
+  return whiteVertexColors(geom);
 }
 
 /** Palette of vibrant wildflower blossom colors inspired by 7.webp. */
