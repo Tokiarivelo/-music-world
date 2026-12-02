@@ -31,6 +31,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
+0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 00. **Agent — START HERE: specs `13-authored-models` and `14-base-plans` are done (human Quest checks 4.3 and 8.7 stay).** Next free agent work: look at the five plan templates in a browser (`/play/demo?template=<store id>`: walls, gates, fields, keep, traffic through gates; tune `BASE_PLANS`), `docs/backlog-agent.md`, or the New York Skyline check below.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen.
