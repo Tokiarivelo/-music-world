@@ -26,6 +26,8 @@ import {
 } from "./constants";
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
+import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
+import { groundHeightAt } from "@/engine/ground-height";
 import { obstaclesAt, type Circle } from "./navigation/walk-camera";
 import { activityAt, type Activity, type HiddenLayers } from "@/engine/layers";
 import { DEFAULT_LAYOUT, type LayoutMode } from "@/engine/layout";
@@ -42,7 +44,6 @@ import {
 import { NoteSynth } from "./audio/note-synth";
 import { keyboardPad } from "./keyboard-pad";
 import { ScorePlayer, type ScoreNote } from "./audio/score-player";
-import { worldSpan } from "@/engine/city";
 import {
   anchorPlacement,
   plateWidthM,
@@ -652,6 +653,22 @@ async function buildWorld(
       };
     }
     return cache.circles;
+  });
+  // Walk mode follows the ground: the deck of a bridge lifts the eye (plate units to metres through the plate scale).
+  let groundCache: { plan: SpawnPlan; city: City | null } | null = null;
+  nav.setGroundHeight((x, z) => {
+    if (!basePlan) return 0;
+    if (groundCache?.plan !== basePlan) {
+      groundCache = {
+        plan: basePlan,
+        city: templateHasCity(basePlan.template)
+          ? cityOf(basePlan.template, basePlan.seed)
+          : null,
+      };
+    }
+    if (!groundCache.city) return 0;
+    const k = rootScale("immersive", basePlan.template.terrain.size);
+    return groundHeightAt(groundCache.city, (x - centre.x) / k, (z - centre.z) / k) * k;
   });
   let landingMarkerActive = false;
   const withFrameHook = (c: WorldClock): WorldClock => ({

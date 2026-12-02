@@ -172,16 +172,17 @@ export function walk(
 }
 
 /** Camera position and the point it looks at, for `camera.position` and `camera.lookAt`. */
-export function walkCamera(pose: WalkPose): {
+/** `lift`: height of the ground under the walker (a bridge deck), metres. */
+export function walkCamera(pose: WalkPose, lift = 0): {
   eye: { x: number; y: number; z: number };
   at: { x: number; y: number; z: number };
 } {
   const cosP = Math.cos(pose.pitch);
   return {
-    eye: { x: pose.x, y: EYE_HEIGHT_M, z: pose.z },
+    eye: { x: pose.x, y: lift + EYE_HEIGHT_M, z: pose.z },
     at: {
       x: pose.x - Math.sin(pose.yaw) * cosP,
-      y: EYE_HEIGHT_M + Math.sin(pose.pitch),
+      y: lift + EYE_HEIGHT_M + Math.sin(pose.pitch),
       z: pose.z - Math.cos(pose.yaw) * cosP,
     },
   };

@@ -103,6 +103,9 @@ export class NavigationController {
       ? { ...pose, distance: this.maxDistanceValue }
       : pose;
   }
+  private groundOf: (x: number, z: number) => number = () => 0;
+  /** Eye lift above the flat ground, eased so a step onto a deck is a climb, not a jump. */
+  private lift = 0;
   private modeValue: CameraMode = "cinematic";
   private presetValue: ViewPresetId | null = null;
   private poseValue: OrbitPose = cinematicPose();
@@ -158,6 +161,11 @@ export class NavigationController {
       this.walkPoseValue = startPose(bounds);
       this.walkDirty = true;
     }
+  }
+
+  /** Height of the ground under a world position (a bridge deck), metres; 0 where the ground is flat. */
+  setGroundHeight(fn: (x: number, z: number) => number): void {
+    this.groundOf = fn;
   }
 
   /** Updates the walk bounds (e.g. when world span or dome mode changes). */
@@ -235,7 +243,7 @@ export class NavigationController {
     this.walkDirty = landing;
     return landing
       ? landingCamera(this.walkPoseValue, this.landingElapsed / LANDING_SEC)
-      : walkCamera(this.walkPoseValue);
+      : walkCamera(this.walkPoseValue, this.lift);
   }
 
   private immersive = false;
@@ -372,6 +380,15 @@ export class NavigationController {
         w = walk(w, d.keys, dtSec, bounds, this.obstaclesOf());
         this.walkPoseValue = w;
         this.walkDirty = true;
+      }
+      if (w && this.landingElapsed >= LANDING_SEC) {
+        const target = this.groundOf(w.x, w.z);
+        const next = this.lift + (target - this.lift) * Math.min(1, Math.max(0, dtSec) * 8);
+        const settled = Math.abs(target - next) < 1e-3 ? target : next;
+        if (settled !== this.lift) {
+          this.lift = settled;
+          this.walkDirty = true;
+        }
       }
       return null; // the system reads `consumeWalkCamera()`
     }
