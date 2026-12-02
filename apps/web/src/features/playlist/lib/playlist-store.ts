@@ -2,6 +2,8 @@
  * Songs a user has played (I40): kept in the browser of the user who plays them, never sent to the server, so no other
  * user can see them. Every entry carries the id of the signed-in user (null for a guest); a page only shows its own.
  */
+import { isPlanId, type PlanId } from '@/engine/base-plan';
+
 export interface PlaylistEntry {
   /** Project id, or `demo`. */
   readonly id: string;
@@ -12,6 +14,8 @@ export interface PlaylistEntry {
   readonly tempoBpm: number | null;
   /** Store id of the template chosen for this song, or null for the default one. */
   readonly templateRef: string | null;
+  /** Ground plan chosen for this song (`engine/base-plan.ts`), or null for the world's own. */
+  readonly planRef: PlanId | null;
   readonly addedAt: number;
   readonly lastPlayedAt: number | null;
   readonly plays: number;
@@ -30,7 +34,7 @@ export function readPlaylist(storage: Pick<Storage, 'getItem'> | null): Playlist
   try {
     const raw = storage?.getItem(PLAYLIST_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(isEntry).map((e) => ({ ...e, ownerId: e.ownerId ?? null, templateRef: e.templateRef ?? null })) : [];
+    return Array.isArray(parsed) ? parsed.filter(isEntry).map((e) => ({ ...e, ownerId: e.ownerId ?? null, templateRef: e.templateRef ?? null, planRef: isPlanId(e.planRef) ? e.planRef : null })) : [];
   } catch {
     return [];
   }
@@ -66,6 +70,7 @@ export function upsertEntry(
       key: patch.key ?? null,
       tempoBpm: patch.tempoBpm ?? null,
       templateRef: patch.templateRef ?? null,
+      planRef: patch.planRef ?? null,
       addedAt: now,
       lastPlayedAt: patch.lastPlayedAt ?? null,
       plays: 0,

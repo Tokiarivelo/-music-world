@@ -34,7 +34,7 @@
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
   "errors.UNKNOWN": "Une erreur est survenue. Réessayez.",
   "choose.title": "Choisissez un monde pour votre morceau",
-  "choose.intro": "Votre morceau est analysé et enregistré. Choisissez le modèle dans lequel il sera construit, puis lancez la lecture.",
+  "choose.intro": "Votre chanson est analysée et enregistrée. Choisissez le monde dans lequel elle sera construite, puis le plan du terrain où se posent ses objets (ou gardez celui du monde), puis lancez la lecture.",
   "choose.song": "Votre morceau",
   "choose.loading": "Le fantôme va chercher votre morceau…",
   "choose.templates": "Modèles de monde",
@@ -49,5 +49,6 @@
   "choose.thumbAlt": "Aperçu de {name}",
   "choose.songs": "Mes morceaux",
   "choose.songsHint": "Choisissez un morceau déjà analysé pour construire le monde.",
-  "choose.current": "Morceau actuel"
+  "choose.current": "Morceau actuel",
+  "choose.by": "par {author}"
 }

@@ -34,7 +34,7 @@
   "errors.NETWORK": "The ghost couldn't reach the studio. Check your connection and try again.",
   "errors.UNKNOWN": "Something spooked the server. Try again in a moment.",
   "choose.title": "Pick a world for your song",
-  "choose.intro": "Your song is analysed and saved. Choose the template it will be built in, then play.",
+  "choose.intro": "Your song is analysed and saved. Choose the world it will be built in, then the ground plan its objects stand on (or keep the world's own), then play.",
   "choose.song": "Your song",
   "choose.loading": "The ghost is fetching your song…",
   "choose.templates": "World templates",
@@ -49,5 +49,6 @@
   "choose.thumbAlt": "Preview of {name}",
   "choose.songs": "My songs",
   "choose.songsHint": "Pick an analysed song to build the world with.",
-  "choose.current": "Current song"
+  "choose.current": "Current song",
+  "choose.by": "by {author}"
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { PlanId } from "@/engine/base-plan";
 import { usePlaylist } from "@/features/playlist";
 import {
   useDirectedLayout,
@@ -39,14 +40,17 @@ const DEMO_DEPS: SongPlayerDeps = {
  * (`?template=<store id>` selects a store template). */
 export function DemoPlayback({
   storeTemplateId = null,
+  planId = null,
 }: {
   storeTemplateId?: string | null;
+  /** Ground plan asked for in the URL (`?plan=`); null = the world's own. */
+  planId?: PlanId | null;
 }) {
   const t = useT("player");
   const player = useSongPlayer(DEMO_DEPS);
   const director = useDirector(DEMO_SOURCE);
   const store = useStoreTemplates(storeTemplateId);
-  const choice = useAiTemplateChoice(director, store);
+  const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
   const controls = useWorldControls(player, DEMO_SONG.title, choice);
   const { clock } = player;
@@ -54,9 +58,9 @@ export function DemoPlayback({
   const { ready: playlistReady, played } = usePlaylist();
   useEffect(() => {
     if (player.run > 0 && playlistReady) {
-      played("demo", DEMO_SONG.title, { durationSec: analysis.durationSec, key: analysis.key, tempoBpm: analysis.tempoBpm, templateRef: storeTemplateId });
+      played("demo", DEMO_SONG.title, { durationSec: analysis.durationSec, key: analysis.key, tempoBpm: analysis.tempoBpm, templateRef: storeTemplateId, planRef: choice.plan });
     }
-  }, [player.run, playlistReady, played, storeTemplateId]);
+  }, [player.run, playlistReady, played, storeTemplateId, choice.plan]);
   const seed = usePlaySeed(player.run, DEMO_SEED);
   const scene = useMemo(
     () => ({ analysis, template, seed, clock }),

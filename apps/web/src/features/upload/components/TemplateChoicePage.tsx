@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GhostGuide } from "@/features/onboarding";
 import { getProjectAnalysis } from "@/features/player";
 import { usePlaylist } from "@/features/playlist";
-import { TemplateThumbnail, useGallery } from "@/features/template-store";
+import { useGallery } from "@/features/template-store";
+import { WorldPlanPicker } from "@/features/world-view";
+import type { PlanId } from "@/engine/base-plan";
 import { useT } from "@/i18n";
 import { ApiError } from "@/lib/api-error";
 import { BUILTIN_TEMPLATES } from "@/templates/default";
@@ -27,6 +29,8 @@ export function TemplateChoicePage({ projectId }: { projectId: string }) {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   /** '' is the built-in default, otherwise a store template id. */
   const [selected, setSelected] = useState("");
+  /** null = the plan the chosen world comes with. */
+  const [plan, setPlan] = useState<PlanId | null>(null);
   const { ready, add } = playlist;
   const title =
     playlist.entries.find((e) => e.id === projectId)?.title ?? t("choose.song");
@@ -57,8 +61,8 @@ export function TemplateChoicePage({ projectId }: { projectId: string }) {
   }, [ready, analysis, add, projectId, title]);
 
   const play = () => {
-    if (ready) add(projectId, title, { templateRef: selected || null });
-    router.push(PLAY_PATH(projectId, selected || null));
+    if (ready) add(projectId, title, { templateRef: selected || null, planRef: plan });
+    router.push(PLAY_PATH(projectId, selected || null, plan));
   };
 
   const stats = analysis
@@ -69,18 +73,14 @@ export function TemplateChoicePage({ projectId }: { projectId: string }) {
       })
     : null;
 
-  const choices = [
-    {
-      id: "",
-      name: t("choose.default"),
-      thumb: <TemplateThumbnail template={DEFAULT_TEMPLATE} />,
-    },
-    ...gallery.items.map((item) => ({
-      id: item.id,
-      name: item.template.name,
-      thumb: <TemplateThumbnail item={item} />,
-    })),
-  ];
+  // The world and its ground plan are two choices; without a plan choice the world keeps its own.
+  const worlds = useMemo(
+    () => [
+      { id: "", template: DEFAULT_TEMPLATE, caption: t("choose.default") },
+      ...gallery.items.map((item) => ({ id: item.id, template: item.template, caption: t("choose.by", { author: item.author.displayName }) })),
+    ],
+    [gallery.items, t],
+  );
 
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-start">
@@ -130,29 +130,8 @@ export function TemplateChoicePage({ projectId }: { projectId: string }) {
         </header>
         {errorKey && <GhostGuide variant="alert" message={t.error(errorKey)} />}
         {!analysis && !errorKey && <p role="status">{t("choose.loading")}</p>}
-        <section
-          aria-label={t("choose.templates")}
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-        >
-          {choices.map((c) => (
-            <button
-              key={c.id || "default"}
-              type="button"
-              aria-pressed={selected === c.id}
-              onClick={() => setSelected(c.id)}
-              className={`flex flex-col gap-2 rounded-lg border p-2 text-left ${
-                selected === c.id
-                  ? "border-[var(--mw-primary)] bg-white/10"
-                  : "border-white/10 bg-white/5"
-              }`}
-            >
-              {c.thumb}
-              <span className="font-medium">{c.name}</span>
-              <span className="text-xs opacity-70">
-                {selected === c.id ? t("choose.selected") : t("choose.select")}
-              </span>
-            </button>
-          ))}
+        <section aria-label={t("choose.templates")}>
+          <WorldPlanPicker worlds={worlds} worldId={selected} onWorld={setSelected} plan={plan} onPlan={setPlan} />
         </section>
         {gallery.status === "error" && (
           <p className="text-xs opacity-70">{t("choose.storeOffline")}</p>

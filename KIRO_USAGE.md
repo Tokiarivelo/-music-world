@@ -427,3 +427,7 @@ repository:
 ## 2026-12-02 — spec 14 phase 2 (3D miniature carousel)
 
 - Tasks 2.1 to 2.6, requirements 11 and 12 added to the spec first. The orbit camera is a pure class so its limits are unit-tested without WebGL; `check-bundle` caught nothing because the miniature is lazy-loaded (it would have failed the light-page rule otherwise).
+
+## 2026-12-02 — spec 14 phase 3 (two choices)
+
+- Owner clarified the carousel request: two independent selections, the world and the plan its objects stand on, default = the world's own plan. Requirement 13 added first; the phase 2 carousels were reused (`WorldPlanPicker`), not rewritten.
