@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { DirectorState } from '@/features/director';
+import type { PlanId } from '@/engine/base-plan';
 import type { Template } from '@/templates/generated';
 import { BUILTIN_TEMPLATES } from '@/templates/default';
 import { useTemplateChoice, type TemplateChoiceState } from './use-template-choice';
@@ -10,6 +11,8 @@ export interface StoreChoice {
   templates: readonly Template[];
   /** Template id to select once it is available (`?template=<store id>`). */
   requestedTemplateId: string | null;
+  /** Ground plan to use (`?plan=<id>`); null = the template's own. */
+  requestedPlan?: PlanId | null;
   /** The store has not answered yet for the requested template. */
   loading?: boolean;
 }
@@ -30,7 +33,7 @@ export function useAiTemplateChoice(director: DirectorState, store: StoreChoice 
       return true;
     });
   }, [store.templates, store.requestedTemplateId, director.templates]);
-  const choice = useTemplateChoice(templates, store.requestedTemplateId);
+  const choice = useTemplateChoice(templates, store.requestedTemplateId, store.requestedPlan ?? null);
   const { selectTemplate } = choice;
   const latestId = director.latest?.template.id ?? null;
   const { results } = director;

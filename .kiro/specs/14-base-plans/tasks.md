@@ -31,3 +31,13 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 - [x] 2.5 Store: a carousel of 3D miniatures of the published templates above the gallery, "Use this template" under the current one
   - _Requirements: 11_
 - [x] 2.6 Docs, handoff, tick, PR merged
+
+## Phase 3 — Two choices: the world, then the plan (`phase-L03-template-and-plan`)
+
+- [x] 3.1 `withPlan(template, plan)`; the template choice state carries a plan (null = the world's own); the player's picker shows two carousels (worlds, plans drawn with the chosen world)
+  - _Requirements: 13_
+- [ ] 3.2 `?plan=<id>` on the play pages and `planRef` in the playlist, kept through replay; invalid ids ignored
+  - _Requirements: 13_
+- [ ] 3.3 `/choose/<song>`: the same two carousels, "Play" carries both
+  - _Requirements: 13_
+- [ ] 3.4 Docs, handoff, tick, PR merged

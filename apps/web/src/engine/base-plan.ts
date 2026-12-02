@@ -4,6 +4,7 @@
  * dense each band is, how the houses turn, the shape of the river, and whether walls, farmland or a keep belong to it.
  * Pure data: `buildCity` reads it, nothing here touches the scene. The `ring` plan is the town base as it always was.
  */
+import type { Template } from '@/templates/generated';
 import type { LandNorm } from './city';
 
 export const PLAN_IDS = ['ring', 'hamlet', 'districts', 'citadel', 'bastion', 'island'] as const;
@@ -120,4 +121,14 @@ export const isPlanId = (id: unknown): id is PlanId => typeof id === 'string' &&
 /** The plan of an id; anything unknown (or none) is the plain `ring` base. */
 export function planOf(id: string | null | undefined): BasePlan {
   return isPlanId(id) ? BASE_PLANS[id] : BASE_PLANS.ring;
+}
+
+/**
+ * The template with another ground plan: `null` keeps the template's own plan (its default), `ring` is the plain base.
+ * The two choices (the world, then the plan its objects stand on) are independent; this is where they meet.
+ */
+export function withPlan(template: Template, plan: PlanId | null): Template {
+  if (plan === null) return template;
+  const g = template.generators;
+  return { ...template, generators: { bridge: g?.bridge ?? null, land: g?.land ?? null, roads: g?.roads ?? null, rail: g?.rail ?? null, plan: plan === 'ring' ? null : plan } };
 }

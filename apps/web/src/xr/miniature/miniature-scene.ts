@@ -4,7 +4,7 @@
  * so it is the same for every viewer and can be tested. A template without a town (sea, sky, space) shows a round plate.
  */
 import { BufferGeometry, Color } from 'three';
-import type { PlanId } from '@/engine/base-plan';
+import { withPlan, type PlanId } from '@/engine/base-plan';
 import { BUILDING_VARIANT_FOOTPRINT, BUILDING_VARIANT_HEIGHT, cityOf, templateHasCity, type City } from '@/engine/city';
 import type { Template } from '@/templates/generated';
 import { buildCityGeometry, buildWaterGeometry } from '../shapes/city-geometry';
@@ -34,11 +34,7 @@ const hash = (n: number): number => {
   return v - Math.floor(v);
 };
 
-/** The template with another plan (`ring` or null = the plain base). */
-export function withPlanOf(template: Template, plan: PlanId | null): Template {
-  const g = template.generators;
-  return { ...template, generators: { bridge: g?.bridge ?? null, land: g?.land ?? null, roads: g?.roads ?? null, rail: g?.rail ?? null, plan: plan && plan !== 'ring' ? plan : null } };
-}
+export { withPlan as withPlanOf } from '@/engine/base-plan';
 
 function house(b: Builder, x: number, z: number, yaw: number, w: number, d: number, h: number, wall: Color, roof: Color): void {
   const c = Math.cos(yaw);
@@ -95,7 +91,7 @@ function plate(template: Template): BufferGeometry {
 
 /** The miniature of a template, optionally with another ground plan than its own. */
 export function buildMiniature(template: Template, plan?: PlanId | null): MiniatureWorld {
-  const shown = plan === undefined ? template : withPlanOf(template, plan);
+  const shown = plan === undefined ? template : withPlan(template, plan === null ? 'ring' : plan);
   const background = template.palette.background;
   if (!templateHasCity(shown)) {
     return { ground: plate(shown), water: null, houses: new BufferGeometry(), mountains: null, radius: shown.terrain.size * 0.7, background, plan: 'ring', houseCount: 0 };

@@ -27,7 +27,7 @@ interface PreviewWorldProps {
 /** One song, one audio player, the world of `template`: a new template swaps the world, never the audio. */
 function PreviewWorld({ analysis, title, seed, template, deps }: PreviewWorldProps) {
   const player = useSongPlayer(deps);
-  const choice = useMemo(() => ({ template, templates: [template], selectTemplate: NOOP }), [template]);
+  const choice = useMemo(() => ({ template, templates: [template], selectTemplate: NOOP, plan: null, selectPlan: NOOP }), [template]);
   const controls = useWorldControls(player, title, choice);
   const { clock } = player;
   const scene = useMemo(() => ({ analysis, template, seed, clock }), [analysis, template, seed, clock]);

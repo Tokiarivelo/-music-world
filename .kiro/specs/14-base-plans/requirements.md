@@ -27,3 +27,7 @@ concentric walled districts with gates, a walled capital with a keep on a hill, 
     turned and zoomed with the mouse, a finger or the keyboard, and can never be edited (no picking, no tools).
 12. One WebGL canvas per carousel (the others are cheap placeholders), a visible fallback when WebGL is missing, reduced
     motion stops the turning, every control is labelled in en/fr/mg.
+13. Playing a world takes two independent choices: the world (New York, a village, a reef) and the ground plan its objects
+    stand on. Each is a 3D miniature carousel. The plan carousel is drawn with the chosen world and starts on "the world's
+    own plan"; picking nothing keeps the plan the world comes with. The choice travels in the URL (`?template=`, `?plan=`)
+    and in the playlist, and is offered where a world is chosen: the song's `/choose` page and the player's picker.
