@@ -20,17 +20,15 @@ have roads as polylines (`engine/road-paths.ts`), land under them, lamps, ring t
 
 ## Remaining work (same ids as `tasks.md` phase 8)
 
+Done in phase L13: 8.1, 8.2 (plans seen in the browser), 8.5 (`loopTunnels`), 8.6 (unbuilt bridges), 8.8 (the pale
+views were the fog: `viewDistanceScale` in `scale.ts`).
+
 | Id | Task | Notes |
 |---|---|---|
-| 8.1 | Walk-view check of wheel, organic, spiral, bastion | Recipe below. Fix what is wrong. |
-| 8.2 | Citadel close-up: gates, keep, metro stations | Gates open where a road crosses a wall (`wallSegments`, `onStreet`). |
-| 8.3 | Crossing rule on free roads, then traffic lights | Grid lights are tied to traffic (`traffic.ts`, `City.lights`, `signalPhase`). Decorative lights would lie: do the rule first. |
-| 8.4 | Slightly curved streets on grid plans (hamlet, island) | Everything assumes axis-aligned streets: `streetGrid`, blocks, lots, `onStreet`, bridges, traffic, walk map. Design first. |
-| 8.5 | Loop metro tunnels under walls | `tunnels` in `wall-geometry.ts` takes `RailLine` (axis) only; the loop is a `LoopLine`. Not needed on the citadel (ring lies between walls). |
-| 8.6 | Walk ground: viaduct, ramps, unbuilt bridges | `groundHeightAt` uses `city.bridges` only and ignores the reveal (bridges are built by the notes). |
-| 8.7 | Non-box houses | Blender models (skill `blender-3d-models`), can wait. |
-| 8.8 | Pale Explore / City views after Play | Seen in headless Chromium + SwiftShader; may be fog or exposure; not seen in the walk view. |
-| 8.9 | Quest check (human) | Plans, loop, walk ground, perf. |
+| 8.3 | Crossing rule on free roads, then traffic lights | No vehicle runs on the spokes, so nothing crosses: open question 18. |
+| 8.4 | Slightly curved streets on grid plans (hamlet, island) | Open question 19; design first. |
+| 8.7 | Non-box houses | Blender models (skill `blender-3d-models`); open question 20. |
+| 8.9 | Quest check (human) | Plans, loop, walk ground, loop tunnels, fog in Explore/City, perf. |
 
 ## How to look at a plan in a browser (headless, no GPU)
 
@@ -46,6 +44,8 @@ have roads as polylines (`engine/road-paths.ts`), land under them, lamps, ring t
   camera near something (the metro ring of the citadel is at about 134 m from the centre), then wait 6 s and shoot.
 - Find what draws something odd by hiding scene nodes one at a time and counting dark pixels (worked for the black
   rocks: `scene.traverse`, set `visible = false`, screenshot a crop, compare).
+- The song ends after about 57 s and the world resets: take every shot within ~50 s of Play (a script that waits 40 s, then
+  shoots at 4.5 s steps works). For Explore/City views wait for the end, click Explore, then City.
 - Never click the song progress bar blindly; the world is built by the notes, so wait for the song (about 57 s) before
   judging walls, bridges or the metro.
 
