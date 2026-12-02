@@ -28,6 +28,7 @@ const WATER_DEEP = new Color('#1f6fa8');
 
 export { Builder, DAY_TONE, type CityTone } from './ground-builder';
 import { Builder, DAY_TONE, pyramid, type CityTone } from './ground-builder';
+import { buildFarmland } from './farm-geometry';
 import { buildPlanGeometry } from './wall-geometry';
 
 /** The parts of the line `[-half, half]` that are not inside a bridge. */
@@ -101,6 +102,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE): Buffer
   for (const lake of city.lakes) shore(b, lake);
   if (city.river) riverBanks(b, city);
   if (city.river) beachDecor(b, city);
+  buildFarmland(b, city);
   buildPlanGeometry(b, city);
   return b.geometry();
 }

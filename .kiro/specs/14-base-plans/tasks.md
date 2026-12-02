@@ -8,7 +8,7 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 1, 2, 6, 10_
 - [x] 1.2 Walls with gates and a keep in the `City`; geometry in the ground mesh; tests
   - _Requirements: 3, 5, 9_
-- [ ] 1.3 Farmland band between town and river in the ground geometry; tests
+- [x] 1.3 Farmland band between town and river in the ground geometry; tests
   - _Requirements: 4, 9_
 - [x] 1.4 Schema `generators.plan` (pydantic enum, `make schemas`, zod), `cityOf` reads it; contract test
   - _Requirements: 1, 7_
