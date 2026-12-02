@@ -26,7 +26,7 @@
 | `districts` | three districts closed by two walls | 0.95 | every 4th | 2 (0.5, 0.95) | thin ring |
 | `citadel` | walled capital, keep on a hill | 0.85 | every 3rd | 3 (0.3, 0.6, 0.9) | ring |
 | `bastion` | star fort | 0.8 | every 4th | 1 (0.9, 5 lobes) | 5 lobes moat |
-| `island` | town in a lake | 0.55 | every 3rd | none | wide ring (river 3, outer 1.35) |
+| `island` | town in a lake | 0.78 | every 3rd | none | wide ring (river 3, outer 1.35) |
 
 ## As built
 

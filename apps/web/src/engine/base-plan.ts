@@ -105,7 +105,7 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     id: 'island',
     keepEvery: 3,
     lotWidth: 0.9,
-    town: 0.58,
+    town: 0.78,
     river: { lobes: 3, amp: 0.5 },
     land: { river: 3, riverOuter: 1.35 },
     bands: [{ upTo: 0.45, built: 0.8, district: 'core' }, { upTo: 1, built: 0.55, district: 'mid' }],

@@ -19,6 +19,11 @@ ENCHANTED_STORE_ID = "00000000-0000-7000-8000-000000000006"
 HAUNTED_HOLLOW_STORE_ID = "00000000-0000-7000-8000-000000000007"
 RUSTIC_VILLAGE_STORE_ID = "00000000-0000-7000-8000-000000000008"
 NEW_YORK_STORE_ID = "00000000-0000-7000-8000-000000000009"
+MEADOW_HAMLET_STORE_ID = "00000000-0000-7000-8000-00000000000a"
+WALLED_DISTRICTS_STORE_ID = "00000000-0000-7000-8000-00000000000b"
+HILL_CITADEL_STORE_ID = "00000000-0000-7000-8000-00000000000c"
+STAR_BASTION_STORE_ID = "00000000-0000-7000-8000-00000000000d"
+LAKE_ISLE_STORE_ID = "00000000-0000-7000-8000-00000000000e"
 FEATURED_AT = datetime(2026, 11, 26, tzinfo=UTC)
 # Store id → file. Fixed UUIDv7-shaped ids so links to a launch template never change.
 FEATURED_FILES: dict[str, str] = {
@@ -31,6 +36,12 @@ FEATURED_FILES: dict[str, str] = {
     HAUNTED_HOLLOW_STORE_ID: "haunted-hollow.json",  # rich Halloween world with custom 3D recipes
     RUSTIC_VILLAGE_STORE_ID: "rustic-village.json",  # realistic Blender-modelled village
     NEW_YORK_STORE_ID: "new-york-skyline.json",  # living city with only authored, photo-based towers and the Statue of Liberty
+    # One village per base plan (14-base-plans): the ground changes, the notes build the same kind of world on it.
+    MEADOW_HAMLET_STORE_ID: "meadow-hamlet.json",  # plan hamlet: lanes, farms, fields
+    WALLED_DISTRICTS_STORE_ID: "walled-districts.json",  # plan districts: two walls with gates
+    HILL_CITADEL_STORE_ID: "hill-citadel.json",  # plan citadel: three walls, a keep, houses in rings
+    STAR_BASTION_STORE_ID: "star-bastion.json",  # plan bastion: a star fort
+    LAKE_ISLE_STORE_ID: "lake-isle.json",  # plan island: a town in a lake
 }
 
 

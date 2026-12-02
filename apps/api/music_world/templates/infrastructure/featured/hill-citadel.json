@@ -1,0 +1,360 @@
+{
+  "schema": "music-world.template.v1",
+  "id": "hill-citadel",
+  "name": "Hill Citadel",
+  "license": "CC-BY-4.0",
+  "palette": {
+    "background": "#161a3a",
+    "terrain": "#5f8a52",
+    "primary": "#c0553f",
+    "accent": "#ffd45e",
+    "secondary": "#7aa6e0",
+    "staff": "#fff6dc"
+  },
+  "terrain": {
+    "style": "smooth_plate",
+    "mountains": "edges",
+    "size": 14
+  },
+  "staff": {
+    "style": "glowing_lines",
+    "path": "diagonal_curve",
+    "clef": "treble",
+    "glow": 1.2,
+    "lookahead": 5.0,
+    "fallDuration": 1.2
+  },
+  "mappings": [
+    {
+      "when": {
+        "stem": "vocals",
+        "velocity": ">0.82"
+      },
+      "spawn": "recipe:village_windmill",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "vocals",
+        "velocity": "<0.48"
+      },
+      "spawn": "recipe:village_well",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "drums",
+        "velocity": ">0.65"
+      },
+      "spawn": "recipe:village_well",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "chord": true,
+        "velocity": ">0.52"
+      },
+      "spawn": "recipe:village_tavern",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">72",
+        "velocity": ">0.52"
+      },
+      "spawn": "recipe:village_tavern",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">80",
+        "velocity": "<0.42"
+      },
+      "spawn": "recipe:stone_fountain",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">66",
+        "velocity": ">0.48"
+      },
+      "spawn": "recipe:market_stall",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">58",
+        "velocity": "<0.44"
+      },
+      "spawn": "recipe:flower_planter",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">48",
+        "velocity": "<0.44"
+      },
+      "spawn": "recipe:park_bench",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "bass",
+        "pitch": "<42",
+        "velocity": ">0.45"
+      },
+      "spawn": "recipe:village_chapel",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "bass",
+        "pitch": "<36"
+      },
+      "spawn": "tree",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {
+        "stem": "other",
+        "pitch": ">82"
+      },
+      "spawn": "conifer",
+      "heightFrom": "velocity"
+    },
+    {
+      "when": {},
+      "spawn": "recipe:village_cottage",
+      "heightFrom": "velocity"
+    }
+  ],
+  "zones": [],
+  "scenery": [
+    {
+      "kind": "tree",
+      "count": 14
+    },
+    {
+      "kind": "conifer",
+      "count": 8
+    },
+    {
+      "kind": "bush",
+      "count": 12
+    },
+    {
+      "kind": "cloud",
+      "count": 4
+    }
+  ],
+  "recipes": [
+    {
+      "name": "village_cottage",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.9,
+          "depth": 0.75,
+          "height": 0.65,
+          "y": 0
+        },
+        {
+          "op": "prism",
+          "width": 0.9,
+          "height": 0.45,
+          "y": 0.65,
+          "sides": 4,
+          "taper": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 1.15,
+      "heightScale": 1.35
+    },
+    {
+      "name": "village_tavern",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.95,
+          "depth": 0.8,
+          "height": 0.85,
+          "y": 0
+        },
+        {
+          "op": "prism",
+          "width": 0.95,
+          "height": 0.5,
+          "y": 0.85,
+          "sides": 4,
+          "taper": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 1.3,
+      "heightScale": 1.6
+    },
+    {
+      "name": "village_chapel",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.85,
+          "depth": 0.75,
+          "height": 0.8,
+          "y": 0
+        },
+        {
+          "op": "spike",
+          "width": 0.45,
+          "height": 0.8,
+          "y": 0.8
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 1.25,
+      "heightScale": 2.0
+    },
+    {
+      "name": "village_windmill",
+      "parts": [
+        {
+          "op": "prism",
+          "width": 0.8,
+          "height": 1.0,
+          "y": 0,
+          "sides": 8,
+          "taper": 0.65
+        },
+        {
+          "op": "spike",
+          "width": 0.7,
+          "height": 0.4,
+          "y": 1.0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 1.0,
+      "heightScale": 2.0
+    },
+    {
+      "name": "village_well",
+      "parts": [
+        {
+          "op": "prism",
+          "width": 0.75,
+          "height": 0.45,
+          "y": 0,
+          "sides": 8,
+          "taper": 1.0
+        },
+        {
+          "op": "spike",
+          "width": 0.7,
+          "height": 0.35,
+          "y": 0.65
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.65,
+      "heightScale": 0.95
+    },
+    {
+      "name": "park_bench",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.35,
+      "heightScale": 0.4
+    },
+    {
+      "name": "stone_fountain",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 1.2,
+      "heightScale": 1
+    },
+    {
+      "name": "market_stall",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 1.0,
+      "heightScale": 1
+    },
+    {
+      "name": "flower_planter",
+      "parts": [
+        {
+          "op": "box",
+          "width": 0.8,
+          "depth": 0.8,
+          "height": 0.8,
+          "y": 0
+        }
+      ],
+      "budget": {
+        "maxTriangles": 400
+      },
+      "footprint": 0.28,
+      "heightScale": 0.3
+    }
+  ],
+  "budget": {
+    "instancesPerKind": 2000
+  },
+  "fx": {
+    "particles": "dust",
+    "bloom": 0.55,
+    "beatPulse": true,
+    "chordLinks": "light_arc",
+    "material": "polished",
+    "environment": "land"
+  },
+  "generators": {
+    "plan": "citadel"
+  }
+}
