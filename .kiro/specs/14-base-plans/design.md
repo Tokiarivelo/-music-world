@@ -42,3 +42,11 @@
 - `features/world-view`: `WorldMiniature` (WebGL check, fallback note, reduced motion) and `MiniatureCarousel` (previous / next, dots, caption, an `actions` slot), both exported from the barrel. The carousel loads the miniature with `next/dynamic` so the light pages (`/templates`) do not carry three.js; `make bundle-check` passes.
 - Users: the editor's plan picker (six plans drawn with the draft's own palette; "Use this ground plan" applies the shown one; the miniature is rebuilt only when name, palette, land, roads or terrain change) and the store (`TemplateCarousel` above the gallery, with the same use and edit-copy links).
 - Not done: thumbnails in the player's template picker (2D and VR) still use the stored image; the miniature has no houses of the template's own recipes (boxes with roofs, not the authored models); nothing seen in a browser, on a phone or on a Quest.
+
+## As built (phase 3: two choices, the world and the plan)
+
+- Semantics: a plan chosen at play time replaces only `generators.plan` of the chosen world (`withPlan` in `engine/base-plan.ts`: `null` = the world's own, `ring` = the plain base, which is explicit and differs from "own" when the world has a plan). The plan stays when the world changes in the picker; "the world's own plan" is always the first item of the plan carousel.
+- State: `useTemplateChoice(templates, preferredId, preferredPlan)` returns `plan` and `selectPlan`; `template` is the base world with the plan applied, so every consumer (scene, director layout, VR picker) sees one template. `useAiTemplateChoice` takes `store.requestedPlan` (`?plan=`).
+- UI: `WorldPlanPicker` (`features/world-view`) = two `MiniatureCarousel`s (worlds; plans drawn with the chosen world), used by `/choose/<song>` and by the player's `TemplatePickerDialog` ("Apply and play again" applies both). The store gallery carousel (phase 2) chooses a world only and plays with its own plan; the editor carousel sets a template's default plan.
+- URL and playlist: `?plan=<id>` on `/play/demo` and `/play/<id>` (invalid ids ignored), `PlaylistEntry.planRef`, `PLAY_PATH(project, template, plan)`.
+- Not done: the VR panel picker still lists worlds only (no plan choice); not seen in a browser or on a Quest.

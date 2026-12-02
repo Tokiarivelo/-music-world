@@ -40,4 +40,4 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 13_
 - [x] 3.3 `/choose/<song>`: the same two carousels, "Play" carries both
   - _Requirements: 13_
-- [ ] 3.4 Docs, handoff, tick, PR merged
+- [x] 3.4 Docs, handoff, tick, PR merged
