@@ -7,6 +7,10 @@ description: Add a 3D shape kind (building, spike, crystal, terrain ridge…) or
 
 Rules: `tech.md` (templates are data, perf budget), `xr-iwsdk.md`. Spec: `03-world-engine-core`.
 For realistic authored 3D models (animals, plants, vehicles, realistic village buildings, props) beyond procedural primitives, use the **`blender-3d-models`** skill (headless Blender `bpy 5` → vertex-colored GLB in `apps/web/public/models/`, wired in `model-catalog.ts` with procedural fallback).
+Every 3D object, procedural or authored, follows the same philosophy (`blender-3d-models` § 0a): real reference photos,
+silhouette then detail then surface, fine repeated detail in the shader (anti-aliased with `fwidth`, faded to its average
+when finer than a pixel, flat small seeds, sine-free hash: `blender-3d-models` § 5c), and a final judgement from Walk view
+shots in the app (`apps/web/scripts/walk-shots.mjs`), fixed from what is seen.
 
 1. **Schema**: add the value to the closed enum in `schemas/template.py` (`ShapeKind` or `RecipeOp` with its
    parameters and ranges); `make schemas`.
@@ -19,7 +23,8 @@ For realistic authored 3D models (animals, plants, vehicles, realistic village b
 5. **Templates**: use it in the default template only if it matches the reference image; otherwise add it to the
    Halloween template or document it as available.
 6. **Director**: add the enum value and a one-line meaning to the prompt's allowed values; bump `PROMPT_VERSION`.
-7. **Verify** with the `xr-verify` skill (draw calls, fps) and take a screenshot.
+7. **Verify**: Walk view shots at eye height and at a distance (`MW_ANGLE=vulkan node apps/web/scripts/walk-shots.mjs <url> <prefix> 25 '<poses>'`,
+   checklist `blender-3d-models` § 4b), at least two fix-and-look rounds; then the `xr-verify` skill (draw calls, fps).
 8. **Scenery**: a template can stand objects on the plate before the first note with `scenery: [{kind, count}]` (placed from
    the seed, see `engine/spawn-plan.ts` `sceneryRecords`); any new kind works there without engine changes.
 9. **Docs**: `PROJECT.md` §6 (ops list / mapping table).

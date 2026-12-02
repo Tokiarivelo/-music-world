@@ -46,7 +46,7 @@ a colour set in `xr/palette.ts` and `environment-view.ts`; do it only when the s
 4. `staff`: copy Living City (`lookahead` 5.0, `fallDuration` 1.2). `terrain.size` 14, `budget.instancesPerKind` 1000-2000.
 5. No `zones` for classed kinds (lots decide); `zones` only for kinds you want in a fixed corner.
 6. Mappings: pitch picks the building, stem picks the prop; end with a catch-all. **The notes build the town, one object at a time, as in Living City**: `scenery` holds only the living background (trees, conifers, bushes, clouds, a few cars or planes), never a house, a monument, a prop or a creature. Every recipe of the template (houses, windmills, benches, fountains, stalls, fences, hedges, planters, gates) needs a rule that spawns it, put **before the wide pitch rules** (a pitch range that covers every note hides every rule after it: props on `stem: other`, split by velocity and pitch; keep houses the most frequent). `src/templates/default/notes-build-world.test.ts` fails when a recipe is unreachable. A template that starts with its houses already standing is wrong.
-7. Check: tsc, `pnpm -C apps/web exec vitest run src/engine src/templates src/xr`, then a screenshot at `/play/demo?template=<store id>` after 20 s of playing.
+7. Check: tsc, `pnpm -C apps/web exec vitest run src/engine src/templates src/xr`, then a screenshot at `/play/demo?template=<store id>` after 20 s of playing, and Walk view shots among the objects (`MW_ANGLE=vulkan node apps/web/scripts/walk-shots.mjs <url> <prefix> 25 '<poses>'`, checklist `blender-3d-models` § 4b); fix from what the shots show.
 
 ## Town furniture and variety
 
@@ -65,3 +65,4 @@ a colour set in `xr/palette.ts` and `environment-view.ts`; do it only when the s
 - [ ] Notes fall in the same time and curve as in Living City.
 - [ ] At t = 0 the world holds only vegetation and clouds: every house, prop and creature appears when a note builds it.
 - [ ] Houses differ in colour and shape, none touch their neighbour, no two windmills side by side.
+- [ ] Up close in the Walk view: no grain, shimmer or paper-like glass; walls and plants have surface detail (`blender-3d-models` § 0a, § 5c).

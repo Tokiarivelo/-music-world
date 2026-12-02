@@ -18,7 +18,8 @@ Rules: `product.md` (default look), `tech.md` (templates are data). Contract: `m
 3. Validate: `pnpm -C apps/web exec vitest run src/templates` (zod, see `neon-nocturne.test.ts`) and
    `cd apps/api && uv run pytest tests/unit/test_template_schema.py` (pydantic) — the API validates again on publish.
 4. Preview on `/play/demo?template=<file or id>` and capture a screenshot at the default isometric camera.
-5. For realistic worlds (villages, nature, creatures, vehicles), set `fx.material: "polished"` and use authored headless-Blender GLB models from `apps/web/public/models/` (see the **`blender-3d-models`** skill and `apps/web/src/xr/shapes/model-catalog.ts`).
+5. For realistic worlds (villages, cities, nature, creatures, vehicles), set `fx.material: "polished"` and use authored headless-Blender GLB models from `apps/web/public/models/` (see the **`blender-3d-models`** skill and `apps/web/src/xr/shapes/model-catalog.ts`). Follow its philosophy (§ 0a): real reference photos, detail in the shader, sharp at every distance. A city template lists its building files per variant (`FULL_BUILDING_MODELS` / `LIVING_CITY_MODELS`) so no procedural box is drawn.
+6. Judge the result in the Walk view (`apps/web/scripts/walk-shots.mjs`, checklist `blender-3d-models` § 4b) at least twice, fixing from the shots; a template is not done on a top view alone.
 
 ## Default look checklist (neon-nocturne vs reference image)
 

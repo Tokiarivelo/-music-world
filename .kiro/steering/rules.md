@@ -46,7 +46,7 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `analysis-stage` | Adding or changing a music analysis stage |
 | `llm-provider` | Adding or changing an LLM provider, prompts or the fallback chain |
 | `shape-kind` | Adding a 3D shape kind or a ShapeRecipe op end to end |
-| `blender-3d-models` | Modelling, previewing, budgeting and wiring an authored 3D model (animal, plant, prop) with headless Blender; motion and natural colours |
+| `blender-3d-models` | Modelling, previewing, budgeting and wiring an authored 3D model (animal, plant, prop, building) with headless Blender; the shared philosophy (real photos, shader detail sharp at every distance, Walk view shots fixed from what is seen); motion and natural colours |
 | `world-base` | **Before any template work** (create, restyle, fix a world): the one base every template stands on — land, sea, air, sky, space; wide world, spots, one scale, one timing; fixes slabs, scattered objects, wrong sizes |
 | `world-template` | Creating or checking a world template (incl. default look fidelity) |
 | `xr-verify` | Verifying any XR change in IWER and on a Quest, perf budget |
