@@ -26,7 +26,7 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 11, 12_
 - [x] 2.3 `MiniatureCarousel` (previous / next, dots, keyboard, one canvas, labels, i18n en/fr/mg); tests
   - _Requirements: 11, 12_
-- [ ] 2.4 Editor: the ground plan picker becomes a carousel of the six plans, drawn with the template's own palette and recipes
+- [x] 2.4 Editor: the ground plan picker becomes a carousel of the six plans, drawn with the template's own palette and recipes
   - _Requirements: 11_
 - [ ] 2.5 Store: a carousel of 3D miniatures of the published templates above the gallery, "Use this template" under the current one
   - _Requirements: 11_
