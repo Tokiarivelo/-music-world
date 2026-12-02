@@ -11,7 +11,7 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 
 | File | Kind | Triangle budget |
 |---|---|---|
-| `tree.glb` | `tree` | 1500 |
+| `tree.glb` | `tree` | 3800 |
 | `conifer.glb` | `conifer` | 1200 |
 | `bush.glb` | `bush` | 800 |
 | `cloud.glb` | `cloud` | 700 |

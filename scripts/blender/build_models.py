@@ -24,7 +24,7 @@ import bpy  # first: it registers the bmesh and mathutils modules
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-BUDGET = {"tree": 1500, "conifer": 1200, "bush": 800, "cloud": 700, "car": 4200, "airplane": 1400, "bicycle": 1500}
+BUDGET = {"tree": 3800, "conifer": 1200, "bush": 800, "cloud": 700, "car": 4200, "airplane": 1400, "bicycle": 1500}
 
 
 def lin(hex_color: str, gain: float = 1.0) -> tuple[float, float, float, float]:
@@ -237,6 +237,10 @@ def shade(color, k: float) -> tuple[float, float, float, float]:
     return (min(1.0, color[0] * k), min(1.0, color[1] * k), min(1.0, color[2] * k), 1.0)
 
 
+def mix(a, b, t: float) -> tuple[float, float, float, float]:
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1.0)
+
+
 def tint(color, seed: float, amount: float = 0.22) -> tuple[float, float, float, float]:
     """A seeded variation of a color (value and a slight hue drift toward yellow-green), like real foliage."""
     n = noise.noise(Vector((seed, seed * 1.7, seed * 0.6)))
@@ -245,20 +249,56 @@ def tint(color, seed: float, amount: float = 0.22) -> tuple[float, float, float,
 
 
 def tree() -> bpy.types.Object:
+    """A broadleaf street tree (London plane / linden): a flared trunk forking into limbs and twigs, and a crown of
+    clusters of leaf clumps rather than a few balls, so its outline is ragged and light falls through it. The clumps sit
+    at the ends of the twigs; inner and lower ones are darker (self shadow), sunlit top ones lighter and yellower."""
     b = Builder()
-    bark, leaf = lin("#8f6742"), lin("#6cc45f")
-    # Trunk with a root flare and a slight lean, then six limbs reaching into the crown.
-    b.cylinder((0, 0, -0.02), (0, 0, 0.12), 0.12, 0.085, bark, seg=9)
-    b.cylinder((0, 0, 0.1), (0.03, 0.01, 0.62), 0.085, 0.055, bark, seg=9)
-    limbs = [((0.03, 0.01, 0.5), (0.3, 0.1, 0.95)), ((0.03, 0.01, 0.55), (-0.27, -0.12, 0.98)), ((0.03, 0.01, 0.6), (0.06, 0.3, 1.0)), ((0.03, 0.01, 0.58), (-0.05, -0.28, 0.94)), ((0.03, 0.01, 0.6), (0.2, -0.2, 1.12)), ((0.03, 0.01, 0.62), (-0.18, 0.2, 1.15))]
-    for p0, p1 in limbs:
-        b.cylinder(p0, p1, 0.035, 0.016, bark, seg=6)
-    crown = [((0.3, 0.1, 1.0), 0.2), ((-0.27, -0.12, 1.02), 0.21), ((0.06, 0.3, 1.04), 0.2), ((-0.05, -0.28, 0.98), 0.2), ((0.2, -0.2, 1.17), 0.19), ((-0.18, 0.2, 1.2), 0.19), ((0.03, 0.0, 1.22), 0.26), ((0.38, -0.05, 1.2), 0.16), ((-0.38, 0.05, 1.18), 0.17), ((0.0, 0.0, 1.45), 0.2), ((0.18, 0.12, 1.4), 0.16), ((-0.16, -0.1, 1.38), 0.16)]
-    for i, (c, r) in enumerate(crown):
-        height = (c[2] - 0.9) / 0.7
-        col = tint(shade(leaf, 0.85 + 0.35 * max(0.0, min(1.0, height))), i * 5.3)
-        b.sphere(c, (r, r * 0.95, r * 0.88), col, seg=10, rings=7, noise_amp=0.28, seed=i * 3.7)
-    return b.finish("tree", BUDGET["tree"], 0.32)
+    bark, bark_dark = lin("#9a7b5c"), lin("#6e5640")
+    leaf_dark, leaf, leaf_sun = lin("#3f8a35"), lin("#6cc45f"), lin("#b0de72")
+    rng = __import__("random").Random(7)  # seeded: the same tree every build
+    # Trunk: root flare, a gently leaning bole, then a fork.
+    b.cylinder((0, 0, -0.02), (0, 0, 0.1), 0.13, 0.08, bark_dark, seg=10)
+    b.cylinder((0, 0, 0.08), (0.02, 0.01, 0.5), 0.08, 0.06, bark, seg=10)
+    tips = []
+    for k in range(7):
+        a = k / 7 * 2 * math.pi + rng.uniform(-0.3, 0.3)
+        z0 = 0.42 + 0.04 * (k % 3)
+        out = rng.uniform(0.2, 0.34)
+        mid = (0.02 + math.cos(a) * out * 0.55, 0.01 + math.sin(a) * out * 0.55, z0 + rng.uniform(0.25, 0.4))
+        b.cylinder((0.02, 0.01, z0), mid, 0.045, 0.028, bark, seg=7)
+        for j in range(2):
+            a2 = a + (j - 0.5) * rng.uniform(0.6, 1.0)
+            reach = rng.uniform(0.14, 0.24)
+            tip = (mid[0] + math.cos(a2) * reach, mid[1] + math.sin(a2) * reach, mid[2] + rng.uniform(0.1, 0.3))
+            b.cylinder(mid, tip, 0.026, 0.012, bark, seg=5)
+            tips.append(tip)
+    tips.append((0.02, 0.0, 1.35))
+    # Crown: a cluster of 3 to 4 lumpy clumps at every twig end, plus fill clumps inside so no hole shows the sky.
+    clumps = []
+    for i, t in enumerate(tips):
+        for j in range(2 + (i % 2)):
+            c = (t[0] + rng.uniform(-0.1, 0.1), t[1] + rng.uniform(-0.1, 0.1), t[2] + rng.uniform(-0.05, 0.12))
+            clumps.append((c, rng.uniform(0.09, 0.14)))
+    for i in range(6):
+        a = i / 6 * 2 * math.pi
+        clumps.append(((math.cos(a) * 0.14, math.sin(a) * 0.14, 1.05 + 0.08 * (i % 2)), 0.17))
+    zs = [c[2] for c, _ in clumps]
+    zlo, zhi = min(zs), max(zs)
+    for i, (c, r) in enumerate(clumps):
+        up = (c[2] - zlo) / max(1e-6, zhi - zlo)
+        outer = min(1.0, math.hypot(c[0], c[1]) / 0.45)
+        light = max(0.0, min(1.0, 0.55 * up + 0.45 * outer))
+        col = mix(leaf_dark, leaf, min(1.0, light * 1.6)) if light < 0.62 else mix(leaf, leaf_sun, (light - 0.62) / 0.38)
+        col = tint(col, i * 2.9, 0.18)
+        verts = b.sphere(c, (r, r * 0.92, r * 0.8), col, seg=8, rings=5)
+        # Lumps at the scale of the clump (noise frequency grows as the clump shrinks), so every clump is a ragged
+        # bunch of leaves, not a ball.
+        cv = Vector(c)
+        for v in verts:
+            d = v.co - cv
+            n = noise.noise(d * (2.4 / r) + Vector((i * 1.7, i * 0.9, i * 2.3)))
+            v.co += d.normalized() * n * r * 0.5
+    return b.finish("tree", BUDGET["tree"], 0.3)
 
 
 def conifer() -> bpy.types.Object:

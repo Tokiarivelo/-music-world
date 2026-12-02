@@ -49,7 +49,7 @@ import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
-import { AUTHORED_BUILDING_SIZE, buildingModelsOf, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -161,6 +161,7 @@ export class StructureView implements WorldView {
   /** Building variants drawn from an authored model: they keep their own colours (no facade tint, no coarse window shader). */
   private readonly authoredVariants = new Map<number, string>();
   private authoredMaterial: MeshBasicMaterial | null = null;
+  private authoredCurvedMaterial: MeshBasicMaterial | null = null;
   private readonly materials = new Map<ShapeKind, Material>();
   private disposed = false;
   private readonly litKinds = new Set<ShapeKind>();
@@ -442,8 +443,10 @@ export class StructureView implements WorldView {
         }
         mesh.geometry = fitted;
         old.dispose();
-        this.authoredMaterial ??= authoredBuildingMaterial();
-        mesh.material = this.authoredMaterial; // its own material: the model's colours, a fixed sun and a fine window grid
+        const curved = CURVED_BUILDING_MODELS.has(file);
+        if (curved) this.authoredCurvedMaterial ??= authoredBuildingMaterial(true);
+        else this.authoredMaterial ??= authoredBuildingMaterial();
+        mesh.material = curved ? this.authoredCurvedMaterial! : this.authoredMaterial!; // its own material: the model's colours, a fixed sun and a fine window grid
         this.authoredVariants.set(variant, file);
         this.lastT = Number.NaN;
       });
@@ -877,6 +880,7 @@ export class StructureView implements WorldView {
     this.zooView?.dispose();
     this.funfairView?.dispose();
     this.authoredMaterial?.dispose();
+    this.authoredCurvedMaterial?.dispose();
     this.transit?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {

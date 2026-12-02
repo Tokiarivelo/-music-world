@@ -235,6 +235,9 @@ const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
   8: 'city_crown_tower',
 };
 
+/** Authored buildings whose facades turn round their axis: their window columns follow the angle (`MW_CURVED`). */
+export const CURVED_BUILDING_MODELS: ReadonlySet<string> = new Set(['city_round_tower', 'city_oval_block', 'city_prism_tower', 'city_curved_tower']);
+
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
 const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
   'living-city': LIVING_CITY_MODELS,

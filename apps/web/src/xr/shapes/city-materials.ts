@@ -57,7 +57,7 @@ const GLASS_SKY_UNIFORMS = {
 export const WINDOW_VERTEX_HEAD = /* glsl */ `
 varying vec3 vMwLocal;
 varying vec3 vMwNormal;
-varying vec3 vMwSeed;
+flat varying vec3 vMwSeed;
 varying float vMwHeight;
 varying float vMwFoot;
 varying vec3 vMwWorldPos;
@@ -68,7 +68,8 @@ export const WINDOW_VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
 #ifdef USE_INSTANCING
   vec3 mwScale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-  vMwSeed = instanceMatrix[3].xyz;
+  // A small per-instance seed, never interpolated: large positions fed to a hash flicker pixel by pixel (grain).
+  vMwSeed = floor(mod(instanceMatrix[3].xyz * 7.0 + 1000.0, 97.0));
 #else
   vec3 mwScale = vec3(1.0);
   vMwSeed = vec3(0.0);
@@ -90,7 +91,7 @@ vMwWorldPos = (mwWorld * vec4(position, 1.0)).xyz;
 export const WINDOW_FRAGMENT_HEAD = /* glsl */ `
 varying vec3 vMwLocal;
 varying vec3 vMwNormal;
-varying vec3 vMwSeed;
+flat varying vec3 vMwSeed;
 varying float vMwHeight;
 varying float vMwFoot;
 varying vec3 vMwWorldPos;
@@ -106,7 +107,18 @@ uniform float uMwSun;
 uniform float uMwWet;
 uniform float uMwNight;
 uniform float uMwAurora;
-float mwHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+// Sine-free hash (Dave Hoskins, MIT): stable in float32, no precision noise for the cell ids and seeds used here.
+float mwHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float mwNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mwHash(vec3(i, 0.0));
+  float b = mwHash(vec3(i + vec2(1.0, 0.0), 0.0));
+  float c = mwHash(vec3(i + vec2(0.0, 1.0), 0.0));
+  float d = mwHash(vec3(i + vec2(1.0, 1.0), 0.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 `;
 
 export function windowFragmentBody(): string {
@@ -154,7 +166,7 @@ export function buildingMaterial(): MeshBasicMaterial {
     shader.fragmentShader =
       WINDOW_FRAGMENT_HEAD + shader.fragmentShader.replace('#include <color_fragment>', windowFragmentBody());
   };
-  material.customProgramCacheKey = () => 'mw-building-windows-v2';
+  material.customProgramCacheKey = () => 'mw-building-windows-v3';
   return material;
 }
 
@@ -163,8 +175,9 @@ export function buildingMaterial(): MeshBasicMaterial {
  * architecture, lit by a fixed sun from the normal. Only the dark bluish surfaces (glass and curtain wall) get a fine
  * window grid: mirrored sky when dark, warm light when lit. The coarse window shader of the procedural boxes is not used.
  */
-export function authoredBuildingMaterial(): MeshBasicMaterial {
+export function authoredBuildingMaterial(curved = false): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
+  if (curved) material.defines = { MW_CURVED: '' };
   material.onBeforeCompile = (shader) => {
     const uniforms = (shader.uniforms ??= {});
     uniforms.uMwGlass = GLASS_COLOR_UNIFORM;
@@ -195,53 +208,101 @@ export function authoredBuildingMaterial(): MeshBasicMaterial {
   float lum = dot(base, vec3(0.299, 0.587, 0.114));
   float glass = step(1.1, base.b / max(base.r, 0.002)) * step(lum, 0.5) * (1.0 - roof);
   // Curved facades (round and bowed towers): the cell grid follows the arc (the angle of the normal times the radius).
-  float curved = smoothstep(0.1, 0.35, min(abs(vMwNormal.x), abs(vMwNormal.z)));
-  float flatAcross = abs(fnq.x) > 0.5 ? vMwLocal.z : vMwLocal.x;
-  float arcAcross = atan(vMwNormal.z, vMwNormal.x) * 0.5 * vMwFoot;
-  float across = mix(flatAcross, arcAcross, curved);
-  vec2 cell = vec2(across, vMwLocal.y) / vec2(0.042, 0.052);
+#ifdef MW_CURVED
+  // Round, oval and faceted towers: columns follow the angle round the axis (one seam at the back), so they never bend.
+  float across = atan(vMwLocal.z, vMwLocal.x) * 0.5 * vMwFoot;
+#else
+  float across = abs(fnq.x) > 0.5 ? vMwLocal.z : vMwLocal.x;
+#endif
+  vec2 cell = vec2(across, vMwLocal.y) / vec2(0.03, 0.036);
   vec2 id = floor(cell);
   vec2 g = fract(cell);
-  float inside = step(0.14, g.x) * step(g.x, 0.86) * step(0.16, g.y) * step(g.y, 0.84);
-  float h = mwHash(vec3(id, dot(vec3(sign(vMwNormal.x), 0.0, sign(vMwNormal.z)), vec3(1.0, 2.0, 3.0))) + vMwSeed * 7.31);
-  float h2 = mwHash(vec3(id.yx, vMwSeed.x * 3.7 + 1.3));
-  // Evening: about half of the glass is lit (offices cool white, flats warm), a few whole floors burn bright; by day a few.
-  float litShare = mix(0.1, 0.56, uMwNight) + uMwShine * 0.3;
-  float floorOn = step(0.7, mwHash(vec3(id.y, vMwSeed.xz * 5.1)));
-  float lit = step(1.0 - litShare, clamp(h + floorOn * 0.35 * uMwNight, 0.0, 1.0)) * inside * glass;
-  vec3 warm = vec3(1.0, 0.8, 0.46);
-  vec3 cool = vec3(0.78, 0.9, 1.0);
-  float warmth = 1.0 - smoothstep(1.7, 2.4, base.b / max(base.r, 0.002)); // blue curtain wall = offices (cool light), grey-teal glazing = flats (warm light)
-  vec3 litCol = mix(cool, warm, clamp(warmth * 0.9 + 0.1 * h2, 0.0, 1.0)) * (0.9 + 0.7 * h2) * (1.0 + 0.6 * uMwShine);
-  // Glass mirrors the sky (zenith to a glowing horizon), the sun with a hard glint, and the lit street below.
+  // Anti-aliased panes: soft edges one pixel wide; where a cell gets smaller than a few pixels the grid melts into its
+  // average (no shimmering, no salt-and-pepper grain at a distance).
+  vec2 fw = min(fwidth(cell), vec2(1.0));
+  float far = smoothstep(0.22, 0.6, max(fw.x, fw.y));
+  vec2 lo = vec2(0.05, 0.12); // thin mullions, a deeper spandrel at each floor slab
+  vec2 hi = vec2(0.95, 0.94);
+  vec2 inAA = smoothstep(lo - fw, lo + fw, g) * (1.0 - smoothstep(hi - fw, hi + fw, g));
+  float coverage = (hi.x - lo.x) * (hi.y - lo.y);
+  float pane = mix(inAA.x * inAA.y, coverage, far);
+  float faceId = dot(vec3(sign(vMwNormal.x), 0.0, sign(vMwNormal.z)), vec3(1.0, 2.0, 3.0));
+  float h = mwHash(vec3(id, faceId) + vMwSeed);
+  float h2 = mwHash(vec3(id.yx + 17.0, faceId + vMwSeed.x));
+  float h3 = mwHash(vec3(id.x * 0.5, id.y, vMwSeed.z + 5.0));
+  // Night: about a third of the windows lit, some whole floors (an office still at work); by day almost none.
+  float litShare = mix(0.02, 0.2, uMwNight) + uMwShine * 0.2;
+  float floorOn = step(0.9, mwHash(vec3(id.y, faceId, vMwSeed.y + 9.0)));
+  float isLit = step(1.0 - litShare, clamp(h + floorOn * 0.45 * uMwNight, 0.0, 1.0));
+  float lit = mix(isLit * inAA.x * inAA.y, litShare * coverage, far) * glass;
+  // Window light: warm amber in flats, soft neutral white in offices, dimmer toward the floor of the room, a blind
+  // drawn part way in some; kept under 1 so it never burns to flat white paper.
+  float warmth = 1.0 - smoothstep(1.7, 2.4, base.b / max(base.r, 0.002));
+  vec3 warm = vec3(1.0, 0.6, 0.26);
+  vec3 office = vec3(1.0, 0.84, 0.58);
+  float room = mix(0.55, 1.0, smoothstep(0.1, 0.9, g.y)) * mix(1.0, 0.55, step(g.y, 0.25 + 0.5 * h3) * step(0.6, h3));
+  vec3 litCol = mix(office, warm, clamp(warmth * 0.85 + 0.25 * h2, 0.0, 1.0)) * (0.42 + 0.3 * h2) * room * (1.0 + 0.35 * uMwShine);
+  // Glass is dark and reflective: the sky from zenith to the glowing horizon, the sun as a hard glint, the street below.
   vec3 mwV = normalize(cameraPosition - vMwWorldPos);
   vec3 mwR = reflect(-mwV, n);
-  float fres = pow(1.0 - max(dot(n, mwV), 0.0), 3.0);
+  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, mwV), 0.0), 5.0);
   float up = smoothstep(-0.05, 0.9, mwR.y);
   vec3 sky = mix(uMwHorizon, uMwZenith, pow(up, 0.55));
   sky = mix(sky, uMwGlass, uMwAurora * (0.35 + 0.15 * clamp(uMwPulse, 0.0, 1.0))); // the aurora, when there is one, tints it
-  float band = smoothstep(0.35, 0.0, abs(mwR.y - 0.08)); // the bright strip of the horizon the tall facades catch
-  sky += uMwHorizon * band * 0.55;
-  float down = smoothstep(0.0, -0.5, mwR.y);
-  sky = mix(sky, vec3(1.0, 0.6, 0.24) * (0.45 + 0.5 * sin(mwR.x * 23.0 + mwR.z * 17.0) * 0.5 + 0.25) * uMwNight + vec3(0.25, 0.3, 0.36) * day * 0.5, down);
-  float glint = pow(max(dot(mwR, sunDir), 0.0), mix(18.0, 60.0, 1.0 - uMwWet * 0.5)) * uMwSun;
-  float wet = uMwWet;
-  vec3 mirror = base * 0.35 + sky * (0.38 + 1.0 * fres + 0.35 * wet) + uMwSunColor * glint * (1.2 + wet);
-  vec3 body = base * shade + streetGlow * base;
-  body = mix(body, mix(body, mirror, 0.72 + 0.2 * wet), glass * inside);
-  // Wet stone and metal shine a little too, and the spandrels between the windows pick the sky at a grazing angle.
-  body += (1.0 - glass) * (1.0 - roof) * sky * fres * (0.12 + 0.35 * wet);
-  body = mix(body, litCol * (1.1 + 0.6 * uMwShine), lit);
+  sky += uMwHorizon * smoothstep(0.3, 0.0, abs(mwR.y - 0.06)) * 0.35; // the bright strip of horizon tall facades catch
+  float down = smoothstep(0.02, -0.4, mwR.y);
+  sky = mix(sky, vec3(0.9, 0.5, 0.2) * 0.35 * uMwNight + vec3(0.2, 0.22, 0.24) * day, down); // the lit street, the dark ground
+  float glint = pow(max(dot(mwR, sunDir), 0.0), mix(40.0, 120.0, uMwWet)) * uMwSun;
+  // Each pane sits at a slightly different angle in a real curtain wall: its reflection is a touch brighter or darker.
+  float paneTilt = mix(0.9 + 0.2 * h3, 1.0, far);
+  vec3 interior = base * 0.18;
+  // At night the glass is mostly dark: it mirrors a dim sky and the city glow, never a pale wall of light.
+  vec3 mirror = interior + sky * (0.22 + 0.7 * fres + 0.2 * uMwWet) * paneTilt * mix(1.0, 0.42, uMwNight) + uMwSunColor * glint * 1.6;
+  vec3 wall = base * shade + streetGlow * base;
+  // Facade surface, so walls read as stone, brick and concrete rather than painted card: weathering stains, rain streaks
+  // under the sills, brick courses on warm masonry, panel joints on concrete and stone. Every pattern fades into its
+  // average where it gets finer than a couple of pixels (no grain, no shimmer).
+  vec2 wp = vec2(across, vMwLocal.y);
+  float wfw = max(fwidth(wp.x), fwidth(wp.y));
+  float opaque = (1.0 - glass) * (1.0 - roof);
+  float n1 = mwNoise(wp * vec2(45.0, 20.0) + vMwSeed.xy);
+  float n2 = mwNoise(wp * vec2(180.0, 80.0) + vMwSeed.yz) * (1.0 - smoothstep(0.003, 0.008, wfw));
+  float streak = smoothstep(0.55, 0.95, mwNoise(vec2(wp.x * 160.0, wp.y * 5.0) + vMwSeed.zx)) * (1.0 - smoothstep(0.002, 0.006, wfw));
+  wall *= 1.0 + ((n1 - 0.5) * 0.16 + (n2 - 0.5) * 0.1 - streak * 0.12) * mix(0.5, 1.0, opaque);
+  float masonry = step(base.b * 1.2, base.r) * step(base.g, base.r * 0.92) * opaque;
+  vec2 bc = vec2(wp.x / 0.0072, wp.y / 0.0032);
+  bc.x += 0.5 * mod(floor(bc.y), 2.0);
+  vec2 bfw = fwidth(bc);
+  float brickFade = 1.0 - smoothstep(0.25, 0.55, max(bfw.x, bfw.y));
+  vec2 bg = fract(bc);
+  float mortar = max(1.0 - smoothstep(0.06, 0.06 + 2.0 * bfw.y, min(bg.y, 1.0 - bg.y)), 1.0 - smoothstep(0.03, 0.03 + 2.0 * bfw.x, min(bg.x, 1.0 - bg.x)));
+  float brickTone = 0.86 + 0.28 * mwHash(vec3(floor(bc), vMwSeed.x + 3.0));
+  vec3 brickWall = mix(wall * brickTone, vec3(0.52, 0.5, 0.47) * shade, mortar * 0.8);
+  wall = mix(wall, brickWall, masonry * brickFade);
+  // Concrete and stone (light, unsaturated): a joint at every floor and every second bay.
+  float stoneLike = opaque * (1.0 - masonry) * step(0.28, lum);
+  vec2 pc = vec2(wp.x / 0.084, wp.y / 0.052);
+  vec2 pfw = fwidth(pc);
+  vec2 pg = fract(pc);
+  float joint = max(1.0 - smoothstep(0.012, 0.012 + 1.5 * pfw.y, min(pg.y, 1.0 - pg.y)), 1.0 - smoothstep(0.008, 0.008 + 1.5 * pfw.x, min(pg.x, 1.0 - pg.x)));
+  float panelTone = 0.94 + 0.12 * mwHash(vec3(floor(pc), vMwSeed.y + 7.0));
+  float panelFade = 1.0 - smoothstep(0.2, 0.5, max(pfw.x, pfw.y));
+  wall = mix(wall, wall * panelTone * (1.0 - 0.35 * joint), stoneLike * panelFade);
+  vec3 frame = wall * 0.4; // dark mullions and transoms
+  vec3 body = mix(wall, mix(frame, mirror, pane), glass);
+  // Wet stone and metal shine a little too, and spandrels pick the sky at a grazing angle.
+  body += (1.0 - glass) * (1.0 - roof) * sky * fres * (0.1 + 0.3 * uMwWet);
+  body = mix(body, litCol, lit);
   // Floodlit crowns, lobbies and beacons (bright saturated surfaces) glow once the evening comes.
   float sat = (max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))) / max(max(base.r, max(base.g, base.b)), 0.001);
   float lamp = smoothstep(0.5, 0.62, lum) * step(0.3, sat) * (1.0 - glass);
-  body = mix(body, base * (1.1 + 1.5 * uMwNight + 0.5 * uMwShine), lamp);
+  body = mix(body, base * (0.9 + 0.9 * uMwNight + 0.3 * uMwShine), lamp);
   diffuseColor.rgb = body;
 }
 `,
       );
   };
-  material.customProgramCacheKey = () => 'mw-building-authored-v4';
+  material.customProgramCacheKey = () => `mw-building-authored-v7${curved ? '-curved' : ''}`;
   return material;
 }
 

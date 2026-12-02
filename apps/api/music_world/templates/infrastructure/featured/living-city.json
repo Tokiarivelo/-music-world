@@ -187,7 +187,7 @@
     "particles": "dust",
     "bloom": 0.8,
     "beatPulse": true,
-    "chordLinks": "none"
+    "chordLinks": "none", "material": "polished", "environment": "land"
   },
   "recipes": [
     {
