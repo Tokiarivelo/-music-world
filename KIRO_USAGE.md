@@ -431,3 +431,9 @@ repository:
 ## 2026-12-02 — spec 14 phase 3 (two choices)
 
 - Owner clarified the carousel request: two independent selections, the world and the plan its objects stand on, default = the world's own plan. Requirement 13 added first; the phase 2 carousels were reused (`WorldPlanPicker`), not rewritten.
+
+## 2026-12-02: spec 14 phase 8 (base plans polish)
+
+- Tasks: 14-base-plans 8.1, 8.2, 8.5, 8.6, 8.8 done; 8.3, 8.4, 8.7 left as open questions 18–20; 8.9 is a human Quest check.
+- Found by looking in a headless browser: the "pale" Explore/City views were fog sized with the wrong distance scale (`viewDistanceScale`).
+- Steering: none changed. The commit refused with an agent trailer was redone without it, per the repo rule.
