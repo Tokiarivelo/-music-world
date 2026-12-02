@@ -86,7 +86,8 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     river: { lobes: 2, amp: 0.25 },
     bands: [{ upTo: 0.34, built: 0.9, district: 'core' }, { upTo: 0.66, built: 0.7, district: 'mid' }, { upTo: 1, built: 0.36, district: 'edge' }],
     orient: 'radial',
-    walls: [{ at: 0.34, height: 0.3, thick: 0.1, tower: 2.2 }, { at: 0.66, height: 0.4, thick: 0.12, tower: 2.6 }, { at: 0.97, height: 0.52, thick: 0.14, tower: 3 }],
+    // Walls several times the height of a house, as the three walls of Paradis (Maria, Rose, Sina): the outer one is the tallest.
+    walls: [{ at: 0.34, height: 1.4, thick: 0.22, tower: 3.6 }, { at: 0.66, height: 1.9, thick: 0.28, tower: 4.2 }, { at: 0.97, height: 2.5, thick: 0.36, tower: 5 }],
     keep: 1.1,
   },
   // A star fort: five points on the moat and on the wall, houses fan out from the centre.

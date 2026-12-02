@@ -38,6 +38,19 @@ describe('MiniatureCarousel (14-base-plans 2.3)', () => {
     expect(screen.getByText('2 of 3')).toBeTruthy();
   });
 
+  it('list mode: every item is a button in a vertical list, one click selects it', () => {
+    function ListHarness() {
+      const [i, setI] = useState(0);
+      return <MiniatureCarousel items={ITEMS} index={i} onIndex={setI} what="Plans" list />;
+    }
+    render(<I18nProvider locale="en"><ListHarness /></I18nProvider>);
+    const list = screen.getByRole('list', { name: /All Plans/ });
+    expect(list.querySelectorAll('button')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Show Plan three' }));
+    expect(screen.getByText('3 of 3')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show Plan three' }).getAttribute('aria-current')).toBe('true');
+  });
+
   it('without WebGL the miniature says so instead of a blank box', async () => {
     renderIt();
     expect((await screen.findAllByRole('alert'))[0]!.textContent).toMatch(/WebGL/);

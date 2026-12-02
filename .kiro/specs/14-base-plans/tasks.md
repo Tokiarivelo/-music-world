@@ -41,3 +41,8 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 - [x] 3.3 `/choose/<song>`: the same two carousels, "Play" carries both
   - _Requirements: 13_
 - [x] 3.4 Docs, handoff, tick, PR merged
+
+## Phase 4: long lists and tall walls
+
+- [x] 4.1 The picker's carousels get a vertical list on the right (every item one click away, scrolls when long); dots stay for the plain carousel
+- [x] 4.2 Citadel walls several times the height of a house (reference: the three walls of Paradis), the outer wall the tallest
