@@ -40,6 +40,7 @@ import { environmentColors, underwaterColors, type EnvironmentColors } from '../
 import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
+import { templateHasCity } from '@/engine/city';
 import { templateKeepsPlate } from '@/engine/town';
 import { DIORAMA_POSITION } from '../constants';
 import { MeadowDecorView } from './meadow-decor';
@@ -329,6 +330,8 @@ export class EnvironmentView implements WorldView {
   private readonly bubbles: Points<BufferGeometry, ShaderMaterial> | null = null;
   private readonly reduced: boolean;
   private readonly meadowDecor: MeadowDecorView;
+  /** A town stands at the centre: the meadow's river and path (fixed through the middle of the world) would run under it. */
+  private readonly hasTown: boolean;
 
   constructor(plan: SpawnPlan) {
     this.underwater = plan.template.fx.environment === 'underwater';
@@ -467,6 +470,7 @@ export class EnvironmentView implements WorldView {
       this.bubbles.renderOrder = 2;
       this.object.add(this.bubbles);
     }
+    this.hasTown = templateHasCity(plan.template);
     this.meadowDecor = new MeadowDecorView(plan.seed);
     this.object.add(this.sky, this.ground, this.hills, this.mist);
     this.applyScale(scaleStore.mode);
@@ -519,7 +523,7 @@ export class EnvironmentView implements WorldView {
    */
   private applyLandscape(): void {
     const { enabled, landscape } = domeStore.settings;
-    const isMeadow = enabled && !this.underwater && landscape === 'meadow';
+    const isMeadow = enabled && !this.underwater && !this.hasTown && landscape === 'meadow';
     if (isMeadow) {
       if (!this.meadowDecor.object.parent) this.object.add(this.meadowDecor.object);
     } else {

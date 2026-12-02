@@ -642,7 +642,7 @@ async function buildWorld(
     nav.targetRadius = radius;
     const half = worldWidthM("immersive") / 2;
     walkBounds.half = half;
-    nav.updateWalkBounds({ half });
+    nav.updateWalkBounds({ half, startDz: walkStartDz() });
     const slot = Math.floor(baseClock.now() * 5); // cars and animals move: 5 Hz
     if (cache?.plan !== basePlan || cache.slot !== slot) {
       const scale = rootScale("immersive", basePlan.template.terrain.size);
@@ -670,6 +670,13 @@ async function buildWorld(
     const k = rootScale("immersive", basePlan.template.terrain.size);
     return groundHeightAt(groundCache.city, (x - centre.x) / k, (z - centre.z) / k) * k;
   });
+  // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
+  const walkStartDz = (): number | undefined => {
+    if (!basePlan || !templateHasCity(basePlan.template)) return undefined;
+    const keep = cityOf(basePlan.template, basePlan.seed).keep;
+    if (keep <= 0) return undefined;
+    return (keep + 0.35) * rootScale("immersive", basePlan.template.terrain.size);
+  };
   let landingMarkerActive = false;
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
@@ -715,7 +722,7 @@ async function buildWorld(
       nav.targetRadius = radius;
       const half = worldWidthM("immersive") / 2;
       walkBounds.half = half;
-      nav.updateWalkBounds({ half, dome: domeStore.enabled });
+      nav.updateWalkBounds({ half, dome: domeStore.enabled, startDz: walkStartDz() });
       show();
       // A polished world with the photographic sky starts low and far, so the horizon and the dome are in the frame.
       if (

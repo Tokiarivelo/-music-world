@@ -29,7 +29,7 @@ const WATER_DEEP = new Color('#1f6fa8');
 
 export { Builder, DAY_TONE, type CityTone } from './ground-builder';
 import { Builder, DAY_TONE, pyramid, type CityTone } from './ground-builder';
-import { buildFarmland } from './farm-geometry';
+import { buildFarmland, hasFarmland } from './farm-geometry';
 import type { RailLine } from '@/engine/transit';
 import { buildPlanGeometry } from './wall-geometry';
 
@@ -48,6 +48,25 @@ function dryParts(city: City, axis: 'x' | 'z', at: number): [number, number][] {
 
 function along(axis: 'x' | 'z', at: number, u0: number, u1: number, w: number): [number, number, number, number] {
   return axis === 'x' ? [u0, at - w, u1, at + w] : [at - w, u0, at + w, u1];
+}
+
+/**
+ * The land of a free plan: it has no blocks, so without this the sea shows between its roads. A grass disc out to the
+ * farmland (or to the river bank when the plan leaves none), under the roads and the plinth.
+ */
+function groundDisc(b: Builder, city: City): void {
+  const r = hasFarmland(city) ? city.built + 0.35 : city.limit;
+  const sides = Math.max(48, Math.ceil((2 * Math.PI * r) / 0.4));
+  const y = Y_BLOCK - 0.001; // under the verges of the roads (Y_BLOCK)
+  const centre = b.vertex(0, y, 0, YARD_COLOR);
+  const ring = Array.from({ length: sides }, (_, i) => {
+    const a = (i / sides) * Math.PI * 2;
+    return b.vertex(Math.cos(a) * r, y, Math.sin(a) * r, YARD_COLOR);
+  });
+  for (let i = 0; i < sides; i += 1) {
+    const n = (i + 1) % sides;
+    b.indices.push(centre, ring[n]!, ring[i]!, centre, ring[i]!, ring[n]!);
+  }
 }
 
 /** The free roads (rings, spokes, lanes, a spiral) as ribbons: a pale verge under the carriageway, which is dirt on a lane. */
@@ -84,6 +103,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     b.rect(x0, z0, x1, z1, Y_BLOCK, SIDEWALK_COLOR);
     b.rect(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, Y_YARD, block.park ? PARK_COLOR : YARD_COLOR);
   }
+  if (city.free) groundDisc(b, city);
   drawPaths(b, city);
   for (const street of city.streets) {
     const half = street.axis === 'x' ? STREET_HALF : AVENUE_HALF;
