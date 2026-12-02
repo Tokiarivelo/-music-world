@@ -55,3 +55,9 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 ## Phase 6: metro tunnels
 
 - [x] 6.1 Where a metro line crosses a plan wall the wall closes over the track (stone lintel above the train, dark mouths, street open below): `tunnels` in `wall-geometry.ts`, lines passed by `CityView` for literal cities
+
+## Phase 7: free roads (circular, spiral, winding) and three more plans
+
+- [x] 7.1 `engine/road-paths.ts`: ring roads, spokes, winding lanes and a spiral as polylines (pure, seeded); `City.paths`, `City.free`; lots keep clear of a road and line up with the nearest one on a `path` plan; walls open a gate where a road crosses
+- [x] 7.2 Ground ribbons for the free roads; plans without a grid (`free`): citadel (circular roads in each compartment, avenues through a gate in every wall), bastion, and three new plans: `wheel`, `organic`, `spiral`; schema, picker and editor names in en/fr/mg
+- [ ] 7.3 Open: lamps, traffic, metro and the walk map still follow the grid only, so a free plan has none of them; houses stay boxes along the roads

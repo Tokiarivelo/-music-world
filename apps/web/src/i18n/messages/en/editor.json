@@ -633,6 +633,12 @@
   "generators.plan.bastion.hint": "Five-pointed moat and wall, houses fanning out from the centre.",
   "generators.plan.island": "Island town",
   "generators.plan.island.hint": "A town on an island in a wide lake, reached by bridges.",
+  "generators.plan.wheel": "Wheel town",
+  "generators.plan.wheel.hint": "Ring roads and spokes round a central square, houses in rings.",
+  "generators.plan.organic": "Grown town",
+  "generators.plan.organic.hint": "Crooked lanes wander in from the edge; houses line up with them.",
+  "generators.plan.spiral": "Spiral town",
+  "generators.plan.spiral.hint": "One road winds from the middle out, houses stand along it.",
   "generators.planUse": "Use this ground plan",
   "generators.planCurrent": "Current ground plan"
 }

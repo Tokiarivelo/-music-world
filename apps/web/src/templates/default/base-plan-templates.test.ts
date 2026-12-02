@@ -14,7 +14,8 @@ const load = (id: string) => TemplateSchema.parse(JSON.parse(readFileSync(resolv
 
 describe('one featured template per base plan (14-base-plans 1.6)', () => {
   it('every plan but the ring has its template', () => {
-    expect(Object.keys(FILES).sort()).toEqual(PLAN_IDS.filter((p) => p !== 'ring').sort());
+    // wheel, organic and spiral are plans to pick in the carousel; they have no featured world of their own
+    expect(Object.keys(FILES).sort()).toEqual(PLAN_IDS.filter((p) => p !== 'ring' && p !== 'wheel' && p !== 'organic' && p !== 'spiral').sort());
   });
 
   for (const [plan, file] of Object.entries(FILES)) {

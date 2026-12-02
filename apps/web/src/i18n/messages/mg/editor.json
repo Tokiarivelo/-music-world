@@ -633,6 +633,12 @@
   "generators.plan.bastion.hint": "Lavaka sy manda lima zoro, trano miparitaka avy eo afovoany.",
   "generators.plan.island": "Tanàna nosy",
   "generators.plan.island.hint": "Tanàna eo amin’ny nosy ao anaty farihy lehibe, misy tetezana.",
+  "generators.plan.wheel": "Tanàna kodiarana",
+  "generators.plan.wheel.hint": "Lalana boribory sy tara-dalana manodidina kianja afovoany.",
+  "generators.plan.organic": "Tanàna niforona",
+  "generators.plan.organic.hint": "Lalan-kely miolakolaka avy any an-jorony, mifanaraka amin’izany ny trano.",
+  "generators.plan.spiral": "Tanàna miolakolaka",
+  "generators.plan.spiral.hint": "Lalana iray miolakolaka avy any afovoany, mivelona eo amboniny ny trano.",
   "generators.planUse": "Ampiasao ity drafitra ity",
   "generators.planCurrent": "Drafitra ankehitriny"
 }

@@ -18,6 +18,7 @@ const SIDEWALK_COLOR = new Color('#a9a79f');
 const YARD_COLOR = new Color('#7f9a63');
 const PARK_COLOR = new Color('#4f9d3f');
 const ASPHALT = new Color('#43454e');
+const DIRT = new Color('#9a8460');
 const DASH = new Color('#e8e4d0');
 const ZEBRA = new Color('#ecebe4');
 const SAND = new Color('#d9c48e');
@@ -49,12 +50,33 @@ function along(axis: 'x' | 'z', at: number, u0: number, u1: number, w: number): 
   return axis === 'x' ? [u0, at - w, u1, at + w] : [at - w, u0, at + w, u1];
 }
 
+/** The free roads (rings, spokes, lanes, a spiral) as ribbons: a pale verge under the carriageway, which is dirt on a lane. */
+function drawPaths(b: Builder, city: City): void {
+  for (const path of city.paths) {
+    const road = path.kind === 'lane' ? DIRT : ASPHALT;
+    for (const [grow, y, colour] of [[0.05, Y_BLOCK, SIDEWALK_COLOR], [0, Y_STREET, road]] as const) {
+      const w = path.half + grow;
+      for (let i = 1; i < path.pts.length; i += 1) {
+        const [ax, az] = path.pts[i - 1]!;
+        const [bx, bz] = path.pts[i]!;
+        const len = Math.hypot(bx - ax, bz - az) || 1;
+        const ux = ((bx - ax) / len) * 0.04;
+        const uz = ((bz - az) / len) * 0.04;
+        const nx = (-(bz - az) / len) * w;
+        const nz = ((bx - ax) / len) * w;
+        const p = [[ax - ux + nx, az - uz + nz], [ax - ux - nx, az - uz - nz], [bx + ux - nx, bz + uz - nz], [bx + ux + nx, bz + uz + nz]] as const;
+        b.quad([[p[0][0], y, p[0][1]], [p[1][0], y, p[1][1]], [p[2][0], y, p[2][1]], [p[3][0], y, p[3][1]]], colour);
+      }
+    }
+  }
+}
+
 export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: readonly RailLine[] = []): BufferGeometry {
   const b = new Builder(tone);
   const STREET_HALF = city.streetHalf;
   const SIDEWALK = city.sidewalk;
   const AVENUE_HALF = city.avenueHalf; // the streets along z
-  for (const block of city.blocks) {
+  for (const block of city.free ? [] : city.blocks) {
     const x0 = block.x0 + AVENUE_HALF;
     const x1 = block.x1 - AVENUE_HALF;
     const z0 = block.z0 + STREET_HALF;
@@ -62,6 +84,7 @@ export function buildCityGeometry(city: City, tone: CityTone = DAY_TONE, metro: 
     b.rect(x0, z0, x1, z1, Y_BLOCK, SIDEWALK_COLOR);
     b.rect(x0 + SIDEWALK, z0 + SIDEWALK, x1 - SIDEWALK, z1 - SIDEWALK, Y_YARD, block.park ? PARK_COLOR : YARD_COLOR);
   }
+  drawPaths(b, city);
   for (const street of city.streets) {
     const half = street.axis === 'x' ? STREET_HALF : AVENUE_HALF;
     const wide = half / 0.15; // 1 on the small streets, 6 on New York's

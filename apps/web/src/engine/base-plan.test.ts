@@ -43,6 +43,7 @@ describe('base plans (14-base-plans 1.1)', () => {
   it('keeps the central street of each axis', () => {
     for (const id of PLAN_IDS) {
       const c = build(id);
+      if (c.free) continue; // a free plan has no grid, only free roads
       for (const axis of ['x', 'z'] as const) expect(c.streets.some((s) => s.axis === axis && Math.abs(s.at) < 1.1), `${id} ${axis}`).toBe(true);
     }
   });
@@ -81,7 +82,14 @@ describe('base plans (14-base-plans 1.1)', () => {
       for (const w of c.walls) {
         for (let k = 0; k < 64; k += 1) expect(wallRadius(w, (k / 64) * Math.PI * 2)).toBeLessThan(c.limit);
       }
-      expect(onStreet(c, 0, 5)).toBe(true);
+      if (c.free) {
+        // no grid: a spoke crosses each wall through a gate
+        const spoke = c.paths.find((p) => p.kind === 'spoke')!;
+        for (const w of c.walls) {
+          const at = spoke.pts.find(([x, z]) => Math.abs(Math.hypot(x, z) - w.radius) < 0.3)!;
+          expect(onStreet(c, at[0], at[1]), `${id} wall ${w.radius}`).toBe(true);
+        }
+      } else expect(onStreet(c, 0, 5)).toBe(true);
     }
   });
 

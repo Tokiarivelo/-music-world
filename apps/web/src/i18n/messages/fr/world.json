@@ -181,5 +181,11 @@
   "plan.bastion": "Fort étoilé",
   "plan.bastion.hint": "Douve et rempart à cinq branches, maisons en éventail depuis le centre.",
   "plan.island": "Ville-île",
-  "plan.island.hint": "Une ville sur une île dans un large lac, reliée par des ponts."
+  "plan.island.hint": "Une ville sur une île dans un large lac, reliée par des ponts.",
+  "plan.wheel": "Ville-roue",
+  "plan.wheel.hint": "Routes circulaires et rayons autour d’une place centrale, maisons en anneaux.",
+  "plan.organic": "Ville organique",
+  "plan.organic.hint": "Des ruelles tortueuses venues du bord, les maisons s’alignent dessus.",
+  "plan.spiral": "Ville-spirale",
+  "plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent."
 }

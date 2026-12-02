@@ -633,6 +633,12 @@
   "generators.plan.bastion.hint": "Douve et rempart à cinq branches, maisons en éventail depuis le centre.",
   "generators.plan.island": "Ville-île",
   "generators.plan.island.hint": "Une ville sur une île dans un large lac, reliée par des ponts.",
+  "generators.plan.wheel": "Ville-roue",
+  "generators.plan.wheel.hint": "Routes circulaires et rayons autour d’une place centrale, maisons en anneaux.",
+  "generators.plan.organic": "Ville organique",
+  "generators.plan.organic.hint": "Des ruelles tortueuses venues du bord, les maisons s’alignent dessus.",
+  "generators.plan.spiral": "Ville-spirale",
+  "generators.plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent.",
   "generators.planUse": "Utiliser ce plan de terrain",
   "generators.planCurrent": "Plan de terrain actuel"
 }

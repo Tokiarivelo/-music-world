@@ -39,7 +39,8 @@ describe('plan walls and keep (14-base-plans 1.2)', () => {
   });
 
   it('a metro line that crosses a wall runs through a tunnel: a lintel above the train, the street left open', () => {
-    const c = city('citadel');
+    const base = city('districts'); // a walled plan that keeps its grid, so the metro runs
+    const c = { ...base, walls: base.walls.map((w) => ({ ...w, height: 2 })) }; // walls taller than the train
     const lines = metroLines(c);
     expect(lines.length).toBeGreaterThan(0);
     const plain = new Builder(DAY_TONE);
