@@ -5,6 +5,7 @@
  */
 import { Color } from 'three';
 import { onStreet, wallRadius, type City, type CityWall } from '@/engine/city';
+import type { RailLine } from '@/engine/transit';
 import { pyramid, type Builder } from './ground-builder';
 
 const STONE = new Color('#a39e92');
@@ -76,6 +77,43 @@ function oneWall(b: Builder, city: City, wall: CityWall): void {
   });
 }
 
+const PORTAL = new Color('#4a4640');
+
+/**
+ * Where a metro line crosses a wall the wall closes over the track: a stone lintel above the train spans the gate, so the
+ * train runs through a tunnel (the street stays open under the viaduct). Plate units; `scale` is the city transit scale.
+ */
+function tunnels(b: Builder, city: City, wall: CityWall, lines: readonly RailLine[]): void {
+  const scale = city.transitScale;
+  for (const line of lines) {
+    const bottom = (line.height + 0.3) * scale;
+    if (bottom > wall.height - 0.1) continue;
+    const gate = (line.axis === 'x' ? city.streetHalf : city.avenueHalf) + GATE_MARGIN;
+    const at = (u: number): number => {
+      const x = line.axis === 'x' ? u : line.at;
+      const z = line.axis === 'x' ? line.at : u;
+      return Math.hypot(x, z) - wallRadius(wall, Math.atan2(z, x));
+    };
+    const step = 0.1;
+    for (let u = line.from; u < line.to; u += step) {
+      if (at(u) * at(u + step) > 0) continue;
+      const centre = u + step / 2;
+      const along = wall.thick / 2 + 0.08;
+      const cx = line.axis === 'x' ? centre : line.at;
+      const cz = line.axis === 'x' ? line.at : centre;
+      const hx = line.axis === 'x' ? along : gate;
+      const hz = line.axis === 'x' ? gate : along;
+      b.box(cx, cz, hx, hz, bottom, wall.height, STONE);
+      b.quad([[cx - hx, wall.height, cz - hz], [cx - hx, wall.height, cz + hz], [cx + hx, wall.height, cz + hz], [cx + hx, wall.height, cz - hz]], STONE_TOP);
+      // the dark mouth of the tunnel on both faces
+      const m = 0.012;
+      if (line.axis === 'x') for (const side of [-1, 1]) b.quad([[cx + side * (hx + m), bottom - 0.12, cz - hz], [cx + side * (hx + m), bottom - 0.12, cz + hz], [cx + side * (hx + m), bottom, cz + hz], [cx + side * (hx + m), bottom, cz - hz]], PORTAL);
+      else for (const side of [-1, 1]) b.quad([[cx - hx, bottom - 0.12, cz + side * (hz + m)], [cx + hx, bottom - 0.12, cz + side * (hz + m)], [cx + hx, bottom, cz + side * (hz + m)], [cx - hx, bottom, cz + side * (hz + m)]], PORTAL);
+      break;
+    }
+  }
+}
+
 /** A stepped round plinth for the keep at the centre of the plan. */
 function plinth(b: Builder, radius: number): void {
   const steps: ReadonlyArray<readonly [number, number]> = [[1, 0.02], [0.82, 0.035], [0.62, 0.05]];
@@ -95,7 +133,10 @@ function plinth(b: Builder, radius: number): void {
 }
 
 /** Walls, gate towers and the keep plinth of the city's plan; nothing for the ring. */
-export function buildPlanGeometry(b: Builder, city: City): void {
-  for (const wall of city.walls) oneWall(b, city, wall);
+export function buildPlanGeometry(b: Builder, city: City, metro: readonly RailLine[] = []): void {
+  for (const wall of city.walls) {
+    oneWall(b, city, wall);
+    tunnels(b, city, wall, metro);
+  }
   if (city.keep > 0) plinth(b, city.keep);
 }

@@ -3,6 +3,7 @@ import { PLAN_IDS } from '@/engine/base-plan';
 import { buildCity, onStreet } from '@/engine/city';
 import { buildCityGeometry } from './city-geometry';
 import { Builder, DAY_TONE } from './ground-builder';
+import { metroLines } from '@/engine/transit';
 import { buildPlanGeometry, wallSegments } from './wall-geometry';
 
 const city = (id: (typeof PLAN_IDS)[number]) => buildCity(7, 84, false, 2, false, 'city', undefined, undefined, undefined, id);
@@ -35,5 +36,17 @@ describe('plan walls and keep (14-base-plans 1.2)', () => {
     const a = buildCityGeometry(buildCity(7, 84, false, 2, false, 'city'));
     const b = buildCityGeometry(city('ring'));
     expect(b.index!.count).toBe(a.index!.count);
+  });
+
+  it('a metro line that crosses a wall runs through a tunnel: a lintel above the train, the street left open', () => {
+    const c = city('citadel');
+    const lines = metroLines(c);
+    expect(lines.length).toBeGreaterThan(0);
+    const plain = new Builder(DAY_TONE);
+    buildPlanGeometry(plain, c);
+    const tunnelled = new Builder(DAY_TONE);
+    buildPlanGeometry(tunnelled, c, lines);
+    expect(tunnelled.indices.length).toBeGreaterThan(plain.indices.length);
+    expect(tunnelled.indices.length / 3).toBeLessThan(12000);
   });
 });
