@@ -39,5 +39,7 @@
   "errors.TEMPLATE_NOT_REPORTABLE": "This template cannot be reported.",
   "errors.TEMPLATE_NOT_FOUND": "This template is no longer in the store.",
   "errors.NETWORK": "The ghost couldn't reach the store. Check your connection and try again.",
-  "errors.UNKNOWN": "Something spooked the store. Try again in a moment."
+  "errors.UNKNOWN": "Something spooked the store. Try again in a moment.",
+  "carouselTitle": "Templates in 3D",
+  "carouselIntro": "Browse the templates as small 3D worlds: turn and zoom them, then pick one."
 }

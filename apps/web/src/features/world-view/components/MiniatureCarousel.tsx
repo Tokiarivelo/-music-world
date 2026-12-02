@@ -1,10 +1,12 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import { useT } from '@/i18n';
 import type { PlanId } from '@/engine/base-plan';
 import type { Template } from '@/templates/generated';
-import { WorldMiniature } from './WorldMiniature';
+// Loaded on demand: the template store is a light page and must not carry three.js (scripts/check-bundle.mjs).
+const WorldMiniature = dynamic(() => import('./WorldMiniature').then((m) => m.WorldMiniature), { ssr: false });
 
 export interface MiniatureItem {
   id: string;

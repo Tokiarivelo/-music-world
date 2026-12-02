@@ -38,9 +38,9 @@ describe('MiniatureCarousel (14-base-plans 2.3)', () => {
     expect(screen.getByText('2 of 3')).toBeTruthy();
   });
 
-  it('without WebGL the miniature says so instead of a blank box', () => {
+  it('without WebGL the miniature says so instead of a blank box', async () => {
     renderIt();
-    expect(screen.getAllByRole('alert')[0]!.textContent).toMatch(/WebGL/);
+    expect((await screen.findAllByRole('alert'))[0]!.textContent).toMatch(/WebGL/);
   });
 
   it('an empty list shows a note', () => {
