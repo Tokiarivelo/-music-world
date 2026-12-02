@@ -6,3 +6,6 @@ export type {
   WorldControls,
   WorldScene,
 } from "@/xr/world-host";
+export { MiniatureCarousel } from "./components/MiniatureCarousel";
+export type { MiniatureItem } from "./components/MiniatureCarousel";
+export { WorldMiniature } from "./components/WorldMiniature";

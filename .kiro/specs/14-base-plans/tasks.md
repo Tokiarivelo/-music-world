@@ -20,11 +20,11 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 
 ## Phase 2 — 3D miniature carousel (`phase-L02-plan-carousel`)
 
-- [ ] 2.1 Pure `buildMiniature(template, plan?)`: ground (walls, fields), water, mountains and houses on every lot, vertex colours from the palette; tests (every plan, budget, fallback for a world without a town)
+- [x] 2.1 Pure `buildMiniature(template, plan?)`: ground (walls, fields), water, mountains and houses on every lot, vertex colours from the palette; tests (every plan, budget, fallback for a world without a town)
   - _Requirements: 11_
-- [ ] 2.2 `MiniatureStage` (orbit and zoom only, damping, auto-turn, resize, dispose) and the `WorldMiniature` component with the WebGL fallback; tests
+- [x] 2.2 `MiniatureStage` (orbit and zoom only, damping, auto-turn, resize, dispose) and the `WorldMiniature` component with the WebGL fallback; tests
   - _Requirements: 11, 12_
-- [ ] 2.3 `MiniatureCarousel` (previous / next, dots, keyboard, one canvas, labels, i18n en/fr/mg); tests
+- [x] 2.3 `MiniatureCarousel` (previous / next, dots, keyboard, one canvas, labels, i18n en/fr/mg); tests
   - _Requirements: 11, 12_
 - [ ] 2.4 Editor: the ground plan picker becomes a carousel of the six plans, drawn with the template's own palette and recipes
   - _Requirements: 11_

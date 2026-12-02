@@ -150,5 +150,15 @@
   "view.landscape.city": "City",
   "nav.pegmanHint": "Drag me over the world and drop me: I land there and you start walking",
   "nav.mapLabel": "Map",
-  "nav.mapHint": "Click the map to land there"
+  "nav.mapHint": "Click the map to land there",
+  "miniature.alt": "3D miniature of {name}: drag to turn, scroll or pinch to zoom, arrow keys turn, plus and minus zoom",
+  "miniature.noWebgl": "The 3D miniature needs WebGL, which this browser does not offer.",
+  "miniature.hint": "Drag to turn · scroll or pinch to zoom · view only",
+  "miniature.loading": "Building the miniature…",
+  "carousel.label": "{what} carousel",
+  "carousel.previous": "Previous",
+  "carousel.next": "Next",
+  "carousel.goto": "Show {name}",
+  "carousel.position": "{n} of {total}",
+  "carousel.empty": "Nothing to show yet."
 }
