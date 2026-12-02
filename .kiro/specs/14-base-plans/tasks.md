@@ -38,6 +38,6 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 13_
 - [x] 3.2 `?plan=<id>` on the play pages and `planRef` in the playlist, kept through replay; invalid ids ignored
   - _Requirements: 13_
-- [ ] 3.3 `/choose/<song>`: the same two carousels, "Play" carries both
+- [x] 3.3 `/choose/<song>`: the same two carousels, "Play" carries both
   - _Requirements: 13_
 - [ ] 3.4 Docs, handoff, tick, PR merged

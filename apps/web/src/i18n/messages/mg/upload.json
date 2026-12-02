@@ -34,7 +34,7 @@
   "errors.NETWORK": "Tsy azo tratra ny serivera. Andramo indray.",
   "errors.UNKNOWN": "Nisy olana. Andramo indray.",
   "choose.title": "Mifidiana tontolo ho an'ny hira",
-  "choose.intro": "Voadihady sy voatahiry ny hira. Fidio ny môdely hananganana azy, avy eo alefaso.",
+  "choose.intro": "Voasoratra sy voahitsy ny hira. Fidio ny tontolo hananganana azy, avy eo ny drafitry ny tany misy ny zavatra (na tazomy ny an’ny tontolo), dia ampaneho.",
   "choose.song": "Ny hira",
   "choose.loading": "Mitady ny hira ny matoatoa…",
   "choose.templates": "Môdelin'ny tontolo",
@@ -49,5 +49,6 @@
   "choose.thumbAlt": "Topimaso an'i {name}",
   "choose.songs": "Ny hirako",
   "choose.songsHint": "Fidio ny hira efa voadihady hananganana ny tontolo.",
-  "choose.current": "Hira ankehitriny"
+  "choose.current": "Hira ankehitriny",
+  "choose.by": "nataon’i {author}"
 }

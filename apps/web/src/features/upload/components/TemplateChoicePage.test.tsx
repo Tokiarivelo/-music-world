@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stored } from '@/features/template-store/test-fixtures';
 import { TemplateChoicePage } from './TemplateChoicePage';
@@ -38,12 +38,14 @@ afterEach(() => {
 });
 
 describe('TemplateChoicePage', () => {
-  it('shows the kept song metadata and the templates with thumbnails', async () => {
+  it('shows the kept song metadata and the two carousels: worlds and ground plans', async () => {
     render(<TemplateChoicePage projectId="p1" />);
     expect(await screen.findByText(/C major · 120 BPM · 2:05/)).toBeTruthy();
     expect(screen.getAllByText('My song').length).toBeGreaterThan(0);
-    expect(screen.getByText('Neon Nocturne (default)')).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Preview of Ghost Town' }).getAttribute('src')).toBe('/api/templates/store-1/thumbnail');
+    const worlds = screen.getByRole('region', { name: /Worlds/ });
+    expect(within(worlds).getByText('Neon Nocturne (default)')).toBeTruthy();
+    expect(within(worlds).getByText('1 of 2')).toBeTruthy();
+    expect(screen.getByRole('region', { name: /Ground plans/ })).toBeTruthy();
     await waitFor(() => expect(add).toHaveBeenCalledWith('p1', 'My song', { durationSec: 125, key: 'C major', tempoBpm: 120.4 }));
   });
 
@@ -56,15 +58,22 @@ describe('TemplateChoicePage', () => {
     expect(screen.queryByRole('link', { name: /Demo/ })).toBeNull();
   });
 
-  it('plays with the default template, or the chosen store template', async () => {
+  it('plays with the default world, or the chosen world, each with its own plan unless one is picked', async () => {
     render(<TemplateChoicePage projectId="p1" />);
     const play = await screen.findByRole('button', { name: 'Play in 3D' });
     await waitFor(() => expect((play as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(play);
     expect(push).toHaveBeenLastCalledWith('/play/p1');
-    fireEvent.click(screen.getByRole('button', { name: /Ghost Town/ }));
+    fireEvent.click(within(screen.getByRole('region', { name: /Worlds/ })).getByRole('button', { name: 'Next' }));
     fireEvent.click(play);
     expect(push).toHaveBeenLastCalledWith('/play/p1?template=store-1');
-    expect(add).toHaveBeenLastCalledWith('p1', 'My song', { templateRef: 'store-1' });
+    expect(add).toHaveBeenLastCalledWith('p1', 'My song', { templateRef: 'store-1', planRef: null });
+    fireEvent.click(within(screen.getByRole('region', { name: /Ground plans/ })).getByRole('button', { name: 'Show Citadel' }));
+    fireEvent.click(play);
+    expect(push).toHaveBeenLastCalledWith('/play/p1?template=store-1&plan=citadel');
+    expect(add).toHaveBeenLastCalledWith('p1', 'My song', { templateRef: 'store-1', planRef: 'citadel' });
+    fireEvent.click(within(screen.getByRole('region', { name: /Ground plans/ })).getByRole('button', { name: 'Show The world\'s own plan' }));
+    fireEvent.click(play);
+    expect(push).toHaveBeenLastCalledWith('/play/p1?template=store-1');
   });
 });
