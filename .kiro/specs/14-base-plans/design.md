@@ -30,4 +30,8 @@
 
 ## As built
 
-(filled phase by phase)
+- `buildCity(..., planId)` (`engine/city.ts`): the ring plan is byte-identical to the base (tested). A plan thins `lines`/`linesX`, cuts blocks by `lotWidth`, reads `bands` for the built share and the variant table, turns `radial` lots toward the centre (and drops their `plot`/`gate`, so no axis-aligned fence), skips lots on a wall or in the keep, and puts the keep first in `monuments` (key -1). `City` gained `plan`, `built`, `walls`, `keep`; `wallRadius`, `onStreet` are exported.
+- Ground: `shapes/wall-geometry.ts` (walls, gate towers, keep plinth) and `shapes/farm-geometry.ts` (fields) add to the one ground mesh. Triangles: citadel walls about 10 000, hamlet fields under 3 000. A gate is a gap wherever `onStreet(.., 0.2)`; the streets of a plan keep every k-th line, so a wall has about 3 to 6 gates a side.
+- Deviations: streets stay on the axis-aligned grid (traffic, lamps, metro, bridges and the walk map all read it), so a plan changes which streets exist, not their direction; "radial" is the orientation of the houses, not of the streets. The river is still a ring (its shape changes), so a plan has no river through the town. The editor shows the plan as a select with a hint, not a preview picture.
+- Not seen in the browser or on a Quest: only a top view drawn from `buildCity` (lots, streets, walls, river) was checked.
+- Featured templates: ids `...00a` to `...00e`, copies of the village without its zoo, with their own palette and `generators.plan`.

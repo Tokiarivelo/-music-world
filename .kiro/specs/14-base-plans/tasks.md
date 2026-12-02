@@ -16,4 +16,4 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
   - _Requirements: 7_
 - [x] 1.6 Featured templates: one per plan (`hamlet`, `districts`, `citadel`, `bastion`, `island`), notes-build-world and budget tests
   - _Requirements: 8_
-- [ ] 1.7 Docs (`PROJECT.md`, design.md as built, world-base skill), handoff, tick, PR merged
+- [x] 1.7 Docs (`PROJECT.md`, design.md as built, world-base skill), handoff, tick, PR merged
