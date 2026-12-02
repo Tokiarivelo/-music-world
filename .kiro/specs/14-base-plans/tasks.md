@@ -46,3 +46,8 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 
 - [x] 4.1 The picker's carousels get a vertical list on the right (every item one click away, scrolls when long); dots stay for the plain carousel
 - [x] 4.2 Citadel walls several times the height of a house (reference: the three walls of Paradis), the outer wall the tallest
+
+## Phase 5: address parameters and transit under a plan
+
+- [x] 5.1 The player's picker writes `?template=` and `?plan=` into the address when applied (`features/player/lib/choice-url.ts`)
+- [ ] 5.2 Kiroween + citadel: trains seen without a viaduct. Not reproduced: the data holds the viaduct (about 150k vertices, 6 lines); the cable car is dropped by a thinned plan (`cableCar` needs 8 street lines). Needs a screenshot or a Quest check

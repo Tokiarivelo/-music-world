@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { WorldPlanPicker } from "@/features/world-view";
 import type { PlanId } from "@/engine/base-plan";
 import { useT } from "@/i18n";
+import { writeChoiceToUrl } from "../lib/choice-url";
 import type { TemplateChoiceState } from "../hooks/use-template-choice";
 
 interface TemplatePickerDialogProps {
@@ -27,6 +28,7 @@ export function TemplatePickerDialog({ choice, onReplay, onClose }: TemplatePick
   const replay = () => {
     choice.selectTemplate(picked);
     choice.selectPlan(plan);
+    writeChoiceToUrl(picked, plan);
     onReplay();
     onClose();
   };
