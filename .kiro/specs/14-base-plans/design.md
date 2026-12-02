@@ -61,4 +61,4 @@
 
 - `BasePlan.paths` (`PathSpec`: rings as shares of the built radius, spokes, lanes, spiral, wobble) and `BasePlan.free`. `buildPaths` gives `RoadPath` polylines; `nearestPath` measures from the road edge. A free plan sets `City.streets = []` and draws no blocks: only the roads. Non-free plans (hamlet, island) keep the grid and add a lane or a shore road.
 - Walls: `onStreet` also tests the paths, so a wall has a gate where a road crosses. A metro line (grid plans only) through a wall taller than the train runs through a stone tunnel (`tunnels` in `wall-geometry.ts`).
-- Gap: traffic, lamps, metro stations and the walk map read `City.streets`; a free plan has none of them yet.
+- Life on free roads (7.3): `lampSpots` also walks every path (a lamp every ~1.1 m, alternating kerbs); traffic (`traffic.ts` `ringRoutes`) circles each ring road in a right-hand lane, bicycles nearer the kerb, no signals; `walk-map.ts` draws the paths; lots of a free plan are inset only 0.04 from the old grid lines, so no empty cross remains. Still missing: metro and cable car (axis-aligned rail boxes), roadside furniture and traffic lights; houses are boxes.

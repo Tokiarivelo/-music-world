@@ -167,7 +167,7 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     walls: NONE,
     keep: 0.5,
     free: true,
-    paths: { spiral: 2.4, spokes: 3, wobble: 0.02, half: 0.08 },
+    paths: { spiral: 2.4, rings: [0.92], spokes: 3, wobble: 0.02, half: 0.08 },
   },
 };
 

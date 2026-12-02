@@ -256,7 +256,7 @@ export interface LampSpot {
 }
 
 /** Where the lamps stand: on the kerb at 1/3 and 2/3 of every block side, alternating sides. Pure in the city. */
-export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limit?: number; readonly streetHalf?: number; readonly avenueHalf?: number }): LampSpot[] {
+export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly paths?: readonly RoadPath[]; readonly limit?: number; readonly streetHalf?: number; readonly avenueHalf?: number }): LampSpot[] {
   const kerbX = (city.streetHalf ?? STREET_HALF) + 0.035; // a street along x
   const kerbZ = (city.avenueHalf ?? city.streetHalf ?? STREET_HALF) + 0.035; // an avenue, along z
   const { xs, zs } = streetGrid(city);
@@ -282,6 +282,26 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly limi
         add(at - ((i + k) % 2 === 0 ? 1 : -1) * kerbZ, a + ((b - a) * (k + 1)) / (LAMPS_PER_SEGMENT + 1));
       }
     });
+  }
+  // Free roads: a lamp every ~1.1 plate metres along each road, on alternating kerbs.
+  for (const p of city.paths ?? []) {
+    let run = 0;
+    let next = 0.55;
+    let side = 1;
+    for (let i = 1; i < p.pts.length; i += 1) {
+      const [ax, az] = p.pts[i - 1]!;
+      const [bx, bz] = p.pts[i]!;
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len === 0) continue;
+      while (run + len >= next) {
+        const f = (next - run) / len;
+        const off = (p.half + 0.045) * side;
+        add(ax + (bx - ax) * f - ((bz - az) / len) * off, az + (bz - az) * f + ((bx - ax) / len) * off);
+        side = -side;
+        next += p.kind === 'lane' ? 1.6 : 1.1;
+      }
+      run += len;
+    }
   }
   return spots;
 }
@@ -729,8 +749,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   let funfair: ZooEstate | null = null;
   let zoo: ZooEstate | null = null;
-  const innerX = avenueHalf + sidewalkW; // from an avenue to the lots
-  const innerZ = streetHalf + sidewalkW;
+  const innerX = free ? 0.04 : avenueHalf + sidewalkW; // from an avenue to the lots (a free plan has no avenue: the old grid lines leave no gap)
+  const innerZ = free ? 0.04 : streetHalf + sidewalkW;
   for (let i = 0; i < avenueCells; i += 1) {
     for (let j = 0; j < rowCells; j += 1) {
       const x0 = linesX[i]!;
@@ -875,7 +895,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
 
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const lamps = lampSpots({ streets, half, limit, streetHalf, avenueHalf });
+  const lamps = lampSpots({ streets, half, limit, streetHalf, avenueHalf, paths });
   const sideZ = streetHalf + sidewalkW * 0.78;
   const sideX = avenueHalf + sidewalkW * 0.78;
   for (const block of blocks) {

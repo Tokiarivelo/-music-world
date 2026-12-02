@@ -59,3 +59,39 @@ describe('free roads (14-base-plans phase 7)', () => {
     expect(Math.min(diff, Math.abs(Math.PI - diff))).toBeLessThan(0.35);
   });
 });
+
+describe('life on free roads (14-base-plans 7.3)', () => {
+  it('lamps stand along the roads of a free plan', async () => {
+    const { lampSpots } = await import('./city');
+    for (const id of ['citadel', 'wheel', 'organic'] as const) {
+      const c = city(id);
+      const lamps = lampSpots(c);
+      expect(lamps.length, id).toBeGreaterThan(10);
+      for (const l of lamps) expect(nearestPath(c.paths, l.x, l.z).edge, id).toBeLessThan(0.2);
+    }
+  });
+
+  it('cars circle the ring roads of a free plan and stay on them', async () => {
+    const { DEFAULT_TEMPLATE } = await import('@/templates/default');
+    const { withPlan } = await import('./base-plan');
+    const { DEMO_ANALYSIS } = await import('./__fixtures__/demo-analysis');
+    const { buildSpawnPlan } = await import('./spawn-plan');
+    const { streetTrafficOf } = await import('./traffic');
+    const { cityOf } = await import('./city');
+    const plan = buildSpawnPlan(DEMO_ANALYSIS, withPlan(DEFAULT_TEMPLATE, 'citadel'), 3);
+    const c = cityOf(plan.template, plan.seed);
+    expect(c.free).toBe(true);
+    const traffic = streetTrafficOf(plan);
+    expect(traffic.caps.car).toBeGreaterThan(0);
+    let seen = 0;
+    for (let t = 0; t <= plan.durationSec; t += 5) {
+      for (let slot = 0; slot < traffic.caps.car; slot += 1) {
+        const p = traffic.poseAt('car', slot, t);
+        if (!p) continue;
+        seen += 1;
+        expect(nearestPath(c.paths.filter((q) => q.kind === 'ring'), p.x, p.z).edge).toBeLessThan(0);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

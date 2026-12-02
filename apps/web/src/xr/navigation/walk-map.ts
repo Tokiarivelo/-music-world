@@ -50,6 +50,13 @@ export function mapFeaturesOf(
         s.axis === "x" ? at(city.half, s.at) : at(s.at, city.half);
       segments.push({ line: [x0, z0, x1, z1], width: 0.3 * scale });
     }
+    for (const path of city.paths) {
+      for (let i = 0; i + 1 < path.pts.length; i += 2) {
+        const [x0, z0] = at(...path.pts[i]!);
+        const [x1, z1] = at(...path.pts[Math.min(path.pts.length - 1, i + 2)]!);
+        segments.push({ line: [x0, z0, x1, z1], width: path.half * 2 * scale });
+      }
+    }
     for (const l of city.lakes) {
       const [x, z] = at(l.cx, l.cz);
       lakes.push({ x, z, rx: l.rx * scale, rz: l.rz * scale, rot: l.rot });

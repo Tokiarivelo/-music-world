@@ -148,5 +148,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 10-template-moderation | 6/7 done | 7 (human: review a real hidden template) | design.md § As built |
 | 12-object-editor | all phases done (1.1–9.4) | — (optional: variants for scenery) | design.md § As built (phases 1–9) |
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
-| 14-base-plans | phases 1–3 done | by-eye check of the plan templates and the carousel | design.md § As built |
+| 14-base-plans | phases 1–7 done (7.3: lamps, ring traffic, walk map; no metro on free plans) | by-eye check of the plan templates and the carousel | design.md § As built |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
