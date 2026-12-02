@@ -13,6 +13,8 @@
 | `land` | defaults for `LandNorm` (a template's own `generators.land` wins) |
 | `density` | `BUILT_SHARE` per district |
 | `walls` | rings: `{ at, height, thick, towers }`, `at` a share of the town radius, following the river shape |
+| `bands` | density and variant mix per band of the plan (inside, between walls, outside) instead of per district only |
+| `orient` | `grid` (lots face their street) or `radial` (lots face the centre / keep, in rings) |
 | `keep` | `{ r }`: plinth at the centre, no lot inside, first monument spot |
 
 ## Plans

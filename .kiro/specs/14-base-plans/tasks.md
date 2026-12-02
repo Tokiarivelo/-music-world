@@ -4,8 +4,8 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 
 ## Phase 1 — Plans (`phase-L01-base-plans`)
 
-- [ ] 1.1 `engine/base-plan.ts` table and `buildCity` reading a plan: street thinning, lot width, built share, river shape, town share; tests (ring unchanged, every plan valid)
-  - _Requirements: 1, 2, 6_
+- [ ] 1.1 `engine/base-plan.ts` table and `buildCity` reading a plan: street thinning, lot width, built share per band, orientation (grid / radial), tall variants near the keep, river shape, town share; tests (ring unchanged, every plan valid, placement differs per plan)
+  - _Requirements: 1, 2, 6, 10_
 - [ ] 1.2 Walls with gates and a keep in the `City`; geometry in the ground mesh; tests
   - _Requirements: 3, 5, 9_
 - [ ] 1.3 Farmland band between town and river in the ground geometry; tests
