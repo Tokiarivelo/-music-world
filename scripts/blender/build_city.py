@@ -23,7 +23,7 @@ from build_ocean import lin  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600, "city_bank": 3400, "city_church": 3000, "city_glass_slab": 3200, "city_balcony_block": 3800, "city_tenement": 3400, "city_stepped_tower": 3600, "city_garage": 3600, "city_townhouse_row": 3000}
+BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600, "city_bank": 3400, "city_church": 3000, "city_glass_slab": 3200, "city_balcony_block": 3800, "city_tenement": 3400, "city_stepped_tower": 3600, "city_garage": 3600, "city_townhouse_row": 3000, "city_curved_tower": 3800, "city_round_tower": 3800, "city_oval_block": 3600, "city_lit_apartment": 3800, "city_crown_tower": 3800, "city_prism_tower": 3600}
 
 
 def frustum(b: Builder, z0: float, z1: float, w0: float, d0: float, w1: float, d1: float, color, cx: float = 0.0, cy: float = 0.0):
@@ -699,6 +699,263 @@ def city_townhouse_row() -> bpy.types.Object:
     return b.finish("city_townhouse_row", BUDGET["city_townhouse_row"], 0.30)
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Modern towers of a lit city at dusk and night (Paris La Défense, Lower Manhattan): curved and round glass, lit crowns.
+# Colour contract with the city shader (`authoredBuildingMaterial`): bluish dark surfaces are glass (mirror by day, lit
+# windows at night, grid follows the arc on curved facades); bright saturated surfaces ("lamp") glow at night; the
+# warmth of the window light follows the glass hue (cool blue glass = offices, grey-teal glass = flats).
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+def poly_prism(b: Builder, ring0, z0: float, ring1, z1: float, color) -> None:
+    """A convex prism or frustum: `ring0` (x, y points) at z0 and `ring1` (same count) at z1, closed with fans."""
+    n = len(ring0)
+    bot = [b.bm.verts.new((x, y, z0)) for x, y in ring0]
+    top = [b.bm.verts.new((x, y, z1)) for x, y in ring1]
+    faces = [b.bm.faces.new((bot[i], bot[(i + 1) % n], top[(i + 1) % n], top[i])) for i in range(n)]
+    for ring, z, flip in ((ring0, z0, True), (ring1, z1, False)):
+        cx = sum(p[0] for p in ring) / n
+        cy = sum(p[1] for p in ring) / n
+        c = b.bm.verts.new((cx, cy, z))
+        vs = bot if z == z0 and ring is ring0 else top
+        for i in range(n):
+            a, d = vs[i], vs[(i + 1) % n]
+            faces.append(b.bm.faces.new((c, d, a) if flip else (c, a, d)))
+    b._paint(faces, color)
+
+
+def ellipse(rx: float, ry: float, n: int = 20, cx: float = 0.0, cy: float = 0.0, power: float = 2.0):
+    """Points of a (super)ellipse: power 2 = ellipse, 4 = a rounded rectangle."""
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        c, s = math.cos(a), math.sin(a)
+        pts.append((cx + rx * math.copysign(abs(c) ** (2 / power), c), cy + ry * math.copysign(abs(s) ** (2 / power), s)))
+    return pts
+
+
+def chamfered(hx: float, hy: float, cut: float):
+    """A rectangle with its four corners cut (octagon), counter-clockwise."""
+    return [(hx - cut, -hy), (hx, -hy + cut), (hx, hy - cut), (hx - cut, hy), (-hx + cut, hy), (-hx, hy - cut), (-hx, -hy + cut), (-hx + cut, -hy)]
+
+
+def scaled(ring, k: float, dz: float = 0.0):
+    return [(x * k, y * k) for x, y in ring]
+
+
+def arc_prism(b: Builder, cx: float, cy: float, r_out: float, r_in: float, a0: float, a1: float, z0: float, z1, color, seg: int = 14) -> None:
+    """A bowed slab: the part of a ring between angles a0 and a1, from z0 to z1 (a number, or a function of the angle:
+    the sloping roof of a curved tower). Closed: outer wall, inner wall, roof, floor and both ends."""
+    top_at = z1 if callable(z1) else (lambda a, _z=z1: _z)
+    angs = [a0 + (a1 - a0) * i / seg for i in range(seg + 1)]
+
+    def ring(r, z_of):
+        return [b.bm.verts.new((cx + r * math.cos(a), cy + r * math.sin(a), z_of(a))) for a in angs]
+
+    ob, ot = ring(r_out, lambda a: z0), ring(r_out, top_at)
+    ib, it = ring(r_in, lambda a: z0), ring(r_in, top_at)
+    fs = []
+    for i in range(seg):
+        fs.append(b.bm.faces.new((ob[i], ob[i + 1], ot[i + 1], ot[i])))
+        fs.append(b.bm.faces.new((ib[i + 1], ib[i], it[i], it[i + 1])))
+        fs.append(b.bm.faces.new((ot[i], ot[i + 1], it[i + 1], it[i])))
+        fs.append(b.bm.faces.new((ob[i + 1], ob[i], ib[i], ib[i + 1])))
+    fs.append(b.bm.faces.new((ob[0], ib[0], it[0], ot[0])))
+    fs.append(b.bm.faces.new((ob[seg], ot[seg], it[seg], ib[seg])))
+    b._paint(fs, color)
+
+
+def city_curved_tower() -> bpy.types.Object:
+    """A bowed glass office slab in the manner of the towers of La Défense (Paris): a long convex curtain wall on a
+    circle of radius 0.62, horizontal steel bands every few floors, a sloping roof cut at an angle, a glazed podium and
+    a roof plant. Plan about 0.95 x 0.5; the arc radius is half the footprint, as the shader's curved grid expects."""
+    b = Builder()
+    glass = lin("#2a6a96")
+    deep = lin("#163f5c")
+    steel = lin("#aab8c2")
+    dark = lin("#1b2a36")
+    R, T = 0.62, 0.30
+    cy = -0.40
+    a0, a1 = math.radians(40), math.radians(140)
+    h = 5.2
+    arc_prism(b, 0, cy, R + 0.05, R - T - 0.02, math.radians(32), math.radians(148), 0, 0.34, deep, seg=14)  # podium
+    arc_prism(b, 0, cy, R + 0.05, R - T - 0.02, math.radians(32), math.radians(148), 0.34, 0.37, steel, seg=14)
+    slope = lambda a: h - 0.55 * (a - a0) / (a1 - a0)  # the roof falls toward one end
+    arc_prism(b, 0, cy, R, R - T, a0, a1, 0.37, slope, glass, seg=16)
+    z = 0.37
+    k = 0
+    while z < h - 0.7:
+        z += 0.34
+        k += 1
+        arc_prism(b, 0, cy, R + 0.014, R - 0.004, a0, a1, z, z + 0.022, steel if k % 3 else lin("#d6dde2"), seg=12)
+    arc_prism(b, 0, cy, R + 0.02, R - T + 0.02, a0, a1, h - 0.62, h - 0.62 + 0.03, dark, seg=12)  # the last belt, deep shadow
+    for a in (a0, a1):  # vertical end mullions, two fins of the curved wall
+        b.box((R * math.cos(a), cy + R * math.sin(a), h / 2), (0.03, 0.03, h - 0.3), steel)
+    b.box((0.05, cy + R - 0.14, h + 0.02), (0.36, 0.14, 0.14), lin("#c4c9cd"))  # roof plant
+    b.cylinder((-0.18, cy + R - 0.12, h - 0.1), (-0.18, cy + R - 0.12, h + 0.55), 0.012, 0.004, steel, seg=5)
+    b.box((0, cy + R - 0.02, 0.1), (0.5, 0.05, 0.2), lin("#ffd890"))  # lit lobby at the foot (a lamp)
+    return b.finish("city_curved_tower", BUDGET["city_curved_tower"], 0.25)
+
+
+def city_round_tower() -> bpy.types.Object:
+    """A cylindrical glass tower: the round office towers of La Défense and the Hudson. Wide glazed podium, a round
+    shaft of radius 0.44 that narrows a little near the top, steel bands every few floors, a domed glass crown, a lit
+    ring and a mast with a red beacon. Plan 1.0 across (radius 0.5, as the shader's curved grid expects)."""
+    b = Builder()
+    glass = lin("#2c6f9c")
+    deep = lin("#173f5a")
+    steel = lin("#b0bcc6")
+    ring0 = ellipse(0.5, 0.5, 22)
+    poly_prism(b, ring0, 0, ring0, 0.4, deep)
+    poly_prism(b, scaled(ring0, 1.02), 0.4, scaled(ring0, 1.02), 0.43, steel)
+    shaft = scaled(ring0, 0.88)
+    h = 5.4
+    poly_prism(b, shaft, 0.43, scaled(ring0, 0.80), h, glass)
+    z = 0.43
+    k = 0
+    while z < h - 0.6:
+        z += 0.36
+        k += 1
+        t = (z - 0.43) / (h - 0.43)
+        r = 0.88 - 0.08 * t
+        poly_prism(b, scaled(ring0, r + 0.012), z, scaled(ring0, r + 0.012), z + 0.024, steel if k % 3 else lin("#dfe5e9"))
+    poly_prism(b, scaled(ring0, 0.84), h - 0.04, scaled(ring0, 0.84), h + 0.06, steel)
+    b.sphere((0, 0, h + 0.06), (0.30, 0.30, 0.14), lin("#4a8db8"), seg=16, rings=5)  # glazed dome
+    poly_prism(b, scaled(ring0, 0.60), h + 0.06, scaled(ring0, 0.60), h + 0.1, lin("#ffe9a8"))  # lit ring (a lamp)
+    b.cylinder((0, 0, h + 0.15), (0, 0, h + 0.85), 0.018, 0.004, steel, seg=6)
+    b.sphere((0, 0, h + 0.87), (0.02, 0.02, 0.02), lin("#ff5a4a"), seg=6, rings=4)
+    b.box((0, 0.46, 0.12), (0.34, 0.05, 0.22), lin("#ffd890"))  # lit lobby
+    return b.finish("city_round_tower", BUDGET["city_round_tower"], 0.25)
+
+
+def city_oval_block() -> bpy.types.Object:
+    """A wide rounded glass office block (the oval building at the centre of La Défense): three oval tiers with
+    horizontal bands, a service bay at the back, a lit entrance and a roof of plant. Plan 1.0 x 0.78."""
+    b = Builder()
+    glass = lin("#2f6f95")
+    deep = lin("#183f58")
+    steel = lin("#b3bfc8")
+    tiers = [(0.0, 0.5, 0.5, 0.39), (0.5, 1.7, 0.47, 0.36), (1.7, 2.4, 0.41, 0.30)]
+    for i, (z0, z1, rx, ry) in enumerate(tiers):
+        ring = ellipse(rx, ry, 24, power=3.0)
+        poly_prism(b, ring, z0, ring, z1, deep if i == 0 else glass)
+        poly_prism(b, scaled(ring, 1.015), z1 - 0.03, scaled(ring, 1.015), z1, steel)
+        if i:
+            z = z0
+            while z < z1 - 0.18:
+                z += 0.2
+                poly_prism(b, scaled(ring, 1.008), z, scaled(ring, 1.008), z + 0.016, steel)
+    top = ellipse(0.30, 0.20, 18, power=3.0)
+    poly_prism(b, top, 2.4, top, 2.52, lin("#c4c9cd"))
+    b.box((0.08, -0.02, 2.62), (0.24, 0.14, 0.14), lin("#9aa4ac"))
+    ring = ellipse(0.415, 0.305, 24, power=3.0)
+    poly_prism(b, ring, 2.4, ring, 2.43, lin("#ffe2a0"))  # the lit parapet (a lamp)
+    b.box((0, -0.40, 0.14), (0.42, 0.06, 0.24), lin("#ffd890"))  # lit entrance
+    return b.finish("city_oval_block", BUDGET["city_oval_block"], 0.25)
+
+
+def city_lit_apartment() -> bpy.types.Object:
+    """A prewar brick apartment block of lower Manhattan: grey-teal glazing between brick piers and floor belts (the
+    shader draws the windows, a warm light behind most of them at night), a stone base, a cornice, a stepped top floor
+    with a wooden water tank. Plan 0.62 x 0.46."""
+    b = Builder()
+    brick = lin("#8d5a3d")
+    brick_dark = lin("#6e422b")
+    stone = lin("#b8aa94")
+    glaze = lin("#3b5163")  # grey-teal: the shader lights it with warm windows
+    w, d, h = 0.62, 0.46, 3.0
+    b.box((0, 0, 0.16), (w + 0.03, d + 0.03, 0.32), stone)  # rusticated stone base
+    b.box((0, 0, 0.32 + (h - 0.32) / 2), (w - 0.012, d - 0.012, h - 0.32), glaze)
+    n_front, n_side = 9, 6
+    for i in range(n_front + 1):
+        x = -w / 2 + w * i / n_front
+        for s in (-1, 1):
+            b.box((x, s * (d / 2 + 0.002), 0.32 + (h - 0.32) / 2), (0.026 if 0 < i < n_front else 0.05, 0.016, h - 0.32), brick if i % 2 else brick_dark)
+    for i in range(n_side + 1):
+        y = -d / 2 + d * i / n_side
+        for s in (-1, 1):
+            b.box((s * (w / 2 + 0.002), y, 0.32 + (h - 0.32) / 2), (0.016, 0.026 if 0 < i < n_side else 0.05, h - 0.32), brick if i % 2 else brick_dark)
+    floors = int((h - 0.32) / 0.2)
+    for k in range(1, floors):
+        z = 0.32 + (h - 0.32) * k / floors
+        b.box((0, 0, z), (w + 0.012, d + 0.012, 0.018), brick_dark if k % 5 else stone)
+    b.box((0, 0, h + 0.02), (w + 0.07, d + 0.07, 0.07), stone, bevel=0.008)  # cornice
+    b.box((0, 0, h + 0.28), (w * 0.72, d * 0.7, 0.42), brick)  # stepped top floor
+    b.box((0, 0, h + 0.28), (w * 0.72 - 0.012, d * 0.7 - 0.012, 0.36), glaze)
+    b.box((0, 0, h + 0.5), (w * 0.76, d * 0.74, 0.04), stone)
+    b.box((-0.12, -0.04, h + 0.55), (0.14, 0.12, 0.08), lin("#9a9a94"))
+    water_tank(b, 0.12, 0.05, h + 0.52, 0.8)
+    b.box((0, -d / 2 - 0.01, 0.16), (0.26, 0.03, 0.2), lin("#ffd890"))  # lit shopfront
+    return b.finish("city_lit_apartment", BUDGET["city_lit_apartment"], 0.3)
+
+
+def city_crown_tower() -> bpy.types.Object:
+    """A limestone setback tower with a floodlit gold pyramid crown (the Municipal Building and the Woolworth-type towers
+    of the lower Manhattan skyline): three tiers with glazed strips between stone piers, a lantern, a gold pyramid
+    and a spire. The crown is a lamp: it glows at night. Plan 0.62 square."""
+    b = Builder()
+    stone = lin("#c8bca6")
+    stone_dark = lin("#9d927e")
+    glaze = lin("#3a5a72")
+    gold = lin("#ffc247")
+    tiers = [(0.0, 2.2, 0.31), (2.2, 3.5, 0.255), (3.5, 4.3, 0.2)]
+    for z0, z1, hw in tiers:
+        b.box((0, 0, (z0 + z1) / 2), (2 * hw, 2 * hw, z1 - z0), stone, bevel=0.006)
+        b.box((0, 0, (z0 + z1) / 2), (2 * hw + 0.004, 2 * hw - 0.07, z1 - z0 - 0.1), glaze)
+        b.box((0, 0, (z0 + z1) / 2), (2 * hw - 0.07, 2 * hw + 0.004, z1 - z0 - 0.1), glaze)
+        n = 6
+        for i in range(n + 1):
+            u = -hw + 2 * hw * i / n
+            for s in (-1, 1):
+                b.box((u, s * (hw + 0.004), (z0 + z1) / 2), (0.03, 0.014, z1 - z0 - 0.04), stone_dark)
+                b.box((s * (hw + 0.004), u, (z0 + z1) / 2), (0.014, 0.03, z1 - z0 - 0.04), stone_dark)
+        k = int((z1 - z0) / 0.3)
+        for j in range(1, k):
+            b.box((0, 0, z0 + (z1 - z0) * j / k), (2 * hw + 0.012, 2 * hw + 0.012, 0.014), stone)
+        b.box((0, 0, z1), (2 * hw + 0.05, 2 * hw + 0.05, 0.04), stone, bevel=0.008)
+    b.box((0, 0, 4.42), (0.34, 0.34, 0.24), stone, bevel=0.01)  # the lantern drum
+    b.box((0, 0, 4.42), (0.30, 0.30, 0.16), lin("#ffe9a8"))
+    frustum(b, 4.54, 5.35, 0.36, 0.36, 0.03, 0.03, gold)  # the pyramid
+    b.cylinder((0, 0, 5.3), (0, 0, 5.85), 0.02, 0.004, lin("#d9c9a0"), seg=5)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.cylinder((sx * 0.2, sy * 0.2, 4.3), (sx * 0.2, sy * 0.2, 4.55), 0.03, 0.006, gold, seg=4)
+    b.box((0, -0.318, 0.14), (0.3, 0.03, 0.22), lin("#ffd890"))  # lit entrance
+    return b.finish("city_crown_tower", BUDGET["city_crown_tower"], 0.3)
+
+
+def city_prism_tower() -> bpy.types.Object:
+    """A faceted glass tower with cut corners and a cyan-lit crown (the turquoise towers of the Financial District):
+    a chamfered shaft in two steps, steel bands, a glowing crown band and a mast. Plan 0.7 x 0.52."""
+    b = Builder()
+    glass = lin("#2a7f9e")
+    deep = lin("#184a60")
+    steel = lin("#a9b8c2")
+    glow = lin("#8ff3ff")
+    base = chamfered(0.35, 0.26, 0.09)
+    poly_prism(b, base, 0, base, 0.36, deep)
+    poly_prism(b, scaled(base, 1.02), 0.36, scaled(base, 1.02), 0.39, steel)
+    h1, h2 = 3.6, 4.7
+    poly_prism(b, scaled(base, 0.94), 0.39, scaled(base, 0.94), h1, glass)
+    z = 0.39
+    k = 0
+    while z < h1 - 0.3:
+        z += 0.34
+        k += 1
+        poly_prism(b, scaled(base, 0.955), z, scaled(base, 0.955), z + 0.02, steel if k % 3 else lin("#d8e0e5"))
+    poly_prism(b, scaled(base, 0.98), h1, scaled(base, 0.98), h1 + 0.04, steel)
+    poly_prism(b, scaled(base, 0.7), h1 + 0.04, scaled(base, 0.7), h2, glass)
+    z = h1 + 0.04
+    while z < h2 - 0.3:
+        z += 0.34
+        poly_prism(b, scaled(base, 0.715), z, scaled(base, 0.715), z + 0.02, steel)
+    poly_prism(b, scaled(base, 0.72), h2 - 0.22, scaled(base, 0.72), h2, glow)  # the lit crown band (a lamp)
+    poly_prism(b, scaled(base, 0.5), h2, scaled(base, 0.3), h2 + 0.3, lin("#5fb3d0"))
+    b.cylinder((0, 0, h2 + 0.3), (0, 0, h2 + 1.0), 0.016, 0.004, steel, seg=5)
+    b.box((0, -0.262, 0.13), (0.3, 0.03, 0.2), lin("#ffd890"))
+    return b.finish("city_prism_tower", BUDGET["city_prism_tower"], 0.25)
+
+
 CITY = {
     "city_skyscraper": city_skyscraper,
     "city_artdeco": city_artdeco,
@@ -718,6 +975,12 @@ CITY = {
     "city_stepped_tower": city_stepped_tower,
     "city_garage": city_garage,
     "city_townhouse_row": city_townhouse_row,
+    "city_curved_tower": city_curved_tower,
+    "city_round_tower": city_round_tower,
+    "city_oval_block": city_oval_block,
+    "city_lit_apartment": city_lit_apartment,
+    "city_crown_tower": city_crown_tower,
+    "city_prism_tower": city_prism_tower,
 }
 
 

@@ -211,10 +211,33 @@ export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: nu
   city_stepped_tower: { fill: 0.9, minAspect: 4, maxAspect: 5.2 },
   city_garage: { fill: 0.9, minAspect: 1.6, maxAspect: 2 },
   city_townhouse_row: { fill: 0.92, minAspect: 0.9, maxAspect: 1.2 },
+  city_curved_tower: { fill: 0.92, minAspect: 4.2, maxAspect: 6.2 },
+  city_round_tower: { fill: 0.9, minAspect: 4.5, maxAspect: 6.5 },
+  city_oval_block: { fill: 0.92, minAspect: 1.8, maxAspect: 2.6 },
+  city_lit_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.6 },
+  city_crown_tower: { fill: 0.88, minAspect: 4.8, maxAspect: 6.8 },
+  city_prism_tower: { fill: 0.9, minAspect: 5, maxAspect: 7 },
+};
+
+/**
+ * Living City at night: all nine variants are the modern lit towers of a real skyline (curved and round glass of La Défense,
+ * faceted turquoise glass, a floodlit gold crown, brick flats with warm windows), over the town houses, so no procedural box is drawn.
+ */
+const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
+  0: 'city_curved_tower',
+  1: 'city_brownstone',
+  2: 'city_lit_apartment',
+  3: 'city_shop',
+  4: 'city_prism_tower',
+  5: 'city_townhouse_row',
+  6: 'city_oval_block',
+  7: 'city_round_tower',
+  8: 'city_crown_tower',
 };
 
 /** Templates whose nine building variants are all authored models: none of the procedural boxes is ever drawn. */
 const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+  'living-city': LIVING_CITY_MODELS,
   'new-york-skyline': {
     ...BUILDING_VARIANT_MODELS,
     1: 'city_brownstone',

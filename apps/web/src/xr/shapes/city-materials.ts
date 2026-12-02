@@ -7,7 +7,7 @@
  *   multiview and color chunks.
  * - Spikes: additive, depth-write off, vertex colors fading toward the top of each needle (equalizer glow).
  */
-import { AdditiveBlending, Color, DataTexture, LinearFilter, MeshBasicMaterial, RedFormat, type IUniform } from 'three';
+import { AdditiveBlending, Color, DataTexture, LinearFilter, MeshBasicMaterial, RedFormat, Vector3, type IUniform } from 'three';
 import {
   BUILDING_ROOF_LIGHT,
   BUILDING_WALL_LIGHT,
@@ -22,14 +22,44 @@ const f = (v: number) => v.toFixed(4);
  * The light the glass of the buildings reflects: the colour of the aurora (set by the sky view, following the music) and
  * how hard the last beat hit. One shared object, read by every building material, so the windows pick up the sky live.
  */
-export const GLASS_LIGHT = { color: new Color('#5dffb4'), pulse: { value: 0 }, shine: { value: 0 } };
+export const GLASS_LIGHT = {
+  color: new Color('#5dffb4'),
+  /** 1 while an aurora sky hangs over the world (it tints the mirrored sky), 0 otherwise. */
+  aurora: { value: 0 },
+  pulse: { value: 0 },
+  shine: { value: 0 },
+  /**
+   * What the glass of a city really mirrors (set every frame by the weather view from the template's sky, the sun and
+   * the rain): where the sun is and its colour, the glow of the horizon and the zenith of the sky, how much sun is
+   * left behind the clouds (`sun`, 0..1), how wet the facades are (`wet`, 0..1: rain makes glass and stone shine), and
+   * how dark the evening is (`night`, 0..1: windows light up, the street glow shows in the lower floors).
+   */
+  sunDir: new Vector3(0.45, 0.8, 0.35).normalize(),
+  sunColor: new Color('#ffe2b0'),
+  horizon: new Color('#ff9a5a'),
+  zenith: new Color('#0d1a3a'),
+  sun: { value: 0.6 },
+  wet: { value: 0 },
+  night: { value: 0.85 },
+};
 const GLASS_COLOR_UNIFORM = { value: GLASS_LIGHT.color };
+const GLASS_SKY_UNIFORMS = {
+  uMwSunDir: { value: GLASS_LIGHT.sunDir },
+  uMwSunColor: { value: GLASS_LIGHT.sunColor },
+  uMwHorizon: { value: GLASS_LIGHT.horizon },
+  uMwZenith: { value: GLASS_LIGHT.zenith },
+  uMwSun: GLASS_LIGHT.sun,
+  uMwWet: GLASS_LIGHT.wet,
+  uMwNight: GLASS_LIGHT.night,
+  uMwAurora: GLASS_LIGHT.aurora,
+};
 
 export const WINDOW_VERTEX_HEAD = /* glsl */ `
 varying vec3 vMwLocal;
 varying vec3 vMwNormal;
 varying vec3 vMwSeed;
 varying float vMwHeight;
+varying float vMwFoot;
 varying vec3 vMwWorldPos;
 varying vec3 vMwWorldNormal;
 `;
@@ -46,6 +76,7 @@ export const WINDOW_VERTEX_BODY = /* glsl */ `
 vMwLocal = position * mwScale;
 vMwNormal = normal;
 vMwHeight = mwScale.y;
+vMwFoot = max(mwScale.x, mwScale.z);
 #ifdef USE_INSTANCING
   mat4 mwWorld = modelMatrix * instanceMatrix;
   vMwWorldNormal = normalize(mat3(mwWorld) * (normal / mwScale));
@@ -61,11 +92,20 @@ varying vec3 vMwLocal;
 varying vec3 vMwNormal;
 varying vec3 vMwSeed;
 varying float vMwHeight;
+varying float vMwFoot;
 varying vec3 vMwWorldPos;
 varying vec3 vMwWorldNormal;
 uniform vec3 uMwGlass;
 uniform float uMwPulse;
 uniform float uMwShine;
+uniform vec3 uMwSunDir;
+uniform vec3 uMwSunColor;
+uniform vec3 uMwHorizon;
+uniform vec3 uMwZenith;
+uniform float uMwSun;
+uniform float uMwWet;
+uniform float uMwNight;
+uniform float uMwAurora;
 float mwHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 `;
 
@@ -130,6 +170,7 @@ export function authoredBuildingMaterial(): MeshBasicMaterial {
     uniforms.uMwGlass = GLASS_COLOR_UNIFORM;
     uniforms.uMwPulse = GLASS_LIGHT.pulse;
     uniforms.uMwShine = GLASS_LIGHT.shine;
+    Object.assign(uniforms, GLASS_SKY_UNIFORMS);
     shader.vertexShader = WINDOW_VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', WINDOW_VERTEX_BODY);
     shader.fragmentShader =
       WINDOW_FRAGMENT_HEAD +
@@ -140,38 +181,67 @@ export function authoredBuildingMaterial(): MeshBasicMaterial {
 {
   vec3 base = diffuseColor.rgb;
   vec3 n = normalize(vMwWorldNormal);
-  vec3 sunDir = normalize(vec3(0.45, 0.8, 0.35));
-  float sun = max(dot(n, sunDir), 0.0);
+  vec3 sunDir = normalize(uMwSunDir);
+  float day = 1.0 - uMwNight;
+  float sun = max(dot(n, sunDir), 0.0) * uMwSun;
   float hemi = mix(0.5, 1.0, n.y * 0.5 + 0.5); // sky light from above, bounced street light from below
   float grime = 0.78 + 0.22 * smoothstep(0.0, 0.5, vMwLocal.y); // soot and shadow near the street
-  float shade = (0.42 * hemi + 0.62 * sun) * grime + 0.1;
+  // Day: sun and sky. Night: a dim blue sky light, and the warm glow of the street on the lower floors and facing walls.
+  float shade = ((0.42 * hemi + 0.62 * sun) * mix(1.0, 0.34, uMwNight)) * grime + 0.1 * mix(1.0, 0.5, uMwNight);
+  vec3 streetGlow = vec3(1.0, 0.56, 0.2) * uMwNight * (1.0 - smoothstep(0.0, 0.9, vMwLocal.y)) * (0.25 + 0.5 * (1.0 - abs(n.y)));
   // Models are smooth shaded: the facing axis must be one steady value per face, or the window cells flicker pixel by pixel.
   vec3 fnq = step(vec3(0.5), abs(vMwNormal)) * sign(vMwNormal);
   float roof = step(0.5, fnq.y);
   float lum = dot(base, vec3(0.299, 0.587, 0.114));
   float glass = step(1.1, base.b / max(base.r, 0.002)) * step(lum, 0.5) * (1.0 - roof);
-  float across = abs(fnq.x) > 0.5 ? vMwLocal.z : vMwLocal.x;
+  // Curved facades (round and bowed towers): the cell grid follows the arc (the angle of the normal times the radius).
+  float curved = smoothstep(0.1, 0.35, min(abs(vMwNormal.x), abs(vMwNormal.z)));
+  float flatAcross = abs(fnq.x) > 0.5 ? vMwLocal.z : vMwLocal.x;
+  float arcAcross = atan(vMwNormal.z, vMwNormal.x) * 0.5 * vMwFoot;
+  float across = mix(flatAcross, arcAcross, curved);
   vec2 cell = vec2(across, vMwLocal.y) / vec2(0.042, 0.052);
   vec2 id = floor(cell);
   vec2 g = fract(cell);
-  float inside = step(0.18, g.x) * step(g.x, 0.82) * step(0.2, g.y) * step(g.y, 0.8);
-  float h = mwHash(vec3(id, dot(fnq, vec3(1.0, 2.0, 3.0))) + vMwSeed * 7.31);
-  float lit = step(0.78 - uMwShine * 0.3, h) * inside * glass;
+  float inside = step(0.14, g.x) * step(g.x, 0.86) * step(0.16, g.y) * step(g.y, 0.84);
+  float h = mwHash(vec3(id, dot(vec3(sign(vMwNormal.x), 0.0, sign(vMwNormal.z)), vec3(1.0, 2.0, 3.0))) + vMwSeed * 7.31);
+  float h2 = mwHash(vec3(id.yx, vMwSeed.x * 3.7 + 1.3));
+  // Evening: about half of the glass is lit (offices cool white, flats warm), a few whole floors burn bright; by day a few.
+  float litShare = mix(0.1, 0.56, uMwNight) + uMwShine * 0.3;
+  float floorOn = step(0.7, mwHash(vec3(id.y, vMwSeed.xz * 5.1)));
+  float lit = step(1.0 - litShare, clamp(h + floorOn * 0.35 * uMwNight, 0.0, 1.0)) * inside * glass;
+  vec3 warm = vec3(1.0, 0.8, 0.46);
+  vec3 cool = vec3(0.78, 0.9, 1.0);
+  float warmth = 1.0 - smoothstep(1.7, 2.4, base.b / max(base.r, 0.002)); // blue curtain wall = offices (cool light), grey-teal glazing = flats (warm light)
+  vec3 litCol = mix(cool, warm, clamp(warmth * 0.9 + 0.1 * h2, 0.0, 1.0)) * (0.9 + 0.7 * h2) * (1.0 + 0.6 * uMwShine);
+  // Glass mirrors the sky (zenith to a glowing horizon), the sun with a hard glint, and the lit street below.
   vec3 mwV = normalize(cameraPosition - vMwWorldPos);
   vec3 mwR = reflect(-mwV, n);
   float fres = pow(1.0 - max(dot(n, mwV), 0.0), 3.0);
-  vec3 sky = mix(vec3(0.05, 0.08, 0.13), uMwGlass, smoothstep(-0.15, 0.85, mwR.y));
-  float glint = pow(max(dot(mwR, sunDir), 0.0), 18.0);
-  vec3 mirror = base * 0.5 + sky * (0.35 + 0.9 * fres) + vec3(1.0, 0.92, 0.75) * glint * 0.9;
-  vec3 body = base * shade;
-  body = mix(body, mix(body, mirror, 0.65), glass * inside);
-  body = mix(body, vec3(1.0, 0.82, 0.5) * (1.1 + 0.6 * uMwShine), lit);
+  float up = smoothstep(-0.05, 0.9, mwR.y);
+  vec3 sky = mix(uMwHorizon, uMwZenith, pow(up, 0.55));
+  sky = mix(sky, uMwGlass, uMwAurora * (0.35 + 0.15 * clamp(uMwPulse, 0.0, 1.0))); // the aurora, when there is one, tints it
+  float band = smoothstep(0.35, 0.0, abs(mwR.y - 0.08)); // the bright strip of the horizon the tall facades catch
+  sky += uMwHorizon * band * 0.55;
+  float down = smoothstep(0.0, -0.5, mwR.y);
+  sky = mix(sky, vec3(1.0, 0.6, 0.24) * (0.45 + 0.5 * sin(mwR.x * 23.0 + mwR.z * 17.0) * 0.5 + 0.25) * uMwNight + vec3(0.25, 0.3, 0.36) * day * 0.5, down);
+  float glint = pow(max(dot(mwR, sunDir), 0.0), mix(18.0, 60.0, 1.0 - uMwWet * 0.5)) * uMwSun;
+  float wet = uMwWet;
+  vec3 mirror = base * 0.35 + sky * (0.38 + 1.0 * fres + 0.35 * wet) + uMwSunColor * glint * (1.2 + wet);
+  vec3 body = base * shade + streetGlow * base;
+  body = mix(body, mix(body, mirror, 0.72 + 0.2 * wet), glass * inside);
+  // Wet stone and metal shine a little too, and the spandrels between the windows pick the sky at a grazing angle.
+  body += (1.0 - glass) * (1.0 - roof) * sky * fres * (0.12 + 0.35 * wet);
+  body = mix(body, litCol * (1.1 + 0.6 * uMwShine), lit);
+  // Floodlit crowns, lobbies and beacons (bright saturated surfaces) glow once the evening comes.
+  float sat = (max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))) / max(max(base.r, max(base.g, base.b)), 0.001);
+  float lamp = smoothstep(0.5, 0.62, lum) * step(0.3, sat) * (1.0 - glass);
+  body = mix(body, base * (1.1 + 1.5 * uMwNight + 0.5 * uMwShine), lamp);
   diffuseColor.rgb = body;
 }
 `,
       );
   };
-  material.customProgramCacheKey = () => 'mw-building-authored-v3';
+  material.customProgramCacheKey = () => 'mw-building-authored-v4';
   return material;
 }
 

@@ -101,8 +101,13 @@ describe('new-york-skyline featured template', () => {
     }
   });
 
-  it('Living City keeps its four old variants and only five authored ones', () => {
-    expect(Object.keys(buildingModelsOf('living-city'))).toHaveLength(5);
+  it('Living City draws all nine variants from the modern lit towers (no procedural box) and every file exists with a size', () => {
+    const models = buildingModelsOf('living-city');
+    expect(Object.keys(models)).toHaveLength(9);
+    for (const file of Object.values(models)) {
+      expect(existsSync(join(process.cwd(), 'public/models', `${file}.glb`)), file).toBe(true);
+      expect(AUTHORED_BUILDING_SIZE[file], file).toBeTruthy();
+    }
   });
 
   it('gives every authored building a real size: a share of its lot and the proportions of its model (no needle)', () => {
