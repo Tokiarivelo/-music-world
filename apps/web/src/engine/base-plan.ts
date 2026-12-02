@@ -6,8 +6,9 @@
  */
 import type { Template } from '@/templates/generated';
 import type { LandNorm } from './city';
+import type { PathSpec } from './road-paths';
 
-export const PLAN_IDS = ['ring', 'hamlet', 'districts', 'citadel', 'bastion', 'island'] as const;
+export const PLAN_IDS = ['ring', 'hamlet', 'districts', 'citadel', 'bastion', 'island', 'wheel', 'organic', 'spiral'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export type PlanDistrict = 'core' | 'mid' | 'edge';
@@ -42,8 +43,12 @@ export interface BasePlan {
   readonly land?: Partial<LandNorm>;
   /** Placement per band; without it the town keeps its three districts by distance. */
   readonly bands?: readonly PlanBand[];
-  /** `grid`: a lot faces its street; `radial`: it faces the centre (the keep), in rings. */
-  readonly orient: 'grid' | 'radial';
+  /** `grid`: a lot faces its street; `radial`: it faces the centre (the keep), in rings; `path`: it lines up with the nearest free road. */
+  readonly orient: 'grid' | 'radial' | 'path';
+  /** Roads that are not on the grid: rings, spokes, winding lanes, a spiral (`engine/road-paths.ts`). */
+  readonly paths?: PathSpec;
+  /** No grid streets or blocks are drawn: only the free roads (and the houses standing along them). */
+  readonly free?: boolean;
   readonly walls: readonly PlanWall[];
   /** Radius of the plinth of the keep (plate units); 0 = none. */
   readonly keep: number;
@@ -64,6 +69,7 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     orient: 'grid',
     walls: NONE,
     keep: 0,
+    paths: { lanes: 3, wobble: 0.04, half: 0.07 },
   },
   // Districts closed by two walls (inner town, outer ring of houses, farms outside), a gate where a street crosses.
   districts: {
@@ -89,6 +95,9 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     // Walls several times the height of a house, as the three walls of Paradis (Maria, Rose, Sina): the outer one is the tallest.
     walls: [{ at: 0.34, height: 1.4, thick: 0.22, tower: 3.6 }, { at: 0.66, height: 1.9, thick: 0.28, tower: 4.2 }, { at: 0.97, height: 2.5, thick: 0.36, tower: 5 }],
     keep: 1.1,
+    // Circular roads in each compartment, and avenues from the keep through a gate in every wall: no grid.
+    free: true,
+    paths: { rings: [0.2, 0.5, 0.82], spokes: 5, wobble: 0.01, half: 0.09 },
   },
   // A star fort: five points on the moat and on the wall, houses fan out from the centre.
   bastion: {
@@ -101,6 +110,8 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     orient: 'radial',
     walls: [{ at: 0.97, height: 0.46, thick: 0.15, tower: 2.2 }],
     keep: 0.7,
+    free: true,
+    paths: { rings: [0.3, 0.62], spokes: 5, wobble: 0.02, half: 0.08 },
   },
   // A town on an island: a wide lake round it, bridges on the main streets, the dense part near the shore.
   island: {
@@ -114,6 +125,49 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     orient: 'grid',
     walls: NONE,
     keep: 0,
+    paths: { rings: [0.72], wobble: 0.04, half: 0.08 },
+  },
+  // A wheel: ring roads and spokes round a central square, houses in rings; no grid but the central cross.
+  wheel: {
+    id: 'wheel',
+    keepEvery: 4,
+    lotWidth: 0.85,
+    town: 0.9,
+    river: { lobes: 2, amp: 0.2 },
+    bands: [{ upTo: 0.4, built: 0.85, district: 'core' }, { upTo: 0.75, built: 0.6, district: 'mid' }, { upTo: 1, built: 0.3, district: 'edge' }],
+    orient: 'radial',
+    walls: NONE,
+    keep: 0.6,
+    free: true,
+    paths: { rings: [0.28, 0.55, 0.85], spokes: 8, wobble: 0.015, half: 0.08 },
+  },
+  // A medieval town that grew: crooked lanes wander in from the edge, houses line up with the nearest one.
+  organic: {
+    id: 'organic',
+    keepEvery: 4,
+    lotWidth: 0.8,
+    town: 0.88,
+    river: { lobes: 4, amp: 0.8 },
+    bands: [{ upTo: 0.5, built: 0.8, district: 'mid' }, { upTo: 1, built: 0.45, district: 'edge' }],
+    orient: 'path',
+    walls: NONE,
+    keep: 0,
+    free: true,
+    paths: { lanes: 11, rings: [0.45], wobble: 0.09, half: 0.07 },
+  },
+  // A spiral town: one road winds from the middle out, houses stand along it.
+  spiral: {
+    id: 'spiral',
+    keepEvery: 4,
+    lotWidth: 0.85,
+    town: 0.9,
+    river: { lobes: 3, amp: 0.4 },
+    bands: [{ upTo: 0.5, built: 0.8, district: 'core' }, { upTo: 1, built: 0.5, district: 'mid' }],
+    orient: 'radial',
+    walls: NONE,
+    keep: 0.5,
+    free: true,
+    paths: { spiral: 2.4, spokes: 3, wobble: 0.02, half: 0.08 },
   },
 };
 

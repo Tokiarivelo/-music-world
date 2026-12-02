@@ -181,5 +181,11 @@
   "plan.bastion": "Star fort",
   "plan.bastion.hint": "Five-pointed moat and wall, houses fanning out from the centre.",
   "plan.island": "Island town",
-  "plan.island.hint": "A town on an island in a wide lake, reached by bridges."
+  "plan.island.hint": "A town on an island in a wide lake, reached by bridges.",
+  "plan.wheel": "Wheel town",
+  "plan.wheel.hint": "Ring roads and spokes round a central square, houses in rings.",
+  "plan.organic": "Grown town",
+  "plan.organic.hint": "Crooked lanes wander in from the edge; houses line up with them.",
+  "plan.spiral": "Spiral town",
+  "plan.spiral.hint": "One road winds from the middle out, houses stand along it."
 }

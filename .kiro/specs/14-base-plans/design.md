@@ -56,3 +56,9 @@
 - `MiniatureCarousel` takes `list`: the 3D preview with previous / next on the left, a scrolling vertical list of every item on the right (the current one highlighted and kept in view). `WorldPlanPicker` uses it for both choices and stacks them; the dots remain for the plain carousel.
 - Citadel walls are 1.4 / 1.9 / 2.5 plate units high (houses are about 0.3 to 1), thick 0.22 / 0.28 / 0.36, towers further apart; same segment counts, so the triangle budget is unchanged.
 
+
+## As built (phase 7: free roads)
+
+- `BasePlan.paths` (`PathSpec`: rings as shares of the built radius, spokes, lanes, spiral, wobble) and `BasePlan.free`. `buildPaths` gives `RoadPath` polylines; `nearestPath` measures from the road edge. A free plan sets `City.streets = []` and draws no blocks: only the roads. Non-free plans (hamlet, island) keep the grid and add a lane or a shore road.
+- Walls: `onStreet` also tests the paths, so a wall has a gate where a road crosses. A metro line (grid plans only) through a wall taller than the train runs through a stone tunnel (`tunnels` in `wall-geometry.ts`).
+- Gap: traffic, lamps, metro stations and the walk map read `City.streets`; a free plan has none of them yet.

@@ -24,6 +24,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 2. Last session (2026-12-02, Claude Code, `phase-L04-plan-list-and-walls`, spec 14 phase 4)
 
+- Phase 7 (`phase-L08-road-shapes`): free roads (rings, spokes, lanes, spiral) in `engine/road-paths.ts`; citadel and bastion now circular with gates; new plans wheel, organic, spiral; free plans have no traffic, lamps or metro yet. Metro tunnels under tall walls; train cars fixed (loop index shadowed the scale); picker writes ?template= and ?plan=.
 - Owner asked for a vertical right-hand list in the player's picker (long lists were tiring to step through) and taller citadel walls (Attack on Titan references). Done: `MiniatureCarousel list`, citadel walls 1.4 / 1.9 / 2.5. Not seen in a browser yet.
 - Phase 3 (before): 
 - Owner asked for two separate choices: the world (New York, village…) and the ground plan its objects stand on; no plan chosen = the world's own. `withPlan(template, plan|null)` (`engine/base-plan.ts`); `useTemplateChoice` carries `plan` / `selectPlan`.

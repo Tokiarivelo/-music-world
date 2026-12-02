@@ -319,7 +319,10 @@
                 "districts",
                 "citadel",
                 "bastion",
-                "island"
+                "island",
+                "wheel",
+                "organic",
+                "spiral"
               ],
               "type": "string"
             },

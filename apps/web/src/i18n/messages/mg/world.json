@@ -181,5 +181,11 @@
   "plan.bastion": "Fort kintana",
   "plan.bastion.hint": "Lavaka sy manda lima zoro, trano miparitaka avy eo afovoany.",
   "plan.island": "Tanàna nosy",
-  "plan.island.hint": "Tanàna eo amin’ny nosy ao anaty farihy lehibe, misy tetezana."
+  "plan.island.hint": "Tanàna eo amin’ny nosy ao anaty farihy lehibe, misy tetezana.",
+  "plan.wheel": "Tanàna kodiarana",
+  "plan.wheel.hint": "Lalana boribory sy tara-dalana manodidina kianja afovoany.",
+  "plan.organic": "Tanàna niforona",
+  "plan.organic.hint": "Lalan-kely miolakolaka avy any an-jorony, mifanaraka amin’izany ny trano.",
+  "plan.spiral": "Tanàna miolakolaka",
+  "plan.spiral.hint": "Lalana iray miolakolaka avy any afovoany, mivelona eo amboniny ny trano."
 }

@@ -13,6 +13,7 @@ import { PLATE_INSET } from './constants';
 import { planOf, type BasePlan, type PlanId } from './base-plan';
 import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
+import { buildPaths, nearestPath, type RoadPath } from './road-paths';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
 import type { ShapeKind, WorldTemplate } from './types';
 
@@ -339,6 +340,10 @@ export interface City {
   readonly walls: readonly CityWall[];
   /** Radius of the plinth of the keep at the centre; 0 = none. */
   readonly keep: number;
+  /** Roads off the grid: rings, spokes, lanes, a spiral (`engine/road-paths.ts`); none for the plain ring. */
+  readonly paths: readonly RoadPath[];
+  /** True when the plan draws no grid streets or blocks: `streets` is empty and the free `paths` are the roads. */
+  readonly free: boolean;
 }
 
 /** A wall ring: radius `radius` at the angle zero, wobbling with the same lobes as the river so a star moat has a star wall. */
@@ -358,7 +363,8 @@ export function wallRadius(wall: CityWall, a: number): number {
 }
 
 /** Is `(x, z)` on the asphalt of a street (plus `margin`)? A wall leaves a gate there. */
-export function onStreet(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'>, x: number, z: number, margin = 0): boolean {
+export function onStreet(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'> & { readonly paths?: readonly RoadPath[] }, x: number, z: number, margin = 0): boolean {
+  if (city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < margin) return true;
   return city.streets.some((s) => (s.axis === 'x' ? Math.abs(z - s.at) < city.streetHalf + margin : Math.abs(x - s.at) < city.avenueHalf + margin));
 }
 
@@ -609,6 +615,8 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const built = planned && river ? limit * plan.town : limit;
   const walls: CityWall[] = !planned || !river ? [] : plan.walls.map((w) => ({ radius: w.at * built, amp: w.at * river.amp, lobes: river.lobes, phase: river.phase, height: w.height, thick: w.thick, tower: w.tower }));
   const keep = planned ? plan.keep : 0;
+  const paths: RoadPath[] = planned ? buildPaths(plan.paths, built, keep, seed) : [];
+  const free = planned && !!plan.free;
   const nearWall = (x: number, z: number): boolean => {
     const a = Math.atan2(z, x);
     const r = Math.hypot(x, z);
@@ -777,6 +785,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           if (wet(x, z, 0.35)) continue;
           if (keep > 0 && Math.hypot(x, z) < keep + 0.3) continue; // the plinth of the keep
           if (walls.length > 0 && nearWall(x, z)) continue; // a wall is not built over
+          if (paths.length > 0 && nearestPath(paths, x, z).edge < 0.22) continue; // nor over a road
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
           const band = planned && plan.bands ? (plan.bands.find((b) => Math.hypot(x, z) / built <= b.upTo) ?? plan.bands[plan.bands.length - 1]!) : null;
@@ -816,11 +825,12 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const flip = cellRng() < 0.5 ? Math.PI : 0;
           const radial = planned && plan.orient === 'radial';
           // A radial plan turns every house toward the centre (the keep), so the houses stand in rings; a grid plan turns them toward their street.
-          const yaw = radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
+          const alongPath = planned && plan.orient === 'path';
+          const yaw = alongPath ? nearestPath(paths, x + jx, z + jz).angle + flip + (cellRng() - 0.5) * 0.2 : radial ? Math.atan2(-(x + jx), -(z + jz)) + (cellRng() - 0.5) * 0.18 : (faceX ? Math.PI / 2 : 0) + flip + (cellRng() - 0.5) * 0.12;
           const px0 = x0 + innerX + offX[a]!;
           const pz0 = z0 + innerZ + offZ[b]!;
           const gate = a === 0 ? 0 : a === cellsX - 1 ? 1 : b === 0 ? 2 : 3;
-          lots.push(radial ? { x: x + jx, z: z + jz, yaw, district, variant, key: ragged } : { x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
+          lots.push(radial || alongPath || free ? { x: x + jx, z: z + jz, yaw, district, variant, key: ragged } : { x: x + jx, z: z + jz, yaw, district, variant, key: ragged, plot: { x0: px0, x1: px0 + w, z0: pz0, z1: pz0 + d }, gate });
         }
       }
     }
@@ -886,7 +896,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   roadside.sort((p, q) => p.key - q.key);
 
-  const city: City = { half, streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half, plan: plan.id, built, walls, keep };
+  const city: City = { half, streets: free ? [] : streets, streetHalf, avenueHalf, sidewalk: sidewalkW, land: landNorm ?? { river: 1, mountainR: 1, mountainH: 1 }, propScale: norm?.props ?? 1, transitScale: norm?.transit ?? 1, rail: DEFAULT_RAIL, blocks, zoo, funfair, lakes, bridges: styleBridges(bridges, theme), river, limit, lots, gardens, monuments, roadside, lights, maxRadius: half, bridgeSpec: bridgeSpecOf(streetHalf, norm?.bridge), reach: river ? Math.max(half, river.radius + river.amp + river.halfWidth + BEACH_WIDTH + 1) : half, plan: plan.id, built, walls, keep, paths, free };
   cache.set(key, city);
   return city;
 }
