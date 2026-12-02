@@ -417,3 +417,9 @@ repository:
 - Tasks 4.1, 4.2, 4.4, 4.5, 4.6 of `13-authored-models`, one commit each; 4.3 stays a human Quest check. The conversion is tested against a real Blender in bubblewrap (skipped when absent), including a garbage file and a timeout.
 - Steering: `env.md` (`BLENDER_BIN`, `BLENDER_TIMEOUT_SECONDS`), `tech.md` (Blender external, licence test), `api-specs.md` (formats).
 
+
+## 2026-12-02 — spec 14 base plans
+
+- New spec `14-base-plans`: tasks 1.1 to 1.7, one commit each. Placement (lots, gardens, monuments) is regenerated per plan, as the owner asked mid-task; requirement 10 and the task 1.1 scope were extended in the spec first.
+- Checked with a top-view plot of `buildCity` for each plan (matplotlib from a vitest dump), which showed the island was too small and led to `town` 0.78.
+- Steering: skill `world-base` gained the plan row.

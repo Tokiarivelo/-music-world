@@ -132,3 +132,10 @@ def test_generators_roads_and_rail_are_bounded() -> None:
         WorldTemplate.model_validate(minimal(generators={"rail": {"gauge": 1}}))
     with pytest.raises(ValidationError):
         WorldTemplate.model_validate(minimal(generators={"roads": {"pitch": 0}}))
+
+
+def test_generators_plan_accepts_known_ids_only() -> None:
+    ok = WorldTemplate.model_validate(minimal(generators={"plan": "citadel"}))
+    assert ok.generators is not None and ok.generators.plan == "citadel"
+    with pytest.raises(ValidationError):
+        WorldTemplate.model_validate(minimal(generators={"plan": "star-wars"}))

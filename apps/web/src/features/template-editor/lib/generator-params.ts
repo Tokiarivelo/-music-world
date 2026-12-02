@@ -25,7 +25,7 @@ export function bridgeParamDefs(templateId: string): ParamDef[] {
 }
 
 type Generators = NonNullable<Template['generators']>;
-export type GeneratorGroup = keyof Generators;
+export type GeneratorGroup = Exclude<keyof Generators, 'plan'>;
 
 const LAND_BOUNDS = {
   river: [0.5, 10, 0.1],
@@ -70,6 +70,12 @@ export function railParamDefs(): ParamDef[] {
 export function withGeneratorValues(current: Template['generators'], group: GeneratorGroup, defs: readonly ParamDef[], values: ParamValues): Template['generators'] {
   const set = pruneParams(defs, values);
   const full = Object.fromEntries(defs.map((d) => [d.name, set[d.name] ?? null]));
-  const next = { bridge: current?.bridge ?? null, land: current?.land ?? null, roads: current?.roads ?? null, rail: current?.rail ?? null, [group]: Object.keys(set).length ? full : null } as Generators;
+  const next = { bridge: current?.bridge ?? null, land: current?.land ?? null, roads: current?.roads ?? null, rail: current?.rail ?? null, plan: current?.plan ?? null, [group]: Object.keys(set).length ? full : null } as Generators;
+  return Object.values(next).some(Boolean) ? next : null;
+}
+
+/** `generators` with the base plan set (`ring` or none clears it); null when nothing is set. */
+export function withPlan(current: Template['generators'], plan: Generators['plan']): Template['generators'] {
+  const next = { bridge: current?.bridge ?? null, land: current?.land ?? null, roads: current?.roads ?? null, rail: current?.rail ?? null, plan: plan && plan !== 'ring' ? plan : null } as Generators;
   return Object.values(next).some(Boolean) ? next : null;
 }

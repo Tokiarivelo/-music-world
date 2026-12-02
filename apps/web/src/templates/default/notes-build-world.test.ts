@@ -23,7 +23,7 @@ function everyNote(): EngineAnalysis {
 }
 
 describe('the notes build the world, as in Living City', () => {
-  for (const file of ['rustic-village.json', 'haunted-hollow.json', 'enchanted-realm.json', 'living-city.json']) {
+  for (const file of ['rustic-village.json', 'haunted-hollow.json', 'enchanted-realm.json', 'living-city.json', 'meadow-hamlet.json', 'walled-districts.json', 'hill-citadel.json', 'star-bastion.json', 'lake-isle.json']) {
     const template = load(file);
     it(`${file}: nothing but vegetation and clouds stands before the first note`, () => {
       const plan = buildSpawnPlan(demo, template, 1);
