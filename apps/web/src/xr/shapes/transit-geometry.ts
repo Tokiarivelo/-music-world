@@ -4,7 +4,7 @@
  * and a gondola cabin. Trains and cabins are built around their own origin and moved by the view.
  */
 import { BufferGeometry, Color } from 'three';
-import { CABIN_DROP, CAR_LENGTH, METRO_HALF_WIDTH, STATION_LENGTH, TRAIN_CARS, cablePoint, type CableCar, type RailLine } from '@/engine/transit';
+import { CABIN_DROP, CAR_LENGTH, METRO_HALF_WIDTH, STATION_LENGTH, TRAIN_CARS, cablePoint, loopFrame, loopVertex, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { DEFAULT_RAIL, type RailSpec } from '@/engine/city';
 import { Builder, pyramid, ribbon, slab } from './ground-builder';
 
@@ -67,10 +67,116 @@ export function tieMatrices(line: RailLine, rail: RailSpec, scale: number): Arra
   return out;
 }
 
+// ---- loop line (a closed polyline: ribbons instead of axis-aligned boxes) --------------------------------------------
+
+interface LoopSample {
+  readonly x: number;
+  readonly z: number;
+  /** Unit normal times the miter factor: `position + normal * offset` keeps both edges of a bend joined. */
+  readonly nx: number;
+  readonly nz: number;
+}
+
+/** Points along the loop from arc `s0` to `s1` (> s0, may run past the seam): both ends and every vertex between. */
+function loopSamples(loop: LoopLine, s0: number, s1: number): LoopSample[] {
+  const n = loop.pts.length - 1;
+  const stops: Array<{ arc: number; vertex: number }> = [{ arc: s0, vertex: -1 }];
+  for (let m = 0; m <= Math.ceil(s1 / loop.length); m += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const arc = loop.cum[j]! + m * loop.length;
+      if (arc > s0 + 1e-9 && arc < s1 - 1e-9) stops.push({ arc, vertex: j });
+    }
+  }
+  stops.sort((a, b) => a.arc - b.arc);
+  stops.push({ arc: s1, vertex: -1 });
+  return stops.map(({ arc, vertex }) => {
+    const f = vertex >= 0 ? { ...loopVertex(loop, vertex) } : { ...loopFrame(loop, arc), miter: 1 };
+    return { x: f.x, z: f.z, nx: -Math.sin(f.angle) * f.miter, nz: Math.cos(f.angle) * f.miter };
+  });
+}
+
+/** A horizontal ribbon along the loop between two offsets, at height `y`. */
+function loopTop(b: Builder, pts: readonly LoopSample[], off0: number, off1: number, y: number, c: Color): void {
+  for (let i = 1; i < pts.length; i += 1) {
+    const a = pts[i - 1]!;
+    const e = pts[i]!;
+    b.quad([[a.x + a.nx * off0 * K, y * K, a.z + a.nz * off0 * K], [a.x + a.nx * off1 * K, y * K, a.z + a.nz * off1 * K], [e.x + e.nx * off1 * K, y * K, e.z + e.nz * off1 * K], [e.x + e.nx * off0 * K, y * K, e.z + e.nz * off0 * K]], c);
+  }
+}
+
+/** A vertical wall along the loop at one offset, from `y0` to `y1`. */
+function loopSide(b: Builder, pts: readonly LoopSample[], off: number, y0: number, y1: number, c: Color): void {
+  for (let i = 1; i < pts.length; i += 1) {
+    const a = pts[i - 1]!;
+    const e = pts[i]!;
+    b.quad([[a.x + a.nx * off * K, y0 * K, a.z + a.nz * off * K], [e.x + e.nx * off * K, y0 * K, e.z + e.nz * off * K], [e.x + e.nx * off * K, y1 * K, e.z + e.nz * off * K], [a.x + a.nx * off * K, y1 * K, a.z + a.nz * off * K]], c);
+  }
+}
+
+/** A box along the loop: top, underside and both sides. */
+function loopBox(b: Builder, loop: LoopLine, s0: number, s1: number, off0: number, off1: number, y0: number, y1: number, c: Color): void {
+  const pts = loopSamples(loop, s0, s1);
+  loopTop(b, pts, off0, off1, y1, c);
+  loopTop(b, pts, off0, off1, y0, c);
+  loopSide(b, pts, off0, y0, y1, c);
+  loopSide(b, pts, off1, y0, y1, c);
+}
+
+/** Sleepers of a loop as instance placements (`yaw` turns them to lie across the track). */
+export function loopTieMatrices(loop: LoopLine, rail: RailSpec, scale: number): Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number }> {
+  const spacing = Math.max(rail.tieSpacing, loop.length / MAX_TIES_PER_LINE);
+  const across = 2 * (rail.gauge + 0.015) * scale;
+  const out: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw: number }> = [];
+  for (let s = 0.03; s < loop.length - 0.02; s += spacing) {
+    const f = loopFrame(loop, s);
+    out.push({ x: f.x, y: (loop.height + 0.007) * scale, z: f.z, sx: 0.018, sy: 0.004 * scale, sz: across, yaw: -f.angle });
+  }
+  return out;
+}
+
+function buildLoop(b: Builder, loop: LoopLine, rail: RailSpec, ties: boolean): void {
+  const h = loop.height;
+  const all = loopSamples(loop, 0, loop.length);
+  const HALF = METRO_HALF_WIDTH;
+  loopBox(b, loop, 0, loop.length, -HALF, HALF, h - DECK_THICK, h, CONCRETE); // the deck
+  for (const side of [-1, 1]) {
+    loopSide(b, all, side * HALF, h, h + 0.03, CONCRETE_DARK); // outer parapet
+    loopSide(b, all, side * (HALF - 0.012), h, h + 0.03, CONCRETE_DARK); // inner parapet
+    loopTop(b, all, side * (HALF - 0.012), side * HALF, h + 0.03, CONCRETE_DARK);
+    loopTop(b, all, side * rail.gauge - 0.004, side * rail.gauge + 0.004, h + 0.008, RAIL); // the two rails
+  }
+  loopTop(b, all, -(rail.gauge + 0.02), rail.gauge + 0.02, h + 0.007, BALLAST);
+  if (ties) for (let s = 0.03; s < loop.length - 0.02; s += rail.tieSpacing) loopBox(b, loop, s - 0.009, s + 0.009, -(rail.gauge + 0.015), rail.gauge + 0.015, h + 0.007, h + 0.011, SLEEPER);
+  for (const off of [-0.035, 0.035]) loopBox(b, loop, 0, loop.length, off - 0.009, off + 0.009, h - DECK_THICK - 0.03, h - DECK_THICK, GIRDER); // girders
+  for (const s of loop.pillars) {
+    const f = loopFrame(loop, s);
+    const nx = -Math.sin(f.angle);
+    const nz = Math.cos(f.angle);
+    for (const side of [-1, 1]) b.box(f.x + nx * side * 0.1 * K, f.z + nz * side * 0.1 * K, 0.022 * K, 0.022 * K, 0, (h - DECK_THICK) * K, CONCRETE_DARK);
+    loopBox(b, loop, s - 0.035, s + 0.035, -0.125, 0.125, h - DECK_THICK - 0.03, h - DECK_THICK, CONCRETE); // the cap beam
+  }
+  for (const s of loop.stations) {
+    const half = (STATION_LENGTH * K) / 2;
+    loopBox(b, loop, s - half, s + half, -0.13, 0.13, h - DECK_THICK, h, CONCRETE); // wider platform deck
+    loopBox(b, loop, s - half, s + half, -0.13, 0.13, h + 0.14, h + 0.16, LINE_COLOR[loop.id]); // canopy in the colour of the line
+    const platform = loopSamples(loop, s - half, s + half);
+    loopTop(b, platform, -0.13, 0.13, h + 0.004, PAVING);
+    for (const side of [-1, 1]) loopTop(b, platform, side * 0.112 - 0.008, side * 0.112 + 0.008, h + 0.0065, YELLOW); // yellow safety lines
+    for (const end of [-1, 1]) {
+      const f = loopFrame(loop, s + end * (half - 0.03));
+      const nx = -Math.sin(f.angle);
+      const nz = Math.cos(f.angle);
+      for (const side of [-1, 1]) b.box(f.x + nx * side * 0.12 * K, f.z + nz * side * 0.12 * K, 0.006 * K, 0.006 * K, h * K, (h + 0.14) * K, ROOF); // canopy posts
+      for (const side of [-1, 1]) b.box(f.x + nx * side * 0.1 * K, f.z + nz * side * 0.1 * K, 0.022 * K, 0.022 * K, 0, (h - DECK_THICK) * K, CONCRETE_DARK); // station supports
+    }
+  }
+}
+
 /** The metro viaducts and stations, and the cable car pylons, cables and stations: one static geometry. */
-export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1, rail: RailSpec = DEFAULT_RAIL, ties = true): BufferGeometry {
+export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar | null, scale = 1, rail: RailSpec = DEFAULT_RAIL, ties = true, loops: readonly LoopLine[] = []): BufferGeometry {
   K = scale;
   const b = new Builder({ gain: 1, tint: new Color('#ffffff'), tintAmount: 0 });
+  for (const loop of loops) buildLoop(b, loop, rail, ties);
   for (const line of lines) {
     const h = line.height;
     box(b, line, line.from, line.to, -METRO_HALF_WIDTH, METRO_HALF_WIDTH, h - DECK_THICK, h, CONCRETE); // the deck
