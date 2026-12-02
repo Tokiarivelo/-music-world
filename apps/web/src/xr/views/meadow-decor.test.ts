@@ -20,6 +20,9 @@ describe('MeadowDecorView (7.webp scenery enhancement)', () => {
     expect(rocks.isInstancedMesh).toBe(true);
     expect(flowers.count).toBeGreaterThan(500);
     expect(rocks.count).toBeGreaterThan(50);
+    // vertexColors without a colour attribute draws black
+    expect(rocks.geometry.hasAttribute('color')).toBe(true);
+    expect(flowers.geometry.hasAttribute('color')).toBe(true);
 
     // Updates time without error
     expect(() => view.update({ t: 1.5, notesOnStaff: [], fallingNotes: [], structures: [], lightArcs: [] } as unknown as WorldState)).not.toThrow();

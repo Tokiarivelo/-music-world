@@ -54,6 +54,8 @@ export interface WalkBounds {
   half: number;
   /** Dome world: the walker stays inside a circle (`DOME_WALK_RATIO` of the half width) and starts at the centre. */
   dome?: boolean;
+  /** Metres south of the plate centre where the walk starts (default 30, 0 in a dome): a plan with a keep starts beside it, not on it. */
+  startDz?: number;
 }
 
 /** Share of the half width the walker may reach inside the dome. */
@@ -64,7 +66,7 @@ export const WALKER_RADIUS_M = 0.4;
 
 export function startPose(
   bounds: WalkBounds,
-  startZ = bounds.dome ? bounds.cz : bounds.cz + 30,
+  startZ = bounds.cz + (bounds.startDz ?? (bounds.dome ? 0 : 30)),
 ): WalkPose {
   return { x: bounds.cx, z: startZ, yaw: 0, pitch: 0 };
 }
@@ -172,16 +174,17 @@ export function walk(
 }
 
 /** Camera position and the point it looks at, for `camera.position` and `camera.lookAt`. */
-export function walkCamera(pose: WalkPose): {
+/** `lift`: height of the ground under the walker (a bridge deck), metres. */
+export function walkCamera(pose: WalkPose, lift = 0): {
   eye: { x: number; y: number; z: number };
   at: { x: number; y: number; z: number };
 } {
   const cosP = Math.cos(pose.pitch);
   return {
-    eye: { x: pose.x, y: EYE_HEIGHT_M, z: pose.z },
+    eye: { x: pose.x, y: lift + EYE_HEIGHT_M, z: pose.z },
     at: {
       x: pose.x - Math.sin(pose.yaw) * cosP,
-      y: EYE_HEIGHT_M + Math.sin(pose.pitch),
+      y: lift + EYE_HEIGHT_M + Math.sin(pose.pitch),
       z: pose.z - Math.cos(pose.yaw) * cosP,
     },
   };

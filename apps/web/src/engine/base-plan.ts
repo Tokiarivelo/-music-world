@@ -93,7 +93,7 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     bands: [{ upTo: 0.34, built: 0.9, district: 'core' }, { upTo: 0.66, built: 0.7, district: 'mid' }, { upTo: 1, built: 0.36, district: 'edge' }],
     orient: 'radial',
     // Walls several times the height of a house, as the three walls of Paradis (Maria, Rose, Sina): the outer one is the tallest.
-    walls: [{ at: 0.34, height: 1.4, thick: 0.22, tower: 3.6 }, { at: 0.66, height: 1.9, thick: 0.28, tower: 4.2 }, { at: 0.97, height: 2.5, thick: 0.36, tower: 5 }],
+    walls: [{ at: 0.34, height: 2.2, thick: 0.22, tower: 3.6 }, { at: 0.66, height: 3, thick: 0.28, tower: 4.2 }, { at: 0.97, height: 4, thick: 0.36, tower: 5 }],
     keep: 1.1,
     // Circular roads in each compartment, and avenues from the keep through a gate in every wall: no grid.
     free: true,
