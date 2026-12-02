@@ -50,4 +50,4 @@ One task = one commit (`14-base-plans: <n> <summary>`). One phase = one branch, 
 ## Phase 5: address parameters and transit under a plan
 
 - [x] 5.1 The player's picker writes `?template=` and `?plan=` into the address when applied (`features/player/lib/choice-url.ts`)
-- [ ] 5.2 Kiroween + citadel: trains seen without a viaduct. Not reproduced: the data holds the viaduct (about 150k vertices, 6 lines); the cable car is dropped by a thinned plan (`cableCar` needs 8 street lines). Needs a screenshot or a Quest check
+- [x] 5.2 Metro trains floating above the track: the loop index `k` shadowed the city transit scale in `transit-view.ts`, so the cars got a height and size of 0, 1 and 2 times; renamed to `part`
