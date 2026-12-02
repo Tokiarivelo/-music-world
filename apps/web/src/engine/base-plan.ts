@@ -69,7 +69,7 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     orient: 'grid',
     walls: NONE,
     keep: 0,
-    paths: { lanes: 3, wobble: 0.04, half: 0.07 },
+    paths: { lanes: 6, rings: [0.55], wobble: 0.05, half: 0.07 },
   },
   // Districts closed by two walls (inner town, outer ring of houses, farms outside), a gate where a street crosses.
   districts: {
@@ -125,7 +125,7 @@ export const BASE_PLANS: Readonly<Record<PlanId, BasePlan>> = {
     orient: 'grid',
     walls: NONE,
     keep: 0,
-    paths: { rings: [0.72], wobble: 0.04, half: 0.08 },
+    paths: { rings: [0.35, 0.72], lanes: 4, wobble: 0.05, half: 0.08 },
   },
   // A wheel: ring roads and spokes round a central square, houses in rings; no grid but the central cross.
   wheel: {

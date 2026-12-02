@@ -20,14 +20,11 @@ have roads as polylines (`engine/road-paths.ts`), land under them, lamps, ring t
 
 ## Remaining work (same ids as `tasks.md` phase 8)
 
-Done in phase L13: 8.1, 8.2 (plans seen in the browser), 8.5 (`loopTunnels`), 8.6 (unbuilt bridges), 8.8 (the pale
+Done in phases L13 and L15: 8.3 (cars on spokes, signals at ring × spoke crossings), 8.4 (winding lanes and rings on hamlet and island), 8.7 (authored houses on plans), 8.1, 8.2 (plans seen in the browser), 8.5 (`loopTunnels`), 8.6 (unbuilt bridges), 8.8 (the pale
 views were the fog: `viewDistanceScale` in `scale.ts`).
 
 | Id | Task | Notes |
 |---|---|---|
-| 8.3 | Crossing rule on free roads, then traffic lights | No vehicle runs on the spokes, so nothing crosses: open question 18. |
-| 8.4 | Slightly curved streets on grid plans (hamlet, island) | Open question 19; design first. |
-| 8.7 | Non-box houses | Blender models (skill `blender-3d-models`); open question 20. |
 | 8.9 | Quest check (human) | Plans, loop, walk ground, loop tunnels, fog in Explore/City, perf. |
 
 ## How to look at a plan in a browser (headless, no GPU)

@@ -135,3 +135,51 @@ export function nearestPath(paths: readonly RoadPath[], x: number, z: number): {
 
 /** Is `(x, z)` on a path (plus `margin`)? */
 export const onPath = (paths: readonly RoadPath[], x: number, z: number, margin = 0): boolean => paths.length > 0 && nearestPath(paths, x, z).edge < margin;
+
+/** Where a ring road and a spoke meet: the only crossings of free plans that carry traffic (`traffic.ts`, `City.lights`). */
+export interface PathCrossing {
+  readonly x: number;
+  readonly z: number;
+  /** Unit tangent of the ring there, in the direction its cars drive. */
+  readonly tx: number;
+  readonly tz: number;
+  /** Unit tangent of the spoke there, pointing outward (away from the keep). */
+  readonly sx: number;
+  readonly sz: number;
+  readonly ring: number;
+  readonly spoke: number;
+  /** `|sin|` of the angle between the two roads (1 = square). */
+  readonly sin: number;
+}
+
+/** Every ring × spoke crossing, by index into `paths`. Pure; the segments of both roads are short, so each pair meets at most once per segment pair. */
+export function pathCrossings(paths: readonly RoadPath[]): PathCrossing[] {
+  const out: PathCrossing[] = [];
+  paths.forEach((ring, ri) => {
+    if (ring.kind !== 'ring') return;
+    paths.forEach((spoke, si) => {
+      if (spoke.kind !== 'spoke') return;
+      for (let i = 1; i < ring.pts.length; i += 1) {
+        const [ax, az] = ring.pts[i - 1]!;
+        const [bx, bz] = ring.pts[i]!;
+        const rx = bx - ax;
+        const rz = bz - az;
+        for (let j = 1; j < spoke.pts.length; j += 1) {
+          const [cx, cz] = spoke.pts[j - 1]!;
+          const [dx, dz] = spoke.pts[j]!;
+          const ux = dx - cx;
+          const uz = dz - cz;
+          const den = rx * uz - rz * ux;
+          if (Math.abs(den) < 1e-9) continue;
+          const t = ((cx - ax) * uz - (cz - az) * ux) / den;
+          const u = ((cx - ax) * rz - (cz - az) * rx) / den;
+          if (t < 0 || t >= 1 || u < 0 || u >= 1) continue;
+          const rl = Math.hypot(rx, rz) || 1;
+          const ul = Math.hypot(ux, uz) || 1;
+          out.push({ x: ax + rx * t, z: az + rz * t, tx: rx / rl, tz: rz / rl, sx: ux / ul, sz: uz / ul, ring: ri, spoke: si, sin: Math.abs(rx * uz - rz * ux) / (rl * ul) });
+        }
+      }
+    });
+  });
+  return out;
+}

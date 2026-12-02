@@ -13,7 +13,7 @@ import { PLATE_INSET } from './constants';
 import { planOf, type BasePlan, type PlanId } from './base-plan';
 import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
-import { buildPaths, nearestPath, type RoadPath } from './road-paths';
+import { buildPaths, nearestPath, pathCrossings, type RoadPath } from './road-paths';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
 import type { ShapeKind, WorldTemplate } from './types';
 
@@ -893,6 +893,25 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     }
   }
 
+  // Free plans: a signal at every ring × spoke crossing (the only crossings with traffic), four poles on a frame turned to the ring.
+  if (free) {
+    for (const c of pathCrossings(paths)) {
+      if (wet(c.x, c.z, 0.3) || Math.hypot(c.x, c.z) > limit) continue;
+      const ringHalf = paths[c.ring]!.half;
+      const phase = signalPhase(c.x, c.z);
+      const offT = (paths[c.spoke]!.half + sidewalkW * 0.5) / Math.max(0.5, c.sin); // along the ring, clear of the spoke
+      const offN = ringHalf + sidewalkW * 0.5; // across the ring
+      const nx = -c.tz; // right of the ring's heading (x right, z down), as the lane is
+      const nz = c.tx;
+      for (const a of [-1, 1] as const) {
+        for (const b of [-1, 1] as const) {
+          const x = c.x + a * offT * c.tx + b * offN * nx;
+          const z = c.z + a * offT * c.tz + b * offN * nz;
+          lights.push({ x, z, axis: a * b < 0 ? 0 : 1, facing: Math.atan2(c.x - x, c.z - z), key: Math.hypot(x, z), phase });
+        }
+      }
+    }
+  }
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
   const lamps = lampSpots({ streets, half, limit, streetHalf, avenueHalf, paths });
