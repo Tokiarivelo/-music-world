@@ -159,6 +159,7 @@
   "carousel.previous": "Teo aloha",
   "carousel.next": "Manaraka",
   "carousel.goto": "Asehoy {name}",
+  "carousel.list": "Rehetra: {what}",
   "carousel.position": "{n} amin’ny {total}",
   "carousel.empty": "Tsy misy aseho ankehitriny.",
   "picker.worldTitle": "1. Fidio ny tontolo",

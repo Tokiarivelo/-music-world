@@ -43,7 +43,8 @@ describe('TemplateChoicePage', () => {
     expect(await screen.findByText(/C major · 120 BPM · 2:05/)).toBeTruthy();
     expect(screen.getAllByText('My song').length).toBeGreaterThan(0);
     const worlds = screen.getByRole('region', { name: /Worlds/ });
-    expect(within(worlds).getByText('Neon Nocturne (default)')).toBeTruthy();
+    expect(within(worlds).getAllByText('Neon Nocturne (default)').length).toBeGreaterThan(0);
+    expect(within(worlds).getByRole('list', { name: /All/ })).toBeTruthy();
     expect(within(worlds).getByText('1 of 2')).toBeTruthy();
     expect(screen.getByRole('region', { name: /Ground plans/ })).toBeTruthy();
     await waitFor(() => expect(add).toHaveBeenCalledWith('p1', 'My song', { durationSec: 125, key: 'C major', tempoBpm: 120.4 }));

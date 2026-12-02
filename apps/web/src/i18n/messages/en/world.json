@@ -159,6 +159,7 @@
   "carousel.previous": "Previous",
   "carousel.next": "Next",
   "carousel.goto": "Show {name}",
+  "carousel.list": "All {what}",
   "carousel.position": "{n} of {total}",
   "carousel.empty": "Nothing to show yet.",
   "picker.worldTitle": "1. Choose the world",

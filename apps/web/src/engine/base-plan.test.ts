@@ -69,6 +69,12 @@ describe('base plans (14-base-plans 1.1)', () => {
     expect(build('ring').walls).toHaveLength(0);
   });
 
+  it('citadel walls stand well above the houses, the outer wall the tallest', () => {
+    const h = build('citadel').walls.map((w) => w.height);
+    expect(h[0]).toBeGreaterThan(1);
+    expect(h).toEqual([...h].sort((a, b) => a - b));
+  });
+
   it('walls stay inside the river and the central street runs through a gate', () => {
     for (const id of ['districts', 'citadel', 'bastion'] as const) {
       const c = build(id);
