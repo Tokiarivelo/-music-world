@@ -39,5 +39,7 @@
   "errors.TEMPLATE_NOT_REPORTABLE": "Tsy azo tatitra ity môdely ity.",
   "errors.TEMPLATE_NOT_FOUND": "Tsy ao amin'ny tranombarotra intsony ity môdely ity.",
   "errors.NETWORK": "Tsy azo tratra ny serivera. Andramo indray.",
-  "errors.UNKNOWN": "Nisy olana. Andramo indray."
+  "errors.UNKNOWN": "Nisy olana. Andramo indray.",
+  "carouselTitle": "Modely amin’ny 3D",
+  "carouselIntro": "Jereo ny modely ho tontolo 3D kely: hodio sy hanatsara, avy eo fidio."
 }

@@ -39,5 +39,7 @@
   "errors.TEMPLATE_NOT_REPORTABLE": "Ce modèle ne peut pas être signalé.",
   "errors.TEMPLATE_NOT_FOUND": "Ce modèle n'est plus dans la boutique.",
   "errors.NETWORK": "Le serveur est injoignable. Réessayez.",
-  "errors.UNKNOWN": "Une erreur est survenue. Réessayez."
+  "errors.UNKNOWN": "Une erreur est survenue. Réessayez.",
+  "carouselTitle": "Templates en 3D",
+  "carouselIntro": "Parcourez les templates comme de petits mondes en 3D : tournez-les, zoomez, puis choisissez."
 }

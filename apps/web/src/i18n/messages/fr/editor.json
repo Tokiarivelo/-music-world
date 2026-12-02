@@ -632,5 +632,7 @@
   "generators.plan.bastion": "Fort étoilé",
   "generators.plan.bastion.hint": "Douve et rempart à cinq branches, maisons en éventail depuis le centre.",
   "generators.plan.island": "Ville-île",
-  "generators.plan.island.hint": "Une ville sur une île dans un large lac, reliée par des ponts."
+  "generators.plan.island.hint": "Une ville sur une île dans un large lac, reliée par des ponts.",
+  "generators.planUse": "Utiliser ce plan de terrain",
+  "generators.planCurrent": "Plan de terrain actuel"
 }

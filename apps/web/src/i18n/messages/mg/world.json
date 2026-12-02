@@ -150,5 +150,15 @@
   "view.landscape.city": "Tanàna",
   "nav.pegmanHint": "Tarihy eo amin'ny tontolo aho ary avelao: hipetraka any aho ary hanomboka handeha ianao",
   "nav.mapLabel": "Sarintany",
-  "nav.mapHint": "Tsindrio ny sarintany mba hipetraka any"
+  "nav.mapHint": "Tsindrio ny sarintany mba hipetraka any",
+  "miniature.alt": "Maridrefy 3D an’i {name}: tsindrio sy mamindra hamadika, hodi-kodia na pinch hanatsara, zana-tsoratra hamadika, + sy − hanatsara",
+  "miniature.noWebgl": "Mila WebGL ny maridrefy 3D, tsy omen’ity mpijery ity.",
+  "miniature.hint": "Tsindrio hamadika · hodi-kodia na pinch hanatsara · fijerena fotsiny",
+  "miniature.loading": "Manamboatra ny maridrefy…",
+  "carousel.label": "Karosely: {what}",
+  "carousel.previous": "Teo aloha",
+  "carousel.next": "Manaraka",
+  "carousel.goto": "Asehoy {name}",
+  "carousel.position": "{n} amin’ny {total}",
+  "carousel.empty": "Tsy misy aseho ankehitriny."
 }

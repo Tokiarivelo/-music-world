@@ -632,5 +632,7 @@
   "generators.plan.bastion": "Fort kintana",
   "generators.plan.bastion.hint": "Lavaka sy manda lima zoro, trano miparitaka avy eo afovoany.",
   "generators.plan.island": "Tanàna nosy",
-  "generators.plan.island.hint": "Tanàna eo amin’ny nosy ao anaty farihy lehibe, misy tetezana."
+  "generators.plan.island.hint": "Tanàna eo amin’ny nosy ao anaty farihy lehibe, misy tetezana.",
+  "generators.planUse": "Ampiasao ity drafitra ity",
+  "generators.planCurrent": "Drafitra ankehitriny"
 }

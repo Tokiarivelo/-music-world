@@ -150,5 +150,15 @@
   "view.landscape.city": "Ville",
   "nav.pegmanHint": "Glissez-moi sur le monde et lâchez-moi : j'atterris là et vous marchez",
   "nav.mapLabel": "Carte",
-  "nav.mapHint": "Cliquez sur la carte pour atterrir là"
+  "nav.mapHint": "Cliquez sur la carte pour atterrir là",
+  "miniature.alt": "Miniature 3D de {name} : glissez pour tourner, molette ou pincement pour zoomer, flèches pour tourner, plus et moins pour zoomer",
+  "miniature.noWebgl": "La miniature 3D demande WebGL, que ce navigateur n’offre pas.",
+  "miniature.hint": "Glisser pour tourner · molette ou pincement pour zoomer · lecture seule",
+  "miniature.loading": "Construction de la miniature…",
+  "carousel.label": "Carrousel : {what}",
+  "carousel.previous": "Précédent",
+  "carousel.next": "Suivant",
+  "carousel.goto": "Afficher {name}",
+  "carousel.position": "{n} sur {total}",
+  "carousel.empty": "Rien à afficher pour l’instant."
 }

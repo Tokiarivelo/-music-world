@@ -632,5 +632,7 @@
   "generators.plan.bastion": "Star fort",
   "generators.plan.bastion.hint": "Five-pointed moat and wall, houses fanning out from the centre.",
   "generators.plan.island": "Island town",
-  "generators.plan.island.hint": "A town on an island in a wide lake, reached by bridges."
+  "generators.plan.island.hint": "A town on an island in a wide lake, reached by bridges.",
+  "generators.planUse": "Use this ground plan",
+  "generators.planCurrent": "Current ground plan"
 }

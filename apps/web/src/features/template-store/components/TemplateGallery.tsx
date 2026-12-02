@@ -5,6 +5,7 @@ import { useT } from '@/i18n';
 import { listStoreTemplates, type StorePage } from '../api/template-store.api';
 import { useGallery } from '../hooks/use-gallery';
 import { TemplateCard } from './TemplateCard';
+import { TemplateCarousel } from './TemplateCarousel';
 
 interface TemplateGalleryProps {
   /** Injected in tests; defaults to `GET /api/templates`. */
@@ -23,6 +24,7 @@ export function TemplateGallery({ list = listStoreTemplates, signedIn = false }:
         <h1 className="text-3xl font-semibold text-[var(--mw-primary)]">{t('galleryTitle')}</h1>
         <p className="opacity-80">{t('galleryIntro')}</p>
       </header>
+      <TemplateCarousel items={items} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
           <TemplateCard key={item.id} item={item} canReport={signedIn} />
