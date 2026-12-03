@@ -124,7 +124,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (no A-B loop, P2) **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
 - [x] Media Session API (Web Audio song: shown by browsers while sound plays; check on a phone): title, artwork, play / pause / seek / next from the OS and headphones.
 - [x] (one context at a time: only the play page mounts the world, and it is disposed on leave; reparenting is needed only for a 3D mini preview in the dock, not built, the mini player shows text) One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
-- [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; ↑/↓ volume, `L` lyrics and Shift+`Q` queue done too; open: `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
+- [x] (Space, ←/→ (Shift ±15 s), ↑/↓, `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view (which now ignores Shift), `L`, Shift+`Q`, `?` sheet `ShortcutSheet`) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
 
 ### Phase U4: Library, the new home (P0)
 

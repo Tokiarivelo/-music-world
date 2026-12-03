@@ -46,5 +46,21 @@
   "mini.open": "Ouvrir le monde de {title}",
   "dockLabel": "Lecteur",
   "seekValue": "{time} sur {total}",
-  "songMeta": "{key} · {bpm} BPM"
+  "songMeta": "{key} · {bpm} BPM",
+  "keys.title": "Raccourcis clavier",
+  "keys.close": "Fermer",
+  "keys.open": "Raccourcis clavier (?)",
+  "keys.toggle": "Lecture ou pause",
+  "keys.seek": "Reculer ou avancer de 5 s",
+  "keys.seekLong": "Reculer ou avancer de 15 s",
+  "keys.volume": "Monter ou baisser le volume",
+  "keys.mute": "Couper le son",
+  "keys.next": "Morceau suivant",
+  "keys.previous": "Morceau précédent",
+  "keys.lyrics": "Panneau des paroles",
+  "keys.queue": "Panneau À suivre",
+  "keys.fullscreen": "Plein écran",
+  "keys.explore": "Explorer le monde",
+  "keys.walk": "Marcher dans le monde",
+  "keys.help": "Cette liste"
 }

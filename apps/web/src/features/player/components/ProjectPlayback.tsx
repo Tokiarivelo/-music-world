@@ -24,6 +24,7 @@ import { seedFromHash } from "../lib/seed";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
 import { PlayerDock } from "./PlayerDock";
+import { ShortcutSheet } from "./ShortcutSheet";
 import { useMediaSession } from "../hooks/use-media-session";
 import { useQueueNavigation } from "../hooks/use-queue-navigation";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
@@ -91,6 +92,7 @@ function ProjectWorld({
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
         <SiteNav template={template} onTemplates={() => setPicking(true)} />
       </div>
+      <ShortcutSheet />
       <PlayerDock player={player} analysis={analysis} templateName={template.name} onChangeWorld={() => setPicking(true)} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}

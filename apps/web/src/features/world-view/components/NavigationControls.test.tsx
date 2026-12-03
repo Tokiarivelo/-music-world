@@ -110,6 +110,7 @@ describe("useNavigationShortcuts", () => {
     fireEvent.keyDown(window, { code: "Digit4" });
     fireEvent.keyDown(window, { code: "KeyN", ctrlKey: true });
     fireEvent.keyDown(window, { code: "KeyN", repeat: true });
+    fireEvent.keyDown(window, { code: "KeyN", shiftKey: true }); // Shift+N is the next song
     expect(c.toggleExplore).toHaveBeenCalledOnce();
     expect(c.reset).toHaveBeenCalledOnce();
     expect(c.selectPreset).toHaveBeenCalledWith("top");

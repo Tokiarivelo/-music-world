@@ -46,5 +46,21 @@
   "mini.open": "Sokafy ny tontolon'i {title}",
   "dockLabel": "Mpamaky",
   "seekValue": "{time} amin'ny {total}",
-  "songMeta": "{key} · {bpm} BPM"
+  "songMeta": "{key} · {bpm} BPM",
+  "keys.title": "Hitsin-dàlana fitendry",
+  "keys.close": "Akatony",
+  "keys.open": "Hitsin-dàlana fitendry (?)",
+  "keys.toggle": "Alefa na ajanony",
+  "keys.seek": "Miverina na mandroso 5 s",
+  "keys.seekLong": "Miverina na mandroso 15 s",
+  "keys.volume": "Ampitomboy na ahenao ny feo",
+  "keys.mute": "Vonoy ny feo",
+  "keys.next": "Hira manaraka",
+  "keys.previous": "Hira teo aloha",
+  "keys.lyrics": "Tabilaon'ny tononkira",
+  "keys.queue": "Tabilao Manaraka",
+  "keys.fullscreen": "Efijery feno",
+  "keys.explore": "Hijery ny tontolo",
+  "keys.walk": "Handeha ao amin'ny tontolo",
+  "keys.help": "Ity lisitra ity"
 }
