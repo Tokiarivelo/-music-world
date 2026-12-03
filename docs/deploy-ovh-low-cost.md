@@ -172,3 +172,15 @@ Lower the API workers from 2 to 1 (`--workers 1` in the `api` command) if RAM is
 
 `curl -fsS https://<domain>/api/health` → ok; `/play/demo` plays; upload a short clip (expect a slower analysis on a
 small VPS); Quest Browser **Enter VR** on the public URL.
+
+## Memory on the VPS (8 GB)
+
+- **Read the right number.** The OVH panel counts the Linux page cache as used RAM and shows ~100 %. The real figure is
+  `free -h` → `available` (or `docker stats`). A healthy idle stack uses ~2.5 GB of 7.6 GB.
+- **Swap file (done on the server, once):** 2 GB, `vm.swappiness=10`, as a safety net for an analysis peak.
+  `fallocate -l 2G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile`, then
+  `/swapfile none swap sw 0 0` in `/etc/fstab` and `vm.swappiness=10` in `/etc/sysctl.d/99-swap.conf`.
+- **Worker:** `mem_limit: 3g` (+ 1 GB of swap) in `infra/docker-compose.yml`, `MALLOC_ARENA_MAX=2`, and the Demucs model
+  is dropped after 10 idle minutes (`demucs_separator.unload_idle_model`, called every minute by the worker cron) and
+  the heap is trimmed after each separation. The next analysis reloads the model (~10 s).
+- Postgres uses ~40 MB: moving it to Neon would not save memory.
