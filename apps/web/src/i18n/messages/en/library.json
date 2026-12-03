@@ -14,5 +14,9 @@
   "song.remove": "Remove {title} from the library",
   "song.changeWorld": "Change the world of {title}",
   "song.plays": "{count} plays",
-  "song.cover": "World of {title}"
+  "song.cover": "World of {title}",
+  "continue.title": "Continue listening",
+  "featured.title": "Featured worlds",
+  "featured.open": "Open {name} in the store",
+  "featured.all": "See all worlds"
 }

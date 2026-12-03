@@ -3,7 +3,9 @@
 import { AccountMenu } from '@/features/auth';
 import { usePlaylist } from '@/features/playlist';
 import { useT } from '@/i18n';
+import { ContinueListening } from './ContinueListening';
 import { DemoHero } from './DemoHero';
+import { FeaturedWorlds } from './FeaturedWorlds';
 import { SongList } from './SongList';
 
 /** `/`: the library. The two main actions come first; the songs follow. */
@@ -18,7 +20,9 @@ export function LibraryPage() {
         <AccountMenu />
       </header>
       <DemoHero />
+      <ContinueListening entries={songs} onRemove={remove} />
       {songs.length > 0 && <SongList entries={songs} onRemove={remove} />}
+      <FeaturedWorlds />
     </main>
   );
 }

@@ -14,5 +14,9 @@
   "song.remove": "Esory ao amin'ny tahiry {title}",
   "song.changeWorld": "Ovay ny tontolon'i {title}",
   "song.plays": "{count} no nilalao",
-  "song.cover": "Tontolon'i {title}"
+  "song.cover": "Tontolon'i {title}",
+  "continue.title": "Tohizo ny fihainoana",
+  "featured.title": "Tontolo miavaka",
+  "featured.open": "Sokafy ao amin'ny tranombarotra i {name}",
+  "featured.all": "Jereo ny tontolo rehetra"
 }
