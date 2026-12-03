@@ -48,8 +48,9 @@ Values live in `app/globals.css`; this table is the contract.
 | `--mw-border-strong` | `#433b80` | `#4a464f` | `#45454d` |
 | `--mw-text` | `#e8ecff` | `#f2f1f4` | `#e6e6ea` |
 | `--mw-text-muted` | `#a7acd6` | `#a39fab` | `#a0a0a8` |
-| `--mw-primary` (main action, active) | `#b04cff` | `#8e48ff` | `#e64b3d` |
-| `--mw-primary-hover` | `#c274ff` | `#9f63ff` | `#ef6a5d` |
+| `--mw-primary` (main action fill, active) | `#b04cff` | `#8e48ff` | `#c0392b` |
+| `--mw-primary-text` (accent as text on a dark surface) | `#c98bff` | `#b58aff` | `#ff7a6b` |
+| `--mw-primary-hover` | `#c274ff` | `#9f63ff` | `#d24a3c` |
 | `--mw-on-primary` | `#0a0620` | `#ffffff` | `#ffffff` |
 | `--mw-accent` (highlights, errors-adjacent) | `#ff4fd8` | `#b58aff` | `#f0a030` |
 | `--mw-secondary` (info, tags) | `#22d3ee` | `#6f9ae0` | `#5aa0e0` |
@@ -58,7 +59,7 @@ Values live in `app/globals.css`; this table is the contract.
 | `--mw-ghost` (ghost body) | `#22d3ee` | `#ffffff` | `#e6e6ea` |
 
 `kiro` values come from kiro.dev's published CSS; `studio` greys are sampled from a DaVinci Resolve 17 screenshot. Both are
-approximations to retune by eye. Contrast: text on `--mw-bg` / `--mw-surface` ≥ 4.5:1, controls ≥ 3:1 in all three themes.
+approximations to retune by eye (studio primary darkened from `#e64b3d` so white text on it reaches 5.4:1). The accent as **text** always uses `--mw-primary-text` (a fill colour cannot be both dark enough for white text and light enough for text on the background). `node apps/web/scripts/a11y-check.mjs` (axe) checks every workspace in every theme. Contrast: text on `--mw-bg` / `--mw-surface` ≥ 4.5:1, controls ≥ 3:1 in all three themes.
 Never hard-code a colour; a new role means a new token in all three themes **and** in this table.
 Back-compat: `--mw-bg`, `--mw-primary`, `--mw-accent`, `--mw-secondary` keep their names (v1 code keeps working).
 

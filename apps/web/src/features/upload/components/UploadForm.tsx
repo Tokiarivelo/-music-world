@@ -11,7 +11,7 @@ export function UploadForm({ deps }: { deps?: Partial<UploadDeps> }) {
   return (
     <div className="w-full max-w-xl space-y-6">
       <header className="space-y-2 text-center">
-        <h1 className="text-3xl font-semibold text-[var(--mw-primary)] sm:text-4xl">{t('title')}</h1>
+        <h1 className="text-3xl font-semibold text-[var(--mw-primary-text)] sm:text-4xl">{t('title')}</h1>
         <p className="text-sm text-[var(--mw-text-muted)]">{t('intro')}</p>
       </header>
       <GhostGuide message={t('ghostHint')} />

@@ -24,11 +24,13 @@ export function CreateMapDialog({ source, onCreate }: CreateMapDialogProps) {
   const [size, setSize] = useState(16);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`${ids.name}-title`}
+      className="fixed inset-0 z-40 flex items-center justify-center p-4"
+    >
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${ids.name}-title`}
         className={`${GLASS_PANEL} flex w-full max-w-md flex-col gap-3 p-5 text-sm`}
         onSubmit={(e) => {
           e.preventDefault();

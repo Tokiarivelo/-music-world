@@ -182,8 +182,8 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U11: polish and proof (P0 for screenshots, rest P1)
 
-- [ ] Screenshot script (`apps/web/scripts/ui-check.mjs`): each workspace × 3 themes × 375 / 768 / 1280 px.
-- [ ] Accessibility: axe pass, focus order, visible focus in every theme, contrast ≥ 4.5:1 for text, ≥ 3:1 for controls.
+- [x] (`ui-check.mjs <dir> all`: 8 workspaces × 3 themes × 3 widths = 72 shots, exits 1 on a horizontal scroll; all pass) Screenshot script (`apps/web/scripts/ui-check.mjs`): each workspace × 3 themes × 375 / 768 / 1280 px.
+- [x] (`a11y-check.mjs`: axe-core on 8 workspaces × 3 themes, no violation left; fixed: accent text contrast (`--mw-primary-text`), studio fill, store tile names, tour button, heading order, map dialog role) Accessibility: axe pass, focus order, visible focus in every theme, contrast ≥ 4.5:1 for text, ≥ 3:1 for controls.
 - [ ] Keyboard path for every workflow (add song, play, change world, apply store template).
 - [ ] i18n en, fr, mg complete; `pnpm -C apps/web exec vitest run src/i18n` passes.
 - [ ] Performance: first load JS of `/` below 200 KB gzip (the 3D code stays lazy), no layout shift from the dock.

@@ -24,7 +24,7 @@ export function ZoneEditor({ draft, errors, update, index, zone }: ZoneEditorPro
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-white/10 p-3">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{t('zone.title', { n })}</h4>
+        <h2 className="text-sm font-semibold">{t('zone.title', { n })}</h2>
         <button type="button" className={BUTTON} aria-label={t('zone.remove', { n })} onClick={() => update((d) => removeZone(d, index))}>
           ✕
         </button>

@@ -46,12 +46,12 @@ export function WorldPlanPicker({ worlds, worldId, onWorld, plan, onPlan }: Worl
   return (
     <div className="flex flex-col gap-6">
       <section aria-label={t('picker.worldTitle')} className="flex flex-col gap-1">
-        <h3 className="font-semibold text-[var(--mw-primary)]">{t('picker.worldTitle')}</h3>
+        <h3 className="font-semibold text-[var(--mw-primary-text)]">{t('picker.worldTitle')}</h3>
         <p className="text-xs opacity-75">{t('picker.worldHint')}</p>
         <MiniatureCarousel items={worldItems} index={worldIndex} onIndex={(i) => onWorld(worldItems[i]!.id)} what={t('picker.worlds')} list />
       </section>
       <section aria-label={t('picker.planTitle')} className="flex flex-col gap-1">
-        <h3 className="font-semibold text-[var(--mw-primary)]">{t('picker.planTitle')}</h3>
+        <h3 className="font-semibold text-[var(--mw-primary-text)]">{t('picker.planTitle')}</h3>
         <p className="text-xs opacity-75">{t('picker.planHint')}</p>
         <MiniatureCarousel items={planItems} index={planIndex} onIndex={(i) => onPlan(i === 0 ? null : PLAN_IDS[i - 1]!)} what={t('picker.plans')} list />
       </section>

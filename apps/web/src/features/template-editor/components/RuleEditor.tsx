@@ -36,7 +36,7 @@ export function RuleEditor({ draft, errors, update, index, rule }: RuleEditorPro
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-white/10 p-3">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{t('rule.title', { n })}</h4>
+        <h2 className="text-sm font-semibold">{t('rule.title', { n })}</h2>
         <div className="flex gap-1">
           <button type="button" className={BUTTON} disabled={index === 0} onClick={() => update((d) => moveRule(d, index, index - 1))} aria-label={t('rule.up', { n })}>
             ↑

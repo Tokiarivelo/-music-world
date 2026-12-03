@@ -146,7 +146,7 @@ export function TemplateChoicePage({
           {compact ? (
             <h3 className="text-base font-semibold">{t("choose.title")}</h3>
           ) : (
-            <h1 className="text-3xl font-semibold text-[var(--mw-primary)]">
+            <h1 className="text-3xl font-semibold text-[var(--mw-primary-text)]">
               {t("choose.title")}
             </h1>
           )}

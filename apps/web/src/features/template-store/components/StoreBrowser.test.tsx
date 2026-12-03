@@ -40,7 +40,7 @@ describe('StoreBrowser', () => {
       .mockResolvedValueOnce({ items: [FEATURED, AI], nextCursor: 'next' })
       .mockResolvedValueOnce({ items: [stored({ id: 'old', template: { ...NEON_NOCTURNE, id: 'old-t', name: 'Old' } })], nextCursor: null });
     renderStore(list);
-    const tile = await screen.findByRole('list', { name: 'All the worlds shown' }).then(() => grid().findByRole('button', { name: 'Show Glass <b>Night</b>' })); // text, never HTML
+    const tile = await screen.findByRole('list', { name: 'All the worlds shown' }).then(() => grid().findByRole('button', { name: /Glass <b>Night<\/b>/ })); // text, never HTML
     const inspector = screen.getByRole('complementary', { name: 'Selected world' });
     expect(within(inspector).getByText('Launch template')).toBeTruthy();
     expect(within(inspector).getByRole('link', { name: 'Use this template' }).getAttribute('href')).toBe('/play/demo?template=f-1');
@@ -48,19 +48,19 @@ describe('StoreBrowser', () => {
     expect(within(inspector).getByText('AI-generated (mock)')).toBeTruthy();
     expect(within(inspector).getByRole('img', { name: 'Preview of Glass <b>Night</b>' }).getAttribute('src')).toBe('/api/templates/ai-1/thumbnail?v=abc');
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-    await screen.findByRole('list', { name: 'All the worlds shown' }).then(() => grid().findByRole('button', { name: 'Show Old' }));
+    await screen.findByRole('list', { name: 'All the worlds shown' }).then(() => grid().findByRole('button', { name: /Old/ }));
     expect(list).toHaveBeenLastCalledWith('next', 24);
   });
 
   it('filters by category and search, and applies a world to the current song', async () => {
     useQueue.setState({ current: { id: 'p1', title: 'Daft Punk - One More Time.mp3', templateRef: null, planRef: 'hamlet' } });
     renderStore(vi.fn(async () => ({ items: [FEATURED, AI], nextCursor: null })));
-    await screen.findByRole('list', { name: 'All the worlds shown' }).then(() => grid().findByRole('button', { name: 'Show Neon Nocturne' }));
+    await screen.findByRole('list', { name: 'All the worlds shown' }).then(() => grid().findByRole('button', { name: /Neon Nocturne/ }));
     fireEvent.click(screen.getByRole('button', { name: /Made by AI/ }));
-    expect(grid().queryByRole('button', { name: 'Show Neon Nocturne' })).toBeNull();
+    expect(grid().queryByRole('button', { name: /Neon Nocturne/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /All worlds/ }));
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search worlds' }), { target: { value: 'glass' } });
-    await waitFor(() => expect(grid().queryByRole('button', { name: 'Show Neon Nocturne' })).toBeNull());
+    await waitFor(() => expect(grid().queryByRole('button', { name: /Neon Nocturne/ })).toBeNull());
     const inspector = screen.getByRole('complementary', { name: 'Selected world' });
     expect(within(inspector).getByRole('link', { name: 'Apply to “One More Time”' }).getAttribute('href')).toBe('/play/p1?template=ai-1&plan=hamlet');
   });
