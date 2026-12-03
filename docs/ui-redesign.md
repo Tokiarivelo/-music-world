@@ -105,7 +105,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [ ] Primitives in `components/ui/`: done `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon` (tested). Still to do: `Slider`, `Tabs`, `Panel`, `PanelHeader`, `Tooltip`, `Dialog`/`Drawer`, `Menu`, `Toast`, `Kbd`, `Timecode`. One recipe each, tested; add each with the first screen that uses it.
 - [ ] Tabular mono font for timecodes (`font-variant-numeric: tabular-nums` + system mono; no new web font).
 - [ ] `GLASS_PANEL` / `GLASS_PILL` kept; add `SURFACE_PANEL` (opaque dock) for dense tools.
-- [ ] i18n namespaces `shell`, `library`, `theme` in en, fr, mg; `no-literal-text` test passes. (`theme` done; `shell` with U2, `library` with U4.)
+- [x] i18n namespaces `shell`, `library`, `theme` in en, fr, mg; `no-literal-text` test passes.
 
 ### Phase U2: app shell (P0, light version) and responsive (P1)
 
@@ -184,8 +184,8 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] (`ui-check.mjs <dir> all`: 8 workspaces × 3 themes × 3 widths = 72 shots, exits 1 on a horizontal scroll; all pass) Screenshot script (`apps/web/scripts/ui-check.mjs`): each workspace × 3 themes × 375 / 768 / 1280 px.
 - [x] (`a11y-check.mjs`: axe-core on 8 workspaces × 3 themes, no violation left; fixed: accent text contrast (`--mw-primary-text`), studio fill, store tile names, tour button, heading order, map dialog role) Accessibility: axe pass, focus order, visible focus in every theme, contrast ≥ 4.5:1 for text, ≥ 3:1 for controls.
-- [ ] Keyboard path for every workflow (add song, play, change world, apply store template).
-- [ ] i18n en, fr, mg complete; `pnpm -C apps/web exec vitest run src/i18n` passes.
+- [x] (`keyboard-check.mjs`: 9 steps with Tab, Enter, Space, arrows and Esc only; all pass) Keyboard path for every workflow (add song, play, change world, apply store template).
+- [x] i18n en, fr, mg complete; `pnpm -C apps/web exec vitest run src/i18n` passes.
 - [ ] Performance: first load JS of `/` below 200 KB gzip (the 3D code stays lazy), no layout shift from the dock.
 - [ ] README screenshots refreshed, `KIRO_USAGE.md` entry, `docs/handoff.md` updated at each phase end.
 
