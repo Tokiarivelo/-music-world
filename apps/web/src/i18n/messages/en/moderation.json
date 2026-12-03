@@ -26,5 +26,11 @@
   "generator.land": "river and mountains",
   "generator.roads": "streets",
   "generator.rail": "metro track",
-  "generator.plan": "base plan"
+  "generator.plan": "base plan",
+  "review": "Template under review",
+  "queue": "Review queue",
+  "move": "move",
+  "undo": "Undo",
+  "decided.restore": "Restored. Sending in a few seconds.",
+  "decided.remove": "Removed. Sending in a few seconds."
 }

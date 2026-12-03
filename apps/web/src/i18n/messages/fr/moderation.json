@@ -26,5 +26,11 @@
   "generator.land": "rivière et montagnes",
   "generator.roads": "rues",
   "generator.rail": "voie du métro",
-  "generator.plan": "plan du socle"
+  "generator.plan": "plan du socle",
+  "review": "Modèle en cours d'examen",
+  "queue": "File d'examen",
+  "move": "naviguer",
+  "undo": "Annuler",
+  "decided.restore": "Rétabli. Envoi dans quelques secondes.",
+  "decided.remove": "Supprimé. Envoi dans quelques secondes."
 }

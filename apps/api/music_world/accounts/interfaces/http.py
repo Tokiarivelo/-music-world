@@ -93,7 +93,7 @@ async def sign_in_google(
         raise AuthRequiredError("sign-in is not available")
     if not services.verify_ip_limiter.allow(client_ip(request)):
         raise RateLimitedError("too many sign-in attempts, try again later")
-    signed_in = await services.sign_in_google.execute(body.email)
+    signed_in = await services.sign_in_google.execute(body.email, body.name)
     _set_cookies(response, signed_in, settings)
     return _session(signed_in.user, services)
 

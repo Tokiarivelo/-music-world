@@ -1,6 +1,6 @@
 """Google sign-in (the identity is verified by Auth.js in the web app), resolve and end sessions (requirement 1)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 import structlog
@@ -15,6 +15,7 @@ from music_world.accounts.application.ports import (
 from music_world.accounts.domain.model import (
     Session,
     User,
+    clean_display_name,
     default_display_name,
     hash_token,
     normalize_email,
@@ -50,13 +51,17 @@ class SignInWithGoogle:
         self._users, self._sessions = users, sessions
         self._new_token, self._new_id, self._clock, self._ttl = new_token, new_id, clock, session_ttl
 
-    async def execute(self, raw_email: str) -> SignedIn:
-        email, now = normalize_email(raw_email), self._clock()
+    async def execute(self, raw_email: str, raw_name: str | None = None) -> SignedIn:
+        email, now, name = normalize_email(raw_email), self._clock(), clean_display_name(raw_name)
         user = await self._users.get_by_email(email)
         if user is None:
             user_id = self._new_id()
-            user = User(user_id, email, default_display_name(user_id), now)
+            user = User(user_id, email, name or default_display_name(user_id), now)
             await self._users.add(user)
+        elif name and user.display_name == default_display_name(user.id):
+            # Still the generated pseudonym: take the Google name. A name the account already has is never overwritten.
+            user = replace(user, display_name=name)
+            await self._users.rename(user.id, name)
         session_token = self._new_token()
         expires = now + self._ttl
         await self._sessions.add(Session(hash_token(session_token), user.id, expires, now))

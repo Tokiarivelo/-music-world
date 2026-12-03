@@ -100,7 +100,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] Tokens v2 in `app/globals.css`: surface scale, text scale, borders, accent, focus, state colours, radii, z-index, motion (duration + easing), per theme (`[data-theme]`). Done in `phase-U1-foundations`.
 - [x] `features/theme` (`ThemeProvider`, `ThemeSwitcher`) + `lib/theme.ts` / `lib/theme-server.ts` (`getTheme` reads the `mw_theme` cookie in the root layout, so no flash and no script) + `ThemeSwitcher` with a swatch per theme. On phones the switcher is hidden until U2 (account menu).
-- [ ] `useReducedMotion` and a global "reduce effects" switch (no particles, no blur, static ghost).
+- [x] (`useReducedMotion`, `ReduceEffectsSwitch`, `data-reduce-effects` CSS: no animation, no blur, static ghost; the 3D particles are not tied to it yet) `useReducedMotion` and a global "reduce effects" switch (no particles, no blur, static ghost).
 - [x] Icon set `components/ui/Icon.tsx` (inline SVG, 24 px grid). 13 icons so far (play, pause, prev, next, volume, search, plus, close, check, library, store, create, more); add shuffle, repeat, queue, lyrics, world, analysis, upload, vr, fullscreen, settings with the screen that needs them.
 - [ ] Primitives in `components/ui/`: done `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon` (tested). Still to do: `Slider`, `Tabs`, `Panel`, `PanelHeader`, `Tooltip`, `Dialog`/`Drawer`, `Menu`, `Toast`, `Kbd`, `Timecode`. One recipe each, tested; add each with the first screen that uses it.
 - [ ] Tabular mono font for timecodes (`font-variant-numeric: tabular-nums` + system mono; no new web font).
@@ -155,9 +155,9 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U7: Store (P1)
 
-- [ ] Resolve "Effects library" layout: category tree (mood, colour, season, city…) · grid · preview viewer · inspector (author, uses, tags, **Apply to current song**).
-- [ ] Search, filters, sort (trending, new, featured); live preview on hover and focus; skeletons; illustrated empty state.
-- [ ] My templates and publish / report flows moved into the inspector.
+- [x] (`StoreBrowser`: categories are the ones the data tells apart, All / Launch / Community / Made by AI / Mine; the API has no tags or moods yet) Resolve "Effects library" layout: category tree (mood, colour, season, city…) · grid · preview viewer · inspector (author, uses, tags, **Apply to current song**).
+- [x] (search on name and author, sort launch first / newest / A–Z; no "trending": no use counts in the API; the 3D carousel behind a disclosure is the live preview) Search, filters, sort (trending, new, featured); live preview on hover and focus; skeletons; illustrated empty state.
+- [x] (report and Edit a copy in the inspector; My templates is a category with its publish actions) My templates and publish / report flows moved into the inspector.
 
 ### Phase U8: Create (editor and map creator) (P2)
 
@@ -167,9 +167,9 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U9: account and staff pages (P1/P2)
 
-- [ ] Sign-in dialog with a one-line value ("Save your worlds, publish templates"), field-level errors, guest mode visible.
-- [ ] Account menu: theme, language, reduce effects, sign out.
-- [ ] Moderation split view (queue left, preview right), shortcuts `A` approve, `R` reject, `J`/`K` move, undo last decision.
+- [x] (Google is the only way in, so there are no fields; the failure stays an alert) Sign-in dialog with a one-line value ("Save your worlds, publish templates"), field-level errors, guest mode visible.
+- [x] (`AccountControl` in the top bar, for guests too; `Popover` primitive) Account menu: theme, language, reduce effects, sign out.
+- [x] (`A` restore, `R` remove, `J`/`K`, `U` undo; undo is a 5 s grace period before the request, the API has no undo and a removal is final) Moderation split view (queue left, preview right), shortcuts `A` approve, `R` reject, `J`/`K` move, undo last decision.
 
 ### Phase U10: Kiro theme and animated ghost (P0 theme + ghost, P1 states)
 

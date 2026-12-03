@@ -267,3 +267,20 @@ describe('cappedPixelRatio on a low-end device', () => {
     expect(cappedPixelRatio(3, false)).toBe(2);
   });
 });
+
+describe('park and attach (world keep-alive)', () => {
+  it('takes the canvas out of the page at 1 x 1, then puts it into the next container', async () => {
+    const { deps, worlds } = fakeDeps();
+    const first = document.createElement('div');
+    const handle = await createMusicWorld(first, deps);
+    const world = worlds[0]!;
+    handle.park();
+    expect(first.contains(world.renderer.domElement)).toBe(false);
+    expect(world.renderer.setSize).toHaveBeenLastCalledWith(1, 1);
+    const next = document.createElement('div');
+    handle.attach(next);
+    expect(next.contains(world.renderer.domElement)).toBe(true);
+    handle.dispose();
+    expect(world.destroy).toHaveBeenCalledTimes(1);
+  });
+});

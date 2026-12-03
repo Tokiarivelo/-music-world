@@ -14,7 +14,7 @@ export function ReasonList({ reasons }: ReasonListProps) {
       {reasons.flatMap((reason, index) =>
         KNOWN.includes(reason as (typeof KNOWN)[number])
           ? [
-              <li key={`${reason}-${index}`} className="rounded-full bg-white/10 px-2 py-0.5">
+              <li key={`${reason}-${index}`} className="rounded-full bg-[var(--mw-surface-2)] px-2 py-0.5">
                 {t(`reason.${reason as (typeof KNOWN)[number]}`)}
               </li>,
             ]

@@ -64,6 +64,12 @@ class SqlAlchemyUserRepository:
         async with self._sessions.begin() as s:
             s.add(UserRow(id=user.id, email=user.email, display_name=user.display_name, created_at=user.created_at))
 
+    async def rename(self, user_id: str, display_name: str) -> None:
+        async with self._sessions.begin() as s:
+            row = await s.get(UserRow, user_id)
+            if row is not None:
+                row.display_name = display_name
+
 
 class SqlAlchemySessionRepository:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:

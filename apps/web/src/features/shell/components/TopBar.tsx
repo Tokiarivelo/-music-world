@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { Button, Icon } from '@/components/ui';
-import { AccountMenu } from '@/features/auth';
-import { ThemeSwitcher } from '@/features/theme';
 import { useAddSong } from '@/features/upload';
-import { LanguageSwitch, useT } from '@/i18n';
+import { useT } from '@/i18n';
+import { AccountControl } from './AccountControl';
 
-/** Top bar: logo, Add song, language, theme (hidden on phones until the account menu, U9), account. */
+/** Top bar: logo, Add song, and the account menu (theme, language, reduce effects, sign in / out). */
 export function TopBar() {
   const t = useT('shell');
   const common = useT('common');
@@ -22,11 +21,7 @@ export function TopBar() {
         <Icon name="plus" size={16} />
         <span className="sr-only sm:not-sr-only">{t('addSong')}</span>
       </Button>
-      <LanguageSwitch />
-      <div className="hidden lg:block">
-        <ThemeSwitcher />
-      </div>
-      <AccountMenu />
+      <AccountControl />
     </header>
   );
 }

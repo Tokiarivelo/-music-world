@@ -165,6 +165,10 @@ class InMemoryUserRepository:
     async def add(self, user: User) -> None:
         self.users[user.id] = user
 
+    async def rename(self, user_id: str, display_name: str) -> None:
+        if user_id in self.users:
+            self.users[user_id] = replace(self.users[user_id], display_name=display_name)
+
 
 class InMemorySessionRepository:
     def __init__(self) -> None:

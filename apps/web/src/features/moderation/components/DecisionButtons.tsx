@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui';
 import { useT } from '@/i18n';
 import type { Decision } from '../consts/moderation.consts';
 
@@ -6,27 +7,17 @@ interface DecisionButtonsProps {
   onDecide(decision: Decision): void;
 }
 
-/** Restore (publish again) or remove (delete for good). */
+/** Restore (publish again) or remove (delete for good, so never the primary button). */
 export function DecisionButtons({ disabled, onDecide }: DecisionButtonsProps) {
   const t = useT('moderation');
   return (
-    <div className="flex gap-2 text-sm">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => onDecide('restore')}
-        className="rounded-full bg-[var(--mw-primary)] px-4 py-1.5 font-medium text-black disabled:opacity-50"
-      >
+    <div className="flex gap-2">
+      <Button variant="primary" size="sm" disabled={disabled} onClick={() => onDecide('restore')}>
         {t('restore')}
-      </button>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => onDecide('remove')}
-        className="rounded-full border border-white/30 px-4 py-1.5 disabled:opacity-50"
-      >
+      </Button>
+      <Button size="sm" disabled={disabled} onClick={() => onDecide('remove')}>
         {t('remove')}
-      </button>
+      </Button>
     </div>
   );
 }

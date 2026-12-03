@@ -34,6 +34,15 @@ vi.mock("@/xr/world-host", () => ({
   }),
 }));
 
+// The keep-alive has its own tests (`xr/world-keepalive.test.ts`): here a left page destroys its world at once.
+vi.mock("@/xr/world-keepalive", async () => {
+  const host = await import("@/xr/world-host");
+  return {
+    acquireWorld: (container: HTMLDivElement) => host.createMusicWorld(container),
+    releaseWorld: (handle: { dispose(): void }) => handle.dispose(),
+  };
+});
+
 import { createMusicWorld } from "@/xr/world-host";
 import WorldCanvas from "./WorldCanvas";
 
