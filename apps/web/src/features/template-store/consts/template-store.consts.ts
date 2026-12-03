@@ -13,3 +13,8 @@ export const THUMBNAIL_SIZE = 256;
 export const THUMBNAIL_QUALITY = 0.85;
 export const PUBLISH_LICENSE = 'CC-BY-4.0';
 
+
+/** Rendered thumbnails of the built-in templates that have no store entry (`public/templates/<id>.webp`). */
+export const BUILTIN_THUMBNAILS: Readonly<Record<string, string>> = {
+  'neon-nocturne': '/templates/neon-nocturne.webp',
+};
