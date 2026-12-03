@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-03 · **Last updated by:** Kiro (UI redesign plan, launch template thumbnails)
+> **Date:** 2026-12-03 · **Last updated by:** Kiro (UI redesign U1–U11)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -25,9 +25,8 @@ Read docs/handoff.md and continue with the next actions.
   gzip, three.js out, by `"sideEffects": ["*.css"]` in `apps/web/package.json`; target 200 KB not reached, see question).
 - `xr/preload.ts` (from a parallel session) now reads the model catalog in idle time; `modelFiles(MODELS)` takes the catalog.
 - A parallel session works in this tree (accounts: Google name, commit `450cc20`); stage files by name.
-- `engine/world-state.property.test.ts` times out (60 s) under full-suite load only; passes alone.
+- `engine/world-state.property.test.ts` can time out (60 s) under full-suite load; passes alone.
 - Not checked: IWER / Quest with the shared player; a real upload through the drawer.
-
 ## 3. Next actions
 
 00000. **Agent/Owner** — `docs/ui-redesign.md`: confirm the cut line (§ 6), U8 (editor in the shell, studio theme) → P1 rest: U5 loading staff, first-visit hint, blurred background; U10 ghost states; U2 resizable dock; U1 `Tooltip`, `Toast`, `Timecode`. Run `xr-verify` in IWER for the shared player. Open question 22 first if the demo cover matters. Read only the phase you start and the design-system skill.
