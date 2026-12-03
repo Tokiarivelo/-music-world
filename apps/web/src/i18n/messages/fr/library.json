@@ -18,5 +18,7 @@
   "continue.title": "Reprendre l'écoute",
   "featured.title": "Mondes à la une",
   "featured.open": "Ouvrir {name} dans la boutique",
-  "featured.all": "Voir tous les mondes"
+  "featured.all": "Voir tous les mondes",
+  "empty": "Dépose un morceau ici pour construire son monde, ou commence par la démo.",
+  "empty.action": "Ajouter un morceau"
 }

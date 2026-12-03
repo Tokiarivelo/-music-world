@@ -18,5 +18,7 @@
   "continue.title": "Tohizo ny fihainoana",
   "featured.title": "Tontolo miavaka",
   "featured.open": "Sokafy ao amin'ny tranombarotra i {name}",
-  "featured.all": "Jereo ny tontolo rehetra"
+  "featured.all": "Jereo ny tontolo rehetra",
+  "empty": "Apetaho eto ny hira iray hanamboarana ny tontolony, na atombohy amin'ny demo.",
+  "empty.action": "Ampio hira"
 }
