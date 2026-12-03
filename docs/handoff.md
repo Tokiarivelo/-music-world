@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-02 · **Last updated by:** Claude Code (spec 14 phase 8: tunnels, unbuilt bridges, fog)
+> **Date:** 2026-12-03 · **Last updated by:** Kiro (UI redesign plan, launch template thumbnails)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -13,30 +13,34 @@ Read docs/handoff.md and continue with the next actions.
 ## 1. Repository state
 
 - Branch `phase-L03-template-and-plan` (from `main`; PR merged at the end of the phase). Before: `phase-L02-plan-carousel`, `phase-L01-base-plans`, `phase-K04-model-convert`, `phase-K03-model-import`, `phase-K07-vertex-edit`, `phase-K05-all-editable`, `phase-K02-model-params`, `phase-K01-model-parts`. Older: `phase-J3-landmarks` (J2 merged as PR #72). J3: landmark bridges (`BridgeStyle` in `engine/city.ts`, `shapes/landmark-geometry.ts`: Golden Gate suspension, Tower Bridge; the two longest city bridges), elevated metro lines A/B with 2 trains each and stations, a cable car on pylons (`engine/transit.ts`, `shapes/transit-geometry.ts`, `views/transit-view.ts`; metro only in a literal city, cable car in any town or city). Rolling stock are authored Blender models (`scripts/blender/build_transit.py`: `metro_head`, `metro_car`, `cable_cabin`, read from reference photos in `docs/reference/transit`, git-ignored); viaduct has sleepers, rails, third rail, platforms. Seen in the browser (walk view): the blue-silver train and the track on the viaduct, cable car pylon in the distance; bridges, stations up close and the cabin not yet seen. River and bridges (J3): the river is a ring round the town (`River` in `engine/city.ts`, analytic, `BEACH_WIDTH` 1.5 beaches with rocks, pebbles, foam, dune grass, parasols in `shapes/city-geometry.ts`); `City.limit` keeps lots, lights and traffic inside it; only the four central streets cross it (one bridge each, `BridgeTheme` by template: city = Golden Gate / Tower Bridge, village = stone and timber, haunted hollow = fortified Valentre style, enchanted realm = covered timber), every other street is cut at the beach (`Bridge.closed`). Bridges: `shapes/bridge-geometry.ts` (drawn `BRIDGE_VSCALE` 2.2 taller, `BRIDGE_WSCALE` 2.1 wider; towers re-proportioned to the real bridges with `enlarge()` in `bridge-geometry.ts`: bridge proportions are a `BridgeSpec` (`bridgeSpecOf(streetHalf, UrbanNorm.bridge)` in `engine/city.ts`, `City.bridgeSpec`): 1 = plain town model, growing with the street scale up to Manhattan (Tower Bridge towers x5 along, x3 across, x3 up; pylons x2.6 with a deep truss), overridable per template; the city reveal front goes on to `City.reach` so the river and bridges beyond the plate are not cut; colours from the photos (Portland stone, turquoise, International Orange); offline check: vertex-colour PLY of one bridge rendered with Blender Workbench; photos `docs/reference/bridges/tower-bridge.jpg`, `golden-gate-deck.jpg`; NY river x5.5, mountains pushed back x1.35), procedural surfaces in `shapes/bridge-material.ts` (stone blocks, boards, cobbles, asphalt, steel, shingles), built by the notes piece by piece (`engine/bridges.ts`, a growing draw range). Reference photos in `docs/reference/bridges` (git-ignored). The Quest triangle/draw-call budget is suspended in `tech.md` by the owner until restored. Not seen in the app up close (only in an offline render): bridges in place, beaches, foam. Older: J2 (`phase-J2-town-variety-zoo`). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
-- Previous: `phase-J1-judges-checklist` merged into `main`. Push with gh credentials:
-  `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
-- Fixes:
-  - Town layout & collision resolution (`engine/city.ts`): restored `TOWN_BLOCK_PITCH = 2.1` providing 1,398 lots (769 building spots) with 0.50m setback from asphalt lanes; roadside spots placed at back of sidewalk with >=0.28m clearance from street lamps and >=0.35m from traffic lights.
-  - Village template object variety & balance (`rustic-village.json`): balanced mapping rules so all 11 recipes spawn in natural village proportions (439 cottages, 54 taverns, 57 chapels, 24 windmills, 46 wells, 12 stone fountains, 18 market stalls, 147 flower planters, 116 benches, 119 picket fences, 50 hedges); 0 collisions across all 4 town classes (building, garden, monument, roadside).
-  - Town prop scaling & sizing (`model-catalog.ts`, `structure-view.ts`): realistic human scale for benches (0.24), planters (0.16) and stalls (0.32) with fixed vertical scaling against note velocity stretch.
-  - WebGL context handling: user-friendly error banner with reload button in `WorldCanvas.tsx`, and `webglcontextlost` handling in `world-host.ts`. `object-stage.ts` no longer calls `forceContextLoss()` on dispose (it broke the re-mount on the same canvas: `getContext` returned null in the object editor).
-- Checks: all 48 vitest test files (396 tests passed), API pytest (`test_rustic_village_template.py`), tsc and eslint clean.
+- Previous phases (J1, J3 fixes, old checks): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-02, Claude Code, `phase-L13-plans-polish`, spec 14 phase 8, PR #95)
+## 2. Last session (2026-12-03, Kiro, branch `phase-U4-library`, stacked on `phase-U1-foundations`)
 
-- Done: 8.1/8.2 plans seen in headless Chromium (wheel, bastion, citadel: rings, spokes, gates, loop viaduct, trains); 8.5 `loopTunnels` (`wall-geometry.ts`); 8.6 `groundHeightAt(…, built)` ignores unbuilt bridges; 8.8 the pale Explore/City views were fog: `viewDistanceScale` (`scale.ts`) now sizes the fog reach in `navigation-system.ts`.
-- Not done, as open questions 18–20 (`docs/open-questions.md`): 8.3 (no cross traffic exists on free plans), 8.4 (curved grid streets), 8.7 (non-box houses). 8.9 is the Quest check (human).
-- Headless tip and pitfalls: `docs/plans-next-steps.md` (the song resets after ~57 s: shoot within ~50 s of Play).
-- `validate-architecture.sh` flags `engine/sky.ts` (imports `three`, `Math.random` hits in comments): older than this session, not touched.
+- U10 done: `components/ui/Ghost.tsx` (6 moods, CSS only), used by `GhostGuide`. Pointer-follow, beat pulse and playhead are still open (P1).
+- U4 done except drag and drop (moved to U6): `/` is the library (`features/library`: demo hero, continue listening, songs as list or grid, featured worlds, ghost empty state); `/playlist` redirects to `/`; `PlaylistPage` and old `common` keys removed; `playPath` now in `features/playlist/lib/play-path.ts`; `buttonClassName` for link buttons.
+- Seen: the demo cover `public/templates/neon-nocturne.webp` shows a green city, not the neon look; regenerate it with `template-thumbs.mjs`.
+- "Play next" in the row menu waits for the U3 queue; "Analysing now" waits for U6.
+
+Earlier in the day (UI redesign plan, nothing committed then)
+
+- Owner asked for a player-first redesign: home = library/playlist with "play the demo" and "play a song"; Resolve and
+  YouTube Music as references; new design system; theme choice with a Kiro theme and an animated ghost.
+- Done: plan and checklist `docs/ui-redesign.md` (phases U0–U11, P0/P1/P2, cut line for the 2026-12-04 deadline),
+  ADR `docs/decisions/004-player-first-ui.md`, design system v2 in `.kiro/skills/design-system/SKILL.md` (v1 kept at the end
+  until each phase ships). Reference images in `docs/reference/ui/` (git-ignored, licences in `ATTRIBUTION.md`).
+- Thumbnails: every launch template gets a rendered thumbnail. `apps/web/scripts/template-thumbs.mjs` (screenshots, needs
+  `next dev` + API) then `template-thumbs-convert.sh` (WebP 512 px) write `apps/api/.../featured/thumbnails/<stem>.webp`;
+  `FileFeaturedCatalog` sets `thumbnail_key` and `FeaturedThumbnailStore` serves them. `neon-nocturne` (no store entry):
+  `apps/web/public/templates/neon-nocturne.webp` via `BUILTIN_THUMBNAILS`. Regenerate after any template look change.
+- U1 started on `phase-U1-foundations` (reference for the other phases): tokens + 3 themes (`globals.css`), `features/theme`, `components/ui/` primitives with tests, `scripts/ui-check.mjs` (screenshots per theme and width). Seen at 375 and 1280 px. Left of U1: Slider, Tabs, Panel, Tooltip, Dialog, Menu, Toast, Kbd, Timecode. Open question 21 (cut line, Kiro ghost = own drawing, not Amazon's file).
 
 ## 3. Next actions
 
+00000. **Agent/Owner** — `docs/ui-redesign.md`: confirm the cut line (§ 6), next U2 (light shell: left rail + top bar, replaces `SiteNav` and the fixed language/theme bar in `layout.tsx`) → U3 → remaining U1 primitives. Fix the neon-nocturne thumbnail first. Read only the phase you start and the design-system skill.
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
-00. **Agent — START HERE: specs `13-authored-models` and `14-base-plans` are done (human Quest checks 4.3 and 8.7 stay).** Next free agent work: look at the five plan templates in a browser (`/play/demo?template=<store id>`: walls, gates, fields, keep, traffic through gates; tune `BASE_PLANS`), `docs/backlog-agent.md`, or the New York Skyline check below.
-0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen.
-0. **Agent** — look at cars close up in a real
-   browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
+0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen. Also: look at cars close up in a real browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
 Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Submission deadline **2026-12-04 14:00 PT**.
 
 1. **Human** — roadmap Phase 0: Kiro credits request (before **2026-12-01 12:00 PT**), OVHcloud instance + bucket,
@@ -108,6 +112,8 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Sub
 | 14-base-plans 2.1–2.6 | Claude Code | done | branch `phase-L02-plan-carousel`; miniature carousel not seen in a browser |
 | 14-base-plans 3.1–3.4 | Claude Code | done | branch `phase-L03-template-and-plan`; two choices, not seen in a browser |
 | 14-base-plans 8.9 | — | blocked | Quest check of plans, loop, walk ground, fog (human) |
+| UI redesign U0, U1 (part), U10 (P0), U4 | Kiro | done | `phase-U1-foundations` + `phase-U4-library`; U4 drag and drop moved to U6; U2, U3, U5–U9, U11 todo, unowned |
+| Launch template thumbnails | Kiro | done | rendered WebP per template; see section 2 |
 | I8 GLB/LOD, Quest 3 check | — | blocked | human: GLB needs the sourcing decision (`docs/open-questions.md` 1–2, 12) |
 | I10 R2 bucket + seed | — | blocked | human: bucket, API token, `--only` seed |
 | I9 task 9, I16, I5–I7 Quest checks | — | blocked | human: Quest 3 |
@@ -147,4 +153,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 12-object-editor | all phases done (1.1–9.4) | — (optional: variants for scenery) | design.md § As built (phases 1–9) |
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
+| ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0, U4, U10 (P0) done, U1 partly | U2, then U3 | `docs/ui-redesign.md` § 5–6 |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

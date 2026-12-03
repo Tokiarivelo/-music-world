@@ -1,3 +1,4 @@
+export type { StorePage as StoreTemplatePage } from './api/template-store.api';
 export { listStoreTemplates, createStoreTemplate, getStoreTemplate, publishStoreTemplate, updateStoreTemplate, uploadThumbnail } from './api/template-store.api';
 export { renderThumbnail } from './lib/thumbnail';
 export { EditCopyLink } from './components/EditCopyLink';

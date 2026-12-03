@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playPath } from '../components/PlaylistPage';
+import { playPath } from './play-path';
 import { readPlaylist, recordPlay } from './playlist-store';
 
 describe('the plan travels with the song (14-base-plans 3.2)', () => {

@@ -3,10 +3,12 @@ import enAuth from './messages/en/auth.json';
 import enCommon from './messages/en/common.json';
 import enDirector from './messages/en/director.json';
 import enEditor from './messages/en/editor.json';
+import enLibrary from './messages/en/library.json';
 import enMaps from './messages/en/maps.json';
 import enModeration from './messages/en/moderation.json';
 import enPlayer from './messages/en/player.json';
 import enStore from './messages/en/store.json';
+import enTheme from './messages/en/theme.json';
 import enUpload from './messages/en/upload.json';
 import enWorld from './messages/en/world.json';
 import enXr from './messages/en/xr.json';
@@ -14,10 +16,12 @@ import frAuth from './messages/fr/auth.json';
 import frCommon from './messages/fr/common.json';
 import frDirector from './messages/fr/director.json';
 import frEditor from './messages/fr/editor.json';
+import frLibrary from './messages/fr/library.json';
 import frMaps from './messages/fr/maps.json';
 import frModeration from './messages/fr/moderation.json';
 import frPlayer from './messages/fr/player.json';
 import frStore from './messages/fr/store.json';
+import frTheme from './messages/fr/theme.json';
 import frUpload from './messages/fr/upload.json';
 import frWorld from './messages/fr/world.json';
 import frXr from './messages/fr/xr.json';
@@ -25,10 +29,12 @@ import mgAuth from './messages/mg/auth.json';
 import mgCommon from './messages/mg/common.json';
 import mgDirector from './messages/mg/director.json';
 import mgEditor from './messages/mg/editor.json';
+import mgLibrary from './messages/mg/library.json';
 import mgMaps from './messages/mg/maps.json';
 import mgModeration from './messages/mg/moderation.json';
 import mgPlayer from './messages/mg/player.json';
 import mgStore from './messages/mg/store.json';
+import mgTheme from './messages/mg/theme.json';
 import mgUpload from './messages/mg/upload.json';
 import mgWorld from './messages/mg/world.json';
 import mgXr from './messages/mg/xr.json';
@@ -45,6 +51,8 @@ const en = {
   maps: enMaps,
   moderation: enModeration,
   xr: enXr,
+  theme: enTheme,
+    library: enLibrary,
 };
 
 export type Namespace = keyof typeof en;
@@ -67,6 +75,8 @@ export const CATALOGS: Record<Locale, Catalog> = {
     maps: frMaps,
   moderation: frModeration,
     xr: frXr,
+    theme: frTheme,
+    library: frLibrary,
   },
   mg: {
     common: mgCommon,
@@ -80,5 +90,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     maps: mgMaps,
   moderation: mgModeration,
     xr: mgXr,
+    theme: mgTheme,
+    library: mgLibrary,
   },
 };

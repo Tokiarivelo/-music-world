@@ -94,7 +94,7 @@ from music_world.templates.application.use_cases.store import (
     SetThumbnail,
     UpdateDraftTemplate,
 )
-from music_world.templates.infrastructure.featured_catalog import FileFeaturedCatalog
+from music_world.templates.infrastructure.featured_catalog import FeaturedThumbnailStore, FileFeaturedCatalog
 from music_world.templates.infrastructure.sqlalchemy_store_repository import (
     SqlAlchemyModerationAudit,
     SqlAlchemyReportRepository,
@@ -280,7 +280,7 @@ def build_templates(
         set_thumbnail=SetThumbnail(repo, store, new_object_key),
         delete=DeleteStoreTemplate(repo),
         get=get,
-        get_thumbnail=GetThumbnail(get, store),
+        get_thumbnail=GetThumbnail(get, FeaturedThumbnailStore(store)),
         list_published=ListPublishedTemplates(repo, catalog),
         list_mine=ListMyTemplates(repo),
         report=ReportTemplate(repo, reports, get, clock, hide_threshold=settings.template_report_hide_threshold),

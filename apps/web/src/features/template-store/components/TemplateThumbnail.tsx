@@ -1,5 +1,6 @@
 import type { StoreTemplate, Template } from '@/templates/generated';
 import { useT } from '@/i18n';
+import { BUILTIN_THUMBNAILS } from '../consts/template-store.consts';
 import { TemplatePreview } from './TemplatePreview';
 
 interface TemplateThumbnailProps {
@@ -14,11 +15,12 @@ export function TemplateThumbnail({ item, template }: TemplateThumbnailProps) {
   const t = useT('store');
   const shown = item?.template ?? template;
   if (!shown) return null;
-  if (item?.thumbnailUrl) {
+  const src = item?.thumbnailUrl ?? (item ? undefined : BUILTIN_THUMBNAILS[shown.id]);
+  if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- same-origin API image, already small (≤ 128 KB)
       <img
-        src={item.thumbnailUrl}
+        src={src}
         alt={t('previewAlt', { name: shown.name })}
         width={256}
         height={256}
