@@ -3,9 +3,9 @@
 import { useEffect, useRef } from "react";
 import { Icon, IconButton } from "@/components/ui";
 import { useT } from "@/i18n";
-import { SEEK_STEP_SEC } from "../consts/player.consts";
 import type { SongPlayer } from "../hooks/use-song-player";
 import { usePlaybackTime } from "../hooks/use-playback-time";
+import { usePlayerShortcuts } from "../hooks/use-player-shortcuts";
 
 function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -20,11 +20,11 @@ interface PlayerBarProps {
   queue?: { hasNext: boolean; next(): void; previous(): void; onEnded(): void };
 }
 
-/** Play/pause, seek slider and time; keyboard: space = play/pause, arrows = seek ±5 s. */
+/** Play/pause, seek slider and time; keyboard: see `usePlayerShortcuts`. */
 export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
-  const { toggle, seekBy } = player;
+  const { toggle } = player;
   const endedRun = useRef(0);
   const onEnded = queue?.onEnded;
   useEffect(() => {
@@ -35,32 +35,7 @@ export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
     }
   }, [time, player.run, player.duration, onEnded]);
 
-  useEffect(() => {
-    if (!shortcuts) return;
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        ["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(target.tagName) &&
-        event.key !== "ArrowLeft" &&
-        event.key !== "ArrowRight"
-      ) {
-        return;
-      }
-      if (event.key === " ") {
-        event.preventDefault();
-        toggle();
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        seekBy(-SEEK_STEP_SEC);
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        seekBy(SEEK_STEP_SEC);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, seekBy, shortcuts]);
+  usePlayerShortcuts(player, shortcuts, queue);
 
   if (!player.ready)
     return <p className="p-4 text-center text-sm">{t("loading")}</p>;
