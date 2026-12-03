@@ -159,4 +159,92 @@ body {
   .mw-ghost-float {
     animation: mw-ghost-bob 3.2s ease-in-out infinite;
   }
+
+  @keyframes mw-ghost-blink {
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+    96% {
+      transform: scaleY(0.1);
+    }
+  }
+
+  @keyframes mw-ghost-bounce {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    40% {
+      transform: translateY(-7px);
+    }
+  }
+
+  @keyframes mw-ghost-shiver {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-1.5px);
+    }
+    75% {
+      transform: translateX(1.5px);
+    }
+  }
+
+  @keyframes mw-ghost-peek {
+    0%,
+    100% {
+      transform: translateX(-4px) rotate(-6deg);
+    }
+    50% {
+      transform: translateX(2px) rotate(3deg);
+    }
+  }
+
+  @keyframes mw-ghost-z {
+    0%,
+    100% {
+      opacity: 0.3;
+      transform: translateY(1px);
+    }
+    50% {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+  }
+
+  .mw-ghost-body {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .mw-ghost[data-mood='idle'] .mw-ghost-body,
+  .mw-ghost[data-mood='listening'] .mw-ghost-body {
+    animation: mw-ghost-bob 3.2s ease-in-out infinite;
+  }
+
+  .mw-ghost[data-mood='happy'] .mw-ghost-body {
+    animation: mw-ghost-bounce 0.7s ease-in-out infinite;
+  }
+
+  .mw-ghost[data-mood='scared'] .mw-ghost-body {
+    animation: mw-ghost-shiver 0.18s linear infinite;
+  }
+
+  .mw-ghost[data-mood='loading'] .mw-ghost-body {
+    animation: mw-ghost-peek 2.4s ease-in-out infinite;
+  }
+
+  .mw-ghost .mw-ghost-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mw-ghost-blink 5.5s ease-in-out infinite;
+  }
+
+  .mw-ghost .mw-ghost-z {
+    animation: mw-ghost-z 2.4s ease-in-out infinite;
+  }
 }
