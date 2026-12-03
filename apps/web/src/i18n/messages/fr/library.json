@@ -5,5 +5,14 @@
   "demo.play": "Lancer la démo",
   "song.play": "Jouer un morceau",
   "song.hint": "Envoie un MP3, WAV ou FLAC et regarde son monde grandir.",
-  "store.browse": "Parcourir les mondes"
+  "store.browse": "Parcourir les mondes",
+  "songs.title": "Tes morceaux",
+  "songs.view": "Affichage",
+  "songs.list": "Liste",
+  "songs.grid": "Grille",
+  "song.playTitle": "Lire {title}",
+  "song.remove": "Retirer {title} de la bibliothèque",
+  "song.changeWorld": "Changer le monde de {title}",
+  "song.plays": "{count} lectures",
+  "song.cover": "Monde de {title}"
 }

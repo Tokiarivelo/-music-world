@@ -5,5 +5,14 @@
   "demo.play": "Alefaso ny demo",
   "song.play": "Mampiasà hira",
   "song.hint": "Alefaso ny MP3, WAV na FLAC ary jereo ny fitomboan'ny tontolony.",
-  "store.browse": "Jereo ny tontolo"
+  "store.browse": "Jereo ny tontolo",
+  "songs.title": "Ireo hira nalaiko",
+  "songs.view": "Fijery",
+  "songs.list": "Lisitra",
+  "songs.grid": "Tabilao",
+  "song.playTitle": "Alefaso {title}",
+  "song.remove": "Esory ao amin'ny tahiry {title}",
+  "song.changeWorld": "Ovay ny tontolon'i {title}",
+  "song.plays": "{count} no nilalao",
+  "song.cover": "Tontolon'i {title}"
 }

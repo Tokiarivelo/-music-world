@@ -4,15 +4,7 @@ import Link from 'next/link';
 import { GhostGuide } from '@/features/onboarding';
 import { useT } from '@/i18n';
 import { usePlaylist } from '../hooks/use-playlist';
-import type { PlaylistEntry } from '../lib/playlist-store';
-
-export const playPath = (e: Pick<PlaylistEntry, 'id' | 'templateRef'> & { planRef?: PlaylistEntry['planRef'] }): string => {
-  const base = e.id === 'demo' ? '/play/demo' : `/play/${encodeURIComponent(e.id)}`;
-  const query = new URLSearchParams();
-  if (e.templateRef) query.set('template', e.templateRef);
-  if (e.planRef) query.set('plan', e.planRef);
-  return query.size > 0 ? `${base}?${query.toString()}` : base;
-};
+import { playPath } from '../lib/play-path';
 
 const minutes = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 

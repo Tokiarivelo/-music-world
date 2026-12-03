@@ -5,5 +5,14 @@
   "demo.play": "Play the demo",
   "song.play": "Play a song",
   "song.hint": "Upload an MP3, WAV or FLAC and watch its world grow.",
-  "store.browse": "Browse worlds"
+  "store.browse": "Browse worlds",
+  "songs.title": "Your songs",
+  "songs.view": "View",
+  "songs.list": "List",
+  "songs.grid": "Grid",
+  "song.playTitle": "Play {title}",
+  "song.remove": "Remove {title} from the library",
+  "song.changeWorld": "Change the world of {title}",
+  "song.plays": "{count} plays",
+  "song.cover": "World of {title}"
 }
