@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { chordAt, energyPath, sectionAt, timecode } from './timeline';
+import { chordAt, energyAt, energyPath, sectionAt, timecode } from './timeline';
 
 const sections = [
   { start: 0, end: 10, label: 'intro' as const },
@@ -22,6 +22,18 @@ describe('timeline helpers', () => {
     expect(chordAt(chords, 4)).toBeNull();
     expect(chordAt(chords, 6.9)?.label).toBe('Am');
     expect(chordAt([], 1)).toBeNull();
+  });
+
+  it('reads the energy at a time', () => {
+    const energy = [
+      { time: 0, value: 0.2 },
+      { time: 0.1, value: 0.8 },
+      { time: 0.2, value: 0.4 },
+    ];
+    expect(energyAt(energy, -1)).toBe(0);
+    expect(energyAt(energy, 0.15)).toBe(0.8);
+    expect(energyAt(energy, 9)).toBe(0.4);
+    expect(energyAt([], 1)).toBe(0);
   });
 
   it('prints m:ss', () => {

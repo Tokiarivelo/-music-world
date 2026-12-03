@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Icon, IconButton, Skeleton, Slider } from "@/components/ui";
 import { useQueue, type RepeatMode } from "@/features/queue";
+import { useTheme } from "@/features/theme";
 import { useT } from "@/i18n";
 import type { SongPlayer } from "../hooks/use-song-player";
 import { usePlaybackTime } from "../hooks/use-playback-time";
@@ -40,6 +41,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
   const { toggle } = player;
+  const { theme } = useTheme();
   const shuffle = useQueue((q) => q.shuffle);
   const repeat = useQueue((q) => q.repeat);
   const toggleShuffle = useQueue((q) => q.toggleShuffle);
@@ -101,7 +103,15 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
       </div>
       <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto">
         {analysis ? (
-          <Timeline time={time} duration={player.duration} sections={analysis.sections} energy={analysis.energy} chords={analysis.chords} onSeek={player.seek} />
+          <Timeline
+            time={time}
+            duration={player.duration}
+            sections={analysis.sections}
+            energy={analysis.energy}
+            chords={analysis.chords}
+            onSeek={player.seek}
+            ghost={theme === 'kiro' ? (player.clock.isPlaying() ? 'listening' : player.run > 0 && time >= player.duration - 0.05 ? 'happy' : 'asleep') : null}
+          />
         ) : (
           <Slider
             label={t("seek")}

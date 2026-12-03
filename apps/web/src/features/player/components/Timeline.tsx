@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState, type PointerEvent } from 'react';
+import { Ghost, type GhostMood } from '@/components/ui';
 import { useT } from '@/i18n';
-import { chordAt, energyPath, sectionAt, timecode, type TimelineChord, type TimelineEnergy, type TimelineSection } from '../lib/timeline';
+import { chordAt, energyAt, energyPath, sectionAt, timecode, type TimelineChord, type TimelineEnergy, type TimelineSection } from '../lib/timeline';
 
 /** Section band colours, by index: the three accents of the theme in turn. */
 const BAND = ['bg-[var(--mw-primary)]', 'bg-[var(--mw-secondary)]', 'bg-[var(--mw-accent)]'] as const;
@@ -16,13 +17,15 @@ interface TimelineProps {
   energy: readonly TimelineEnergy[];
   chords: readonly TimelineChord[];
   onSeek(sec: number): void;
+  /** Theme `kiro`: the ghost rides the playhead with a note trail; its mood tells play, pause and end. */
+  ghost?: GhostMood | null;
 }
 
 /**
  * Resolve-like ruler of the song: section bands, the energy lane, progress and playhead; hovering shows the time,
  * section and chord there. A native range input on top gives keyboard seek and the spoken value.
  */
-export function Timeline({ time, duration, sections, energy, chords, onSeek }: TimelineProps) {
+export function Timeline({ time, duration, sections, energy, chords, onSeek, ghost = null }: TimelineProps) {
   const t = useT('player');
   const [hover, setHover] = useState<number | null>(null);
   const path = useMemo(() => energyPath(energy, duration, VIEW_W, VIEW_H), [energy, duration]);
@@ -51,8 +54,20 @@ export function Timeline({ time, duration, sections, energy, chords, onSeek }: T
           </svg>
         )}
         <div className="absolute inset-y-0 left-0 bg-[var(--mw-primary)]/50" style={{ width: `${(at / span) * 100}%` }} />
-        <div className="absolute inset-y-0 w-0.5 bg-[var(--mw-text)]" style={{ left: `${(at / span) * 100}%` }} />
+        {!ghost && <div className="absolute inset-y-0 w-0.5 bg-[var(--mw-text)]" style={{ left: `${(at / span) * 100}%` }} />}
       </div>
+      {ghost && (
+        <div aria-hidden="true" data-ghost-playhead className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${(at / span) * 100}%` }}>
+          {ghost === 'listening' && (
+            <span className="absolute right-full top-1/2 flex -translate-y-1/2 gap-1 pr-1 text-[10px] leading-none text-[var(--mw-primary-text)]">
+              <span className="opacity-30">♪</span>
+              <span className="opacity-60">♫</span>
+              <span>♪</span>
+            </span>
+          )}
+          <Ghost mood={ghost} size={26} pulse={ghost === 'listening' ? energyAt(energy, at) : 0} />
+        </div>
+      )}
       {hover !== null && (
         <div
           aria-hidden="true"
