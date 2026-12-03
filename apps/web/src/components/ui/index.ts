@@ -17,3 +17,5 @@ export { formatTimecode, Timecode } from './Timecode';
 export { toast, useToasts, TOAST_MS, type ToastItem } from './toast.store';
 export { ToastHost } from './ToastHost';
 export { Tooltip, TOOLTIP_DELAY_MS } from './Tooltip';
+export { clampDock, DOCK_DEFAULT, DOCK_MAX, DOCK_MIN, useDockSize, type DockWorkspace } from './dock-size.store';
+export { ResizeHandle, useDockWidth } from './ResizeHandle';

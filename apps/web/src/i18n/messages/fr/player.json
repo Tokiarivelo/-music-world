@@ -67,5 +67,6 @@
   "library": "Bibliothèque",
   "hint.before": "Appuie sur",
   "hint.after": "pour voir tous les raccourcis clavier.",
-  "hint.close": "Masquer cette astuce"
+  "hint.close": "Masquer cette astuce",
+  "dock.resize": "Redimensionner le panneau latéral"
 }

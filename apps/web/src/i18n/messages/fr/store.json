@@ -59,5 +59,6 @@
   "noMatch": "Aucun monde ne correspond à cette recherche.",
   "inspector": "Monde sélectionné",
   "inspectorClose": "Fermer",
-  "grid": "Tous les mondes affichés"
+  "grid": "Tous les mondes affichés",
+  "inspectorResize": "Redimensionner l'inspecteur"
 }

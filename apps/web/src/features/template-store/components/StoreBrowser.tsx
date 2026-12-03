@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
-import { Button, Drawer, Skeleton } from '@/components/ui';
+import { Button, Drawer, ResizeHandle, Skeleton, useDockWidth } from '@/components/ui';
 import { GhostGuide } from '@/features/onboarding';
 import { useT } from '@/i18n';
 import type { StoreTemplate } from '@/templates/generated';
@@ -38,6 +38,7 @@ export function StoreBrowser({ signedIn, list = listStoreTemplates }: StoreBrows
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [show3d, setShow3d] = useState(false);
+  const inspectorWidth = useDockWidth('store');
 
   const counts = useMemo(() => categoryCounts(items), [items]);
   const shown = useMemo(
@@ -150,7 +151,8 @@ export function StoreBrowser({ signedIn, list = listStoreTemplates }: StoreBrows
 
       {category !== 'mine' && selected && (
         <>
-          <aside aria-label={t('inspector')} className="hidden w-80 shrink-0 rounded-[var(--mw-r-md)] border border-[var(--mw-border)] bg-[var(--mw-surface)] p-4 lg:sticky lg:top-4 lg:block">
+          <aside aria-label={t('inspector')} style={{ width: inspectorWidth }} className="relative hidden shrink-0 rounded-[var(--mw-r-md)] border border-[var(--mw-border)] bg-[var(--mw-surface)] p-4 lg:sticky lg:top-4 lg:block">
+            <ResizeHandle workspace="store" label={t('inspectorResize')} />
             <StoreInspector item={selected} canReport={signedIn} />
           </aside>
           <div>

@@ -113,7 +113,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (tooltips with `Tooltip` while the rail shows icons only) Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
 - [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
 - [x] (mini player: `MiniPlayer` in the shell) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
-- [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
+- [x] (`ResizeHandle` + `useDockSize`, `mw.dock.v1`, 280–480 px, drag or ←/→; player panel and store inspector; the player panel opens and closes from the dock) Resizable and collapsible right dock; sizes persisted per workspace (P1).
 - [x] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test. (Play pages: `BackToLibrary`; Edit a copy in the World tab; Maps in the rail.)
 
 ### Phase U3: persistent player (P0)
