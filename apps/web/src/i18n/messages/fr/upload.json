@@ -50,5 +50,11 @@
   "choose.songs": "Mes morceaux",
   "choose.songsHint": "Choisissez un morceau déjà analysé pour construire le monde.",
   "choose.current": "Morceau actuel",
-  "choose.by": "par {author}"
+  "choose.by": "par {author}",
+  "drawerTitle": "Ajouter un morceau",
+  "drawerClose": "Fermer",
+  "fileCard": "{name} · {size} Mo",
+  "notesSummary": "Droits et données",
+  "canLeave": "Tu peux fermer ce panneau ou naviguer : l'analyse continue et s'affiche dans ta bibliothèque.",
+  "tryDemo": "Lancer la démo à la place"
 }

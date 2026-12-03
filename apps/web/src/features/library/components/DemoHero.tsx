@@ -1,11 +1,15 @@
+'use client';
+
 import Link from 'next/link';
-import { buttonClassName, Icon } from '@/components/ui';
+import { Button, buttonClassName, Icon } from '@/components/ui';
+import { useAddSong } from '@/features/upload';
 import { useT } from '@/i18n';
-import { DEMO_COVER, DEMO_PATH, STORE_PATH, UPLOAD_PATH } from '../consts/library.consts';
+import { DEMO_COVER, DEMO_PATH, STORE_PATH } from '../consts/library.consts';
 
 /** First row of the library: the pinned demo with its world as cover, and the two ways in (demo, own song). */
 export function DemoHero() {
   const t = useT('library');
+  const openDrawer = useAddSong((a) => a.openDrawer);
   return (
     <section
       aria-labelledby="library-hero"
@@ -25,10 +29,10 @@ export function DemoHero() {
             <Icon name="play" size={18} />
             {t('demo.play')}
           </Link>
-          <Link href={UPLOAD_PATH} className={buttonClassName()}>
+          <Button onClick={() => openDrawer()}>
             <Icon name="plus" size={18} />
             {t('song.play')}
-          </Link>
+          </Button>
           <Link href={STORE_PATH} className={buttonClassName({ variant: 'ghost' })}>
             {t('store.browse')}
           </Link>

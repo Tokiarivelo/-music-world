@@ -130,9 +130,9 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] `/` = Library (C1: hero row, songs follow in the next tasks). Hero row: **Play the demo** (primary, pinned first item with its world thumbnail) and **Play a song** (opens file picker / drawer); never a bare "demo" page again.
 - [x] (list/grid, play overlay, change world, remove, play next done) Your songs from `usePlaylist`: list (foobar-style columns: cover, title, key, BPM, duration, world, plays) and grid toggle; hover shows a play button over the cover; row menu (play next, change world, remove).
-- [x] (Continue listening and featured worlds done; "Recently added" is the songs list itself, sorted by last play; "Analysing now" waits for U6, no progress data on the library yet) Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
+- [x] (all done; "Recently added" is the songs list itself, sorted by last play; "Analysing now" reads the upload of the drawer) Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
 - [x] Empty state with the ghost: "Drop a song here to build its world", demo button.
-- [ ] Drag and drop anywhere on the page opens the Add song drawer. Deferred to U6: without the drawer a dropped file cannot be handed to `/upload`.
+- [x] Drag and drop anywhere on the library page opens the Add song drawer with the file (U6).
 - [x] `/playlist` redirects to `/`; `PlaylistPage` removed after its tests move.
 - [x] Loading skeletons (songs, featured), 375 / 768 / 1280 px × 3 themes checked with `ui-check.mjs`, no horizontal scroll. No error row: songs are local, and the featured row hides itself when the store is unreachable.
 
@@ -147,11 +147,11 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U6: Add song flow (P1)
 
-- [ ] Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
-- [ ] Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
+- [x] (`AddSongDrawer` in the shell, `Drawer` primitive; duration is not shown, the browser does not give it before decoding) Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
+- [x] (`AnalysingRow`; no live note preview) Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
 - [ ] Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
-- [ ] `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
-- [ ] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
+- [x] (`/upload` shows the same `UploadPanel`; `/choose/<id>` stays a page) `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
+- [x] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
 
 ### Phase U7: Store (P1)
 

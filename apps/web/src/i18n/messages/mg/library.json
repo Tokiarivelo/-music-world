@@ -21,5 +21,9 @@
   "featured.all": "Jereo ny tontolo rehetra",
   "empty": "Apetaho eto ny hira iray hanamboarana ny tontolony, na atombohy amin'ny demo.",
   "empty.action": "Ampio hira",
-  "song.playNext": "Alefaso manaraka {title}"
+  "song.playNext": "Alefaso manaraka {title}",
+  "analysing.title": "Famakafakana ankehitriny",
+  "analysing.open": "Antsipiriany",
+  "analysing.retry": "Andramo indray",
+  "drop.hint": "Apetraho ny hira hanamboarana ny tontolony"
 }
