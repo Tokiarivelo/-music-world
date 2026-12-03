@@ -1,25 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-import { AccountBadge, useSession } from '@/features/auth';
-import { useT } from '@/i18n';
-import { MyTemplates } from './MyTemplates';
-import { TemplateGallery } from './TemplateGallery';
+import { useSession } from '@/features/auth';
+import { StoreBrowser } from './StoreBrowser';
 
-/** `/templates`: navigation, account and the gallery (signed-in viewers can report templates). */
+/** `/templates`: the store browser (signed-in viewers also see their templates and can report). */
 export function StorePage() {
-  const t = useT('common');
   const session = useSession();
-  return (
-    <>
-      <nav className="flex items-center justify-between">
-        <Link href="/" className="font-semibold">
-          {t('appName')}
-        </Link>
-        <AccountBadge session={session} />
-      </nav>
-      {session.user !== null && <MyTemplates />}
-      <TemplateGallery signedIn={session.user !== null} />
-    </>
-  );
+  return <StoreBrowser signedIn={session.user !== null} />;
 }

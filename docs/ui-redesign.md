@@ -155,9 +155,9 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U7: Store (P1)
 
-- [ ] Resolve "Effects library" layout: category tree (mood, colour, season, city…) · grid · preview viewer · inspector (author, uses, tags, **Apply to current song**).
-- [ ] Search, filters, sort (trending, new, featured); live preview on hover and focus; skeletons; illustrated empty state.
-- [ ] My templates and publish / report flows moved into the inspector.
+- [x] (`StoreBrowser`: categories are the ones the data tells apart, All / Launch / Community / Made by AI / Mine; the API has no tags or moods yet) Resolve "Effects library" layout: category tree (mood, colour, season, city…) · grid · preview viewer · inspector (author, uses, tags, **Apply to current song**).
+- [x] (search on name and author, sort launch first / newest / A–Z; no "trending": no use counts in the API; the 3D carousel behind a disclosure is the live preview) Search, filters, sort (trending, new, featured); live preview on hover and focus; skeletons; illustrated empty state.
+- [x] (report and Edit a copy in the inspector; My templates is a category with its publish actions) My templates and publish / report flows moved into the inspector.
 
 ### Phase U8: Create (editor and map creator) (P2)
 
