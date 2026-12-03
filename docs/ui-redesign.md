@@ -102,15 +102,15 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] `features/theme` (`ThemeProvider`, `ThemeSwitcher`) + `lib/theme.ts` / `lib/theme-server.ts` (`getTheme` reads the `mw_theme` cookie in the root layout, so no flash and no script) + `ThemeSwitcher` with a swatch per theme. On phones the switcher is hidden until U2 (account menu).
 - [x] (`useReducedMotion`, `ReduceEffectsSwitch`, `data-reduce-effects` CSS: no animation, no blur, static ghost; the 3D particles are not tied to it yet) `useReducedMotion` and a global "reduce effects" switch (no particles, no blur, static ghost).
 - [x] Icon set `components/ui/Icon.tsx` (inline SVG, 24 px grid). 13 icons so far (play, pause, prev, next, volume, search, plus, close, check, library, store, create, more); add shuffle, repeat, queue, lyrics, world, analysis, upload, vr, fullscreen, settings with the screen that needs them.
-- [ ] Primitives in `components/ui/`: done `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon` (tested). Still to do: `Slider`, `Tabs`, `Panel`, `PanelHeader`, `Tooltip`, `Dialog`/`Drawer`, `Menu`, `Toast`, `Kbd`, `Timecode`. One recipe each, tested; add each with the first screen that uses it.
-- [ ] Tabular mono font for timecodes (`font-variant-numeric: tabular-nums` + system mono; no new web font).
+- [x] Primitives in `components/ui/` (all tested): `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon`, `Ghost`, `Slider`, `Tabs`, `Panel`, `Drawer` (dialog), `Popover` (menu), `Kbd`, `StaffLoader`, `Timecode`, `Tooltip` (rail when collapsed), `Toast` (`ToastHost` in the root layout, "plays next"). `PanelHeader` is the `header` slot of `Panel`.
+- [x] Tabular mono font for timecodes (`Timecode`: `font-mono tabular-nums`, system mono; no new web font).
 - [x] `GLASS_PANEL` / `GLASS_PILL` kept; add `SURFACE_PANEL` (opaque dock) for dense tools.
 - [x] i18n namespaces `shell`, `library`, `theme` in en, fr, mg; `no-literal-text` test passes.
 
 ### Phase U2: app shell (P0, light version) and responsive (P1)
 
 - [x] (top bar, left rail, content; the right dock and transport slots come with U3/U5; full-screen routes `play`, `editor`, `maps` live in the `(bare)` group) `features/shell`: `AppShell` (top bar, left rail, content, right dock slot, transport slot) in `app/layout.tsx`; pages stay thin.
-- [x] Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
+- [x] (tooltips with `Tooltip` while the rail shows icons only) Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
 - [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
 - [x] (mini player: `MiniPlayer` in the shell) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
 - [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).

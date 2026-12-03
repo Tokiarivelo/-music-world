@@ -14,5 +14,6 @@
   "tour.notes.title": "Mets en pause et joue avec les notes",
   "tour.notes.body": "Quand le morceau est en pause, clique une note pour l'entendre, glisse-la sur une autre ligne, ou ajoute une ligne.",
   "tour.vr.title": "Entre dans le monde en VR",
-  "tour.vr.body": "Sur un Quest, ouvre cette page dans le navigateur et choisis Entrer en VR pour te tenir dans le monde et t'y déplacer."
+  "tour.vr.body": "Sur un Quest, ouvre cette page dans le navigateur et choisis Entrer en VR pour te tenir dans le monde et t'y déplacer.",
+  "close": "Fermer"
 }

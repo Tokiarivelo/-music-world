@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Icon, FOCUS_RING } from '@/components/ui';
+import { Icon, FOCUS_RING, Tooltip } from '@/components/ui';
 import { useSession } from '@/features/auth';
 import { useT } from '@/i18n';
 import { SHELL_ITEMS } from '../consts/shell.consts';
@@ -30,18 +30,18 @@ export function ShellNav({ placement }: { placement: 'rail' | 'tabs' }) {
       {items.map((item) => {
         const active = isActive(pathname, item.href);
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? 'page' : undefined}
-            title={t(item.key)}
-            className={`${FOCUS_RING} flex items-center rounded-[var(--mw-r-md)] transition-colors duration-[var(--mw-dur-fast)] ${
-              rail ? 'h-10 justify-center gap-3 px-3 xl:justify-start' : 'flex-1 flex-col justify-center gap-0.5 text-xs'
-            } ${active ? 'bg-[var(--mw-surface-2)] text-[var(--mw-text)] shadow-[inset_3px_0_0_var(--mw-primary)]' : 'text-[var(--mw-text-muted)] hover:bg-[var(--mw-surface)] hover:text-[var(--mw-text)]'}`}
-          >
-            <Icon name={item.icon} size={20} />
-            <span className={rail ? 'sr-only xl:not-sr-only xl:text-sm' : ''}>{t(item.key)}</span>
-          </Link>
+          <Tooltip key={item.href} text={t(item.key)} enabled={rail} bubbleClassName="xl:hidden" className="w-full [&>a]:w-full">
+            <Link
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={`${FOCUS_RING} flex items-center rounded-[var(--mw-r-md)] transition-colors duration-[var(--mw-dur-fast)] ${
+                rail ? 'h-10 justify-center gap-3 px-3 xl:justify-start' : 'flex-1 flex-col justify-center gap-0.5 text-xs'
+              } ${active ? 'bg-[var(--mw-surface-2)] text-[var(--mw-text)] shadow-[inset_3px_0_0_var(--mw-primary)]' : 'text-[var(--mw-text-muted)] hover:bg-[var(--mw-surface)] hover:text-[var(--mw-text)]'}`}
+            >
+              <Icon name={item.icon} size={20} />
+              <span className={rail ? 'sr-only xl:not-sr-only xl:text-sm' : ''}>{t(item.key)}</span>
+            </Link>
+          </Tooltip>
         );
       })}
     </nav>

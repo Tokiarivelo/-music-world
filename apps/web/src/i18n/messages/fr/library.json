@@ -25,5 +25,6 @@
   "analysing.title": "En cours d'analyse",
   "analysing.open": "Détails",
   "analysing.retry": "Réessayer",
-  "drop.hint": "Dépose le morceau pour construire son monde"
+  "drop.hint": "Dépose le morceau pour construire son monde",
+  "song.queued": "« {title} » sera lu ensuite."
 }

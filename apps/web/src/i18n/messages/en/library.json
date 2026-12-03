@@ -25,5 +25,6 @@
   "analysing.title": "Analysing now",
   "analysing.open": "Details",
   "analysing.retry": "Try again",
-  "drop.hint": "Drop the song to build its world"
+  "drop.hint": "Drop the song to build its world",
+  "song.queued": "“{title}” plays next."
 }

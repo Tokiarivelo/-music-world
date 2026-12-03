@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon, IconButton, Skeleton, Slider } from "@/components/ui";
+import { Icon, IconButton, Skeleton, Slider, Timecode } from "@/components/ui";
 import { useQueue, type RepeatMode } from "@/features/queue";
 import { useTheme } from "@/features/theme";
 import { useT } from "@/i18n";
@@ -123,8 +123,8 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
             className="min-w-0 flex-1"
           />
         )}
-        <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">
-          {timecode(time)} / {timecode(player.duration)}
+        <span className="shrink-0 text-xs text-[var(--mw-text-muted)]">
+          <Timecode seconds={time} /> / <Timecode seconds={player.duration} />
         </span>
       </div>
       {player.setVolume && (
