@@ -54,6 +54,7 @@ import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
   applySky,
+  CAR_SHADED,
   isPolishedKind,
   loadDetailMaps,
   loadSkyEnvironment,
@@ -119,7 +120,8 @@ const FACADES = [
   [0.72, 0.45, 0.3], [0.83, 0.74, 0.58], [0.55, 0.68, 0.5], [0.8, 0.55, 0.55], [0.45, 0.4, 0.5], [0.9, 0.8, 0.4],
   [0.35, 0.55, 0.55], [0.68, 0.3, 0.32], [0.3, 0.32, 0.3], [0.78, 0.78, 0.7], [0.85, 0.6, 0.4], [0.5, 0.6, 0.8],
 ] as const;
-const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building', 'recipe:billboard', 'recipe:road_sign', 'recipe:street_sign']);
+// Billboards and signs are authored models with their own printed colours (`build_ads.py`): they are not tinted.
+const NATURAL_CITY_KINDS: ReadonlySet<string> = new Set(['car', 'bicycle', 'tree', 'conifer', 'bush', 'building']);
 /** Brand colours of the advertising boards: each board its own, not the palette accent for all. */
 const AD_COLORS = [[0.9, 0.25, 0.2], [0.2, 0.5, 0.9], [0.95, 0.75, 0.15], [0.25, 0.7, 0.4], [0.9, 0.9, 0.9], [0.6, 0.3, 0.8], [0.95, 0.5, 0.15], [0.15, 0.7, 0.75]] as const;
 const pose0 = (poses: Map<number, unknown> | null, index: number): boolean => !!poses?.get(index);
@@ -178,6 +180,9 @@ export class StructureView implements WorldView {
   private shadows: InstancedMesh | null = null;
   private shadowMap: DataTexture | null = null;
   private lastT = Number.NaN;
+  /** Per mesh: next free instance this frame, and the instance of each slot (see `instanceOf`). */
+  private readonly cursor = new Map<InstancedMesh, number>();
+  private readonly slotIndex = new Map<InstancedMesh, Int32Array>();
   /** Moving records and their radius (half the footprint): the crowd keeps them apart (I31). */
   private crowd: readonly CrowdItem[] = [];
   /** When each object was last touched by a falling note (it then blinks in rainbow colours for a while). */
@@ -751,11 +756,24 @@ export class StructureView implements WorldView {
     return base ? [base, ...(this.variantMeshes.get(kind) ?? [])] : [];
   }
 
+  /**
+   * Instance index at which the structure in `slot` of `mesh` is drawn this frame, or -1 when it is not drawn. The live
+   * structures are packed at the front of each mesh (`mesh.count` = the ones drawn), so the GPU never runs the empty slots:
+   * a city has thousands of lots shared by about twenty building meshes, and drawing every slot of every mesh froze the page.
+   */
+  instanceOf(mesh: InstancedMesh, slot: number): number {
+    return this.slotIndex.get(mesh)?.[slot] ?? -1;
+  }
+
   update(state: WorldState): void {
     if (state.t === this.lastT) return; // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
-    for (const mesh of [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()]) {
-      for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, ZERO);
+    const all = [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()];
+    for (const mesh of all) {
+      this.cursor.set(mesh, 0);
+      const index = this.slotIndex.get(mesh) ?? new Int32Array(mesh.instanceMatrix.count);
+      this.slotIndex.set(mesh, index);
+      index.fill(-1);
     }
     const palette = this.plan.template.palette;
     const hidden = layerStore.hidden;
@@ -776,7 +794,9 @@ export class StructureView implements WorldView {
       const own = this.plan.records[s.index];
       if (own?.rainbow && !this.touched.has(s.index)) this.touched.set(s.index, own.landAt); // a rainbow note lights what it builds
       const mesh = this.meshFor(s.kind, s.slot, s.variant);
-      if (!mesh || s.slot >= mesh.count) continue;
+      if (!mesh) continue;
+      const at = this.cursor.get(mesh) ?? 0;
+      if (at >= mesh.instanceMatrix.count || s.slot >= mesh.instanceMatrix.count) continue;
       const site = this.cityMode && s.kind === 'building';
       const size = site ? AUTHORED_BUILDING_SIZE[this.authoredVariants.get(s.variant) ?? ''] : undefined;
       const footprint = size
@@ -808,7 +828,9 @@ export class StructureView implements WorldView {
         this.q,
         this.scale,
       );
-      mesh.setMatrixAt(s.slot, this.m);
+      mesh.setMatrixAt(at, this.m);
+      this.cursor.set(mesh, at + 1);
+      this.slotIndex.get(mesh)![s.slot] = at;
       if (site && s.growth < SCAFFOLD_END) this.addSite(s, built, footprint, unit, state.t, siteCounts);
       this.touch(s, state, this.m.elements[12]!, this.m.elements[13]! + (s.height * unit) / 2, this.m.elements[14]!, footprint);
       if (this.shadows && SHADOW_KINDS.has(s.kind) && shadowCount < this.shadows.instanceMatrix.count) {
@@ -818,7 +840,7 @@ export class StructureView implements WorldView {
         this.m.compose(this.pos.set(this.m.elements[12]!, SHADOW_LIFT, this.m.elements[14]!), FLAT, this.scale);
         this.shadows.setMatrixAt(shadowCount++, this.m);
       }
-      if (s.kind === RIDGE_KIND) mesh.setColorAt(s.slot, this.color.copy(this.ridgeColor));
+      if (s.kind === RIDGE_KIND) mesh.setColorAt(at, this.color.copy(this.ridgeColor));
       else if (this.cityMode && NATURAL_CITY_KINDS.has(s.kind) && !s.structureHex) {
         if (s.kind === 'building' && this.authoredVariants.has(s.variant)) {
           const v = 0.88 + 0.24 * unitHash(s.index * 53.7 + s.slot);
@@ -829,8 +851,8 @@ export class StructureView implements WorldView {
         if (s.kind === 'building' && s.growth < BUILD_FLOORS_END) this.color.multiplyScalar(2.4); // roofs are dark in the shader: a slab or an open floor reads as pale concrete
         const rainbow = this.rainbow(s.index, state.t); // a touched object blinks in rainbow colours for RAINBOW_SEC
         if (rainbow) this.color.copy(rainbow).multiplyScalar(POLISH_GAIN);
-        else if (this.litKinds.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN);
-        mesh.setColorAt(s.slot, this.color);
+        else if (this.litKinds.has(s.kind) && !CAR_SHADED.has(s.kind)) this.color.multiplyScalar(POLISH_GAIN); // the car shader paints the body with the colour itself
+        mesh.setColorAt(at, this.color);
       } else {
         if (s.structureHex) this.color.set(s.structureHex).multiplyScalar(s.emissive);
         else structureColor(palette, s.colorRole, s.colorT, s.emissive, this.color);
@@ -846,7 +868,7 @@ export class StructureView implements WorldView {
         // Last, after the natural-colour blend that pulls the colour toward white: each object keeps its own tint.
         if (!rainbow && tone === 'house') this.varyHouse(s.index * 131 + s.slot);
         else if (!rainbow && tone === 'prop') this.varyProp(s.index * 131 + s.slot);
-        mesh.setColorAt(s.slot, s.kind === 'spike' ? this.color.multiplyScalar(SPIKE_GLOW) : this.color);
+        mesh.setColorAt(at, s.kind === 'spike' ? this.color.multiplyScalar(SPIKE_GLOW) : this.color);
       }
     }
     if (this.site) {
@@ -865,9 +887,17 @@ export class StructureView implements WorldView {
       this.shadows.count = shadowCount;
       this.shadows.instanceMatrix.needsUpdate = true;
     }
-    for (const mesh of [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()]) {
+    for (const mesh of all) {
+      mesh.count = this.cursor.get(mesh) ?? 0;
+      // Upload only the packed front of the buffers, not the whole capacity.
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, Math.max(1, mesh.count) * 16);
       mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      if (mesh.instanceColor) {
+        mesh.instanceColor.clearUpdateRanges();
+        mesh.instanceColor.addUpdateRange(0, Math.max(1, mesh.count) * 3);
+        mesh.instanceColor.needsUpdate = true;
+      }
     }
   }
 

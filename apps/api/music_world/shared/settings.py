@@ -8,6 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from music_world import __version__
 
+MIN_AUTH_SECRET = 32
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=None, extra="ignore", case_sensitive=False)
@@ -59,16 +61,10 @@ class Settings(BaseSettings):
     director_audio_hint: bool = False
     director_rate_limit_per_hour: int = 30
 
-    # Accounts and template store (06-template-store). SMTP password stays server side.
+    # Accounts and template store (06-template-store). The shared secret stays server side.
     public_base_url: str = "http://localhost:3000"
-    auth_email_sender: Literal["console", "smtp"] = "console"
-    smtp_host: str | None = None
-    smtp_port: int = 587
-    smtp_username: str | None = None
-    smtp_password: SecretStr | None = None
-    smtp_from: str | None = None
-    smtp_starttls: bool = True
-    auth_token_ttl_min: int = 15
+    # Google sign-in: Auth.js (web) proves a Google-verified address to `POST /api/auth/google` with this shared secret.
+    auth_internal_secret: SecretStr | None = None
     session_ttl_days: int = 30
     session_cookie_secure: bool = True
     auth_rate_limit_per_hour: int = 10
@@ -106,6 +102,8 @@ class Settings(BaseSettings):
         errors: list[str] = []
         if not self.session_cookie_secure:
             errors.append("SESSION_COOKIE_SECURE must be true in production")
+        if not (self.auth_internal_secret and len(self.auth_internal_secret.get_secret_value()) >= MIN_AUTH_SECRET):
+            errors.append(f"AUTH_INTERNAL_SECRET must be set ({MIN_AUTH_SECRET}+ characters) in production")
         if not self.public_base_url.startswith("https://"):
             errors.append("PUBLIC_BASE_URL must be an https:// origin in production")
         return errors

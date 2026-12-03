@@ -5,7 +5,7 @@ from typing import Any
 from httpx import AsyncClient
 
 from music_world.schemas.store import StoreTemplate
-from tests.fakes import CapturingEmailSender, wav_bytes
+from tests.fakes import wav_bytes
 from tests.integration.test_accounts_http import _app, _client, sign_in
 from tests.integration.test_http import LifespanManager
 from tests.unit.templates.helpers import jpeg, png, template
@@ -24,12 +24,11 @@ async def _create(c: AsyncClient, csrf: str, publish: bool = False, **changes: A
 
 
 async def test_publish_flow_between_two_users() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender)
+    app = _app()
     async with _client(app) as ada, _client(app) as bob, _client(app) as anon, LifespanManager(ada):
         unsigned = await anon.post("/api/templates", json={"template": template()})
-        csrf = await sign_in(ada, sender)
-        bob_csrf = await sign_in(bob, sender, "bob@example.com")
+        csrf = await sign_in(ada)
+        bob_csrf = await sign_in(bob, "bob@example.com")
         no_csrf = await ada.post("/api/templates", json={"template": template()})
         draft = await _create(ada, csrf, name="Ada Night")
         hidden = [(await c.get(f"/api/templates/{draft['id']}")).status_code for c in (bob, anon)]
@@ -57,9 +56,8 @@ async def test_publish_flow_between_two_users() -> None:
 
 
 async def test_invalid_template_and_ids() -> None:
-    sender = CapturingEmailSender()
-    async with _client(_app(sender)) as c, LifespanManager(c):
-        csrf = await sign_in(c, sender)
+    async with _client(_app()) as c, LifespanManager(c):
+        csrf = await sign_in(c)
         bad = await c.post("/api/templates", json={"template": template(name="see https://x.y")}, headers=_h(csrf))
         recipe = await c.post(
             "/api/templates",
@@ -77,9 +75,8 @@ async def test_invalid_template_and_ids() -> None:
 
 
 async def test_thumbnail_upload_and_download() -> None:
-    sender = CapturingEmailSender()
-    async with _client(_app(sender)) as c, _client(c._transport.app) as anon, LifespanManager(c):  # type: ignore[attr-defined]
-        csrf = await sign_in(c, sender)
+    async with _client(_app()) as c, _client(c._transport.app) as anon, LifespanManager(c):  # type: ignore[attr-defined]
+        csrf = await sign_in(c)
         created = await _create(c, csrf, publish=True)
         url = f"/api/templates/{created['id']}/thumbnail"
         svg = await c.put(url, files={"image": ("t.png", b"<svg onload=alert(1)>", "image/png")}, headers=_h(csrf))
@@ -95,9 +92,8 @@ async def test_thumbnail_upload_and_download() -> None:
 
 
 async def test_publication_is_rate_limited_per_user() -> None:
-    sender = CapturingEmailSender()
-    async with _client(_app(sender, template_publish_rate_limit_per_hour=2)) as c, LifespanManager(c):
-        csrf = await sign_in(c, sender)
+    async with _client(_app(template_publish_rate_limit_per_hour=2)) as c, LifespanManager(c):
+        csrf = await sign_in(c)
         codes = [
             (await c.post("/api/templates", json={"template": template()}, headers=_h(csrf))).status_code
             for _ in range(3)
@@ -106,11 +102,10 @@ async def test_publication_is_rate_limited_per_user() -> None:
 
 
 async def test_reports_hide_a_template_and_uploads_are_rate_limited() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender, template_report_hide_threshold=1, upload_rate_limit_per_hour=1)
+    app = _app(template_report_hide_threshold=1, upload_rate_limit_per_hour=1)
     async with _client(app) as ada, _client(app) as bob, _client(app) as anon, LifespanManager(ada):
-        csrf = await sign_in(ada, sender)
-        bob_csrf = await sign_in(bob, sender, "bob@example.com")
+        csrf = await sign_in(ada)
+        bob_csrf = await sign_in(bob, "bob@example.com")
         created = await _create(ada, csrf, publish=True)
         url = f"/api/templates/{created['id']}/reports"
         own = await ada.post(url, json={"reason": "spam"}, headers=_h(csrf))
@@ -130,11 +125,10 @@ async def test_reports_hide_a_template_and_uploads_are_rate_limited() -> None:
 
 
 async def test_update_draft_owner_only_and_draft_only() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender)
+    app = _app()
     async with _client(app) as ada, _client(app) as bob, _client(app) as anon, LifespanManager(ada):
-        csrf = await sign_in(ada, sender)
-        bob_csrf = await sign_in(bob, sender, "bob@example.com")
+        csrf = await sign_in(ada)
+        bob_csrf = await sign_in(bob, "bob@example.com")
         draft = await _create(ada, csrf, name="Ada Night")
         url = f"/api/templates/{draft['id']}"
         unsigned = await anon.put(url, json={"template": template()})

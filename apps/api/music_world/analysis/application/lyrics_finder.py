@@ -13,6 +13,7 @@ from typing import Any
 from music_world.analysis.application.ports import LyricsLookup, LyricsTranscriber, ObjectStore, TagReader
 from music_world.analysis.domain.lyrics import (
     LyricLine,
+    align_to_reference,
     fit_lyrics,
     guess_artist_title,
     is_plausible_lyrics,
@@ -55,6 +56,7 @@ class LyricsFinder:
         if saved is not None and (saved["source"] != "none" or (not allow_asr and not typed)):
             return [LyricLine(**line) for line in saved["lines"]], str(saved["source"])
         instrumental = False
+        reference: list[LyricLine] = []  # original text of a cover: re-timed on the voice below
         if self._lookup is not None:
             query = (artist, title) if artist and title else None
             if query is None and self._tags is not None:
@@ -65,6 +67,8 @@ class LyricsFinder:
                 found = await self._lookup.find(query[0], query[1], duration)
                 if found is not None and found.instrumental:
                     instrumental = True
+                elif found is not None and found.cover and found.lines:
+                    reference = list(found.lines)
                 elif found is not None and is_plausible_lyrics(found.lines, duration):
                     shifted = list(found.lines)
                     if found.duration and found.duration > 0:  # another cut of the song: stretch to this audio
@@ -72,10 +76,14 @@ class LyricsFinder:
                     lines = fit_lyrics(shifted, duration)
                     await self._save(key, "lrclib", lines)
                     return lines, "lrclib"
-        if instrumental or not allow_asr:
+        if instrumental or (not allow_asr and not reference):
             return [], "none"
         lines = fit_lyrics(await self._transcriber.transcribe(vocals, duration), duration)
         name = "whisper" if lines else "none"
+        if reference:
+            aligned = align_to_reference(reference, lines) if lines else None
+            if aligned is not None:
+                lines, name = fit_lyrics(aligned.lines, duration), "lrclib"  # original text, timed on this voice
         await self._save(key, name, lines)
         return lines, name
 

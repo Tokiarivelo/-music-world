@@ -72,6 +72,7 @@ class FoundLyrics:
     lines: tuple[LyricLine, ...]
     instrumental: bool = False  # the catalog says the track has no vocals: nothing to transcribe either
     duration: float | None = None  # length of the catalog track, when it differs from the audio's (timings to stretch)
+    cover: bool = False  # another recording of the song (length too different to reuse the timings): text only
 
 
 class LyricsLookup(Protocol):

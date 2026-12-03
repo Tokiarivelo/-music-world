@@ -57,13 +57,15 @@ console.log(
     return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : "?";
   }),
 );
-if (process.env.MW_TREES) {
+if (process.env.MW_TREES || process.env.MW_KINDS) {
   // Lists where the tree and conifer instances stand (world metres), to choose walk poses at the foot of trees.
-  const found = await page.evaluate(() => {
+  // MW_KINDS: a regex of mesh names to list instead (e.g. `structures:recipe:(led_screen|hologram)`).
+  const found = await page.evaluate((kinds) => {
     const out = [];
+    const re = new RegExp(kinds ?? "^structures:(tree|conifer)");
     try { globalThis.__mwWorld.scene.traverse((o) => {
       if (!o.isInstancedMesh) return;
-      if (!/^structures:(tree|conifer)/.test(o.name) && !(o.count === 18 && o.name === "")) return;
+      if (!re.test(o.name) && !(!kinds && o.count === 18 && o.name === "")) return;
       o.updateWorldMatrix(true, false);
       const w = o.matrixWorld.elements;
       const e = o.instanceMatrix.array;
@@ -75,10 +77,34 @@ if (process.env.MW_TREES) {
       }
     }); } catch { /* first match is enough */ }
     return out;
-  });
+  }, process.env.MW_KINDS ?? null);
   console.log(JSON.stringify(found));
 }
 let i = 0;
+if (process.env.MW_FOCUS) {
+  // MW_FOCUS=<mesh name regex>: one shot in front of each of the first instances of that mesh (MW_FOCUS_N, default 3),
+  // MW_FOCUS_DIST metres away (default 9), looking back at its front (+z of the instance).
+  const spots = await page.evaluate(([re, n]) => {
+    const out = [];
+    globalThis.__mwWorld.scene.traverse((o) => {
+      if (!o.isInstancedMesh || !new RegExp(re).test(o.name)) return;
+      o.updateWorldMatrix(true, false);
+      const w = o.matrixWorld.elements;
+      const e = o.instanceMatrix.array;
+      for (let k = 0; k < Math.min(o.count, n); k++) {
+        const b = k * 16;
+        const x = e[b + 12], y = e[b + 13], z = e[b + 14];
+        const fx = e[b + 8] * w[0] + e[b + 10] * w[8], fz = e[b + 8] * w[2] + e[b + 10] * w[10];
+        const len = Math.hypot(fx, fz) || 1;
+        out.push({ name: o.name, x: w[0] * x + w[4] * y + w[8] * z + w[12], z: w[2] * x + w[6] * y + w[10] * z + w[14], fx: fx / len, fz: fz / len });
+      }
+    });
+    return out;
+  }, [process.env.MW_FOCUS, Number(process.env.MW_FOCUS_N ?? 3)]);
+  const dist = Number(process.env.MW_FOCUS_DIST ?? 9);
+  for (const s of spots) poses.push({ x: s.x + s.fx * dist, z: s.z + s.fz * dist, yaw: Math.atan2(s.fx, s.fz), pitch: Number(process.env.MW_FOCUS_PITCH ?? 0.2), name: s.name });
+  console.log(JSON.stringify(spots.map((s) => s.name)));
+}
 if (process.env.MW_EXPLORE) {
   // Overview in the Explore view (isometric camera), to find where trees, parks and gardens are before choosing walk poses.
   await click(["Explore", "Explorer"]);

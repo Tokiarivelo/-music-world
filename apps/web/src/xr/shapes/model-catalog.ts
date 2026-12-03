@@ -38,8 +38,9 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   bush: { file: 'bush', forward: 'x' },
   cloud: { file: 'cloud', forward: 'x' },
   car: { file: 'car', forward: 'z' },
-  car_coupe: { file: 'car_coupe', forward: 'z' },
-  car_retro: { file: 'car_retro', forward: 'z' },
+  car_sedan: { file: 'car_sedan', forward: 'z' },
+  car_suv: { file: 'car_suv', forward: 'z' },
+  car_city: { file: 'car_city', forward: 'z' },
   bicycle: { file: 'bicycle', forward: 'x' },
   airplane: { file: 'airplane', forward: 'x' },
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
@@ -113,6 +114,21 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:stone_wall': { file: 'stone_wall', forward: 'x', natural: true },
   'recipe:boxwood_hedge': { file: 'boxwood_hedge', forward: 'x', natural: true },
   'recipe:flower_planter': { file: 'flower_planter', forward: 'x', natural: true, scale: 0.16 },
+  // City adverts (`scripts/blender/build_ads.py`): their screens and holograms are animated by `AD_KINDS` (`polished-materials.ts`).
+  'recipe:led_screen': { file: 'ad_led_screen', forward: 'x', natural: true },
+  'recipe:hologram': { file: 'ad_hologram', forward: 'x', natural: true },
+  'recipe:ad_column': { file: 'ad_column', forward: 'x', natural: true, scale: 0.5 },
+  // Street furniture of the cities (`build_ads.py`): printed billboards, road signs, street signs, each with variants
+  // (`MODEL_VARIANTS`), scaled to their real size against the cars (a 60 cm sign, a 12 m billboard).
+  'recipe:billboard': { file: 'ad_billboard', forward: 'x', natural: true },
+  'recipe:road_sign': { file: 'road_sign', forward: 'x', natural: true, scale: 0.12 },
+  'recipe:street_sign': { file: 'street_sign', forward: 'x', natural: true, scale: 0.1 },
+  ad_billboard_travel: { file: 'ad_billboard_travel', forward: 'x', natural: true },
+  ad_billboard_car: { file: 'ad_billboard_car', forward: 'x', natural: true },
+  road_sign_no_entry: { file: 'road_sign_no_entry', forward: 'x', natural: true, scale: 0.12 },
+  road_sign_parking: { file: 'road_sign_parking', forward: 'x', natural: true, scale: 0.12 },
+  street_sign_bus: { file: 'street_sign_bus', forward: 'x', natural: true, scale: 0.1 },
+  street_sign_crossing: { file: 'street_sign_crossing', forward: 'x', natural: true, scale: 0.1 },
   // Halloween (`scripts/blender/build_halloween.py`): used by polished Halloween templates.
   'recipe:jack_o_lantern': { file: 'jack_o_lantern', forward: 'x', natural: true },
   'recipe:haunted_manor': { file: 'haunted_manor', forward: 'x', natural: true, scale: 1.25 },
@@ -121,16 +137,21 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:spooky_tree': { file: 'spooky_tree', forward: 'x', natural: true },
   'recipe:gothic_tombstone': { file: 'gothic_tombstone', forward: 'x', natural: true },
   'recipe:witch_cauldron': { file: 'witch_cauldron', forward: 'x', natural: true },
+  'recipe:candle_cluster': { file: 'candle_cluster', forward: 'x', natural: true, scale: 0.45 },
+  'recipe:iron_gate': { file: 'iron_gate', forward: 'x', natural: true },
 };
 
 /**
  * Body variants of a kind: instance slot `s` wears the model `[kind, ...variants][s % (1 + variants.length)]`, each variant
- * being its own InstancedMesh (one more draw call per variant, same material). Cars: hatchback, coupe, retro city car.
+ * being its own InstancedMesh (one more draw call per variant, same material). Cars: hatchback (Golf), saloon (Corolla), SUV (RAV4), city car (Fiat 500), from `build_cars.py`.
  */
 export const MODEL_VARIANTS: Readonly<Record<string, readonly string[]>> = {
-  car: ['car_coupe', 'car_retro'],
+  car: ['car_sedan', 'car_suv', 'car_city'],
   tree: ['tree_oak', 'tree_linden', 'tree_birch', 'tree_poplar', 'tree_willow'],
   conifer: ['conifer_pine'],
+  'recipe:billboard': ['ad_billboard_travel', 'ad_billboard_car'],
+  'recipe:road_sign': ['road_sign_no_entry', 'road_sign_parking'],
+  'recipe:street_sign': ['street_sign_bus', 'street_sign_crossing'],
 };
 
 export function variantOf(kind: string, slot: number): number {
@@ -227,11 +248,17 @@ export const AUTHORED_BUILDING_SIZE: Readonly<Record<string, { readonly fill: nu
   city_lit_apartment: { fill: 0.88, minAspect: 2.6, maxAspect: 3.6 },
   city_crown_tower: { fill: 0.88, minAspect: 4.8, maxAspect: 6.8 },
   city_prism_tower: { fill: 0.9, minAspect: 5, maxAspect: 7 },
+  // Low and wide: the mall fills its whole block (car park included), the parade of stores a lot.
+  city_mall: { fill: 0.96, minAspect: 0.2, maxAspect: 0.24 },
+  city_retail_row: { fill: 0.9, minAspect: 0.4, maxAspect: 0.5 },
 };
 
 /**
- * Living City at night: all nine variants are the modern lit towers of a real skyline (curved and round glass of La Défense,
- * faceted turquoise glass, a floodlit gold crown, brick flats with warm windows), over the town houses, so no procedural box is drawn.
+ * Living City at night: a real city of many kinds of buildings, chosen by its zones (`engine/city.ts` `ZONED_CITIES`):
+ * modern lit towers downtown (curved and round glass of La Défense, faceted turquoise glass, a floodlit gold crown, a glass
+ * slab, a stepped tower, a hotel), stores, banks, a parking garage and shopping centres on the commercial avenues, and
+ * brownstones, terraces, tenements and balcony blocks in the residential districts, so no procedural box is drawn and no
+ * one model repeats everywhere.
  */
 const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
   0: 'city_curved_tower',
@@ -243,6 +270,18 @@ const LIVING_CITY_MODELS: Readonly<Record<number, string>> = {
   6: 'city_oval_block',
   7: 'city_round_tower',
   8: 'city_crown_tower',
+  9: 'city_bank',
+  10: 'city_church',
+  11: 'city_glass_slab',
+  12: 'city_balcony_block',
+  13: 'city_tenement',
+  14: 'city_stepped_tower',
+  15: 'city_garage',
+  16: 'city_hotel',
+  17: 'city_retail_row',
+  18: 'city_mall',
+  19: 'city_brick_apartment',
+  20: 'city_loft',
 };
 
 /** Authored buildings whose facades turn round their axis: their window columns follow the angle (`MW_CURVED`). */
@@ -269,7 +308,7 @@ const FULL_BUILDING_MODELS: Readonly<Record<string, Readonly<Record<number, stri
   },
 };
 
-/** The authored building model of each variant index for a template (Living City: five; New York Skyline: all nine). */
+/** The authored building model of each variant index for a template (Living City: 21, by zone; New York Skyline: 17). */
 export function buildingModelsOf(templateId: string, planned = false): Readonly<Record<number, string>> {
   return FULL_BUILDING_MODELS[templateId] ?? (planned ? PLAN_BUILDING_MODELS : BUILDING_VARIANT_MODELS);
 }

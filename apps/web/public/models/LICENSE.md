@@ -17,26 +17,27 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `conifer.glb` | `conifer` | 1200 |
 | `bush.glb` | `bush` | 800 |
 | `cloud.glb` | `cloud` | 700 |
-| `car.glb` | `car` (hatchback, Toyota Matrix / Hyundai Matrix type) | 4200 |
-| `car_coupe.glb` | `car`, every third instance (rear-engined coupe, 911 type) | 4200 |
-| `car_retro.glb` | `car`, every third instance (small retro city car, 2CV type) | 4200 |
-| `airplane.glb` | `airplane` | 1400 |
-| `bicycle.glb` | `bicycle` | 1500 |
+| `car.glb` | `car` (five-door hatchback, Volkswagen Golf VII proportions, `build_cars.py`) | 4400 |
+| `car_sedan.glb` | `car`, every fourth instance (saloon, Toyota Corolla E210 proportions) | 4400 |
+| `car_suv.glb` | `car`, every fourth instance (compact SUV, Toyota RAV4 XA50 proportions) | 4400 |
+| `car_city.glb` | `car`, every fourth instance (city car, Fiat 500 2007 proportions) | 4300 |
+| `airplane.glb` | `airplane` (A320-type airliner: swept wings, sharklets, turbofans, livery) | 1800 |
+| `bicycle.glb` | `bicycle` (Dutch step-through city bike with mudguards, carrier, chain guard, spokes) | 1800 |
 
-| `whale.glb` | `recipe:whale` (ocean life, polished templates) | see `build_ocean.py` |
-| `shark.glb` | `recipe:shark` (ocean life, polished templates) | see `build_ocean.py` |
-| `dolphin.glb` | `recipe:dolphin` (ocean life, polished templates) | see `build_ocean.py` |
-| `manta_ray.glb` | `recipe:manta_ray` (ocean life, polished templates) | see `build_ocean.py` |
-| `sea_turtle.glb` | `recipe:sea_turtle` (ocean life, polished templates) | see `build_ocean.py` |
-| `jellyfish.glb` | `recipe:jellyfish` (ocean life, polished templates) | see `build_ocean.py` |
-| `octopus.glb` | `recipe:octopus` (ocean life, polished templates) | see `build_ocean.py` |
-| `seahorse.glb` | `recipe:seahorse` (ocean life, polished templates) | see `build_ocean.py` |
-| `clownfish.glb` | `recipe:clownfish` (ocean life, polished templates) | see `build_ocean.py` |
-| `fish_school.glb` | `recipe:fish_school` (ocean life, polished templates) | see `build_ocean.py` |
-| `pufferfish.glb` | `recipe:pufferfish` (ocean life, polished templates) | see `build_ocean.py` |
+| `whale.glb` | `recipe:whale` (ocean life, humpback whale, long pectoral flippers, ventral pleats; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
+| `shark.glb` | `recipe:shark` (ocean life, great white shark, countershaded, gill slits; `build_ocean.py`, helpers `ocean_helpers.py`) | 2200 |
+| `dolphin.glb` | `recipe:dolphin` (ocean life, bottlenose dolphin, beak, falcate dorsal; `build_ocean.py`, helpers `ocean_helpers.py`) | 2000 |
+| `manta_ray.glb` | `recipe:manta_ray` (ocean life, giant oceanic manta, cephalic lobes, whip tail; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
+| `sea_turtle.glb` | `recipe:sea_turtle` (ocean life, green sea turtle, scute carapace, paddle flippers; `build_ocean.py`, helpers `ocean_helpers.py`) | 2400 |
+| `jellyfish.glb` | `recipe:jellyfish` (ocean life, moon jellyfish bell, oral arms, tentacles; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
+| `octopus.glb` | `recipe:octopus` (ocean life, common octopus, mantle, eight suckered arms; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
+| `seahorse.glb` | `recipe:seahorse` (ocean life, seahorse, curled prehensile tail, snout; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
+| `clownfish.glb` | `recipe:clownfish` (ocean life, ocellaris clownfish, three white bands; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
+| `fish_school.glb` | `recipe:fish_school` (ocean life, school of small silver fish; `build_ocean.py`, helpers `ocean_helpers.py`) | 3600 |
+| `pufferfish.glb` | `recipe:pufferfish` (ocean life, spiny pufferfish, inflated body; `build_ocean.py`, helpers `ocean_helpers.py`) | 1600 |
 | `kelp.glb` | `recipe:kelp` (ocean life, polished templates) | see `build_ocean.py` |
 | `seagrass.glb` | `recipe:seagrass` (ocean life, polished templates) | see `build_ocean.py` |
-| `staghorn_coral.glb` | `recipe:staghorn_coral` (ocean life, polished templates) | see `build_ocean.py` |
+| `staghorn_coral.glb` | `recipe:staghorn_coral` (ocean life, Acropora cervicornis, forking antler branches; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
 | `brain_coral.glb` | `recipe:brain_coral` (ocean life, polished templates) | see `build_ocean.py` |
 | `coral_fan.glb` | `recipe:coral_fan` (ocean life, polished templates) | see `build_ocean.py` |
 | `tube_sponge.glb` | `recipe:tube_sponge` (ocean life, polished templates) | see `build_ocean.py` |
@@ -45,7 +46,7 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `sea_urchin.glb` | `recipe:sea_urchin` (ocean life, polished templates) | see `build_ocean.py` |
 | `crab.glb` | `recipe:crab` (ocean life, polished templates) | see `build_ocean.py` |
 | `seashell.glb` | `recipe:seashell` (ocean life, polished templates) | see `build_ocean.py` |
-| `shipwreck.glb` | `recipe:shipwreck` (ocean life, polished templates) | see `build_ocean.py` |
+| `shipwreck.glb` | `recipe:shipwreck` (ocean life, wooden shipwreck, ribs, broken masts, silt mound; `build_ocean.py`, helpers `ocean_helpers.py`) | 3000 |
 | `castle.glb` | `recipe:castle` (fantasy, polished templates) | see `build_fantasy.py` |
 | `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | see `build_fantasy.py` |
 | `mushroom_house.glb` | `recipe:mushroom_house` (fantasy, polished templates) | see `build_fantasy.py` |
@@ -54,11 +55,11 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `magic_tree.glb` | `recipe:magic_tree` (fantasy, polished templates) | see `build_fantasy.py` |
 | `dragon.glb` | `recipe:dragon` (fantasy, polished templates) | see `build_fantasy.py` |
 | `glow_flower.glb` | `recipe:glow_flower` (fantasy, polished templates) | see `build_fantasy.py` |
-| `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | see `build_village.py` |
-| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | see `build_village.py` |
-| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | see `build_village.py` |
-| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | see `build_village.py` |
-| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | see `build_village.py` |
+| `village_cottage.glb` | `recipe:village_cottage` (realistic village, polished templates) | 3500 (`build_village.py`) |
+| `village_tavern.glb` | `recipe:village_tavern` (realistic village, polished templates) | 3500 (`build_village.py`) |
+| `village_chapel.glb` | `recipe:village_chapel` (realistic village, polished templates) | 3800 (`build_village.py`) |
+| `village_windmill.glb` | `recipe:village_windmill` (realistic village, polished templates) | 1500 (`build_village.py`) |
+| `village_well.glb` | `recipe:village_well` (realistic village, polished templates) | 1800 (`build_village.py`) |
 | `jack_o_lantern.glb` | `recipe:jack_o_lantern` (Halloween, polished templates) | see `build_halloween.py` |
 | `haunted_manor.glb` | `recipe:haunted_manor` (Halloween, polished templates) | see `build_halloween.py` |
 | `halloween_ghost.glb` | `recipe:halloween_ghost` (Halloween, polished templates) | see `build_halloween.py` |
@@ -66,6 +67,13 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `spooky_tree.glb` | `recipe:spooky_tree` (Halloween, polished templates) | see `build_halloween.py` |
 | `gothic_tombstone.glb` | `recipe:gothic_tombstone` (Halloween, polished templates) | see `build_halloween.py` |
 | `witch_cauldron.glb` | `recipe:witch_cauldron` (Halloween, polished templates) | see `build_halloween.py` |
+| `candle_cluster.glb` | `recipe:candle_cluster`: five dripping church candles on a rusted iron dish | 1800 |
+| `iron_gate.glb` | `recipe:iron_gate`: cemetery gate, stone piers with lanterns, spear-topped double gate, arch and cross | 2600 |
+
+Halloween and fantasy models (i47, 2026-12-03): shapes and surface colours refined from Wikimedia Commons photo
+references in `docs/reference/{halloween,fantasy}/<model>/` (git-ignored, with `sources.json` licences) using the
+shared sculpting helpers in `scripts/blender/family_shapes.py` (`lathe`, `tube`, `box_rings`, `superlathe`, `decal`,
+`sheet`, per-vertex colour baking). See `docs/improvements/i47-halloween-fantasy-models.md`.
 
 Fantasy models come from `scripts/blender/build_fantasy.py` (`make fantasy-models`).
 
@@ -92,15 +100,38 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `giraffe.glb` | `recipe:giraffe` | 2200 |
 | `zebra.glb` | `recipe:zebra` | 2000 |
 | `lion.glb` | `recipe:lion` | 2000 |
-| `metro_head.glb` | `recipe:metro_head` | 2600 |
-| `metro_car.glb` | `recipe:metro_car` | 2000 |
-| `cable_cabin.glb` | `recipe:cable_cabin` | 2200 |
+| `metro_head.glb` | `recipe:metro_head` (stainless R160-type cab car) | 2000 |
+| `metro_car.glb` | `recipe:metro_car` (stainless middle car) | 1500 |
+| `cable_cabin.glb` | `recipe:cable_cabin` (white and tinted glass gondola with hanger) | 1500 |
+| `fair_gate.glb` | `recipe:fair_gate` | 2800 |
+| `fair_ferris_frame.glb` | `recipe:fair_ferris_frame` (lattice A-frames) | 2400 |
+| `fair_ferris_wheel.glb` | `recipe:fair_ferris_wheel` (turning part, tangent spokes) | 3000 |
+| `fair_ferris_gondola.glb` | `recipe:fair_ferris_gondola` (red timber cabin) | 700 |
+| `fair_carousel.glb` | `recipe:fair_carousel` | 3700 |
+| `fair_coaster.glb` | `recipe:fair_coaster` (wooden coaster) | 3600 |
+| `fair_drop_tower.glb` | `recipe:fair_drop_tower` | 2800 |
+| `fair_drop_seats.glb` | `recipe:fair_drop_seats` | 900 |
+| `fair_big_top.glb` | `recipe:fair_big_top` | 3200 |
 | `boxwood_hedge.glb` | `recipe:boxwood_hedge` | 1200 |
 | `flower_planter.glb` | `recipe:flower_planter` | 1300 |
 | `city_skyscraper.glb` | city building variant `skyscraper` (`build_city.py`, John Hancock Center style) | 3600 |
 | `city_glass_tower.glb` | city building variant `tower` (blue curtain-wall, gold bands) | 3400 |
 | `city_brick_apartment.glb` | city building variant `apartment` (brick walk-up, water tank, fire escape) | 3800 |
 | `city_shop.glb` | city building variant `shop` (coffee house, striped awning) | 3000 |
+| `city_mall.glb` | Living City variant 18: shopping centre on a whole block (barrel-vault atrium, anchor stores, car park) | 3800 |
+| `city_retail_row.glb` | Living City variant 17: one-storey parade of five stores (awnings, lit fascia signs) | 2600 |
+| `ad_led_screen.glb` | `recipe:led_screen`: giant LED billboard on a monopole (animated advert, green screen marker) | 1400 |
+| `ad_hologram.glb` | `recipe:hologram`: hologram kiosk, a dancer and logo rings turning above it (blue hologram marker) | 2200 |
+| `ad_column.glb` | `recipe:ad_column`: Paris Morris column with a digital poster band | 1500 |
+| `ad_billboard.glb` | `recipe:billboard`: 48-sheet billboard, soda poster | 1400 |
+| `ad_billboard_travel.glb` | `recipe:billboard` variant: travel poster | 1400 |
+| `ad_billboard_car.glb` | `recipe:billboard` variant: car poster | 1400 |
+| `road_sign.glb` | `recipe:road_sign`: 50 km/h speed limit | 900 |
+| `road_sign_no_entry.glb` | `recipe:road_sign` variant: no entry | 700 |
+| `road_sign_parking.glb` | `recipe:road_sign` variant: parking | 800 |
+| `street_sign.glb` | `recipe:street_sign`: crossed street-name blades and a one-way blade | 1400 |
+| `street_sign_bus.glb` | `recipe:street_sign` variant: bus stop with bench | 900 |
+| `street_sign_crossing.glb` | `recipe:street_sign` variant: pedestrian crossing with beacon | 900 |
 | `city_artdeco.glb` | city building variant `twin` (setback art-deco spire tower) | 3800 |
 | `city_brownstone.glb` | New York Skyline building variant `house` | 3000 |
 | `city_hotel.glb` | New York Skyline building variant `villa` | 3800 |

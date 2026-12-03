@@ -23,7 +23,7 @@ from build_ocean import lin  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-BUDGET = {"city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600, "city_bank": 3400, "city_church": 3000, "city_glass_slab": 3200, "city_balcony_block": 3800, "city_tenement": 3400, "city_stepped_tower": 3600, "city_garage": 3600, "city_townhouse_row": 3000, "city_curved_tower": 3800, "city_round_tower": 3800, "city_oval_block": 3600, "city_lit_apartment": 3800, "city_crown_tower": 3800, "city_prism_tower": 3600}
+BUDGET = {"city_mall": 3800, "city_retail_row": 2600, "city_skyscraper": 3600, "city_artdeco": 3800, "city_brick_apartment": 3800, "city_shop": 3000, "city_glass_tower": 3400, "city_brownstone": 3000, "city_hotel": 3800, "city_loft": 3600, "city_chrysler": 3800, "statue_of_liberty": 3600, "city_bank": 3400, "city_church": 3000, "city_glass_slab": 3200, "city_balcony_block": 3800, "city_tenement": 3400, "city_stepped_tower": 3600, "city_garage": 3600, "city_townhouse_row": 3000, "city_curved_tower": 3800, "city_round_tower": 3800, "city_oval_block": 3600, "city_lit_apartment": 3800, "city_crown_tower": 3800, "city_prism_tower": 3600}
 
 
 def frustum(b: Builder, z0: float, z1: float, w0: float, d0: float, w1: float, d1: float, color, cx: float = 0.0, cy: float = 0.0):
@@ -956,7 +956,135 @@ def city_prism_tower() -> bpy.types.Object:
     return b.finish("city_prism_tower", BUDGET["city_prism_tower"], 0.25)
 
 
+def city_mall() -> bpy.types.Object:
+    """Regional shopping centre on its own block (a suburban mall such as Westfield or Parly 2): a long two-storey box of
+    pale precast panels (about 150 x 70 m, 14 m high), a glazed barrel-vault atrium over the main entrance with a lit
+    sign band and a deep canopy, two anchor stores at the ends with their own taller facades and coloured sign bands,
+    a service yard at the back, rooftop air handlers and skylights, and in front a car park of painted bays with lamp
+    posts, planted islands and parked cars. Plan 1.0 x 0.86 (building at the back, car park toward -y, the front)."""
+    b = Builder()
+    panel = lin("#cfc6b4")
+    panel2 = lin("#bdb3a0")
+    roof = lin("#9a9893")
+    glass = lin("#2a6a96")
+    steel = lin("#d4d6d8")
+    asphalt = lin("#3e3c39")
+    paint = lin("#e4e1d6")
+    curb = lin("#b9b4a8")
+    grass = lin("#4d7a3c")
+    lamp = lin("#ffd890")
+    sign_a = lin("#ffc247")
+    sign_b = lin("#ff7a5c")
+    sign_c = lin("#8ff3ff")
+    cars = [lin("#b33a3a"), lin("#e8e8e8"), lin("#2d4f78"), lin("#d9b73a"), lin("#28292c"), lin("#7d8a92")]
+    W, D = 1.0, 0.86
+    # Ground: one asphalt slab under the whole block, a kerbed pavement round the building
+    b.box((0, 0, 0.004), (W, D, 0.008), asphalt)
+    by0, by1 = 0.02, 0.40  # building depth band (y), the car park is in front (y < by0)
+    b.box((0, (by0 + by1) / 2, 0.010), (0.94, by1 - by0 + 0.06, 0.012), curb)
+    h = 0.13
+    # Main mall: two storeys, pale panels with a darker plinth band and a parapet
+    b.box((0, (by0 + by1) / 2 + 0.01, h / 2 + 0.01), (0.62, by1 - by0, h), panel, bevel=0.003)
+    b.box((0, by0 + 0.012, 0.035), (0.62, 0.006, 0.05), panel2)  # plinth band
+    b.box((0, (by0 + by1) / 2 + 0.01, h + 0.016), (0.63, by1 - by0 + 0.01, 0.012), panel2)  # parapet
+    # Shop windows along the front of the gallery (ground floor)
+    for k in range(8):
+        x = -0.27 + k * 0.077
+        if abs(x) < 0.07:
+            continue
+        b.box((x, by0 + 0.008, 0.045), (0.055, 0.008, 0.045), glass)
+    # Central atrium: glazed barrel vault on a glass box, canopy and sign band
+    b.box((0, by0 + 0.05, 0.085), (0.15, 0.10, 0.15), glass)
+    # Barrel vault: a glass half-cylinder along the gallery (its lower half is inside the roof), steel ribs across it
+    b.cylinder((0, by0 + 0.0, h + 0.004), (0, by1 - 0.06, h + 0.004), 0.07, 0.07, glass, seg=14)
+    for k in range(6):
+        y = by0 + 0.01 + k * (by1 - by0 - 0.08) / 5
+        b.cylinder((0, y - 0.003, h + 0.004), (0, y + 0.003, h + 0.004), 0.074, 0.074, steel, seg=14)
+    b.box((0, by0 - 0.035, 0.115), (0.22, 0.07, 0.008), steel)  # entrance canopy
+    for sx in (-0.1, 0.1):
+        b.cylinder((sx, by0 - 0.065, 0.01), (sx, by0 - 0.065, 0.112), 0.004, 0.004, steel, seg=6)
+    b.box((0, by0 - 0.002, 0.135), (0.16, 0.008, 0.022), sign_a)  # lit sign band over the doors
+    # Anchor stores at both ends: taller, with their own facade and a coloured sign band
+    for sx, col in ((-1, sign_b), (1, sign_c)):
+        cx = sx * 0.39
+        b.box((cx, (by0 + by1) / 2 + 0.01, 0.085), (0.18, by1 - by0 + 0.02, 0.17), panel2, bevel=0.003)
+        b.box((cx, by0 - 0.002, 0.09), (0.10, 0.012, 0.08), glass)
+        b.box((cx, by0 - 0.005, 0.15), (0.14, 0.010, 0.026), col)
+        b.box((cx, (by0 + by1) / 2 + 0.01, 0.176), (0.185, by1 - by0 + 0.025, 0.010), panel)
+    # Roof: air handlers, skylight strips
+    for k in range(5):
+        x = -0.24 + k * 0.12
+        b.box((x, by1 - 0.08, h + 0.03), (0.05, 0.04, 0.03), roof, bevel=0.002)
+    for sx in (-0.18, 0.18):
+        b.box((sx, (by0 + by1) / 2 + 0.02, h + 0.014), (0.16, 0.04, 0.008), glass)
+    # Service yard at the back: loading docks
+    for k in range(4):
+        b.box((-0.15 + k * 0.1, by1 + 0.012, 0.03), (0.06, 0.006, 0.05), lin("#5e5f61"))
+    # Car park: painted bays, aisles, planted islands with low hedges, lamp posts and parked cars
+    rows = (-0.10, -0.22, -0.34)
+    for r, y in enumerate(rows):
+        b.box((0, y, 0.0085), (0.86, 0.004, 0.001), paint)  # centre line of the double row
+        for k in range(15):
+            x = -0.42 + k * 0.06
+            if abs(x) < 0.03:
+                continue
+            for s in (-1, 1):
+                b.box((x, y + s * 0.03, 0.0085), (0.003, 0.05, 0.001), paint)
+                if (k * 7 + r * 3 + (s + 1)) % 5 != 0:  # most bays are taken
+                    col = cars[(k + r * 2 + s) % len(cars)]
+                    cy = y + s * 0.03
+                    b.box((x + 0.03, cy, 0.016), (0.026, 0.044, 0.014), col, bevel=0.003)
+                    b.box((x + 0.03, cy, 0.026), (0.022, 0.024, 0.009), lin("#1e2a33"), bevel=0.002)
+        b.box((0, y - 0.065, 0.011), (0.80, 0.014, 0.006), curb)  # island between two rows
+        b.box((0, y - 0.065, 0.016), (0.78, 0.010, 0.008), grass)
+        for x in (-0.36, 0.0, 0.36):
+            b.cylinder((x, y - 0.065, 0.01), (x, y - 0.065, 0.11), 0.0035, 0.0025, steel, seg=6)
+            b.box((x, y - 0.065, 0.112), (0.03, 0.006, 0.004), steel)
+            b.box((x, y - 0.065, 0.109), (0.026, 0.005, 0.003), lamp)
+    # Entrance road and kerbs on the front edge
+    b.box((0, -D / 2 + 0.012, 0.011), (W, 0.008, 0.006), curb)
+    return b.finish("city_mall", BUDGET["city_mall"], 0.25)
+
+
+def city_retail_row() -> bpy.types.Object:
+    """A one-storey row of neighbourhood stores (a high-street parade): five shop units under one flat roof, each with its
+    own glazed front, coloured awning and lit fascia sign (bakery, pharmacy, grocer, florist, bookshop), brick party walls
+    proud of the front, a stone cornice and rooftop units. Plan 1.0 x 0.6."""
+    b = Builder()
+    brick = lin("#8d5a3d")
+    stone = lin("#c8bca6")
+    glass = lin("#2f6f95")
+    warm = lin("#f1c27a")
+    roof = lin("#9a9893")
+    awnings = [lin("#b0302a"), lin("#2f7a4a"), lin("#c88a22"), lin("#7a3f8a"), lin("#2a4f8a")]
+    signs = [lin("#ffd890"), lin("#8fffb0"), lin("#ffc247"), lin("#ffb0e0"), lin("#8ff3ff")]
+    w, d, h = 1.0, 0.6, 0.36
+    b.box((0, 0, 0.02), (w + 0.04, d + 0.06, 0.04), shade(stone, 0.8), bevel=0.006)  # pavement
+    b.box((0, 0.02, h / 2 + 0.03), (w, d - 0.04, h), brick, bevel=0.004)
+    n = 5
+    uw = w / n
+    for k in range(n):
+        x = -w / 2 + uw * (k + 0.5)
+        fy = -d / 2 + 0.02
+        b.box((x, fy - 0.004, 0.15), (uw * 0.80, 0.012, 0.21), warm)  # lit shop window
+        b.box((x + uw * 0.28, fy - 0.006, 0.13), (uw * 0.16, 0.010, 0.17), glass)  # door
+        b.box((x, fy - 0.008, 0.26), (uw * 0.86, 0.014, 0.012), stone)  # transom
+        for j in range(4):  # sloping canvas awning: four strips stepping down and out, then a scalloped valance
+            b.box((x, fy - 0.012 - j * 0.02, 0.272 - j * 0.012), (uw * 0.84, 0.022, 0.004), shade(awnings[k], 1.0 + 0.06 * (j % 2)))
+        b.box((x, fy - 0.09, 0.225), (uw * 0.84, 0.004, 0.022), shade(awnings[k], 0.85))
+        b.box((x, fy - 0.008, 0.325), (uw * 0.78, 0.010, 0.04), signs[k])  # fascia sign
+    for k in range(n + 1):  # brick piers between the units
+        x = -w / 2 + uw * k
+        b.box((x, -d / 2 + 0.02, h / 2 + 0.03), (0.03, 0.03, h), shade(brick, 0.85))
+    b.box((0, 0.02, h + 0.04), (w + 0.03, d - 0.01, 0.025), stone, bevel=0.004)  # cornice
+    for x in (-0.3, 0.05, 0.32):
+        b.box((x, 0.12, h + 0.08), (0.12, 0.1, 0.06), roof, bevel=0.004)
+    return b.finish("city_retail_row", BUDGET["city_retail_row"], 0.30)
+
+
 CITY = {
+    "city_mall": city_mall,
+    "city_retail_row": city_retail_row,
     "city_skyscraper": city_skyscraper,
     "city_artdeco": city_artdeco,
     "city_brick_apartment": city_brick_apartment,

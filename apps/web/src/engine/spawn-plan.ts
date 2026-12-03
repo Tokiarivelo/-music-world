@@ -32,6 +32,7 @@ import {
   isCityKind,
   townPool,
   templateHasCity,
+  ZONED_CITIES,
 } from './city';
 import { noteStream, uniform } from './prng';
 import { TOWN_RECIPE_SCALE, gardenGrowOf, groundedKindsOf, templateIsCity } from './town';
@@ -271,7 +272,8 @@ function placerFor(
     const total = Math.max(1, totals[cls]);
     // Fewer objects than spots: each owns a share of the ranking (built one after another); more: spots are reused.
     const from = total < pool.length ? Math.floor((ordinal * pool.length) / total) : ordinal % pool.length;
-    const to = total < pool.length ? Math.max(from + 1, Math.floor(((ordinal + 1) * pool.length) / total)) : from + 1;
+    const alone = cls === 'roadside' && !!city.zoned; // a zoned city: one advert or sign per note, not a whole row of them
+    const to = total < pool.length && !alone ? Math.max(from + 1, Math.floor(((ordinal + 1) * pool.length) / total)) : from + 1;
     const spot = pool[from]!;
     const lot = cls === 'building' ? (spot as (typeof city.lots)[number]) : null;
     const side = cls === 'roadside' ? (spot as (typeof city.roadside)[number]) : null;
@@ -308,6 +310,36 @@ function planCity(template: WorldTemplate, seed: number): ReturnType<typeof city
   bySeed.set(seed, cached);
   return cached;
 }
+/**
+ * Adverts of a zoned city (`ZONED_CITIES`): a note that builds one of them builds any of them, drawn per note, so every
+ * song gets screens, holograms, columns and billboards whatever the pitch of its notes (weights sum to 1).
+ */
+const AD_MIX: readonly (readonly [ShapeKind, number])[] = [
+  ['recipe:led_screen', 0.34],
+  ['recipe:hologram', 0.26],
+  ['recipe:ad_column', 0.24],
+  ['recipe:billboard', 0.16],
+];
+
+/** The adverts of `AD_MIX` this template has (a zoned city only; empty otherwise). */
+function adMixOf(template: WorldTemplate): readonly (readonly [ShapeKind, number])[] {
+  if (!ZONED_CITIES.has(template.id)) return [];
+  const own = new Set(template.recipes.map((r) => `recipe:${r.name}`));
+  return AD_MIX.filter(([kind]) => own.has(kind));
+}
+
+function adKind(mix: readonly (readonly [ShapeKind, number])[], seed: number, noteId: string, kind: ShapeKind): ShapeKind {
+  if (mix.length === 0 || !mix.some(([k]) => k === kind)) return kind;
+  const total = mix.reduce((n, [, w]) => n + w, 0);
+  const u = noteStream(seed, `${noteId}:ad`)() * total;
+  let acc = 0;
+  for (const [k, w] of mix) {
+    acc += w;
+    if (u < acc) return k;
+  }
+  return mix[mix.length - 1]![0];
+}
+
 /** What a note becomes when every lot of a literal city already holds a building. */
 const OVERFLOW_KINDS: readonly ShapeKind[] = ['tree', 'car', 'bush', 'car', 'conifer'];
 /** Share of the notes that are rainbow notes. */
@@ -457,8 +489,9 @@ export function buildSpawnPlan(
   };
   const cityMode = templateHasCity(template);
   const reefMode = ['reef', 'realm'].includes(worldPlanKind(template));
+  const ads = adMixOf(template);
   const plainKindOf = (note: NoteEvent, mapped: ShapeKind, index: number): ShapeKind =>
-    cityMode ? plannedKind(template, seed, note.id, mapped, index) : reefMode ? reefKind(template, seed, note.id, mapped, index) : mapped;
+    cityMode ? adKind(ads, seed, note.id, plannedKind(template, seed, note.id, mapped, index)) : reefMode ? reefKind(template, seed, note.id, mapped, index) : mapped;
   // A building is built once: a literal city has a fixed number of lots, so the notes beyond them become something else
   // instead of pulling a finished building down to build it again on the same lot.
   const overflow = new Set<number>();

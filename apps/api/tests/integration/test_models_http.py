@@ -7,7 +7,6 @@ import numpy as np
 from music_world.models.domain import limits
 from music_world.models.domain.glb import MeshData
 from music_world.models.domain.glb_writer import write_glb
-from tests.fakes import CapturingEmailSender
 from tests.integration.test_accounts_http import _app, _client, sign_in
 from tests.integration.test_http import LifespanManager
 from tests.unit.test_glb_import import cube
@@ -27,12 +26,11 @@ def _glb() -> bytes:
 
 
 async def test_import_list_serve_delete_and_ownership() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender)
+    app = _app()
     async with _client(app) as ada, _client(app) as bob, _client(app) as anon, LifespanManager(ada):
         unsigned = await anon.post("/api/models", data=_form(), files={"file": ("a.glb", _glb(), "model/gltf-binary")})
-        csrf = await sign_in(ada, sender)
-        bob_csrf = await sign_in(bob, sender, "bob@example.com")
+        csrf = await sign_in(ada)
+        bob_csrf = await sign_in(bob, "bob@example.com")
         made = await ada.post(
             "/api/models", data=_form(), files={"file": ("a.glb", _glb(), "model/gltf-binary")}, headers=_h(csrf)
         )
@@ -55,9 +53,8 @@ async def test_import_list_serve_delete_and_ownership() -> None:
 
 
 async def test_hostile_and_invalid_imports_are_refused() -> None:
-    sender = CapturingEmailSender()
-    async with _client(_app(sender)) as c, LifespanManager(c):
-        csrf = await sign_in(c, sender)
+    async with _client(_app()) as c, LifespanManager(c):
+        csrf = await sign_in(c)
 
         async def post(data: bytes, **form: str) -> tuple[int, str]:
             r = await c.post(
@@ -85,11 +82,10 @@ async def test_hostile_and_invalid_imports_are_refused() -> None:
 
 
 async def test_a_heavy_model_is_simplified_and_the_quota_stops_the_flood() -> None:
-    sender = CapturingEmailSender()
     heavy = model(grid(60))
     heavy.meshes[0] = MeshData("g", heavy.meshes[0].positions, heavy.meshes[0].indices, 0, None, {})
-    async with _client(_app(sender)) as c, LifespanManager(c):
-        csrf = await sign_in(c, sender)
+    async with _client(_app()) as c, LifespanManager(c):
+        csrf = await sign_in(c)
         done = await c.post(
             "/api/models",
             data=_form("Heavy"),
@@ -107,9 +103,8 @@ async def test_a_heavy_model_is_simplified_and_the_quota_stops_the_flood() -> No
 
 
 async def test_unknown_or_malformed_ids_are_404() -> None:
-    sender = CapturingEmailSender()
-    async with _client(_app(sender)) as c, LifespanManager(c):
-        csrf = await sign_in(c, sender)
+    async with _client(_app()) as c, LifespanManager(c):
+        csrf = await sign_in(c)
         a = await c.get("/api/models/nothing.glb")
         b = await c.get("/api/models/a_" + "0" * 32 + ".glb")
         d = await c.delete("/api/models/a_" + "0" * 32, headers=_h(csrf))

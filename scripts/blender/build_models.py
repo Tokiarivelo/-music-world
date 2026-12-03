@@ -24,7 +24,7 @@ import bpy  # first: it registers the bmesh and mathutils modules
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-BUDGET = {"tree": 3800, "conifer": 1200, "bush": 800, "cloud": 700, "car": 4200, "airplane": 1400, "bicycle": 1500}
+BUDGET = {"tree": 3800, "conifer": 1200, "bush": 800, "cloud": 700, "car": 4200, "airplane": 1800, "bicycle": 1800}
 
 
 def lin(hex_color: str, gain: float = 1.0) -> tuple[float, float, float, float]:
@@ -573,42 +573,162 @@ def rotate_axis(obj, _name):
     return obj
 
 
+def hull(b: Builder, pts, color) -> None:
+    """Convex hull of points painted in one colour (a wing, a fin, a wedge)."""
+    verts = [b.bm.verts.new(p) for p in pts]
+    res = bmesh.ops.convex_hull(b.bm, input=verts)
+    b._paint([g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)], color)
+
+
+def quad(b: Builder, pts, color) -> None:
+    """A single flat quad (2 triangles): a window, a door outline, a decal."""
+    b._paint([b.bm.faces.new([b.bm.verts.new(p) for p in pts])], color)
+
+
 def airplane() -> bpy.types.Object:
-    # Nose at +X, wings along Y, up is +Z.
+    """A single-aisle airliner (Airbus A320 family, photo: Aegean A320 at Milan, Boeing 737 for the engines), 1 unit = 14.4 m.
+
+    Real numbers: length 37.6 m (2.6), span 35.8 m (2.5), fuselage diameter 4.0 m (0.29), fin tip 7.8 m above the axis (0.54).
+    Parts: round-nosed fuselage rising into an upswept tail cone, low wing swept 25 degrees with a dihedral, flap and
+    aileron panels, a sharklet at each tip, two under-wing turbofans on pylons (dark intake, core cone), belly fairing,
+    swept fin and tailplane, cockpit windscreen wedge, a row of cabin windows and four doors. Livery: white with grey
+    belly, a navy tail sweeping forward along the underside, navy engines. Nose toward +X, wings along Y, up is +Z, axis at z = 0."""
+    from build_ocean import ell, lin as raw, loft
+
     b = Builder()
-    body, wing, accent, glass = lin("#e9edf5"), lin("#cfd6e3"), lin("#c64a3a"), lin("#243044")
-    b.sphere((0, 0, 0.0), (0.9, 0.15, 0.15), body, seg=12, rings=7)  # fuselage
-    b.cylinder((-0.6, 0, 0.02), (-1.25, 0, 0.1), 0.13, 0.05, body, seg=8)  # tail cone
-    b.sphere((0.55, 0, 0.1), (0.2, 0.11, 0.07), glass, seg=8, rings=5)  # cockpit
-    b.box((0.1, 0, -0.03), (0.5, 1.9, 0.045), wing, bevel=0.015)  # main wing
-    b.box((-1.12, 0, 0.03), (0.28, 0.7, 0.035), wing, bevel=0.01)  # tailplane
-    b.box((-1.1, 0, 0.2), (0.3, 0.03, 0.34), accent, bevel=0.01)  # fin
-    for sy in (-0.42, 0.42):
-        b.cylinder((0.28, sy, -0.12), (-0.05, sy, -0.12), 0.07, 0.065, wing, seg=8)  # engines
-        b.cylinder((0.3, sy, -0.12), (0.34, sy, -0.12), 0.06, 0.02, accent, seg=8)
-    for i in range(6):
-        b.box((0.28 - i * 0.12, 0.142, 0.06), (0.05, 0.01, 0.045), glass)
-        b.box((0.28 - i * 0.12, -0.142, 0.06), (0.05, 0.01, 0.045), glass)
+    white, grey, navy, glass = raw("#f1f3f6"), raw("#c3c9d1"), raw("#1f3d73"), raw("#1b2431")
+    wing, flap, nose = raw("#d5dae1"), raw("#b4bcc7"), raw("#b9bfc8")
+
+    def livery(p, n):
+        navy_edge = -0.80 + 0.35 * max(-0.3, min(1.0, -p.z / 0.14))
+        if p.x < navy_edge:
+            return navy
+        if p.x > 1.2:
+            return nose
+        return grey if n.z < -0.6 else white
+
+    st = [(-1.31, 0, 0, 0, 0.10), (-1.28, .022, .018, 0, .095), (-1.15, .06, .05, 0, .075), (-0.95, .10, .095, 0, .04), (-0.65, .135, .135, 0, .01),
+          (-0.45, .145, .145, 0, 0), (0.55, .145, .145, 0, 0), (0.80, .14, .14, 0, -.003), (1.0, .125, .125, 0, -.012), (1.15, .098, .098, 0, -.02),
+          (1.25, .06, .06, 0, -.025), (1.295, .025, .025, 0, -.027), (1.31, 0, 0, 0, -.027)]
+    loft(b, st, livery, seg=14)
+    hull(b, [(1.065, -.10, .06), (1.065, .10, .06), (1.065, -.052, .105), (1.065, .052, .105), (1.145, -.075, .07), (1.145, .075, .07), (1.145, -.04, .095), (1.145, .04, .095)], glass)
+    for s in (-1, 1):
+        quad(b, [(1.0, s * 0.1235, 0.03), (1.06, s * 0.1195, 0.03), (1.06, s * 0.1195, 0.062), (1.0, s * 0.1235, 0.062)][::s], glass)  # side cockpit window
+    # wing: root chord 0.44 at y = 0.06, tip chord 0.10 at y = 1.24, swept and rising
+    def wp(t, c, top=True):
+        le, te = 0.30 + (-0.27 - 0.30) * t, -0.14 + (-0.37 + 0.14) * t
+        zt, zb = -0.045 + 0.09 * t, -0.105 + 0.14 * t
+        return (le + (te - le) * c, 0.06 + 1.18 * t, zt if top else zb)
+
+    for s in (-1, 1):
+        pts = []
+        for t in (0.0, 1.0):
+            for c in (0.0, 1.0):
+                for top in (True, False):
+                    x, y, z = wp(t, c, top)
+                    pts.append((x, s * y, z))
+        hull(b, pts, wing)
+        for t0, t1, c0, col in ((0.12, 0.62, 0.74, flap), (0.70, 0.96, 0.78, flap)):  # flaps, ailerons
+            a, d = wp(t0, c0), wp(t1, c0)
+            e, f = wp(t0, 0.97), wp(t1, 0.97)
+            hull(b, [(p[0], s * p[1], p[2] + dz) for p in (a, d, e, f) for dz in (0.0, 0.004)], col)
+        for t in (0.25, 0.5, 0.75):  # flap-track fairings under the trailing edge
+            x, y, z = wp(t, 0.9, False)
+            ell(b, (x, s * y, z - 0.008), (0.07, 0.011, 0.011), grey, seg=6, rings=4)
+        x, y, z = wp(1.0, 0.0)  # sharklet
+        hull(b, [(x, s * (y - 0.01), z - 0.005), (x - 0.10, s * (y - 0.01), z), (x, s * (y + 0.012), z - 0.005), (x - 0.10, s * (y + 0.012), z), (x - 0.17, s * (y + 0.035), z + 0.17), (x - 0.24, s * (y + 0.035), z + 0.17), (x - 0.17, s * (y + 0.02), z + 0.17), (x - 0.24, s * (y + 0.02), z + 0.17)], white)
+        # turbofan on a pylon
+        ey, ez = s * 0.42, -0.155
+        loft(b, [(0.50, .062, .062, ey, ez), (0.46, .071, .071, ey, ez), (0.40, .075, .075, ey, ez), (0.28, .072, .072, ey, ez), (0.20, .056, .056, ey, ez), (0.15, .036, .036, ey, ez), (0.14, 0, 0, ey, ez)], lambda p, n: navy if p.x < 0.46 else white, seg=12)
+        b.cylinder((0.495, ey, ez), (0.46, ey, ez), 0.054, 0.054, glass, seg=10)  # the dark intake
+        ell(b, (0.155, ey, ez), (0.05, 0.03, 0.03), glass, seg=8, rings=4)  # the exhaust cone
+        b.box((0.30, s * 0.42, -0.095), (0.34, 0.022, 0.07), wing)  # pylon
+    ell(b, (0.05, 0, -0.14), (0.42, 0.12, 0.05), grey, seg=10, rings=5)  # belly fairing
+    # fin and tailplane
+    for yy in (-0.016, 0.016):
+        hull(b, [(-0.80, yy, 0.09), (-1.27, yy, 0.09), (-1.10, yy * 0.5, 0.54), (-1.245, yy * 0.5, 0.54)], navy)
+    for s in (-1, 1):
+        hull(b, [(-1.00, s * 0.04, 0.055), (-1.26, s * 0.04, 0.055), (-1.00, s * 0.04, 0.09), (-1.26, s * 0.04, 0.09), (-1.19, s * 0.43, 0.092), (-1.285, s * 0.43, 0.092), (-1.19, s * 0.43, 0.10), (-1.285, s * 0.43, 0.10)], wing)
+        hull(b, [(-0.97, s * 0.018, 0.30), (-1.04, s * 0.018, 0.30), (-1.12, s * 0.012, 0.5), (-1.17, s * 0.012, 0.5)], raw("#7fa2d6"))  # the pale swoosh on the fin
+        yw = s * 0.1435
+        for i in range(26):  # cabin windows, two per pitch (flat quads on the fuselage flank)
+            x = 0.92 - i * 0.0685
+            quad(b, [(x - 0.025, yw, 0.029), (x + 0.025, yw, 0.029), (x + 0.025, yw, 0.055), (x - 0.025, yw, 0.055)][::s], glass)
+        for x in (0.88, 0.60, -0.62, -0.90):  # doors
+            quad(b, [(x - 0.028, yw, -0.06), (x + 0.028, yw, -0.06), (x + 0.028, yw, 0.055), (x - 0.028, yw, 0.055)][::s], raw("#dfe3e8"))
+    ell(b, (-0.4, 0, 0.148), (0.05, 0.006, 0.014), grey, seg=6, rings=4)  # antenna blade
     return b.finish("airplane", BUDGET["airplane"], 0.3)
 
 
 def bicycle() -> bpy.types.Object:
-    # Front wheel at +X, wheels turning around Y, z = 0 is the ground.
+    """A Dutch city bicycle (omafiets, photo: orange Dutch roadster and a Vélib), 1 unit = 1 m, wheels on z = 0.
+
+    Real numbers: 28 inch wheels (0.71 m), wheelbase 1.12 m, saddle 0.95 m, upright handlebar at 1.06 m swept toward the rider.
+    Parts: deep green step-through frame (curved top tube, down tube, seat and chain stays), twin fork blades, black wrap-round
+    mudguards, rear carrier with a tail lamp, chain guard over a chainring, cranks and pedals, brown leather saddle on a
+    chrome post, swept handlebar with brown grips and a bell, headlamp, spoked wheels (rim, 16 laced spokes, hub, tyre).
+    Front wheel at +X, wheels turning around Y."""
+    from build_ocean import ell, chain, lin as raw
+    from build_village import rbox
+
     b = Builder()
-    frame, tire, rim, seat = lin("#c64a3a"), lin("#101114"), lin("#aab2c0"), lin("#1b1c20")
-    for x in (-0.55, 0.55):
-        b.torus((x, 0, 0.32), 0.3, 0.025, tire, axis="Y", seg=18, ring=5)
-        b.torus((x, 0, 0.32), 0.27, 0.008, rim, axis="Y", seg=18, ring=4)
-        b.cylinder((x, -0.02, 0.32), (x, 0.02, 0.32), 0.03, 0.03, rim, seg=6)
-    rear, front, seat_top, head, bottom = (-0.55, 0, 0.32), (0.55, 0, 0.32), (-0.18, 0, 0.78), (0.4, 0, 0.74), (0.0, 0, 0.3)
-    for p0, p1, r in [(rear, seat_top, 0.014), (seat_top, head, 0.016), (rear, bottom, 0.014), (bottom, head, 0.016), (seat_top, bottom, 0.014), (head, front, 0.014), ((0.4, 0, 0.74), (0.4, 0, 0.84), 0.014)]:
-        b.cylinder(p0, p1, r, r, frame, seg=5)
-    b.box((-0.2, 0, 0.82), (0.17, 0.07, 0.03), seat, bevel=0.01)
-    b.cylinder((0.4, -0.2, 0.86), (0.4, 0.2, 0.86), 0.012, 0.012, rim, seg=5)  # handlebar
-    return b.finish("bicycle", BUDGET["bicycle"], 0.35)
+    frame, black, chrome, leather, tire = raw("#2e6b57"), raw("#17181b"), raw("#b9bfc7"), raw("#6b4327"), raw("#1d1e22")
+    ax, az, R = 0.56, 0.36, 0.333
+    for x in (-ax, ax):
+        b.torus((x, 0, az), R, 0.027, tire, axis="Y", seg=20, ring=5)
+        b.torus((x, 0, az), 0.309, 0.009, chrome, axis="Y", seg=18, ring=3)
+        b.cylinder((x, -0.03, az), (x, 0.03, az), 0.016, 0.016, chrome, seg=8)
+        for k in range(12):  # laced spokes, alternate flanges
+            a = 2 * math.pi * k / 12 + (0.15 if k % 4 > 1 else 0)
+            fy = 0.024 if k % 2 == 0 else -0.024
+            b.cylinder((x, fy, az), (x + math.cos(a) * 0.309, fy * 0.2, az + math.sin(a) * 0.309), 0.0018, 0.0018, chrome, seg=3, cap=False)
+    # mudguards: arcs of thin plates round the upper wheel
+    for cx, a0, a1 in ((ax, -0.55, 1.75), (-ax, -1.75, 0.55)):
+        n = 6
+        for i in range(n):
+            th = a0 + (a1 - a0) * (i + 0.5) / n
+            r = 0.375
+            rbox(b, (cx + math.sin(th) * r, 0, az + math.cos(th) * r), ((a1 - a0) / n * r * 1.12, 0.07, 0.006), black, rot=(0, th, 0))
+    bb, seat_top, rear_axle, head_top, head_bot = (0.03, 0, 0.30), (-0.17, 0, 0.86), (-ax, 0, az), (0.50, 0, 0.88), (0.46, 0, 0.72)
+    tube = 0.014
+    b.cylinder(bb, seat_top, tube, tube, frame, seg=6)  # seat tube
+    b.cylinder(head_bot, head_top, 0.018, 0.018, frame, seg=6)  # head tube
+    for p0, p1 in (((0.485, 0, 0.82), (0.32, 0, 0.71)), ((0.32, 0, 0.71), (0.12, 0, 0.63)), ((0.12, 0, 0.63), (-0.11, 0, 0.60))):
+        b.cylinder(p0, p1, tube, tube, frame, seg=5)  # curved top tube
+    b.cylinder(head_bot, bb, 0.017, 0.016, frame, seg=6)  # down tube
+    for s in (-1, 1):
+        b.cylinder((-0.15, s * 0.012, 0.80), (-ax, s * 0.05, az), 0.009, 0.008, frame, seg=5)  # seat stay
+        b.cylinder((bb[0], s * 0.035, bb[2]), (-ax, s * 0.05, az), 0.011, 0.008, frame, seg=5)  # chain stay
+        b.cylinder((0.47, s * 0.025, 0.74), (ax, s * 0.045, az), 0.011, 0.008, frame, seg=6)  # fork blade
+        b.cylinder((-ax, s * 0.05, az + 0.02), (-0.34, s * 0.05, 0.66), 0.006, 0.006, black, seg=4)  # carrier stay
+    b.cylinder((0.49, 0, 0.86), (0.465, 0, 1.0), 0.011, 0.011, chrome, seg=6)  # stem
+    b.cylinder((0.37, -0.31, 1.0), (0.43, -0.25, 1.05), 0.011, 0.011, chrome, seg=5)
+    for p0, p1 in (((0.43, -0.25, 1.05), (0.465, -0.1, 1.065)), ((0.465, -0.1, 1.065), (0.465, 0.1, 1.065)), ((0.465, 0.1, 1.065), (0.43, 0.25, 1.05))):
+        b.cylinder(p0, p1, 0.011, 0.011, chrome, seg=5)
+    b.cylinder((0.37, 0.31, 1.0), (0.43, 0.25, 1.05), 0.011, 0.011, chrome, seg=5)
+    for s in (-1, 1):
+        b.cylinder((0.34, s * 0.32, 0.985), (0.40, s * 0.265, 1.03), 0.016, 0.016, leather, seg=7)  # grips
+    ell(b, (0.465, 0.17, 1.085), (0.022, 0.022, 0.018), chrome, seg=6, rings=4)  # bell
+    b.cylinder((0.50, 0, 0.935), (0.58, 0, 0.99), 0.006, 0.006, black, seg=4)
+    ell(b, (0.60, 0, 0.99), (0.04, 0.03, 0.03), raw("#d9d8cf"), seg=8, rings=4)  # headlamp
+    b.cylinder((-0.172, 0, 0.84), (-0.19, 0, 0.925), 0.009, 0.009, chrome, seg=6)  # seat post
+    ell(b, (-0.2, 0, 0.94), (0.105, 0.075, 0.03), leather, seg=8, rings=4)  # saddle (wide rear)
+    ell(b, (-0.07, 0, 0.935), (0.07, 0.025, 0.02), leather, seg=6, rings=4)  # saddle nose
+    b.box((-0.27, 0.07, 0.33), (0.60, 0.007, 0.075), black)  # chain guard
+    b.cylinder((bb[0], 0.052, bb[2]), (bb[0], 0.062, bb[2]), 0.075, 0.075, raw("#7e848c"), seg=16)  # chainring
+    for s, a in ((1, -0.6), (-1, 2.54)):  # cranks and pedals
+        end = (bb[0] + math.cos(a) * 0.17, s * 0.075, bb[2] + math.sin(a) * 0.17)
+        b.cylinder((bb[0], s * 0.07, bb[2]), end, 0.009, 0.009, chrome, seg=5)
+        b.box((end[0], s * 0.115, end[2]), (0.095, 0.05, 0.016), black)
+    b.box((-0.50, 0, 0.64), (0.34, 0.125, 0.012), black)  # rear carrier
+    ell(b, (-0.67, 0, 0.62), (0.014, 0.025, 0.016), raw("#c8362f"), seg=5, rings=3)  # tail lamp
+    b.cylinder((0.0, 0.045, 0.28), (-0.04, 0.045, 0.215), 0.006, 0.006, black, seg=4)  # folded kickstand
+    return b.finish("bicycle", BUDGET["bicycle"], 0.3)
 
 
-MODELS = {"tree": tree, "conifer": conifer, "bush": bush, "cloud": cloud, "car": car, "car_coupe": coupe, "car_retro": retro, "airplane": airplane, "bicycle": bicycle}
+# The cars are built by `build_cars.py` (car, car_sedan, car_suv, car_city); the old hatchback, coupe and retro
+# functions above are kept only as helpers (`wheel`, `add_faces`).
+MODELS = {"tree": tree, "conifer": conifer, "bush": bush, "cloud": cloud, "airplane": airplane, "bicycle": bicycle}
 
 
 def export(obj, out_dir: str) -> tuple[int, int]:

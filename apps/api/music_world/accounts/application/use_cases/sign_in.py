@@ -1,23 +1,18 @@
-"""Magic-link sign-in: request a link, verify it (single use), resolve and end sessions (requirement 1)."""
+"""Google sign-in (the identity is verified by Auth.js in the web app), resolve and end sessions (requirement 1)."""
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from urllib.parse import quote
 
 import structlog
 
 from music_world.accounts.application.ports import (
     Clock,
-    EmailSender,
     IdGenerator,
-    LoginTokenRepository,
     SessionRepository,
     TokenGenerator,
     UserRepository,
 )
-from music_world.accounts.domain.errors import AuthTokenInvalidError, EmailDeliveryError
 from music_world.accounts.domain.model import (
-    LoginToken,
     Session,
     User,
     default_display_name,
@@ -30,34 +25,6 @@ log = structlog.get_logger(__name__)
 MAX_TOKEN_LENGTH = 128
 
 
-class RequestMagicLink:
-    """Always succeeds for a valid address (no account enumeration); the link goes through the `EmailSender`."""
-
-    def __init__(
-        self,
-        tokens: LoginTokenRepository,
-        sender: EmailSender,
-        new_token: TokenGenerator,
-        clock: Clock,
-        *,
-        base_url: str,
-        ttl: timedelta,
-    ) -> None:
-        self._tokens, self._sender, self._new_token, self._clock = tokens, sender, new_token, clock
-        self._base_url, self._ttl = base_url.rstrip("/"), ttl
-
-    async def execute(self, raw_email: str) -> None:
-        email = normalize_email(raw_email)
-        token, now = self._new_token(), self._clock()
-        await self._tokens.add(LoginToken(hash_token(token), email, now + self._ttl, now))
-        link = f"{self._base_url}/auth/verify?token={quote(token, safe='')}"
-        try:
-            await self._sender.send_sign_in_link(email, link)
-        except Exception as error:  # SMTP down, refused, timeout: the address is never logged
-            log.error("auth.email_failed", error_type=type(error).__name__, email_hash=hash_token(email)[:12])
-            raise EmailDeliveryError("the sign-in e-mail could not be sent, try again later") from error
-
-
 @dataclass(frozen=True)
 class SignedIn:
     user: User
@@ -66,10 +33,12 @@ class SignedIn:
     expires_at: datetime
 
 
-class VerifyMagicLink:
+class SignInWithGoogle:
+    """Opens a session for an address Google has verified (the web app checked it with Auth.js and proves it to this
+    API with a shared secret). The account is created on first sign-in."""
+
     def __init__(
         self,
-        tokens: LoginTokenRepository,
         users: UserRepository,
         sessions: SessionRepository,
         new_token: TokenGenerator,
@@ -78,16 +47,11 @@ class VerifyMagicLink:
         *,
         session_ttl: timedelta,
     ) -> None:
-        self._tokens, self._users, self._sessions = tokens, users, sessions
+        self._users, self._sessions = users, sessions
         self._new_token, self._new_id, self._clock, self._ttl = new_token, new_id, clock, session_ttl
 
-    async def execute(self, token: str) -> SignedIn:
-        now = self._clock()
-        email = None
-        if 0 < len(token) <= MAX_TOKEN_LENGTH:
-            email = await self._tokens.consume(hash_token(token), now)
-        if email is None:
-            raise AuthTokenInvalidError("this sign-in link is invalid or has expired")
+    async def execute(self, raw_email: str) -> SignedIn:
+        email, now = normalize_email(raw_email), self._clock()
         user = await self._users.get_by_email(email)
         if user is None:
             user_id = self._new_id()

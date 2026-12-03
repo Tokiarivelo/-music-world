@@ -49,6 +49,10 @@ export const TOWN_RECIPE_CLASS: Readonly<Record<string, TownClass>> = {
   billboard: 'roadside',
   road_sign: 'roadside',
   street_sign: 'roadside',
+  // City adverts (`scripts/blender/build_ads.py`): a giant LED screen, a hologram kiosk, a Morris column.
+  led_screen: 'roadside',
+  hologram: 'roadside',
+  ad_column: 'roadside',
 };
 
 /** The town class of a kind (`recipe:<name>` only), or null. */

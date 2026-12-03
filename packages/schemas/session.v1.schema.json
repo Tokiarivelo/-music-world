@@ -31,7 +31,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`GET /api/auth/session` and `POST /api/auth/verify`: who is signed in (`user` is null when nobody is).",
+  "description": "`GET /api/auth/session`: who is signed in (`user` is null when nobody is).",
   "examples": [
     {
       "user": {

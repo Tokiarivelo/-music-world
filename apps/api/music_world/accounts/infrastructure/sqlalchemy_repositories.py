@@ -2,11 +2,11 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, String, Uuid, delete, update
+from sqlalchemy import DateTime, String, Uuid, delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
 
-from music_world.accounts.domain.model import LoginToken, Session, User
+from music_world.accounts.domain.model import Session, User
 from music_world.shared.db import Base
 
 
@@ -63,39 +63,6 @@ class SqlAlchemyUserRepository:
     async def add(self, user: User) -> None:
         async with self._sessions.begin() as s:
             s.add(UserRow(id=user.id, email=user.email, display_name=user.display_name, created_at=user.created_at))
-
-
-class SqlAlchemyLoginTokenRepository:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
-        self._sessions = sessions
-
-    async def add(self, token: LoginToken) -> None:
-        async with self._sessions.begin() as s:
-            s.add(
-                AuthTokenRow(
-                    token_hash=token.token_hash,
-                    email=token.email,
-                    expires_at=token.expires_at,
-                    used_at=None,
-                    created_at=token.created_at,
-                )
-            )
-
-    async def consume(self, token_hash: str, now: datetime) -> str | None:
-        # One statement: two concurrent verifications of the same token cannot both succeed.
-        statement = (
-            update(AuthTokenRow)
-            .where(
-                AuthTokenRow.token_hash == token_hash,
-                AuthTokenRow.used_at.is_(None),
-                AuthTokenRow.expires_at > now,
-            )
-            .values(used_at=now)
-            .returning(AuthTokenRow.email)
-        )
-        async with self._sessions.begin() as s:
-            email = (await s.execute(statement)).scalar_one_or_none()
-            return str(email) if email is not None else None
 
 
 class SqlAlchemySessionRepository:

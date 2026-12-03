@@ -84,7 +84,7 @@ make dev-web                                    # terminal 4: Next dev server on
 ```
 
 Port 3000 taken? Set `WEB_PORT=3001` in `apps/web/.env.local` (or `make dev-web WEB_PORT=3001`) and
-`PUBLIC_BASE_URL=http://localhost:3001` in `apps/api/.env` so sign-in links use the same port. `WEB_PORT` only
+`PUBLIC_BASE_URL=http://localhost:3001` in `apps/api/.env` so the Google redirect URI uses the same port. `WEB_PORT` only
 concerns the host dev server (way C); it is never passed to Docker. Stop the infra with `make down`.
 
 **Developer checks:**
@@ -172,10 +172,13 @@ curl -k https://localhost/api/director/providers
 curl -k -X POST https://localhost/api/projects/<projectId>/director -H 'content-type: application/json' -d '{"provider":"muse"}'
 ```
 
-**Accounts.** Publishing a template needs an account: on `/sign-in`, enter an e-mail address and open the single-use
-link (valid 15 minutes). Without SMTP settings (`AUTH_EMAIL_SENDER=console`, the default) the link is written to the
-api logs (`make logs`, event `auth.sign_in_link`); set `AUTH_EMAIL_SENDER=smtp` and `SMTP_HOST`, `SMTP_PORT`,
-`SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` to send real e-mails. Songs uploaded while signed in are private to
+**Accounts.** Publishing a template needs an account: `/sign-in` offers **Continue with Google** (Auth.js / next-auth,
+base path `/oauth`). Auth.js only proves the Google-verified address; the web server then calls
+`POST /api/auth/google` on the api with the shared `AUTH_INTERNAL_SECRET` and forwards the api's `mw_session` cookies,
+so the api stays the only owner of sessions. Setup: create an OAuth client "Web application" in the Google Cloud console,
+add the redirect URI `<PUBLIC_BASE_URL>/oauth/callback/google` (dev: `http://localhost:3000/oauth/callback/google`),
+and set `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_SECRET` (`openssl rand -base64 32`) and `AUTH_INTERNAL_SECRET`
+(same value in `apps/web/.env.local` and `apps/api/.env`). Songs uploaded while signed in are private to
 their owner; songs uploaded signed out stay readable by their link (the demo needs no account).
 
 **Template store.** Signed in, an AI-generated world gets a **Publish to the store** button on the play page: the API

@@ -164,6 +164,10 @@ The building shader reads what a surface is from its vertex colour. Paint accord
 | Stone, concrete | light, unsaturated (luminance ≥ 0.28): `#c8bca6`, `#b8aa94` | Panel joints every floor and bay |
 | Steel, frames | light grey | Plain lit surface with a grazing sky sheen |
 
+Cars (`build_cars.py`, `CAR_SHADED` in `polished-materials.ts`) have their own contract: magenta `#ff00ff` paint (takes the
+instance colour), blue-black glass, near-black rubber, cool light grey metal, pure yellow headlamps, pure red tail lamps.
+Adverts (`build_ads.py`, `AD_KINDS`): pure green `#00ff00` is an animated screen, pure blue `#0000ff` a hologram.
+
 Round, oval, faceted or bowed buildings go in `CURVED_BUILDING_MODELS` (`model-catalog.ts`): their window columns follow
 the angle round the axis (`MW_CURVED`) instead of bending. Size every building in `AUTHORED_BUILDING_SIZE`.
 

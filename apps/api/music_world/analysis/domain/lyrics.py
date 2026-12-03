@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 # A line without a following timestamp stays on screen this long.
 LAST_LINE_SEC = 5.0
@@ -135,3 +136,100 @@ def guess_artist_title(file_name: str) -> tuple[str, str] | None:
 def stretch_lyrics(lines: Sequence[LyricLine], factor: float) -> list[LyricLine]:
     """Scales every timing by `factor` (found track length → audio length)."""
     return [LyricLine(line.start * factor, line.end * factor, line.text) for line in lines]
+
+
+# --- Covers: the catalog has the original text, speech recognition has what is really sung ---------------
+
+# Below this share of the original words heard in the recording, the reference is another song: ignore it.
+MIN_COVER_MATCH = 0.2
+# A reference line keeps the original text when at least this share of its words is heard at its place.
+MIN_LINE_MATCH = 0.4
+_WORD = re.compile(r"[^\W_]+", re.UNICODE)
+
+
+def _words(text: str) -> list[str]:
+    return [w.casefold() for w in _WORD.findall(text)]
+
+
+@dataclass(frozen=True)
+class CoverAlignment:
+    lines: list[LyricLine]
+    match: float  # share of the original words heard in the recording, 0..1
+    aligned: int  # reference lines placed from the recording
+    extra: int  # sung lines absent from the original (ad-libs, changed words) that were kept
+
+
+def align_to_reference(reference: Sequence[LyricLine], heard: Sequence[LyricLine]) -> CoverAlignment | None:
+    """Re-times the original lyrics (`reference`, possibly cut for another version of the song) on what speech
+    recognition `heard` in this recording (a cover). Words are matched in order (`difflib`); a reference line keeps its
+    original text and takes the time span of its matched words; unmatched lines are spread between their neighbours;
+    sung lines that match nothing in the original are kept as they were heard. None when the two texts are too
+    different to be the same song (the caller then keeps the recognised text alone)."""
+    ref_words: list[str] = []
+    ref_line: list[int] = []
+    for i, line in enumerate(reference):
+        for w in _words(line.text):
+            ref_words.append(w)
+            ref_line.append(i)
+    heard_words: list[str] = []
+    heard_span: list[tuple[float, float]] = []
+    heard_line: list[int] = []
+    for j, line in enumerate(heard):
+        ws = _words(line.text)
+        step = max(line.end - line.start, 0.0) / max(len(ws), 1)
+        for k, w in enumerate(ws):
+            heard_words.append(w)
+            heard_span.append((line.start + k * step, line.start + (k + 1) * step))
+            heard_line.append(j)
+    if not ref_words or not heard_words:
+        return None
+    blocks = SequenceMatcher(None, ref_words, heard_words, autojunk=False).get_matching_blocks()
+    pairs = [(a + n, b + n) for a, b, size in blocks for n in range(size)]
+    match = len(pairs) / len(ref_words)
+    if match < MIN_COVER_MATCH:
+        return None
+    spans: dict[int, list[tuple[float, float]]] = {}
+    counts: dict[int, int] = {}
+    used_heard: set[int] = set()
+    for a, b in pairs:
+        spans.setdefault(ref_line[a], []).append(heard_span[b])
+        counts[ref_line[a]] = counts.get(ref_line[a], 0) + 1
+        used_heard.add(heard_line[b])
+    totals = [max(len(_words(line.text)), 1) for line in reference]
+    placed: dict[int, tuple[float, float]] = {
+        i: (min(s for s, _ in sp), max(e for _, e in sp))
+        for i, sp in spans.items()
+        if counts[i] / totals[i] >= MIN_LINE_MATCH
+    }
+    out: list[LyricLine | None] = [None] * len(reference)
+    for i, (start, end) in placed.items():
+        out[i] = LyricLine(start, max(end, start), reference[i].text)
+    song_end = max((line.end for line in heard), default=0.0)
+    i = 0
+    while i < len(out):  # spread the unmatched lines inside the gap between two placed ones, by word count
+        if out[i] is not None:
+            i += 1
+            continue
+        j = i
+        while j < len(out) and out[j] is None:
+            j += 1
+        before, after = (out[i - 1] if i > 0 else None), (out[j] if j < len(out) else None)
+        gap_start = before.end if before is not None else 0.0
+        gap_end = after.start if after is not None else max(song_end, gap_start)
+        weight = sum(totals[i:j])
+        cursor = gap_start
+        for k in range(i, j):
+            share = (gap_end - gap_start) * totals[k] / weight
+            out[k] = LyricLine(cursor, cursor + share, reference[k].text)
+            cursor += share
+        i = j
+    kept = [line for line in out if line is not None]
+    extra = []
+    for j, line in enumerate(heard):  # sung but not in the original, and not on top of a placed line
+        if j in used_heard or len(_words(line.text)) < 3:
+            continue
+        if any(line.start < k.end and k.start < line.end for k in kept):
+            continue
+        extra.append(line)
+    merged = sorted([*kept, *extra], key=lambda line: line.start)
+    return CoverAlignment(merged, match, len(placed), len(extra))
