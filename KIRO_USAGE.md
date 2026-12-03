@@ -437,3 +437,12 @@ repository:
 - Tasks: 14-base-plans 8.1, 8.2, 8.5, 8.6, 8.8 done; 8.3, 8.4, 8.7 left as open questions 18–20; 8.9 is a human Quest check.
 - Found by looking in a headless browser: the "pale" Explore/City views were fog sized with the wrong distance scale (`viewDistanceScale`).
 - Steering: none changed. The commit refused with an agent trailer was redone without it, per the repo rule.
+
+## 2026-12-02: Living City lit towers, sharp glass, one 3D philosophy
+
+- Six authored city towers (La Défense / lower Manhattan references), glass lit by the weather view (sun, sky, rain, night),
+  then a second pass driven by Walk view shots on the GPU: grain removed (flat small seeds, sine-free hash, `fwidth`
+  anti-aliasing), facade surfaces, polished Living City objects, a new tree.
+- Skills updated so every 3D generation follows the same philosophy: `blender-3d-models` (§ 0a philosophy, § 2 workflow
+  with the in-app Walk view step, § 4b in-app checklist, § 5c colour contract and shader rules), `shape-kind`,
+  `world-template`, `world-base`, `xr-verify`; `rules.md` skills table. New tool: `apps/web/scripts/walk-shots.mjs`.

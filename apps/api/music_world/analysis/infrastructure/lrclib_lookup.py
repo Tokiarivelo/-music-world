@@ -63,9 +63,10 @@ class LrclibLookup:
                     params={"artist_name": primary, "track_name": params["track_name"]},
                 )
                 if search_alt.status_code == 200 and isinstance(search_alt.json(), list):
-                    candidates = [found for item in search_alt.json()[:10] if (found := _read(item, duration_sec)) is not None]
+                    items = search_alt.json()[:10]
+                    candidates = [found for item in items if (found := _read(item, duration_sec)) is not None]
         # The closest length first: an exact version beats a near one whose timings have to be stretched.
-        candidates.sort(key=lambda found: abs((found.duration or duration_sec) - duration_sec))
+        candidates.sort(key=lambda found: (found.cover, abs((found.duration or duration_sec) - duration_sec)))
         return candidates[0] if candidates else None
 
 
@@ -74,14 +75,16 @@ def _read(item: object, duration_sec: float) -> FoundLyrics | None:
         return None
     length = item.get("duration")
     stretch: float | None = None
+    cover = False
     if isinstance(length, int | float) and abs(float(length) - duration_sec) > MAX_DURATION_DIFF_SEC:
         if duration_sec <= 0 or abs(float(length) - duration_sec) > MAX_STRETCH_RATIO * duration_sec:
-            return None  # another version of the song: its timings would not match the audio
-        stretch = float(length)
+            cover = True  # another recording (a cover): keep the text, the timings come from the voice itself
+        else:
+            stretch = float(length)
     if item.get("instrumental") is True:
         return FoundLyrics((), instrumental=True)
     synced = item.get("syncedLyrics")
     if not isinstance(synced, str) or not synced.strip():
         return None
     lines: list[LyricLine] = parse_lrc(synced)
-    return FoundLyrics(tuple(lines), duration=stretch) if lines else None
+    return FoundLyrics(tuple(lines), duration=stretch, cover=cover) if lines else None

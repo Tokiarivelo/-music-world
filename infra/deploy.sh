@@ -3,7 +3,8 @@
 # Usage (from the repository root, via `make deploy`):
 #   DEPLOY_HOST=ubuntu@<ip-or-name> [DEPLOY_DIR=music-world] [DEPLOY_REF=<sha|branch>] [DEPLOY_DOMAIN=<domain>] \
 #   [DRY_RUN=1] bash infra/deploy.sh
-# The server holds a clone of the repository in ~/$DEPLOY_DIR and its own infra/.env (never copied by this script).
+# The server holds a clone of the repository in ~/$DEPLOY_DIR and its own infra/.env (copied only when
+# DEPLOY_ENV_FILE=<rendered file> is set, as the CI does from the GitHub secrets).
 # Steps: resolve the ref (must be pushed) → server: checkout, check-env, disk check, build, up -d (the api runs
 # `alembic upgrade head` before uvicorn), wait for healthy → public /api/ready. Prints the rollback command.
 set -euo pipefail
@@ -12,6 +13,8 @@ set -euo pipefail
 DEPLOY_DIR="${DEPLOY_DIR:-music-world}"
 DEPLOY_REF="${DEPLOY_REF:-origin/main}"
 DRY_RUN="${DRY_RUN:-0}"
+# Optional: a rendered env file (infra/scripts/render-env.sh) uploaded to the server as infra/.env before the deploy.
+DEPLOY_ENV_FILE="${DEPLOY_ENV_FILE:-}"
 HEALTH_TIMEOUT_SEC="${HEALTH_TIMEOUT_SEC:-600}"
 
 [[ "$DRY_RUN" == "1" ]] || git fetch --quiet origin
@@ -56,6 +59,12 @@ if [[ "$DRY_RUN" == "1" ]]; then
   echo "--- DRY_RUN: would run on $DEPLOY_HOST with args ($DEPLOY_DIR $sha $HEALTH_TIMEOUT_SEC):"
   echo "$REMOTE"
   exit 0
+fi
+
+if [[ -n "$DEPLOY_ENV_FILE" ]]; then
+  # Atomic upload: the server keeps its current infra/.env if the transfer fails. Mode 600, values never printed.
+  ssh -o BatchMode=yes "$DEPLOY_HOST" "umask 077 && cat > '$DEPLOY_DIR/infra/.env.new' && mv '$DEPLOY_DIR/infra/.env.new' '$DEPLOY_DIR/infra/.env'" <"$DEPLOY_ENV_FILE"
+  echo "deploy: infra/.env updated on $DEPLOY_HOST from $DEPLOY_ENV_FILE"
 fi
 
 ssh -o BatchMode=yes "$DEPLOY_HOST" bash -s -- "$DEPLOY_DIR" "$sha" "$HEALTH_TIMEOUT_SEC" <<<"$REMOTE"

@@ -97,6 +97,7 @@ export class SkyNotesView implements WorldView {
     this.curtains.forEach((c, i) => c.setRhythm(hue + i * 0.35, state.pulses.beat));
     GLASS_LIGHT.color.set(AURORA_COLORS[0]).offsetHSL(hue / (Math.PI * 2), 0, 0);
     GLASS_LIGHT.pulse.value = state.pulses.beat;
+    GLASS_LIGHT.aurora.value = 1;
     // The notes hang in the three curtains: each curtain glows around the notes that sit on it, at their own height.
     for (let i = 0; i < SKY_CURTAINS; i += 1) {
       const lights = state.skyNotes
@@ -112,6 +113,7 @@ export class SkyNotesView implements WorldView {
   }
 
   dispose(): void {
+    GLASS_LIGHT.aurora.value = 0;
     this.unsubscribe();
     this.offScale();
     for (const c of this.curtains) c.dispose();

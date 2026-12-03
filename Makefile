@@ -1,9 +1,9 @@
 # Music World — root commands. See .kiro/steering/infrastructure.md and testing.md. `make help` lists the targets.
-.PHONY: town-props ocean-models help install garage-init garage-up \
+.PHONY: cars ads town-props ocean-models help install garage-init garage-up \
 	dev dev-all dev-db-password dev-web-stack kill-web kill-all dev-local dev-redis dev-infra dev-api dev-worker dev-web up down restart ps logs shell \
 	build build-api build-web rebuild \
 	test test-api test-web check check-api check-web bundle-check arch lint format schemas schemas-check \
-	deploy check-env db-password \
+	deploy github-env check-env db-password \
 	smoke disk prune prune-images prune-cache prune-all prune-volumes clean clean-deps
 
 API := apps/api
@@ -161,6 +161,15 @@ ocean-models: ## Rebuild the ocean life models (same bpy setup as `make models`)
 town-props: ## Rebuild the street and garden props of the towns (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_town_props.py --out apps/web/public/models
 
+cars: ## Rebuild the four real cars (Golf, Corolla, RAV4, Fiat 500; same bpy setup as `make models`)
+	$(or $(PYTHON),python3) -I scripts/blender/build_cars.py --out apps/web/public/models
+
+ads: ## Rebuild the city adverts and street signs (LED screen, hologram, Morris column, billboards, signs; same bpy setup as `make models`)
+	$(or $(PYTHON),python3) -I scripts/blender/build_ads.py --out apps/web/public/models
+
+trees: ## Rebuild the real tree species (same bpy setup as `make models`)
+	$(or $(PYTHON),python3) -I scripts/blender/build_trees.py --out apps/web/public/models
+
 fantasy-models: ## Rebuild the Enchanted Realm models (same bpy setup as `make models`)
 	$(or $(PYTHON),python3) -I scripts/blender/build_fantasy.py --out apps/web/public/models
 
@@ -199,6 +208,9 @@ schemas-check: ## Fail if the generated schemas do not match the pydantic source
 
 deploy: ## Deploy to OVHcloud over ssh: DEPLOY_HOST=user@host [DEPLOY_REF=sha] [DEPLOY_DOMAIN=domain] (skill deploy-ovh)
 	bash infra/deploy.sh
+
+github-env: ## Push infra/.env.prod to the GitHub environment (secrets + variables), skipping what is unchanged: ENV_FILE=path GH_ENV=production DRY_RUN=1 FORCE=1
+	bash infra/scripts/push-github-env.sh
 
 check-env: ## Validate a production env file (default infra/.env; ENV_FILE=path), names only
 	bash infra/scripts/check-env.sh $(ENV_FILE)

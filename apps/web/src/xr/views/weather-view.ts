@@ -40,6 +40,7 @@ import type { WorldState } from '@/engine/world-state';
 import { ENV_SKY_RADIUS_M } from '../constants';
 import { diskAlphaTexture, radialAlphaTexture } from '../glyphs/halo-texture';
 import { environmentColors } from '../palette';
+import { GLASS_LIGHT } from '../shapes/city-materials';
 import { environmentScale, scaleStore, type ScaleMode } from '../scale';
 import { weatherStore } from '../weather-store';
 import type { WorldView } from './world-view';
@@ -236,6 +237,7 @@ export class WeatherView implements WorldView {
   private readonly reduced: boolean;
   private readonly dark: boolean;
   private readonly horizon: Color;
+  private readonly zenith: Color;
   private readonly sun: Sprite;
   /** The sharp disc of the sun (or the moon) inside its soft glow. */
   private readonly core: Sprite;
@@ -264,6 +266,7 @@ export class WeatherView implements WorldView {
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const colors = environmentColors(plan.template.palette);
     this.horizon = colors.horizon;
+    this.zenith = colors.zenith;
     const bg = new Color(plan.template.palette.background);
     this.luminance = 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b;
     this.dark = this.luminance < 0.05;
@@ -506,10 +509,42 @@ export class WeatherView implements WorldView {
     coreMaterial.opacity = Math.min(1, w.sun * 1.2);
     this.core.visible = this.sun.visible;
     const flash = this.reduced ? 0 : w.flash;
+    this.lightGlass(w, time, flash);
     const mat = this.overcast.material;
     mat.color.set('#232830').lerp(this.tmp.set('#dfe8ff'), Math.min(1, flash * 1.4));
     mat.opacity = Math.max(w.cloudCover * (0.18 + 0.4 * w.storm), flash * 0.7);
     this.overcast.visible = mat.opacity > 0.004;
+  }
+
+  /**
+   * Gives the glass of the buildings what it should mirror: the sun (or moon) where it hangs, the colour of the sky from
+   * its zenith to a glowing horizon (warm at sunset and in a lit city at night), less sun behind clouds, wet facades in
+   * the rain, a white flash in a storm. Shared state read by the authored building material; nothing is stored.
+   */
+  private lightGlass(w: Weather, time: 'day' | 'sunset' | 'night', flash: number): void {
+    const g = GLASS_LIGHT;
+    g.sunDir.copy(this.sun.position).normalize();
+    g.sunColor.copy(this.sunColor);
+    const clear = 1 - Math.min(1, w.cloudCover * 0.85);
+    g.sun.value = (time === 'night' ? 0.22 : time === 'sunset' ? 0.85 : 1) * Math.max(w.sun, 0) * clear;
+    g.wet.value = Math.min(1, w.rain * 0.9 + w.storm * 0.3);
+    g.night.value = Math.max(0, (time === 'night' ? 0.96 : time === 'sunset' ? 0.55 : 0.04) - flash * 0.5);
+    if (time === 'day') {
+      g.horizon.set('#cfe0f2');
+      g.zenith.set('#3d73b8');
+    } else if (time === 'sunset') {
+      g.horizon.set('#ff8f4d');
+      g.zenith.set('#2c3a78').lerp(this.zenith, 0.35);
+    } else {
+      g.horizon.copy(this.horizon).lerp(this.tmp.set('#ff9a5a'), 0.4); // the glow of the lit city on the low sky
+      g.zenith.copy(this.zenith).lerp(this.tmp.set('#0a1230'), 0.4);
+    }
+    const grey = Math.min(1, w.cloudCover * 0.8);
+    if (grey > 0) {
+      g.horizon.lerp(this.tmp.set('#8b95a3'), grey * (time === 'night' ? 0.25 : 0.7));
+      g.zenith.lerp(this.tmp.set('#4a525e'), grey * (time === 'night' ? 0.2 : 0.7));
+    }
+    if (flash > 0) g.horizon.lerp(this.tmp.set('#dfe8ff'), Math.min(1, flash));
   }
 
   private updateClouds(w: Weather, t: number): void {

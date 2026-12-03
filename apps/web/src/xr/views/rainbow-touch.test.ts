@@ -21,7 +21,9 @@ describe('objects touched by a falling note blink in rainbow colours', () => {
     const colorOf = (t: number): number[] => {
       view.update(worldStateAt(plan, t));
       const s = worldStateAt(plan, t).structures.find((x) => x.index === index)!;
-      return Array.from(view.meshFor(s.kind, s.slot, s.variant)!.instanceColor!.array.slice(s.slot * 3, s.slot * 3 + 3));
+      const mesh = view.meshFor(s.kind, s.slot, s.variant)!;
+      const at = view.instanceOf(mesh, s.slot);
+      return Array.from(mesh.instanceColor!.array.slice(at * 3, at * 3 + 3));
     };
     const during = colorOf(at + 0.01);
     const blink = colorOf(at + 0.12);

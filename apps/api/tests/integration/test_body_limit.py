@@ -107,10 +107,16 @@ async def test_the_app_limits_template_bodies_to_1_mb_and_uploads_to_26_mb() -> 
     [
         ({"session_cookie_secure": False}, "SESSION_COOKIE_SECURE"),
         ({"public_base_url": "http://mw.example"}, "PUBLIC_BASE_URL"),
+        ({"auth_internal_secret": "short"}, "AUTH_INTERNAL_SECRET"),
     ],
 )
 def test_production_refuses_to_start_with_unsafe_settings(overrides: dict[str, object], message: str) -> None:
-    values: dict[str, object] = {"app_env": "production", "public_base_url": "https://mw.example", **overrides}
+    values: dict[str, object] = {
+        "app_env": "production",
+        "public_base_url": "https://mw.example",
+        "auth_internal_secret": "s" * 40,
+        **overrides,
+    }
     settings = Settings(**values)  # type: ignore[arg-type]
     with pytest.raises(RuntimeError, match=message):
         create_app(settings)

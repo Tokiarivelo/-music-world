@@ -5,7 +5,6 @@ from typing import Any
 from httpx import AsyncClient
 
 from music_world.schemas.store import ModerationQueue
-from tests.fakes import CapturingEmailSender
 from tests.integration.test_accounts_http import _app, _client, sign_in
 from tests.integration.test_http import LifespanManager
 from tests.integration.test_templates_http import _create, _h
@@ -21,17 +20,16 @@ async def _hidden_template(ada: AsyncClient, ada_csrf: str, bob: AsyncClient, bo
 
 
 async def test_routes_do_not_exist_without_moderators_or_for_non_moderators() -> None:
-    sender = CapturingEmailSender()
-    disabled, enabled = _app(sender), _app(sender, moderator_emails=MOD)
+    disabled, enabled = _app(), _app(moderator_emails=MOD)
     paths = ["/api/moderation/templates"]
     posts = [f"/api/moderation/templates/{'0' * 8}-0000-0000-0000-{'0' * 12}/{a}" for a in ("restore", "remove")]
     results = []
     async with _client(disabled) as c, LifespanManager(c):
-        csrf = await sign_in(c, sender, MOD)  # even the would-be moderator: the list is empty
+        csrf = await sign_in(c, MOD)  # even the would-be moderator: the list is empty
         results += [(await c.get(p)).status_code for p in paths]
         results += [(await c.post(p, headers=_h(csrf))).status_code for p in posts]
     async with _client(enabled) as anon, _client(enabled) as ada, LifespanManager(anon):
-        await sign_in(ada, sender, "ada@example.com")
+        await sign_in(ada, "ada@example.com")
         for client in (anon, ada):
             results += [(await client.get(p)).status_code for p in paths]
             results += [(await client.post(p)).status_code for p in posts]  # no CSRF header: still 404
@@ -39,12 +37,11 @@ async def test_routes_do_not_exist_without_moderators_or_for_non_moderators() ->
 
 
 async def test_moderator_reviews_restores_and_removes() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender, moderator_emails=MOD, template_report_hide_threshold=1)
+    app = _app(moderator_emails=MOD, template_report_hide_threshold=1)
     async with _client(app) as ada, _client(app) as bob, _client(app) as mod, LifespanManager(ada):
-        ada_csrf = await sign_in(ada, sender)
-        bob_csrf = await sign_in(bob, sender, "bob@example.com")
-        mod_csrf = await sign_in(mod, sender, MOD)
+        ada_csrf = await sign_in(ada)
+        bob_csrf = await sign_in(bob, "bob@example.com")
+        mod_csrf = await sign_in(mod, MOD)
         first = await _hidden_template(ada, ada_csrf, bob, bob_csrf)
         second = await _hidden_template(ada, ada_csrf, bob, bob_csrf)
         queue = (await mod.get("/api/moderation/templates")).json()
@@ -68,10 +65,9 @@ async def test_moderator_reviews_restores_and_removes() -> None:
 
 
 async def test_session_of_a_moderator_unlocks_the_queue_and_decisions_are_rate_limited() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender, moderator_emails=MOD)
+    app = _app(moderator_emails=MOD)
     async with _client(app) as mod, LifespanManager(mod):
-        csrf = await sign_in(mod, sender, MOD)
+        csrf = await sign_in(mod, MOD)
         assert (await mod.get("/api/auth/session")).json()["moderator"] is True
         services = app.state.container.templates
         for _ in range(120):

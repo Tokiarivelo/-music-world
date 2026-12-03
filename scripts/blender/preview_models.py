@@ -3,7 +3,7 @@
     python -I scripts/blender/preview_models.py <glb_dir> <out_dir> [--views 3q,side,top] [--size 360]
 
 Uses Blender's Workbench renderer with vertex colors (what the GLB holds) on a water-blue background, so it needs no GPU
-and no lights. Views: `3q` three-quarter, `side` profile (nose toward the right), `top` plan. If Pillow is installed
+and no lights. Views: `3q` three-quarter, `side` profile (nose toward the right), `top` plan, `flank` from +x (the profile of a car, whose length runs along y), `rear3q` three-quarter from behind. If Pillow is installed
 the images are also pasted into `<out_dir>/sheet-<view>.png`. Look at the sheet: silhouette, proportions, detached
 parts, colours. This is a shape check, not the final lit look in the app.
 """
@@ -18,7 +18,7 @@ import sys
 import bpy
 from mathutils import Vector
 
-VIEWS = {"3q": Vector((0.9, -1.0, 0.55)), "side": Vector((0.0, -1.0, 0.12)), "top": Vector((0.0, -0.05, 1.0))}
+VIEWS = {"3q": Vector((0.9, -1.0, 0.55)), "side": Vector((0.0, -1.0, 0.12)), "top": Vector((0.0, -0.05, 1.0)), "flank": Vector((1.0, 0.0, 0.1)), "rear3q": Vector((-0.9, 1.0, 0.45))}
 
 
 def render(path: str, out: str, view: str, size: int) -> str:

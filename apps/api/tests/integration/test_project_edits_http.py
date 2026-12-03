@@ -3,7 +3,7 @@
 from httpx import AsyncClient
 
 from music_world.projects.application.use_cases.project_edits import MAX_EDITS_BYTES
-from tests.fakes import CapturingEmailSender, wav_bytes
+from tests.fakes import wav_bytes
 from tests.integration.test_accounts_http import _app, _client, sign_in
 from tests.integration.test_http import LifespanManager
 
@@ -34,11 +34,10 @@ async def _upload(client: AsyncClient, csrf: str | None = None) -> str:
 
 
 async def test_owner_saves_and_reads_back_edits_and_others_get_404() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender)
+    app = _app()
     async with _client(app) as ada, _client(app) as bob, _client(app) as anon, LifespanManager(ada):
-        csrf = await sign_in(ada, sender)
-        bob_csrf = await sign_in(bob, sender, "bob@example.com")
+        csrf = await sign_in(ada)
+        bob_csrf = await sign_in(bob, "bob@example.com")
         pid = await _upload(ada, csrf)
         url = f"/api/projects/{pid}/edits"
 
@@ -54,21 +53,19 @@ async def test_owner_saves_and_reads_back_edits_and_others_get_404() -> None:
 
 
 async def test_a_project_without_an_owner_has_no_server_edits() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender)
+    app = _app()
     async with _client(app) as anon, _client(app) as ada, LifespanManager(anon):
         pid = await _upload(anon)
-        csrf = await sign_in(ada, sender)
+        csrf = await sign_in(ada)
         assert (
             await ada.put(f"/api/projects/{pid}/edits", json=EDITS, headers={"X-CSRF-Token": csrf})
         ).status_code == 404
 
 
 async def test_invalid_and_oversized_edits_are_rejected() -> None:
-    sender = CapturingEmailSender()
-    app = _app(sender)
+    app = _app()
     async with _client(app) as ada, LifespanManager(ada):
-        csrf = await sign_in(ada, sender)
+        csrf = await sign_in(ada)
         pid = await _upload(ada, csrf)
         url, headers = f"/api/projects/{pid}/edits", {"X-CSRF-Token": csrf}
         bad_color = {**EDITS, "notes": [{"noteId": "n1", "color": "red"}]}

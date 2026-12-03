@@ -190,19 +190,22 @@ describe('StructureView (task 4.3)', () => {
       const state = worldStateAt(plan, t);
       view.update(state);
       const live = new Set(state.structures.map((s) => `${s.kind}#${s.slot}`));
+      // Live structures are packed at the front of their mesh: each one is drawn at the instance its slot maps to.
+      for (const s of state.structures) {
+        const mesh = view.meshFor(s.kind, s.slot, s.variant)!;
+        const at = view.instanceOf(mesh, s.slot);
+        expect(at).toBeGreaterThanOrEqual(0);
+        expect(at).toBeLessThan(mesh.count);
+        mesh.getMatrixAt(at, m);
+        scale.setFromMatrixScale(m);
+        expect(scale.y).toBeGreaterThan(0);
+      }
       for (const track of plan.tracks) {
-        const meshes = view.meshesOf(track.kind);
-        for (let i = 0; i < meshes[0]!.count; i++) {
-          const drawn = meshes.some((mesh) => {
-            mesh.getMatrixAt(i, m);
-            scale.setFromMatrixScale(m);
-            return scale.y > 0;
-          });
-          // A city note also builds the spots around it: those are drawn without being a live structure.
-          if (templateHasCity(plan.template) && isCityKind(track.kind)) {
-            if (live.has(`${track.kind}#${i}`)) expect(drawn).toBe(true);
-          } else expect(drawn).toBe(live.has(`${track.kind}#${i}`));
-        }
+        const drawn = view.meshesOf(track.kind).reduce((n, mesh) => n + mesh.count, 0);
+        const own = state.structures.filter((s) => s.kind === track.kind).length;
+        // A city note also builds the spots around it: those are drawn without being a live structure.
+        if (templateHasCity(plan.template) && isCityKind(track.kind)) expect(drawn).toBeGreaterThanOrEqual(own);
+        else expect(drawn).toBe(own);
       }
     }
     view.dispose();

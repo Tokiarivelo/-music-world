@@ -11,22 +11,17 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from music_world.accounts.application.ports import (
-    EmailSender,
-    LoginTokenRepository,
     ModeratorDirectory,
     SessionRepository,
     UserRepository,
 )
 from music_world.accounts.application.use_cases.sign_in import (
-    RequestMagicLink,
     ResolveSession,
+    SignInWithGoogle,
     SignOut,
-    VerifyMagicLink,
 )
-from music_world.accounts.infrastructure.email_senders import ConsoleEmailSender, SmtpEmailSender
 from music_world.accounts.infrastructure.moderators import EmailHashModeratorDirectory
 from music_world.accounts.infrastructure.sqlalchemy_repositories import (
-    SqlAlchemyLoginTokenRepository,
     SqlAlchemySessionRepository,
     SqlAlchemyUserRepository,
 )
@@ -198,17 +193,13 @@ def build_director(
 
 @dataclass
 class AccountServices:
-    request_magic_link: RequestMagicLink
-    verify_magic_link: VerifyMagicLink
+    sign_in_google: SignInWithGoogle
     resolve_session: ResolveSession
     sign_out: SignOut
-    link_ip_limiter: SlidingWindowLimiter
-    link_email_limiter: SlidingWindowLimiter
     verify_ip_limiter: SlidingWindowLimiter
     moderators: ModeratorDirectory
 
 
-MAGIC_LINKS_PER_EMAIL_PER_HOUR = 5
 MODERATION_ACTIONS_PER_HOUR = 120
 VERIFY_PER_IP_PER_HOUR = 30
 
@@ -217,30 +208,10 @@ def new_secret_token() -> str:
     return secrets.token_urlsafe(32)  # 256 bits
 
 
-def email_sender(settings: Settings) -> EmailSender:
-    if settings.auth_email_sender == "smtp":
-        if not (settings.smtp_host and settings.smtp_from):
-            raise ValueError("AUTH_EMAIL_SENDER=smtp needs SMTP_HOST and SMTP_FROM")
-        return SmtpEmailSender(
-            settings.smtp_host,
-            settings.smtp_port,
-            settings.smtp_from,
-            username=settings.smtp_username,
-            password=settings.smtp_password.get_secret_value() if settings.smtp_password else None,
-            starttls=settings.smtp_starttls,
-            ttl_min=settings.auth_token_ttl_min,
-        )
-    if settings.app_env == "production":
-        log.warning("auth.console_email_sender_in_production")
-    return ConsoleEmailSender()
-
-
 def build_accounts(
     settings: Settings,
     users: UserRepository,
-    tokens: LoginTokenRepository,
     sessions: SessionRepository,
-    sender: EmailSender,
     *,
     new_token: Callable[[], str] = new_secret_token,
     new_id: Callable[[], str] = uuid7,
@@ -248,21 +219,11 @@ def build_accounts(
     moderators: ModeratorDirectory | None = None,
 ) -> AccountServices:
     return AccountServices(
-        request_magic_link=RequestMagicLink(
-            tokens,
-            sender,
-            new_token,
-            clock,
-            base_url=settings.public_base_url,
-            ttl=timedelta(minutes=settings.auth_token_ttl_min),
-        ),
-        verify_magic_link=VerifyMagicLink(
-            tokens, users, sessions, new_token, new_id, clock, session_ttl=timedelta(days=settings.session_ttl_days)
+        sign_in_google=SignInWithGoogle(
+            users, sessions, new_token, new_id, clock, session_ttl=timedelta(days=settings.session_ttl_days)
         ),
         resolve_session=ResolveSession(sessions, users, clock),
         sign_out=SignOut(sessions),
-        link_ip_limiter=SlidingWindowLimiter(settings.auth_rate_limit_per_hour, 3600.0),
-        link_email_limiter=SlidingWindowLimiter(MAGIC_LINKS_PER_EMAIL_PER_HOUR, 3600.0),
         verify_ip_limiter=SlidingWindowLimiter(VERIFY_PER_IP_PER_HOUR, 3600.0),
         moderators=moderators or EmailHashModeratorDirectory(settings.moderator_emails),
     )
@@ -478,9 +439,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
         accounts=build_accounts(
             settings,
             SqlAlchemyUserRepository(sessions),
-            SqlAlchemyLoginTokenRepository(sessions),
             SqlAlchemySessionRepository(sessions),
-            email_sender(settings),
         ),
         templates=build_templates(
             settings,

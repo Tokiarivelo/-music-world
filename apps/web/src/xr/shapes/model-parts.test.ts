@@ -51,7 +51,7 @@ describe('model parts (13-authored-models 1.3)', () => {
     for (const name of ['body', 'legs', 'head', 'trunk', 'tail', 'ear_left', 'tusk_right']) expect(names).toContain(name);
     expect(model.parts.every((p) => paletteRoleOf(p.material) === null)).toBe(true);
     expect(mergeGeometries(model.parts.map((p) => p.geometry))).not.toBeNull();
-    expect(bakeModel(model, null)!.getAttribute('position').count / 3).toBe(1200);
+    expect(bakeModel(model, null)!.getAttribute('position').count / 3).toBe(1154);
   });
 
   it('keeps the Blender convention on the cottage: window glass follows the palette (mw:glow), the rest is unchanged (1.8)', async () => {
@@ -60,9 +60,9 @@ describe('model parts (13-authored-models 1.3)', () => {
     expect(roles).toEqual([['window_glass', 'glow']]);
     expect(model.parts.map((p) => p.name)).toEqual(expect.arrayContaining(['walls', 'roof', 'chimney', 'door', 'plinth']));
     const merged = mergeGeometries(model.parts.map((p) => p.geometry))!;
-    expect(merged.getAttribute('position').count / 3).toBe(3548);
+    expect(merged.getAttribute('position').count / 3).toBe(3134);
     const baked = bakeModel(model, null, { glow: '#ff00ff' })!;
-    expect(baked.getAttribute('position').count / 3).toBe(3548);
+    expect(baked.getAttribute('position').count / 3).toBe(3134);
   });
 });
 

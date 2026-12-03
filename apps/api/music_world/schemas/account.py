@@ -1,4 +1,4 @@
-"""Accounts contracts: the signed-in session and the sign-in requests (06-template-store requirement 1)."""
+"""Accounts contracts: the signed-in session (06-template-store requirement 1)."""
 
 from pydantic import ConfigDict, Field
 
@@ -14,7 +14,7 @@ class SessionUser(ContractModel):
 
 
 class AuthSession(ContractModel):
-    """`GET /api/auth/session` and `POST /api/auth/verify`: who is signed in (`user` is null when nobody is)."""
+    """`GET /api/auth/session`: who is signed in (`user` is null when nobody is)."""
 
     model_config = ConfigDict(
         title="AuthSession",
@@ -32,15 +32,7 @@ class AuthSession(ContractModel):
     )
 
 
-class MagicLinkRequest(ContractModel):
-    model_config = ConfigDict(json_schema_extra={"examples": [{"email": "ada@example.com"}]})
+class GoogleSignIn(ContractModel):
+    """`POST /api/auth/google` body, sent by the web server after Google verified the address."""
 
     email: str = Field(min_length=3, max_length=254)
-
-
-class MagicLinkSent(ContractModel):
-    status: str = Field(default="sent", description="Always `sent`, whether or not an account exists.")
-
-
-class VerifyRequest(ContractModel):
-    token: str = Field(min_length=1, max_length=128)

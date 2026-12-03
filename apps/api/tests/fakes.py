@@ -8,7 +8,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from music_world.accounts.domain.model import LoginToken, Session, User
+from music_world.accounts.domain.model import Session, User
 from music_world.models.domain.model import ModelAsset
 from music_world.projects.domain.job import Job
 from music_world.projects.domain.project import Project
@@ -166,21 +166,6 @@ class InMemoryUserRepository:
         self.users[user.id] = user
 
 
-class InMemoryLoginTokenRepository:
-    def __init__(self) -> None:
-        self.tokens: dict[str, tuple[LoginToken, datetime | None]] = {}
-
-    async def add(self, token: LoginToken) -> None:
-        self.tokens[token.token_hash] = (token, None)
-
-    async def consume(self, token_hash: str, now: datetime) -> str | None:
-        entry = self.tokens.get(token_hash)
-        if entry is None or entry[1] is not None or entry[0].expires_at <= now:
-            return None
-        self.tokens[token_hash] = (entry[0], now)
-        return entry[0].email
-
-
 class InMemorySessionRepository:
     def __init__(self) -> None:
         self.sessions: dict[str, Session] = {}
@@ -193,22 +178,6 @@ class InMemorySessionRepository:
 
     async def delete(self, token_hash: str) -> None:
         self.sessions.pop(token_hash, None)
-
-
-class CapturingEmailSender:
-    def __init__(self, error: Exception | None = None) -> None:
-        self.sent: list[tuple[str, str]] = []
-        self.error = error
-
-    async def send_sign_in_link(self, email: str, link: str) -> None:
-        if self.error is not None:
-            raise self.error
-        self.sent.append((email, link))
-
-    def last_token(self) -> str:
-        from urllib.parse import parse_qs, urlsplit
-
-        return parse_qs(urlsplit(self.sent[-1][1]).query)["token"][0]
 
 
 class InMemoryStoreTemplateRepository:

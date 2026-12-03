@@ -1,17 +1,19 @@
-"""`/api/auth`: magic-link sign-in, session and sign-out (06-template-store requirement 1)."""
+"""`/api/auth`: Google sign-in (bridged from Auth.js), session and sign-out (06-template-store requirement 1)."""
 
+import hmac
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Header, Request, Response, status
 
 from music_world.accounts.application.use_cases.sign_in import SignedIn
-from music_world.accounts.domain.model import User, hash_token, normalize_email
-from music_world.schemas.account import AuthSession, MagicLinkRequest, MagicLinkSent, VerifyRequest
+from music_world.accounts.domain.model import User
+from music_world.schemas.account import AuthSession, GoogleSignIn
 from music_world.shared.auth import (
     CSRF_COOKIE,
     SAFE_METHODS,
     SESSION_COOKIE,
+    AuthRequiredError,
     CsrfFailedError,
     CurrentCaller,
     client_ip,
@@ -71,39 +73,28 @@ def _clear_cookies(response: Response, settings: Settings) -> None:
 
 
 @router.post(
-    "/magic-link",
-    response_model=MagicLinkSent,
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="E-mail a single-use sign-in link (always 202 for a valid address: no account enumeration)",
-    responses={
-        403: ERROR_RESPONSES[403],
-        422: ERROR_RESPONSES[422],
-        429: ERROR_RESPONSES[429],
-        503: ERROR_RESPONSES[503],
-    },
-)
-async def request_magic_link(body: MagicLinkRequest, request: Request, services: Services) -> MagicLinkSent:
-    email = normalize_email(body.email)
-    if not services.link_ip_limiter.allow(client_ip(request)) or not services.link_email_limiter.allow(
-        hash_token(email)
-    ):
-        raise RateLimitedError("too many sign-in links requested, try again later")
-    await services.request_magic_link.execute(email)
-    return MagicLinkSent()
-
-
-@router.post(
-    "/verify",
+    "/google",
     response_model=AuthSession,
     response_model_exclude_unset=True,
-    summary="Exchange a sign-in link token for a session (sets the httpOnly session cookie)",
+    summary="Open a session for a Google-verified address (called by the web server only, shared secret)",
     responses={401: ERROR_RESPONSES[401], 403: ERROR_RESPONSES[403], 429: ERROR_RESPONSES[429]},
 )
-async def verify(body: VerifyRequest, request: Request, response: Response, services: Services) -> AuthSession:
+async def sign_in_google(
+    body: GoogleSignIn,
+    request: Request,
+    response: Response,
+    services: Services,
+    x_auth_secret: Annotated[str | None, Header()] = None,
+) -> AuthSession:
+    settings: Settings = request.app.state.container.settings
+    expected = settings.auth_internal_secret.get_secret_value() if settings.auth_internal_secret else ""
+    # Not configured or wrong secret: the same answer, so nothing is learned about the setup.
+    if not expected or not hmac.compare_digest((x_auth_secret or "").encode(), expected.encode()):
+        raise AuthRequiredError("sign-in is not available")
     if not services.verify_ip_limiter.allow(client_ip(request)):
         raise RateLimitedError("too many sign-in attempts, try again later")
-    signed_in = await services.verify_magic_link.execute(body.token)
-    _set_cookies(response, signed_in, request.app.state.container.settings)
+    signed_in = await services.sign_in_google.execute(body.email)
+    _set_cookies(response, signed_in, settings)
     return _session(signed_in.user, services)
 
 

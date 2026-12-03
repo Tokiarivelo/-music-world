@@ -28,14 +28,6 @@ class Session:
     created_at: datetime
 
 
-@dataclass(frozen=True)
-class LoginToken:
-    token_hash: str
-    email: str
-    expires_at: datetime
-    created_at: datetime
-
-
 def normalize_email(raw: str) -> str:
     """Trimmed, lowercased address; raises `EmailInvalidError` for anything that is not a plausible address."""
     email = raw.strip().lower()

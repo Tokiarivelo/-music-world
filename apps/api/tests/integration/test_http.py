@@ -23,14 +23,12 @@ from music_world.shared.rate_limit import SlidingWindowLimiter
 from music_world.shared.settings import Settings
 from music_world.system.application.use_cases.check_health import CheckHealth
 from tests.fakes import (
-    CapturingEmailSender,
     FakeAudioProbe,
     FakeClock,
     InMemoryAnalysisRepository,
     InMemoryJobRepository,
-    InMemoryLoginTokenRepository,
-    InMemoryModerationAudit,
     InMemoryModelRepository,
+    InMemoryModerationAudit,
     InMemoryObjectStore,
     InMemoryProjectRepository,
     InMemoryReportRepository,
@@ -51,7 +49,6 @@ def make_container(
     probe: FakeAudioProbe | None = None,
     analyses: InMemoryAnalysisRepository | None = None,
     providers: dict[ProviderId, LLMProvider] | None = None,
-    sender: CapturingEmailSender | None = None,
 ) -> Container:
     repo, clock, ids = InMemoryJobRepository(), FakeClock(), SequentialIds()
     projects = InMemoryProjectRepository()
@@ -77,9 +74,7 @@ def make_container(
         accounts=build_accounts(
             settings,
             InMemoryUserRepository(),
-            InMemoryLoginTokenRepository(),
             InMemorySessionRepository(),
-            sender or CapturingEmailSender(),
         ),
         templates=build_templates(
             settings, InMemoryStoreTemplateRepository(), store, InMemoryReportRepository(), InMemoryModerationAudit()
@@ -94,7 +89,7 @@ def make_container(
 
 async def client_for(env: str, postgres: StaticProbe | None = None) -> AsyncClient:
     base_url = "https://mw.example" if env == "production" else "http://localhost:3000"
-    settings = Settings(app_env=env, s3_secret_key=SECRET, public_base_url=base_url)  # type: ignore[arg-type]
+    settings = Settings(app_env=env, s3_secret_key=SECRET, public_base_url=base_url, auth_internal_secret="s" * 40)  # type: ignore[arg-type]
     app = create_app(settings, lambda s: make_container(s, postgres or StaticProbe("ok")))
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
 
