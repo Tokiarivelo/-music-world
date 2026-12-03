@@ -77,4 +77,15 @@ describe('TemplateChoicePage', () => {
     fireEvent.click(play);
     expect(push).toHaveBeenLastCalledWith('/play/p1?template=store-1');
   });
+
+  it('compact (Add song drawer): no song list, play calls onPlay then opens the world', async () => {
+    const onPlay = vi.fn();
+    render(<TemplateChoicePage projectId="p1" compact onPlay={onPlay} />);
+    expect(screen.queryByRole('link', { name: /Other song/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    await screen.findByText(/C major · 120 BPM · 2:05/);
+    fireEvent.click(screen.getByRole('button', { name: /Play|Build|Create/ }));
+    expect(onPlay).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/play/p1');
+  });
 });

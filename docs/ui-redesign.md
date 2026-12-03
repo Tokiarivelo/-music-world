@@ -149,7 +149,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] (`AddSongDrawer` in the shell, `Drawer` primitive; duration is not shown, the browser does not give it before decoding) Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
 - [x] (`AnalysingRow`; no live note preview) Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
-- [ ] Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
+- [x] (`TemplateChoicePage compact` in `AddSongDrawer`; its 3D carousel mounts only while step 2 is shown) Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
 - [x] (`/upload` shows the same `UploadPanel`; `/choose/<id>` stays a page) `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
 - [x] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
 
