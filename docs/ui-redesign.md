@@ -1,6 +1,6 @@
 # UI redesign: Music World as a music player with a 3D world
 
-> **Status:** U1–U7, U9–U11 shipped (see each checkbox), U8 next · **Written:** 2026-12-03 · **Owner:** unassigned (see `docs/handoff.md`)
+> **Status:** U1–U11 shipped (see each checkbox); P1 items left are marked · **Written:** 2026-12-03 · **Owner:** unassigned (see `docs/handoff.md`)
 > Design rules for the result: `.kiro/skills/design-system/SKILL.md` (v2 target). Decision: `docs/decisions/004-player-first-ui.md`.
 > Reference images (local, git-ignored): `docs/reference/ui/` (licences in `docs/reference/ui/ATTRIBUTION.md`).
 
@@ -104,7 +104,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] Icon set `components/ui/Icon.tsx` (inline SVG, 24 px grid). 13 icons so far (play, pause, prev, next, volume, search, plus, close, check, library, store, create, more); add shuffle, repeat, queue, lyrics, world, analysis, upload, vr, fullscreen, settings with the screen that needs them.
 - [ ] Primitives in `components/ui/`: done `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon` (tested). Still to do: `Slider`, `Tabs`, `Panel`, `PanelHeader`, `Tooltip`, `Dialog`/`Drawer`, `Menu`, `Toast`, `Kbd`, `Timecode`. One recipe each, tested; add each with the first screen that uses it.
 - [ ] Tabular mono font for timecodes (`font-variant-numeric: tabular-nums` + system mono; no new web font).
-- [ ] `GLASS_PANEL` / `GLASS_PILL` kept; add `SURFACE_PANEL` (opaque dock) for dense tools.
+- [x] `GLASS_PANEL` / `GLASS_PILL` kept; add `SURFACE_PANEL` (opaque dock) for dense tools.
 - [x] i18n namespaces `shell`, `library`, `theme` in en, fr, mg; `no-literal-text` test passes.
 
 ### Phase U2: app shell (P0, light version) and responsive (P1)
@@ -161,9 +161,9 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U8: Create (editor and map creator) (P2)
 
-- [ ] Same shell, theme `studio` offered by default, workspace bar with Resolve-style page tabs for editor sections.
-- [ ] Panels use `SURFACE_PANEL`, 12 px dense type, icon + label toolbars; no new editor features.
-- [ ] Keep the 3D object workspace behaviour unchanged (tests stay green).
+- [x] (`/editor` and `/maps` in the `(shell)` group; `StudioThemeHint` offers Studio once; `Tabs variant="pages"`: World · Objects · Music at the bottom of the panel) Same shell, theme `studio` offered by default, workspace bar with Resolve-style page tabs for editor sections.
+- [x] (editor panel: `SURFACE_PANEL` from `lib/glass.ts`, 12 px base type; the object workspace toolbars were already icon + label) Panels use `SURFACE_PANEL`, 12 px dense type, icon + label toolbars; no new editor features.
+- [x] Keep the 3D object workspace behaviour unchanged (tests stay green).
 
 ### Phase U9: account and staff pages (P1/P2)
 

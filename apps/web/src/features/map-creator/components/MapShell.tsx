@@ -49,7 +49,7 @@ function MapEditor({ initial, initialId = null, fromBrowser = false, source, onD
   const sel = selection.filter((id) => live.has(id));
   const remove = () => { draft.apply((m) => removePlaced(m, sel)); setSelection([]); };
   return (
-    <div className="relative h-dvh overflow-hidden">
+    <div className="relative h-[calc(100dvh-7rem)] overflow-hidden md:h-[calc(100dvh-3.5rem)]">
       <section className="absolute inset-0 flex items-center justify-center p-3 lg:pl-[29rem]" aria-label={t('title')}>
         <MapCanvas
           template={shown}

@@ -7,4 +7,4 @@ export { AudioPlayer, MAX_RATE, MIN_RATE } from './lib/audio-player';
 export type { AudioClock } from './interfaces/audio.interfaces';
 export { getProjectAnalysis } from './api/project.api';
 export { PlayerProvider, useSharedPlayer, usePlayerSource, type PlayerSource } from './components/PlayerProvider';
-export { MiniPlayer } from './components/MiniPlayer';
+export { MiniPlayer, useMiniPlayerVisible } from './components/MiniPlayer';

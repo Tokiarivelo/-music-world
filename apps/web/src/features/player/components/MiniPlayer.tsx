@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Icon, IconButton } from '@/components/ui';
 import { playPath, songCredits } from '@/features/playlist';
 import type { QueueItem } from '@/features/queue';
@@ -15,10 +16,22 @@ import { useSharedPlayer } from './PlayerProvider';
 
 const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
+/** Pages that bring their own preview player (template editor, map creator): no mini player over them. */
+const OWN_PLAYER_ROUTES = ['/editor', '/maps'];
+
+/** True when the mini player is drawn (a song is loaded and the page has no player of its own); the shell pads for it. */
+export function useMiniPlayerVisible(): boolean {
+  const { player, source } = useSharedPlayer();
+  const pathname = usePathname();
+  const own = OWN_PLAYER_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+  return source !== null && player.ready && !own;
+}
+
 /** The song that keeps playing while the user browses, above the bottom of the shell; nothing before a song is loaded. */
 export function MiniPlayer() {
   const { player, source } = useSharedPlayer();
-  if (!source || !player.ready) return null;
+  if (!useMiniPlayerVisible()) return null;
+  if (!source) return null;
   return <MiniPlayerBar player={player} source={source} />;
 }
 
