@@ -57,3 +57,18 @@ export const timecode = (sec: number): string => {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** Energy (0–1) at time `t`: the last sample at or before `t` (10 Hz curve), 0 before the first one. */
+export function energyAt(energy: readonly TimelineEnergy[], t: number): number {
+  let lo = 0;
+  let hi = energy.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (energy[mid]!.time <= t) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found < 0 ? 0 : Math.min(1, Math.max(0, energy[found]!.value));
+}

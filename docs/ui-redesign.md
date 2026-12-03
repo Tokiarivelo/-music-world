@@ -175,10 +175,10 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] `[data-theme='kiro']` token set (values in the design system skill). Done in U1.
 - [x] `components/ui/Ghost.tsx`: SVG ghost, props `mood` (`idle | listening | asleep | happy | scared | loading`) and `size`; CSS animations only.
-- [x] Idle float and blink (P0, done); eyes follow pointer; beat pulse driven by `worldStateAt(...).energy` through `requestAnimationFrame` reading the audio clock (P1).
-- [ ] Ghost as the timeline **playhead** with a note trail in theme `kiro` (P1); loading peek; error shiver; end-of-song bounce (P1).
+- [x] Idle float and blink (P0, done); eyes follow pointer; beat pulse (P1, done: the energy at the audio time, read in the timeline render that already follows the clock, so no extra frame loop).
+- [x] (`Timeline ghost`: listening with a ♪ trail and a beat swell from `energyAt(t)`, asleep when paused, happy at the end; `StaffLoader` has the loading ghost; alerts use `scared`; eyes follow the pointer with `lookAtPointer`) Ghost as the timeline **playhead** with a note trail in theme `kiro` (P1); loading peek; error shiver; end-of-song bounce (P1).
 - [x] Replace `GhostGuide` icon by `Ghost` in every theme (colour from tokens), keep its props.
-- [ ] Reduced motion: static pose; effects off switch tested.
+- [x] Reduced motion: static pose; effects off switch tested.
 
 ### Phase U11: polish and proof (P0 for screenshots, rest P1)
 

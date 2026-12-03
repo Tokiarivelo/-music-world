@@ -46,4 +46,23 @@ describe('Timeline', () => {
     expect(screen.getByText('chorus')).toBeTruthy();
     expect(screen.getByText('Am')).toBeTruthy();
   });
+
+  it('theme kiro: the ghost is the playhead, with a note trail while it plays', () => {
+    const { container, rerender } = render(
+      <I18nProvider locale="en">
+        <Timeline {...props} onSeek={() => undefined} ghost="listening" />
+      </I18nProvider>,
+    );
+    const head = container.querySelector('[data-ghost-playhead]') as HTMLElement;
+    expect(head.style.left).toBe('20%');
+    expect(head.querySelector('svg')?.getAttribute('data-mood')).toBe('listening');
+    expect(head.textContent).toContain('♫');
+    rerender(
+      <I18nProvider locale="en">
+        <Timeline {...props} onSeek={() => undefined} ghost="asleep" />
+      </I18nProvider>,
+    );
+    expect(container.querySelector('[data-ghost-playhead] svg')?.getAttribute('data-mood')).toBe('asleep');
+    expect(container.querySelector('[data-ghost-playhead]')?.textContent).not.toContain('♫');
+  });
 });
