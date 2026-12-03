@@ -21,25 +21,10 @@ Read docs/handoff.md and continue with the next actions.
 - Icons: `components/ui/Icon.tsx` now wraps `lucide-react` (already a dependency, ISC), 25 names, same `IconName` API.
 - U3 partly: `features/queue` (pure model + zustand store, key `mw.queue.v1`, property tests), "play next" in the library rows, previous / next / auto-advance in `PlayerBar` (`useQueueNavigation`), global keys (`usePlayerShortcuts`: Space, arrows, `M`, `F`, Shift+`N` / Shift+`P`; plain `N` stays the explore view), Media Session (`useMediaSession`). `zustand` added.
 - Not done in U3: audio owner in a root provider (needs a song-swap API in `useSongPlayer`, `run` reset per song, one reparentable WebGL canvas: see the analysis in this session's notes below), `TransportDock`, timeline, volume (needs a master gain).
-- Open question 22: the default world renders as a green city, so the demo cover cannot be fixed by regenerating the thumbnail.
+- Open question 22: the default world renders as a green city, so the demo cover cannot be fixed by regenerating it.
 - Deferred, with their prerequisite: drag and drop and "Analysing now" (U6 drawer), search (U7), `Slider`, `Tabs`, `Panel`, `Tooltip`, `Dialog`, `Menu`, `Toast`, `Kbd`, `Timecode` (with the screen that first needs them).
 
-U3 audio-owner notes: `useSongPlayer` reads its deps once at mount (no song swap); `playing` does not flip at the end (use `clock.isPlaying()`); `onScoreMode` mutes the player, so a provider must reset it on navigation; `WorldCanvas` creates and disposes its WebGL context per mount.
-
-Previous session (U10, U4)
-
-Earlier in the day (UI redesign plan, nothing committed then)
-
-- Owner asked for a player-first redesign: home = library/playlist with "play the demo" and "play a song"; Resolve and
-  YouTube Music as references; new design system; theme choice with a Kiro theme and an animated ghost.
-- Done: plan and checklist `docs/ui-redesign.md` (phases U0–U11, P0/P1/P2, cut line for the 2026-12-04 deadline),
-  ADR `docs/decisions/004-player-first-ui.md`, design system v2 in `.kiro/skills/design-system/SKILL.md` (v1 kept at the end
-  until each phase ships). Reference images in `docs/reference/ui/` (git-ignored, licences in `ATTRIBUTION.md`).
-- Thumbnails: every launch template gets a rendered thumbnail. `apps/web/scripts/template-thumbs.mjs` (screenshots, needs
-  `next dev` + API) then `template-thumbs-convert.sh` (WebP 512 px) write `apps/api/.../featured/thumbnails/<stem>.webp`;
-  `FileFeaturedCatalog` sets `thumbnail_key` and `FeaturedThumbnailStore` serves them. `neon-nocturne` (no store entry):
-  `apps/web/public/templates/neon-nocturne.webp` via `BUILTIN_THUMBNAILS`. Regenerate after any template look change.
-- U1 started on `phase-U1-foundations` (reference for the other phases): tokens + 3 themes (`globals.css`), `features/theme`, `components/ui/` primitives with tests, `scripts/ui-check.mjs` (screenshots per theme and width). Seen at 375 and 1280 px. Left of U1: Slider, Tabs, Panel, Tooltip, Dialog, Menu, Toast, Kbd, Timecode. Open question 21 (cut line, Kiro ghost = own drawing, not Amazon's file).
+U3 audio-owner notes: `docs/ui-redesign.md` § 7. Earlier sessions (U10, U4, UI plan, thumbnails): `docs/handoff-archive/2026-12.md`.
 
 ## 3. Next actions
 

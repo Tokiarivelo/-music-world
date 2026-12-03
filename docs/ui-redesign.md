@@ -209,3 +209,4 @@ Everything else is P1/P2 and follows the submission. Record the choice in `docs/
 - **Disk is ~96 % full:** reference images stay local in `docs/reference/ui/` (git-ignored, about 3.5 MB).
 - **Trademark:** the Kiro ghost is Amazon's mark. Our theme uses our own drawing and the public colour values; swapping to the official file is the owner's call.
 - **Design system rule changes:** v2 allows skeletons and toasts and per-theme tokens (v1 forbade spinners and new colours). The skill is updated in the same change.
+- **Audio owner facts (found 2026-12-03):** `useSongPlayer` reads its deps once at mount (no song swap); `playing` does not flip at the end (use `clock.isPlaying()`); `onScoreMode` mutes the player, so a provider must reset it on navigation; `WorldCanvas` creates and disposes its WebGL context per mount.
