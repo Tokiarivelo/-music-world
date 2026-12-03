@@ -167,8 +167,8 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U9: account and staff pages (P1/P2)
 
-- [ ] Sign-in dialog with a one-line value ("Save your worlds, publish templates"), field-level errors, guest mode visible.
-- [ ] Account menu: theme, language, reduce effects, sign out.
+- [x] (Google is the only way in, so there are no fields; the failure stays an alert) Sign-in dialog with a one-line value ("Save your worlds, publish templates"), field-level errors, guest mode visible.
+- [x] (`AccountControl` in the top bar, for guests too; `Popover` primitive) Account menu: theme, language, reduce effects, sign out.
 - [ ] Moderation split view (queue left, preview right), shortcuts `A` approve, `R` reject, `J`/`K` move, undo last decision.
 
 ### Phase U10: Kiro theme and animated ghost (P0 theme + ghost, P1 states)
