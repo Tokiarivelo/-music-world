@@ -792,6 +792,7 @@ export class StructureView implements WorldView {
       if (!isRecordShown(this.plan, s.index, hidden)) continue;
       if (this.lotFences && s.growth > 0.5 && townClassOf(s.kind) === 'building') this.housed.add(s.slot); // a house stands on this lot: its plot gets its fence
       const own = this.plan.records[s.index];
+      if (s.bumpedAt !== undefined) this.touched.set(s.index, Math.max(s.bumpedAt, this.touched.get(s.index) ?? s.bumpedAt)); // the town is full: a new note lights an object instead of building
       if (own?.rainbow && !this.touched.has(s.index)) this.touched.set(s.index, own.landAt); // a rainbow note lights what it builds
       const mesh = this.meshFor(s.kind, s.slot, s.variant);
       if (!mesh) continue;

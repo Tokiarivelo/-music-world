@@ -38,6 +38,8 @@ export interface StructureState {
   readonly kind: ShapeKind;
   readonly slot: number;
   readonly phase: 'growing' | 'alive';
+  /** Landing time of the latest note that found every spot of the town taken: the object blinks (rainbow) from then. */
+  readonly bumpedAt?: number;
   /** Smoothstep of the growth time, in [0, 1]. */
   readonly growth: number;
   readonly position: Vec3;
@@ -176,18 +178,24 @@ export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
     const landed = upperBound(track.landTimes, t);
     spawnedCount += landed;
     // Slot = k % budget: the last `budget` landed records of a kind occupy distinct slots (oldest overwritten).
-    // A town object owns its spot for good: only a spot reused by a later object forgets the older one. Other kinds
-    // keep the last `budget` records.
+    // A town object owns its spot for good: once every spot is taken, a later note builds nothing new, it makes the
+    // object standing there blink (`bumpedAt`). Other kinds keep the last `budget` records.
     let start = Math.max(0, landed - plan.budget);
-    let newest: Map<number, number> | null = null;
+    let first: Map<number, number> | null = null;
+    let bumped: Map<number, number> | null = null;
     if (track.sited) {
       start = 0;
-      newest = new Map();
-      for (let k = 0; k < landed; k++) newest.set(records[track.recordIndices[k]!]!.slot, k);
+      first = new Map();
+      bumped = new Map();
+      for (let k = 0; k < landed; k++) {
+        const r = records[track.recordIndices[k]!]!;
+        if (first.has(r.slot)) bumped.set(r.slot, r.landAt);
+        else first.set(r.slot, k);
+      }
     }
     for (let k = start; k < landed; k++) {
       const r = records[track.recordIndices[k]!]!;
-      if (newest && newest.get(r.slot) !== k) continue;
+      if (first && first.get(r.slot) !== k) continue;
       const elapsed = t - r.landAt;
       const growth = smoothstep(elapsed / r.growSec);
       structures.push({
@@ -204,6 +212,7 @@ export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
         colorRole: r.colorRole,
         structureHex: r.structureHex,
         colorT: r.colorT,
+        ...(bumped?.has(r.slot) ? { bumpedAt: bumped.get(r.slot)! } : {}),
       });
     }
   }
