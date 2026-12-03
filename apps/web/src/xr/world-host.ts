@@ -185,6 +185,13 @@ export interface WorldHandle {
   /** Calls `listener(immersive)` now and whenever an XR session starts or ends; returns an unsubscribe function. */
   onSessionChange(listener: (immersive: boolean) => void): () => void;
   isVRSupported(): Promise<boolean>;
+  /**
+   * Parks the world while no page shows it: the canvas leaves the page and shrinks to 1 x 1 (a negligible fill cost),
+   * the resize observer stops. Everything else (views, models, shader programs) stays, ready for `attach`.
+   */
+  park(): void;
+  /** Puts a parked world into a new container and fits it to that container. */
+  attach(container: HTMLDivElement): void;
   dispose(): void;
 }
 
@@ -471,7 +478,9 @@ async function buildWorld(
   const scene = await deps.installScene(world);
   if (process.env.NODE_ENV === "development") devHooks().__mwWorld = world; // read by scripts/xr-check.mjs
   // Desktop isometric view of the diorama; in XR the headset pose drives the camera (restored on exit by IWSDK).
-  const aspect = container.clientWidth / Math.max(1, container.clientHeight);
+  // The element the canvas lives in: it changes when a parked world is attached to a new page (see `world-keepalive`).
+  let host: HTMLDivElement = container;
+  const aspect = host.clientWidth / Math.max(1, host.clientHeight);
   const { position, target } = desktopCameraPose(
     aspect > 0 ? aspect : undefined,
   );
@@ -484,8 +493,8 @@ async function buildWorld(
   if (process.env.NODE_ENV === "development") devHooks().__mwNav = nav;
   // The canvas follows its container (I2 requirement 1); in XR the headset owns the drawing buffer size.
   const fit = (): void => {
-    const width = container.clientWidth;
-    const height = container.clientHeight;
+    const width = host.clientWidth;
+    const height = host.clientHeight;
     if (disposed || world.session || width < 1 || height < 1) return;
     world.renderer.setPixelRatio(
       cappedPixelRatio(globalThis.devicePixelRatio ?? 1),
@@ -498,7 +507,7 @@ async function buildWorld(
   fit();
   const resizeObserver =
     typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-  resizeObserver?.observe(container);
+  resizeObserver?.observe(host);
   // Scale (I7): the world around the viewer in VR and in the walk mode, the diorama otherwise.
   let inSession = false;
   // The horizon preset opens the lens (the 20 degree tele lens only frames the plate); any other preset restores it.
@@ -916,6 +925,23 @@ async function buildWorld(
       return xr
         ? xr.isSessionSupported("immersive-vr").catch(() => false)
         : false;
+    },
+    park() {
+      if (disposed || world.session) return;
+      resizeObserver?.disconnect();
+      if (world.renderer.domElement.ownerDocument?.pointerLockElement === world.renderer.domElement) {
+        world.renderer.domElement.ownerDocument.exitPointerLock();
+      }
+      world.renderer.setPixelRatio(1);
+      world.renderer.setSize(1, 1);
+      world.renderer.domElement.remove();
+    },
+    attach(next) {
+      if (disposed) return;
+      host = next;
+      host.appendChild(world.renderer.domElement);
+      resizeObserver?.observe(host);
+      fit();
     },
     dispose() {
       if (disposed) return;

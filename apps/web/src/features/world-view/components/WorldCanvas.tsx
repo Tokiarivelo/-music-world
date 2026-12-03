@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import type { ViewPresetId } from "@/xr/navigation/orbit-camera";
+import { acquireWorld, releaseWorld } from "@/xr/world-keepalive";
 import {
-  createMusicWorld,
   type WorldControls,
   type WorldHandle,
   type WorldScene,
@@ -58,7 +58,7 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
     let cancelled = false;
     let handle: WorldHandle | null = null;
 
-    createMusicWorld(container)
+    acquireWorld(container)
       .then(async (created) => {
         if (cancelled) {
           created.dispose();
@@ -76,7 +76,7 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
 
     return () => {
       cancelled = true;
-      handle?.dispose();
+      if (handle) releaseWorld(handle);
       handleRef.current = null;
     };
   }, []);
