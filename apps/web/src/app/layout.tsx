@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { LanguageSwitch, I18nProvider } from '@/i18n';
+import { I18nProvider } from '@/i18n';
 import { LOCALE_DIR } from '@/i18n/config';
 import { getLocale, getT } from '@/i18n/server';
-import { ThemeProvider, ThemeSwitcher } from '@/features/theme';
+import { ThemeProvider } from '@/features/theme';
 import { getTheme } from '@/lib/theme-server';
 import { ScrollbarAutoHide } from './ScrollbarAutoHide';
 import './globals.css';
@@ -25,13 +25,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <I18nProvider locale={locale}>
           <ThemeProvider theme={theme}>
             {children}
-            <div className="fixed left-1/2 top-2 z-30 flex -translate-x-1/2 items-center gap-2">
-              <LanguageSwitch />
-              {/* Phones: hidden until the shell (ui-redesign U2) moves it into the account menu; no room next to the nav. */}
-              <div className="hidden sm:block">
-                <ThemeSwitcher />
-              </div>
-            </div>
           </ThemeProvider>
         </I18nProvider>
       </body>

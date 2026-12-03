@@ -20,5 +20,6 @@
   "featured.open": "Open {name} in the store",
   "featured.all": "See all worlds",
   "empty": "Drop a song here to build its world, or start with the demo.",
-  "empty.action": "Add a song"
+  "empty.action": "Add a song",
+  "song.playNext": "Play {title} next"
 }

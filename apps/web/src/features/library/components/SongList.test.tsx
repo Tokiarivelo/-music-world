@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlaylistEntry } from '@/features/playlist';
+import { useQueue } from '@/features/queue';
 import { I18nProvider } from '@/i18n';
 import { SongList } from './SongList';
 
@@ -42,5 +43,12 @@ describe('SongList', () => {
     expect(onRemove).toHaveBeenCalledWith('p1');
     fireEvent.click(screen.getByRole('radio', { name: 'Grid' }));
     expect(screen.getByRole('link', { name: 'Play First' })).toBeTruthy();
+  });
+
+  it('queues a song to play next', () => {
+    useQueue.setState({ current: null, upNext: [], history: [] });
+    renderList([entry('p1', 'First', { templateRef: 'abc' })]);
+    fireEvent.click(screen.getByRole('button', { name: 'Play First next' }));
+    expect(useQueue.getState().upNext).toEqual([{ id: 'p1', title: 'First', templateRef: 'abc', planRef: null }]);
   });
 });

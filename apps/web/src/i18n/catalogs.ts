@@ -7,6 +7,7 @@ import enLibrary from './messages/en/library.json';
 import enMaps from './messages/en/maps.json';
 import enModeration from './messages/en/moderation.json';
 import enPlayer from './messages/en/player.json';
+import enShell from './messages/en/shell.json';
 import enStore from './messages/en/store.json';
 import enTheme from './messages/en/theme.json';
 import enUpload from './messages/en/upload.json';
@@ -20,6 +21,7 @@ import frLibrary from './messages/fr/library.json';
 import frMaps from './messages/fr/maps.json';
 import frModeration from './messages/fr/moderation.json';
 import frPlayer from './messages/fr/player.json';
+import frShell from './messages/fr/shell.json';
 import frStore from './messages/fr/store.json';
 import frTheme from './messages/fr/theme.json';
 import frUpload from './messages/fr/upload.json';
@@ -33,6 +35,7 @@ import mgLibrary from './messages/mg/library.json';
 import mgMaps from './messages/mg/maps.json';
 import mgModeration from './messages/mg/moderation.json';
 import mgPlayer from './messages/mg/player.json';
+import mgShell from './messages/mg/shell.json';
 import mgStore from './messages/mg/store.json';
 import mgTheme from './messages/mg/theme.json';
 import mgUpload from './messages/mg/upload.json';
@@ -53,6 +56,7 @@ const en = {
   xr: enXr,
   theme: enTheme,
     library: enLibrary,
+    shell: enShell,
 };
 
 export type Namespace = keyof typeof en;
@@ -77,6 +81,7 @@ export const CATALOGS: Record<Locale, Catalog> = {
     xr: frXr,
     theme: frTheme,
     library: frLibrary,
+    shell: frShell,
   },
   mg: {
     common: mgCommon,
@@ -92,5 +97,6 @@ export const CATALOGS: Record<Locale, Catalog> = {
     xr: mgXr,
     theme: mgTheme,
     library: mgLibrary,
+    shell: mgShell,
   },
 };

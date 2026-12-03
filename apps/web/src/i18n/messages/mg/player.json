@@ -14,5 +14,7 @@
   "errors.UNKNOWN": "Tsy azo nampidirina ity tontolo ity.",
   "picker.title": "Misafidiana môdely",
   "picker.cancel": "Foano",
-  "picker.replay": "Ampiharo ary alefaso indray"
+  "picker.replay": "Ampiharo ary alefaso indray",
+  "next": "Hira manaraka",
+  "previous": "Hira teo aloha"
 }

@@ -14,5 +14,7 @@
   "errors.UNKNOWN": "Something spooked this world. Reload the page or try the demo.",
   "picker.title": "Choose a template",
   "picker.cancel": "Cancel",
-  "picker.replay": "Apply and play again"
+  "picker.replay": "Apply and play again",
+  "next": "Next song",
+  "previous": "Previous song"
 }

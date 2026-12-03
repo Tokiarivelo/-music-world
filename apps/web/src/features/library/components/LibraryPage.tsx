@@ -1,7 +1,6 @@
 'use client';
 
 import { Skeleton } from '@/components/ui';
-import { AccountMenu } from '@/features/auth';
 import { GhostGuide } from '@/features/onboarding';
 import { usePlaylist } from '@/features/playlist';
 import { useT } from '@/i18n';
@@ -17,10 +16,9 @@ export function LibraryPage() {
   const { entries, remove, ready } = usePlaylist();
   const songs = entries.filter((e) => e.id !== 'demo');
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 p-4 pt-16 sm:p-6 sm:pt-16">
+    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <AccountMenu />
       </header>
       <DemoHero />
       <ContinueListening entries={songs} onRemove={remove} />

@@ -21,7 +21,10 @@ import { useSongPlayer } from "../hooks/use-song-player";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
+import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
+import { useMediaSession } from "../hooks/use-media-session";
+import { useQueueNavigation } from "../hooks/use-queue-navigation";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
 
 import type { PlanId } from "@/engine/base-plan";
@@ -40,6 +43,7 @@ function ProjectWorld({
   planId,
 }: ProjectWorldProps) {
   const t = useT("player");
+  const common = useT("common");
   const deps = useMemo(
     () => ({
       createContext: () => new AudioContext(),
@@ -62,6 +66,8 @@ function ProjectWorld({
   const [picking, setPicking] = useState(false);
   const controls = useWorldControls(player, t("projectTitle"), choice);
   const { clock } = player;
+  const queue = useQueueNavigation({ id: projectId, title: t("projectTitle"), templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
+  useMediaSession(player, { title: t("projectTitle"), artist: common("appName"), artwork: MEDIA_ARTWORK }, queue);
   const template = useDirectedLayout(source, choice.template);
   // Every start of the song goes into this user's list of played songs (kept in this browser only).
   const { ready: playlistReady, played } = usePlaylist();
@@ -90,7 +96,7 @@ function ProjectWorld({
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
-        <PlayerBar player={player} />
+        <PlayerBar player={player} queue={queue} />
         {extended && (
           <p className="text-center text-xs opacity-80">
             {t("genericTail", { minutes: Math.round(analysis.durationSec / 60) })}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Icon, IconButton } from '@/components/ui';
 import { playPath, type PlaylistEntry } from '@/features/playlist';
+import { useQueue } from '@/features/queue';
 import { useT } from '@/i18n';
 import { formatDuration } from '../lib/format';
 import { SongCover } from './SongCover';
@@ -14,6 +15,7 @@ const PLAY_OVERLAY =
 export function SongRow({ entry, onRemove }: { entry: PlaylistEntry; onRemove: (id: string) => void }) {
   const t = useT('library');
   const href = playPath(entry);
+  const playNext = useQueue((q) => q.playNext);
   return (
     <li className="group flex h-14 items-center gap-3 rounded-[var(--mw-r-md)] px-2 hover:bg-[var(--mw-surface-2)] focus-within:bg-[var(--mw-surface-2)]">
       <Link href={href} aria-label={t('song.playTitle', { title: entry.title })} className="relative h-10 w-10 shrink-0 rounded-[var(--mw-r-sm)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)]">
@@ -31,6 +33,13 @@ export function SongRow({ entry, onRemove }: { entry: PlaylistEntry; onRemove: (
       <span className="hidden w-16 truncate text-xs text-[var(--mw-text-muted)] sm:block">{entry.key ?? ''}</span>
       <span className="hidden w-16 font-mono text-xs tabular-nums text-[var(--mw-text-muted)] sm:block">{entry.tempoBpm ? `${Math.round(entry.tempoBpm)} BPM` : ''}</span>
       <span className="w-12 text-right font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">{entry.durationSec ? formatDuration(entry.durationSec) : ''}</span>
+      <IconButton
+        size="sm"
+        label={t('song.playNext', { title: entry.title })}
+        onClick={() => playNext({ id: entry.id, title: entry.title, templateRef: entry.templateRef, planRef: entry.planRef })}
+      >
+        <Icon name="queue" size={16} />
+      </IconButton>
       {entry.id !== 'demo' && (
         <Link
           href={`/choose/${encodeURIComponent(entry.id)}`}

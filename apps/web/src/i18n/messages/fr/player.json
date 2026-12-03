@@ -14,5 +14,7 @@
   "errors.UNKNOWN": "Ce monde n'a pas pu être chargé.",
   "picker.title": "Choisir un modèle",
   "picker.cancel": "Annuler",
-  "picker.replay": "Appliquer et rejouer"
+  "picker.replay": "Appliquer et rejouer",
+  "next": "Morceau suivant",
+  "previous": "Morceau précédent"
 }
