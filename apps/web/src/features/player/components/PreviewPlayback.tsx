@@ -9,6 +9,7 @@ import { DEMO_SEED } from "../consts/player.consts";
 import { DEMO_SONG } from "../demo/demo-song";
 import { useProjectAnalysis } from "../hooks/use-project-analysis";
 import { useSongPlayer, type SongPlayerDeps } from "../hooks/use-song-player";
+import { usePauseSharedPlayer } from "./PlayerProvider";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
 import { synthesizeSong } from "../lib/synth-song";
@@ -26,6 +27,7 @@ interface PreviewWorldProps {
 
 /** One song, one audio player, the world of `template`: a new template swaps the world, never the audio. */
 function PreviewWorld({ analysis, title, seed, template, deps }: PreviewWorldProps) {
+  usePauseSharedPlayer();
   const player = useSongPlayer(deps);
   const choice = useMemo(() => ({ template, templates: [template], selectTemplate: NOOP, plan: null, selectPlan: NOOP }), [template]);
   const controls = useWorldControls(player, title, choice);

@@ -41,5 +41,7 @@
   "analysis.duration": "Length",
   "analysis.notes": "Notes",
   "analysis.sections": "Sections",
-  "volume": "Volume"
+  "volume": "Volume",
+  "mini.label": "Now playing",
+  "mini.open": "Open the world of {title}"
 }

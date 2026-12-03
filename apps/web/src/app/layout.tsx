@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { I18nProvider } from '@/i18n';
 import { LOCALE_DIR } from '@/i18n/config';
 import { getLocale, getT } from '@/i18n/server';
+import { PlayerProvider } from '@/features/player';
 import { ThemeProvider } from '@/features/theme';
 import { getTheme } from '@/lib/theme-server';
 import { ScrollbarAutoHide } from './ScrollbarAutoHide';
@@ -24,7 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ScrollbarAutoHide />
         <I18nProvider locale={locale}>
           <ThemeProvider theme={theme}>
-            {children}
+            <PlayerProvider>{children}</PlayerProvider>
           </ThemeProvider>
         </I18nProvider>
       </body>

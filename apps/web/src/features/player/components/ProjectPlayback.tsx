@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePlaylist } from "@/features/playlist";
 import { useT } from "@/i18n";
 import { SiteNav } from "@/features/navigation";
@@ -17,7 +17,7 @@ import { loadProjectAudio, projectEditsRemote } from "../api/project.api";
 import { useLyricsSearch } from "../hooks/use-lyrics-search";
 import { useProjectAnalysis } from "../hooks/use-project-analysis";
 import { usePlaySeed } from "../hooks/use-play-seed";
-import { useSongPlayer } from "../hooks/use-song-player";
+import { usePlayerSource } from "./PlayerProvider";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
@@ -45,14 +45,8 @@ function ProjectWorld({
 }: ProjectWorldProps) {
   const t = useT("player");
   const common = useT("common");
-  const deps = useMemo(
-    () => ({
-      createContext: () => new AudioContext(),
-      loadBuffer: () => loadProjectAudio(projectId),
-    }),
-    [projectId],
-  );
-  const player = useSongPlayer(deps);
+  const loadBuffer = useCallback(() => loadProjectAudio(projectId), [projectId]);
+  const player = usePlayerSource({ id: projectId, title: t("projectTitle"), templateRef: storeTemplateId, planRef: planId, loadBuffer });
   // The lyrics search updates the analysis of this page (the stored one is updated by the job).
   const [found, setFound] = useState<Analysis | null>(null);
   const analysis = found ?? initial;

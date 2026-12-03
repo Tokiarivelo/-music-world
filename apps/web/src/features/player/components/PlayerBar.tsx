@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { Icon, IconButton, Slider } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { SongPlayer } from "../hooks/use-song-player";
 import { usePlaybackTime } from "../hooks/use-playback-time";
+import { useEndOfRun } from "../hooks/use-end-of-run";
 import { usePlayerShortcuts } from "../hooks/use-player-shortcuts";
 
 function formatTime(sec: number): string {
@@ -25,15 +25,7 @@ export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
   const { toggle } = player;
-  const endedRun = useRef(0);
-  const onEnded = queue?.onEnded;
-  useEffect(() => {
-    if (!onEnded || player.run === 0 || player.duration <= 0 || endedRun.current === player.run) return;
-    if (time >= player.duration - 0.05) {
-      endedRun.current = player.run;
-      onEnded();
-    }
-  }, [time, player.run, player.duration, onEnded]);
+  useEndOfRun(player, time, queue?.onEnded);
 
   usePlayerShortcuts(player, shortcuts, queue);
 

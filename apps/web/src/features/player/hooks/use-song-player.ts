@@ -36,9 +36,9 @@ export interface SongPlayerDeps {
   loadBuffer(): Promise<AudioBufferLike>;
   /**
    * Identity of the song. When it changes, the old song stops and the new one is loaded in the same audio context
-   * (the clock object stays the same). Omitted: the song is loaded once.
+   * (the clock object stays the same). `null`: no song yet. Omitted: the song is loaded once.
    */
-  sourceKey?: string;
+  sourceKey?: string | null;
 }
 
 /** Owns one AudioContext and the AudioPlayer of the current song; `clock.now()` is the world's only time source. */
@@ -80,7 +80,7 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
   useEffect(() => {
     let cancelled = false;
     const ctx = ctxRef.current;
-    if (!ctx) return;
+    if (!ctx || sourceKey === null) return;
     depsRef.current
       .loadBuffer()
       .then((buffer) => {

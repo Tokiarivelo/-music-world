@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const response = await fetch(`${API_URL}/api/auth/google`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-auth-secret': secret },
-    body: JSON.stringify({ email: session.user.email }),
+    body: JSON.stringify({ email: session.user.email, name: session.user.name ?? undefined }),
     cache: 'no-store',
   }).catch(() => null);
   if (!response?.ok) return failed;

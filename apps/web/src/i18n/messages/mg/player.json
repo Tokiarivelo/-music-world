@@ -41,5 +41,7 @@
   "analysis.duration": "Faharetany",
   "analysis.notes": "Note",
   "analysis.sections": "Ampahany",
-  "volume": "Feo"
+  "volume": "Feo",
+  "mini.label": "Mitory izao",
+  "mini.open": "Sokafy ny tontolon'i {title}"
 }

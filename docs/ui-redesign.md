@@ -112,19 +112,19 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (top bar, left rail, content; the right dock and transport slots come with U3/U5; full-screen routes `play`, `editor`, `maps` live in the `(bare)` group) `features/shell`: `AppShell` (top bar, left rail, content, right dock slot, transport slot) in `app/layout.tsx`; pages stay thin.
 - [x] Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
 - [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
-- [x] (mini player waits for U3) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
+- [x] (mini player: `MiniPlayer` in the shell) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
 - [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
 - [ ] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test.
 
 ### Phase U3: persistent player (P0)
 
-- [ ] `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
+- [x] (`PlayerProvider` + `usePlayerSource`; seen in Chromium: play the demo, go to the library, the song goes on in the mini player) `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
 - [x] (`features/queue`, persisted as `mw.queue.v1`; no queue UI yet, that is the Up next tab of U5) Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
 - [ ] (previous / next and auto-advance are in `PlayerBar` through `useQueueNavigation`; the full dock with cover, volume, repeat, shuffle remains) `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
 - [ ] **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
 - [x] Media Session API (Web Audio song: shown by browsers while sound plays; check on a phone): title, artwork, play / pause / seek / next from the OS and headphones.
-- [ ] One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
-- [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; open: ↑/↓ volume needs a master gain, `L`/`Q` need the U5 tabs, `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
+- [x] (one context at a time: only the play page mounts the world, and it is disposed on leave; reparenting is needed only for a 3D mini preview in the dock, not built, the mini player shows text) One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
+- [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; ↑/↓ volume, `L` lyrics and Shift+`Q` queue done too; open: `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
 
 ### Phase U4: Library, the new home (P0)
 

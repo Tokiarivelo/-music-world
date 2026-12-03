@@ -17,7 +17,8 @@ import { GuidedTour } from "@/features/onboarding";
 import { DEMO_SEED } from "../consts/player.consts";
 import { DEMO_SONG } from "../demo/demo-song";
 import { usePlaySeed } from "../hooks/use-play-seed";
-import { useSongPlayer, type SongPlayerDeps } from "../hooks/use-song-player";
+import type { SongPlayerDeps } from "../hooks/use-song-player";
+import { usePlayerSource } from "./PlayerProvider";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { synthesizeSong } from "../lib/synth-song";
@@ -52,7 +53,7 @@ export function DemoPlayback({
 }) {
   const t = useT("player");
   const common = useT("common");
-  const player = useSongPlayer(DEMO_DEPS);
+  const player = usePlayerSource({ id: "demo", title: DEMO_SONG.title, templateRef: storeTemplateId, planRef: planId, loadBuffer: DEMO_DEPS.loadBuffer });
   const director = useDirector(DEMO_SOURCE);
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });

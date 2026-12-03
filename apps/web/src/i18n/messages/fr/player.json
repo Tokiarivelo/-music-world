@@ -41,5 +41,7 @@
   "analysis.duration": "Durée",
   "analysis.notes": "Notes",
   "analysis.sections": "Sections",
-  "volume": "Volume"
+  "volume": "Volume",
+  "mini.label": "En cours de lecture",
+  "mini.open": "Ouvrir le monde de {title}"
 }
