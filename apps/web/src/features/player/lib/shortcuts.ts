@@ -7,7 +7,9 @@ export type ShortcutAction =
   | 'mute'
   | 'fullscreen'
   | 'next'
-  | 'previous';
+  | 'previous'
+  | 'lyrics'
+  | 'queue';
 
 export interface KeyInfo {
   key: string;
@@ -27,7 +29,17 @@ export interface TargetInfo {
 
 const TEXT_FIELDS = new Set(['TEXTAREA', 'SELECT']);
 
-/** Which player command a key press means, or null. Letters are `Shift+N` / `Shift+P` for the queue, as `N` is the explore view. */
+/** What the key press landed on, from the event target. */
+export function targetInfo(target: EventTarget | null): TargetInfo {
+  const el = typeof HTMLElement !== 'undefined' && target instanceof HTMLElement ? target : null;
+  return {
+    tag: el?.tagName ?? 'BODY',
+    inputType: typeof HTMLInputElement !== 'undefined' && el instanceof HTMLInputElement ? el.type : undefined,
+    editable: el?.isContentEditable === true,
+  };
+}
+
+/** Which player command a key press means, or null. Letters are `Shift+N` / `Shift+P` for the queue, as `N` is the explore view; `L` lyrics, `Shift+Q` queue (`Q` alone is a walk key). */
 export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | null {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   if (target.editable || TEXT_FIELDS.has(target.tag)) return null;
@@ -40,6 +52,8 @@ export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | n
   if (e.key === ' ') return 'toggle';
   if (e.shiftKey && e.key === 'N') return 'next';
   if (e.shiftKey && e.key === 'P') return 'previous';
+  if (e.shiftKey && e.key === 'Q') return 'queue';
+  if (!e.shiftKey && (e.key === 'l' || e.key === 'L')) return 'lyrics';
   if (!e.shiftKey && (e.key === 'm' || e.key === 'M')) return 'mute';
   if (!e.shiftKey && (e.key === 'f' || e.key === 'F')) return 'fullscreen';
   return null;

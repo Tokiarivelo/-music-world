@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { SEEK_STEP_SEC } from '../consts/player.consts';
-import { actionForKey } from '../lib/shortcuts';
+import { actionForKey, targetInfo } from '../lib/shortcuts';
 import type { SongPlayer } from './use-song-player';
 
 const LONG_SEEK_SEC = 15;
@@ -21,15 +21,11 @@ export function usePlayerShortcuts(player: SongPlayer, enabled: boolean, queue?:
   useEffect(() => {
     if (!enabled) return;
     const onKey = (event: KeyboardEvent): void => {
-      const el = event.target instanceof HTMLElement ? event.target : null;
-      const action = actionForKey(event, {
-        tag: el?.tagName ?? 'BODY',
-        inputType: el instanceof HTMLInputElement ? el.type : undefined,
-        editable: el?.isContentEditable === true,
-      });
+      const action = actionForKey(event, targetInfo(event.target));
       if (!action) return;
       if (action === 'next' && !next) return;
       if (action === 'previous' && !previous) return;
+      if (action === 'lyrics' || action === 'queue') return;
       event.preventDefault();
       switch (action) {
         case 'toggle':
@@ -61,6 +57,8 @@ export function usePlayerShortcuts(player: SongPlayer, enabled: boolean, queue?:
         case 'previous':
           previous?.();
           break;
+        default:
+          break; // the panel keys belong to the dock
       }
     };
     window.addEventListener('keydown', onKey);
