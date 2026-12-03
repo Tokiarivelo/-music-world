@@ -1,0 +1,9 @@
+{
+  "title": "Bibliothèque",
+  "demo.title": "Neon Nocturne",
+  "demo.hint": "Le morceau de démo. Sans compte ni envoi : il se joue dans ton navigateur, avec une courte visite.",
+  "demo.play": "Lancer la démo",
+  "song.play": "Jouer un morceau",
+  "song.hint": "Envoie un MP3, WAV ou FLAC et regarde son monde grandir.",
+  "store.browse": "Parcourir les mondes"
+}

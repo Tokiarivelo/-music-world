@@ -1,0 +1,19 @@
+'use client';
+
+import { AccountMenu } from '@/features/auth';
+import { useT } from '@/i18n';
+import { DemoHero } from './DemoHero';
+
+/** `/`: the library. The two main actions come first; the songs follow. */
+export function LibraryPage() {
+  const t = useT('library');
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 p-4 pt-16 sm:p-6 sm:pt-16">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{t('title')}</h1>
+        <AccountMenu />
+      </header>
+      <DemoHero />
+    </main>
+  );
+}

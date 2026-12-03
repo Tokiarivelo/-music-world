@@ -19,6 +19,11 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 const SIZE: Record<ButtonSize, string> = { md: 'h-10 px-5 text-sm', sm: 'h-8 px-3 text-sm' };
 
+/** Button classes for a link that must look like a button (`next/link` to a route). */
+export function buttonClassName({ variant = 'secondary', size = 'md', className = '' }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string {
+  return `inline-flex items-center justify-center gap-2 rounded-full transition-colors duration-[var(--mw-dur-fast)] ${VARIANT[variant]} ${SIZE[size]} ${FOCUS_RING} ${className}`;
+}
+
 /** Text button (design system § Components). Defaults to `type="button"` so it never submits a form by accident. */
 export function Button({ variant = 'secondary', size = 'md', busy = false, className = '', disabled, type = 'button', ...rest }: ButtonProps) {
   return (
@@ -27,7 +32,7 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, class
       type={type}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-full transition-colors duration-[var(--mw-dur-fast)] ${VARIANT[variant]} ${SIZE[size]} ${DISABLED} ${FOCUS_RING} ${className}`}
+      className={`${buttonClassName({ variant, size, className })} ${DISABLED}`}
     />
   );
 }
