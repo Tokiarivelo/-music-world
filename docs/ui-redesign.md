@@ -169,7 +169,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] (Google is the only way in, so there are no fields; the failure stays an alert) Sign-in dialog with a one-line value ("Save your worlds, publish templates"), field-level errors, guest mode visible.
 - [x] (`AccountControl` in the top bar, for guests too; `Popover` primitive) Account menu: theme, language, reduce effects, sign out.
-- [ ] Moderation split view (queue left, preview right), shortcuts `A` approve, `R` reject, `J`/`K` move, undo last decision.
+- [x] (`A` restore, `R` remove, `J`/`K`, `U` undo; undo is a 5 s grace period before the request, the API has no undo and a removal is final) Moderation split view (queue left, preview right), shortcuts `A` approve, `R` reject, `J`/`K` move, undo last decision.
 
 ### Phase U10: Kiro theme and animated ghost (P0 theme + ghost, P1 states)
 

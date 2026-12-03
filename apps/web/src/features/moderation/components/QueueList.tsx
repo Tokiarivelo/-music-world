@@ -1,36 +1,34 @@
-import { TemplatePreview } from '@/features/template-store';
 import { useT } from '@/i18n';
-import { customisedGenerators } from '../lib-generators';
 import type { QueueItem } from '../api/moderation.api';
-import type { Decision } from '../consts/moderation.consts';
-import { DecisionButtons } from './DecisionButtons';
-import { ReasonList } from './ReasonList';
 
 interface QueueListProps {
   items: readonly QueueItem[];
-  pending: string | null;
-  onDecide(storeId: string, decision: Decision): void;
+  selectedId: string | null;
+  onSelect(storeId: string): void;
 }
 
-/** One card per hidden template: preview, name, author, report count, reasons and the two decisions. */
-export function QueueList({ items, pending, onDecide }: QueueListProps) {
+/** Left side of the review: one row per hidden template (name, report count); `J` / `K` move, a click selects. */
+export function QueueList({ items, selectedId, onSelect }: QueueListProps) {
   const t = useT('moderation');
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul aria-label={t('queue')} className="flex flex-col gap-1">
       {items.map((item) => {
-        const { template } = item.template;
+        const selected = item.template.id === selectedId;
         return (
-          <li key={item.template.id} className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/5 p-3">
-            <TemplatePreview template={template} />
-            <h2 className="font-semibold">{template.name}</h2>
-            <p className="text-xs opacity-80">
-              {t('by', { author: item.template.author.displayName })} · {t('reports', { count: item.reportCount })}
-            </p>
-            {customisedGenerators(template).length > 0 && (
-              <p className="text-xs opacity-80">{t('customised', { groups: customisedGenerators(template).map((g) => t(`generator.${g}`)).join(', ') })}</p>
-            )}
-            <ReasonList reasons={item.reasons} />
-            <DecisionButtons disabled={pending !== null} onDecide={(d) => onDecide(item.template.id, d)} />
+          <li key={item.template.id}>
+            <button
+              type="button"
+              aria-current={selected ? 'true' : undefined}
+              onClick={() => onSelect(item.template.id)}
+              className={`flex w-full flex-col items-start rounded-[var(--mw-r-sm)] px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)] ${
+                selected ? 'bg-[var(--mw-surface-2)] ring-1 ring-[var(--mw-primary)]' : 'hover:bg-[var(--mw-surface)]'
+              }`}
+            >
+              <span className="w-full truncate text-sm font-medium" title={item.template.template.name}>
+                {item.template.template.name}
+              </span>
+              <span className="text-xs text-[var(--mw-text-muted)]">{t('reports', { count: item.reportCount })}</span>
+            </button>
           </li>
         );
       })}

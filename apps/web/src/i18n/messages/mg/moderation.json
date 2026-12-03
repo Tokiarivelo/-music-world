@@ -26,5 +26,11 @@
   "generator.land": "reniranona sy tendrombohitra",
   "generator.roads": "lalana",
   "generator.rail": "làlan’ny metro",
-  "generator.plan": "drafitra ny tany"
+  "generator.plan": "drafitra ny tany",
+  "review": "Môdely dinihina",
+  "queue": "Filaharana hodinihina",
+  "move": "mivezivezy",
+  "undo": "Foano",
+  "decided.restore": "Naverina. Halefa afaka segondra vitsy.",
+  "decided.remove": "Nesorina. Halefa afaka segondra vitsy."
 }
