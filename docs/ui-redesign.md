@@ -109,10 +109,10 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U2: app shell (P0, light version) and responsive (P1)
 
-- [ ] `features/shell`: `AppShell` (top bar, left rail, content, right dock slot, transport slot) in `app/layout.tsx`; pages stay thin.
-- [ ] Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
-- [ ] Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
-- [ ] Bottom tab bar and mini player on phones (375 px), rail collapsed at 768 px.
+- [x] (top bar, left rail, content; the right dock and transport slots come with U3/U5; full-screen routes `play`, `editor`, `maps` live in the `(bare)` group) `features/shell`: `AppShell` (top bar, left rail, content, right dock slot, transport slot) in `app/layout.tsx`; pages stay thin.
+- [x] Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
+- [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
+- [x] (mini player waits for U3) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
 - [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
 - [ ] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test.
 
