@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Icon, IconButton } from '@/components/ui';
+import { Icon, IconButton, Timecode, toast } from '@/components/ui';
 import { playPath, songCredits, type PlaylistEntry } from '@/features/playlist';
 import { useQueue } from '@/features/queue';
 import { useT } from '@/i18n';
-import { formatDuration } from '../lib/format';
 import { SongCover } from './SongCover';
 
 const PLAY_OVERLAY =
@@ -33,11 +32,14 @@ export function SongRow({ entry, onRemove }: { entry: PlaylistEntry; onRemove: (
       </div>
       <span className="hidden w-16 truncate text-xs text-[var(--mw-text-muted)] sm:block">{entry.key ?? ''}</span>
       <span className="hidden w-16 font-mono text-xs tabular-nums text-[var(--mw-text-muted)] sm:block">{entry.tempoBpm ? `${Math.round(entry.tempoBpm)} BPM` : ''}</span>
-      <span className="w-12 text-right font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">{entry.durationSec ? formatDuration(entry.durationSec) : ''}</span>
+      <span className="w-12 text-right text-xs text-[var(--mw-text-muted)]">{entry.durationSec ? <Timecode seconds={entry.durationSec} /> : ''}</span>
       <IconButton
         size="sm"
         label={t('song.playNext', { title: entry.title })}
-        onClick={() => playNext({ id: entry.id, title: entry.title, templateRef: entry.templateRef, planRef: entry.planRef })}
+        onClick={() => {
+          playNext({ id: entry.id, title: entry.title, templateRef: entry.templateRef, planRef: entry.planRef });
+          toast(t('song.queued', { title: credits.title }));
+        }}
       >
         <Icon name="queue" size={16} />
       </IconButton>

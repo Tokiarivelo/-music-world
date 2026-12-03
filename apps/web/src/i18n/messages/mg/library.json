@@ -25,5 +25,6 @@
   "analysing.title": "Famakafakana ankehitriny",
   "analysing.open": "Antsipiriany",
   "analysing.retry": "Andramo indray",
-  "drop.hint": "Apetraho ny hira hanamboarana ny tontolony"
+  "drop.hint": "Apetraho ny hira hanamboarana ny tontolony",
+  "song.queued": "« {title} » no hilalao manaraka."
 }

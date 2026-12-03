@@ -14,5 +14,6 @@
   "tour.notes.title": "Pause and play with the notes",
   "tour.notes.body": "When the song is paused, click a note to hear it, drag it to another line, or add a new line.",
   "tour.vr.title": "Step inside in VR",
-  "tour.vr.body": "On a Quest, open this page in the browser and choose Enter VR to stand inside the world and walk around."
+  "tour.vr.body": "On a Quest, open this page in the browser and choose Enter VR to stand inside the world and walk around.",
+  "close": "Close"
 }
