@@ -20,7 +20,8 @@ export async function GET(request: NextRequest) {
   }).catch(() => null);
   if (!response?.ok) return failed;
   const done = NextResponse.redirect(new URL(AUTH_ROUTES.afterSignIn, base));
-  for (const cookie of response.headers.getSetCookie()) done.headers.append('set-cookie', cookie);
+  // Order matters: `cookies.delete` rewrites the whole Set-Cookie header, so it must run before the API cookies are appended.
   for (const name of AUTH_COOKIES) done.cookies.delete(name);
+  for (const cookie of response.headers.getSetCookie()) done.headers.append('set-cookie', cookie);
   return done;
 }

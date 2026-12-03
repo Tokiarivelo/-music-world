@@ -179,3 +179,34 @@ describe('AudioPlayer mute ("Play my edits", I9)', () => {
     expect(() => player.setMuted(true)).not.toThrow();
   });
 });
+
+describe('AudioPlayer volume', () => {
+  function gainContext() {
+    const gains: { gain: { value: number }; connect(): void; disconnect(): void }[] = [];
+    return Object.assign(new FakeAudioContext(), {
+      gains,
+      createGain: () => {
+        const node = { gain: { value: 1 }, connect: () => undefined, disconnect: () => undefined };
+        gains.push(node);
+        return node;
+      },
+    });
+  }
+
+  it('keeps the volume across seeks, clamps it, and muting wins over it', () => {
+    const ctx = gainContext();
+    const player = new AudioPlayer(ctx, { duration: DURATION });
+    player.setVolume(0.4);
+    player.play();
+    expect(ctx.gains.at(-1)!.gain.value).toBeCloseTo(0.4, 9);
+    player.seek(5);
+    expect(ctx.gains.at(-1)!.gain.value).toBeCloseTo(0.4, 9);
+    player.setMuted(true);
+    expect(ctx.gains.at(-1)!.gain.value).toBe(0);
+    player.setMuted(false);
+    player.setVolume(3);
+    expect(player.volume()).toBe(1);
+    expect(ctx.gains.at(-1)!.gain.value).toBe(1);
+    expect(() => player.setVolume(Number.NaN)).toThrow(RangeError);
+  });
+});

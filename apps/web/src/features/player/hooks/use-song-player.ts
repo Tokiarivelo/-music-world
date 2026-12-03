@@ -4,18 +4,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AudioBufferLike, AudioClock, AudioContextLike } from '../interfaces/audio.interfaces';
 import { AudioPlayer } from '../lib/audio-player';
 
-/** Clock used before the song is decoded: the world shows t = 0. */
 /** A Play pressed this close to the start (or at the end) begins a new run of the song. */
 const NEW_RUN_WITHIN_SEC = 0.5;
+/** Clock used before the song is decoded: the world shows t = 0. */
 const IDLE_CLOCK: AudioClock = { now: () => 0, isPlaying: () => false, rate: () => 1 };
 
 export interface SongPlayer {
-  /** Stable clock object for the world: always reads the current player. */
+  /** Stable clock object for the world: always reads the current player, across song changes. */
   clock: AudioClock;
   ready: boolean;
   playing: boolean;
   duration: number;
-  /** Number of times the song was started from its beginning (first Play, or Play after the end): 0 before. */
+  /** Number of times the song was started from its beginning (first Play, or Play after the end): 0 before. Reset per song. */
   run: number;
   toggle(): void;
   /** Starts the song again from 0 as a new run (a new play seed), whether it was playing, paused or finished. */
@@ -24,6 +24,9 @@ export interface SongPlayer {
   seekBy(deltaSec: number): void;
   /** Mutes the song, keeping its clock ("Play my edits"). */
   setMuted(muted: boolean): void;
+  /** Master volume in [0, 1]; kept across songs. */
+  volume?: number;
+  setVolume?(volume: number): void;
 }
 
 export type PlayerContext = AudioContextLike & { resume(): Promise<unknown>; close(): Promise<unknown> };
@@ -31,9 +34,14 @@ export type PlayerContext = AudioContextLike & { resume(): Promise<unknown>; clo
 export interface SongPlayerDeps {
   createContext(): PlayerContext;
   loadBuffer(): Promise<AudioBufferLike>;
+  /**
+   * Identity of the song. When it changes, the old song stops and the new one is loaded in the same audio context
+   * (the clock object stays the same). Omitted: the song is loaded once.
+   */
+  sourceKey?: string;
 }
 
-/** Owns one AudioContext + AudioPlayer; `clock.now()` is the world's only time source. */
+/** Owns one AudioContext and the AudioPlayer of the current song; `clock.now()` is the world's only time source. */
 export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
   const playerRef = useRef<AudioPlayer | null>(null);
   const ctxRef = useRef<PlayerContext | null>(null);
@@ -41,7 +49,14 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [run, setRun] = useState(0);
+  const [volume, setVolumeState] = useState(1);
+  const volumeRef = useRef(1);
+  const mutedRef = useRef(false);
   const depsRef = useRef(deps);
+  useEffect(() => {
+    depsRef.current = deps;
+  });
+  const sourceKey = deps.sourceKey;
 
   const [clock] = useState<AudioClock>(() => ({
     now: () => (playerRef.current ?? IDLE_CLOCK).now(),
@@ -49,15 +64,31 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
     rate: () => (playerRef.current ?? IDLE_CLOCK).rate(),
   }));
 
+  // One audio context for the life of the hook.
   useEffect(() => {
-    let cancelled = false;
     const ctx = depsRef.current.createContext();
     ctxRef.current = ctx;
+    return () => {
+      playerRef.current?.stop();
+      playerRef.current = null;
+      ctxRef.current = null;
+      void ctx.close().catch(() => undefined);
+    };
+  }, []);
+
+  // One song at a time: a new `sourceKey` stops the old one and loads the next.
+  useEffect(() => {
+    let cancelled = false;
+    const ctx = ctxRef.current;
+    if (!ctx) return;
     depsRef.current
       .loadBuffer()
       .then((buffer) => {
         if (cancelled) return;
-        playerRef.current = new AudioPlayer(ctx, buffer);
+        const player = new AudioPlayer(ctx, buffer);
+        player.setVolume(volumeRef.current);
+        player.setMuted(mutedRef.current);
+        playerRef.current = player;
         setDuration(buffer.duration);
         setReady(true);
       })
@@ -66,9 +97,12 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
       cancelled = true;
       playerRef.current?.stop();
       playerRef.current = null;
-      void ctx.close().catch(() => undefined);
+      setReady(false);
+      setPlaying(false);
+      setDuration(0);
+      setRun(0);
     };
-  }, []);
+  }, [sourceKey]);
 
   const toggle = useCallback(() => {
     const player = playerRef.current;
@@ -101,7 +135,17 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
     if (player) player.seek(player.now() + delta);
   }, []);
 
-  const setMuted = useCallback((muted: boolean) => playerRef.current?.setMuted(muted), []);
+  const setMuted = useCallback((muted: boolean) => {
+    mutedRef.current = muted;
+    playerRef.current?.setMuted(muted);
+  }, []);
 
-  return { clock, ready, playing, duration, run, toggle, restart, seek, seekBy, setMuted };
+  const setVolume = useCallback((next: number) => {
+    const level = Math.min(1, Math.max(0, Number.isFinite(next) ? next : 1));
+    volumeRef.current = level;
+    playerRef.current?.setVolume(level);
+    setVolumeState(level);
+  }, []);
+
+  return { clock, ready, playing, duration, run, toggle, restart, seek, seekBy, setMuted, volume, setVolume };
 }

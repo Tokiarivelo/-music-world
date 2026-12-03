@@ -21,6 +21,7 @@ export class AudioPlayer implements AudioClock {
   private currentRate = 1;
   private playing = false;
   private muted = false;
+  private volumeLevel = 1;
   private gainNode: ReturnType<NonNullable<AudioContextLike['createGain']>> | null = null;
 
   constructor(
@@ -82,7 +83,18 @@ export class AudioPlayer implements AudioClock {
   /** Silences the song without touching its clock ("Play my edits" plays the synthesized score instead). */
   setMuted(muted: boolean): void {
     this.muted = muted;
-    if (this.gainNode) this.gainNode.gain.value = muted ? 0 : 1;
+    if (this.gainNode) this.gainNode.gain.value = this.gain();
+  }
+
+  /** Master volume in [0, 1], kept across plays and seeks; muting stays separate. */
+  setVolume(volume: number): void {
+    if (!Number.isFinite(volume)) throw new RangeError(`setVolume: not a finite volume: ${volume}`);
+    this.volumeLevel = clamp(volume, 0, 1);
+    if (this.gainNode) this.gainNode.gain.value = this.gain();
+  }
+
+  volume(): number {
+    return this.volumeLevel;
   }
 
   /** Stops and rewinds to 0. */
@@ -100,7 +112,7 @@ export class AudioPlayer implements AudioClock {
     if (this.ctx.createGain) {
       this.gainNode?.disconnect();
       this.gainNode = this.ctx.createGain();
-      this.gainNode.gain.value = this.muted ? 0 : 1;
+      this.gainNode.gain.value = this.gain();
       this.gainNode.connect(this.ctx.destination);
       source.connect(this.gainNode);
     } else {
@@ -111,6 +123,10 @@ export class AudioPlayer implements AudioClock {
     this.offsetSec = offset;
     this.startedAtCtx = this.ctx.currentTime;
     this.playing = true;
+  }
+
+  private gain(): number {
+    return this.muted ? 0 : this.volumeLevel;
   }
 
   private releaseSource(): void {
