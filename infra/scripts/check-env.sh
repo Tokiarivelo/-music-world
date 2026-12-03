@@ -62,15 +62,10 @@ elif ((s3_set == 0)); then
   warn "no S3 bucket: uploads and stems stay in the 'storage' Docker volume (back it up)"
 fi
 
-# 5. Sign-in e-mails.
-case "$(get AUTH_EMAIL_SENDER)" in
-  smtp)
-    for k in SMTP_HOST SMTP_FROM; do has "$k" || error "AUTH_EMAIL_SENDER=smtp needs $k"; done
-    has SMTP_USERNAME && ! has SMTP_PASSWORD && error "SMTP_USERNAME is set without SMTP_PASSWORD"
-    ;;
-  console | "") warn "AUTH_EMAIL_SENDER=console writes sign-in links to the api logs (use smtp in production)" ;;
-  *) error "AUTH_EMAIL_SENDER must be console or smtp" ;;
-esac
+# 5. Google sign-in (Auth.js in the web app + shared secret with the api).
+for k in AUTH_GOOGLE_ID AUTH_GOOGLE_SECRET AUTH_SECRET AUTH_INTERNAL_SECRET; do has "$k" || error "$k is required (Google sign-in)"; done
+internal="$(get AUTH_INTERNAL_SECRET)"
+if [[ -n "$internal" && ${#internal} -lt 32 ]]; then error "AUTH_INTERNAL_SECRET must have 32+ characters"; fi
 
 # 6. AI World Director (missing keys only degrade to the mock director).
 for k in META_DIRECTOR_MODEL META_SHAPE_MODEL; do

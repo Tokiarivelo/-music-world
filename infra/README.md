@@ -21,6 +21,8 @@ Rules in `.kiro/steering/infrastructure.md`; deployment steps in the `deploy-ovh
 
 ## Deploy (runbook)
 
+Domain, SSH and CI setup: `docs/deploy-ovh-domain-ssh-ci.md`; secrets and the generated `infra/.env`: `docs/github-secrets-config.md`.
+
 Nothing below has run yet: it needs the OVHcloud instance, a domain and the keys (roadmap 8.1–8.3, human).
 
 **First deploy (once)**
