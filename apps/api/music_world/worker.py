@@ -3,8 +3,10 @@
 import os
 from typing import Any, ClassVar
 
+from arq import cron
 from arq.connections import RedisSettings
 
+from music_world.analysis.infrastructure.demucs_separator import unload_idle_model
 from music_world.projects.interfaces.jobs import run_job
 from music_world.shared.container import build_container
 from music_world.shared.logging import configure_logging
@@ -19,12 +21,18 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx["container"] = build_container(settings, with_analysis=True)
 
 
+async def release_idle_memory(ctx: dict[str, Any]) -> None:
+    """Every minute: unload the Demucs model of an idle worker (~1 GB back to the server)."""
+    unload_idle_model()
+
+
 async def shutdown(ctx: dict[str, Any]) -> None:
     await ctx["container"].close()
 
 
 class WorkerSettings:
     functions: ClassVar[list[Any]] = [run_job]
+    cron_jobs: ClassVar[list[Any]] = [cron(release_idle_memory, second=0, run_at_startup=False)]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

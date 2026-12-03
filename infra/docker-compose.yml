@@ -110,7 +110,11 @@ services:
     image: music-world-api
     restart: unless-stopped
     logging: *logging
-    environment: *api-env
+    environment:
+      <<: *api-env
+      MALLOC_ARENA_MAX: "2" # fewer glibc arenas: torch threads stop fragmenting the heap
+    mem_limit: 3g # one analysis peaks near 2 GB; a runaway job is killed here, not the whole server
+    memswap_limit: 4g # up to 1 GB of the host swap file on top
     command: ["arq", "music_world.worker.WorkerSettings"]
     stop_grace_period: 60s # let a running analysis stage finish; unfinished jobs resume from their last stage
     volumes: [storage:/data/storage]

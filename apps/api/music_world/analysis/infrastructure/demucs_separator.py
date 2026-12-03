@@ -1,10 +1,14 @@
 """Separate stage: Demucs (htdemucs, CPU) → vocals / drums / bass / other stems as 16-bit FLAC.
 
-The model is loaded once per worker process (lazy singleton). `shifts=0` keeps the output deterministic (Demucs'
-random time shifts would change stems, hence notes, between runs of the same audio).
+The model is loaded once per worker process (lazy singleton) and dropped after MODEL_IDLE_SECONDS without a job
+(`unload_idle_model`, called by the worker cron) so an idle worker gives its memory back. `shifts=0` keeps the
+output deterministic (Demucs' random time shifts would change stems, hence notes, between runs of the same audio).
 """
 
 import asyncio
+import contextlib
+import ctypes
+import gc
 import threading
 import time
 from pathlib import Path
@@ -20,8 +24,29 @@ from music_world.analysis.domain.errors import SeparationError
 log = structlog.get_logger(__name__)
 
 SEGMENT_OVERLAP = 0.25
+MODEL_IDLE_SECONDS = 10 * 60
 _models: dict[str, Any] = {}
 _lock = threading.Lock()
+_active = 0  # separations running now (under _lock)
+_last_used = time.monotonic()
+
+
+def _release_memory() -> None:
+    """Hand freed heap pages back to the OS: glibc keeps them, so the worker RSS would stay at its peak."""
+    gc.collect()
+    with contextlib.suppress(OSError, AttributeError):  # not glibc (musl, macOS): nothing to trim
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
+def unload_idle_model(max_idle_sec: float = MODEL_IDLE_SECONDS) -> bool:
+    """Drop the cached models when no separation ran for `max_idle_sec`. True when something was released."""
+    with _lock:
+        if _active or not _models or time.monotonic() - _last_used < max_idle_sec:
+            return False
+        _models.clear()
+    _release_memory()
+    log.info("analysis.model_unloaded", idle_sec=max_idle_sec)
+    return True
 
 
 def _model(name: str) -> Any:
@@ -38,6 +63,19 @@ def _model(name: str) -> Any:
 
 
 def _separate(model_name: str, mix: Path, out_dir: Path) -> dict[str, Path]:
+    global _active, _last_used
+    with _lock:
+        _active += 1
+    try:
+        return _separate_stems(model_name, mix, out_dir)
+    finally:
+        with _lock:
+            _active -= 1
+            _last_used = time.monotonic()
+        _release_memory()
+
+
+def _separate_stems(model_name: str, mix: Path, out_dir: Path) -> dict[str, Path]:
     import torch
     from demucs.apply import apply_model
 

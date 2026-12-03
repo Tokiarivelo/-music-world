@@ -42,7 +42,7 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   car_suv: { file: 'car_suv', forward: 'z' },
   car_city: { file: 'car_city', forward: 'z' },
   bicycle: { file: 'bicycle', forward: 'x' },
-  airplane: { file: 'airplane', forward: 'x' },
+  airplane: { file: 'airplane', forward: 'x', natural: true }, // its own airline livery (raw colours, `build_models.py`), not the palette
   // Ocean life (I37, `scripts/blender/build_ocean.py`): used by polished templates that define a recipe of that name.
   'recipe:whale': { file: 'whale', forward: 'x', natural: true },
   'recipe:shark': { file: 'shark', forward: 'x', natural: true },
