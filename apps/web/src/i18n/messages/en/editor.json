@@ -640,5 +640,12 @@
   "generators.plan.spiral": "Spiral town",
   "generators.plan.spiral.hint": "One road winds from the middle out, houses stand along it.",
   "generators.planUse": "Use this ground plan",
-  "generators.planCurrent": "Current ground plan"
+  "generators.planCurrent": "Current ground plan",
+  "pages.label": "Editor pages",
+  "pages.world": "World",
+  "pages.objects": "Objects",
+  "pages.music": "Music",
+  "studioHint": "The Studio theme (dense, neutral greys) suits editing.",
+  "studioUse": "Use Studio",
+  "studioDismiss": "Not now"
 }

@@ -640,5 +640,12 @@
   "generators.plan.spiral": "Ville-spirale",
   "generators.plan.spiral.hint": "Une route s’enroule du centre vers le bord, les maisons la bordent.",
   "generators.planUse": "Utiliser ce plan de terrain",
-  "generators.planCurrent": "Plan de terrain actuel"
+  "generators.planCurrent": "Plan de terrain actuel",
+  "pages.label": "Pages de l'éditeur",
+  "pages.world": "Monde",
+  "pages.objects": "Objets",
+  "pages.music": "Musique",
+  "studioHint": "Le thème Studio (dense, gris neutres) convient à l'édition.",
+  "studioUse": "Passer en Studio",
+  "studioDismiss": "Plus tard"
 }

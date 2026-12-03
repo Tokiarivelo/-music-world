@@ -640,5 +640,12 @@
   "generators.plan.spiral": "Tanàna miolakolaka",
   "generators.plan.spiral.hint": "Lalana iray miolakolaka avy any afovoany, mivelona eo amboniny ny trano.",
   "generators.planUse": "Ampiasao ity drafitra ity",
-  "generators.planCurrent": "Drafitra ankehitriny"
+  "generators.planCurrent": "Drafitra ankehitriny",
+  "pages.label": "Pejin'ny mpanova",
+  "pages.world": "Tontolo",
+  "pages.objects": "Zavatra",
+  "pages.music": "Mozika",
+  "studioHint": "Mety amin'ny fanovana ny endrika Studio (matevina, volondavenona).",
+  "studioUse": "Ampiasao Studio",
+  "studioDismiss": "Tsy izao"
 }

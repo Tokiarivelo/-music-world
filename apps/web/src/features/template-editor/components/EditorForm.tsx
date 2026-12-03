@@ -19,7 +19,11 @@ function isFieldPath(path: string): boolean {
   return FIELD_PREFIXES.some((p) => path === p || path.startsWith(p));
 }
 
-export function EditorForm(props: SectionProps) {
+/** Which sections a page of the editor shows (`all` by default, as in the tests). */
+export type EditorGroup = 'all' | 'world' | 'music' | 'objects';
+
+export function EditorForm({ group = 'all', ...props }: SectionProps & { group?: EditorGroup }) {
+  const show = (g: Exclude<EditorGroup, 'all'>): boolean => group === 'all' || group === g;
   const t = useT('editor');
   const { errors } = props;
   const orphans = [...new Set(errors.filter((e) => !isFieldPath(e.path)).map((e) => e.path || '·'))];
@@ -33,15 +37,23 @@ export function EditorForm(props: SectionProps) {
           {t('formError', { fields: orphans.join(', ') })}
         </p>
       )}
-      <IdentitySection {...props} />
-      <PaletteSection {...props} />
-      <TerrainSection {...props} />
-      <GeneratorsSection {...props} />
-      <StaffSection {...props} />
-      <EffectsSection {...props} />
-      <RecipesSection {...props} />
-      <MappingsSection {...props} />
-      <ZonesSection {...props} />
+      {show('world') && (
+        <>
+          <IdentitySection {...props} />
+          <PaletteSection {...props} />
+          <TerrainSection {...props} />
+          <GeneratorsSection {...props} />
+          <StaffSection {...props} />
+          <EffectsSection {...props} />
+        </>
+      )}
+      {show('objects') && <RecipesSection {...props} />}
+      {show('music') && (
+        <>
+          <MappingsSection {...props} />
+          <ZonesSection {...props} />
+        </>
+      )}
     </form>
   );
 }
