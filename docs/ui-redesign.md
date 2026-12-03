@@ -1,0 +1,211 @@
+# UI redesign: Music World as a music player with a 3D world
+
+> **Status:** plan, nothing implemented yet · **Written:** 2026-12-03 · **Owner:** unassigned (see `docs/handoff.md`)
+> Design rules for the result: `.kiro/skills/design-system/SKILL.md` (v2 target). Decision: `docs/decisions/004-player-first-ui.md`.
+> Reference images (local, git-ignored): `docs/reference/ui/` (licences in `docs/reference/ui/ATTRIBUTION.md`).
+
+## 1. Why
+
+Today the site is a set of separate pages (home with a demo button, upload, store, playlist, player). The product is a
+**music player whose album art is a living 3D world**. The UI must say that on the first screen:
+
+- The home page is the **library**: a playlist, with "Play the demo" and "Play a song" as the two main actions.
+- The player never disappears: it is a persistent dock, like in Spotify / YouTube Music, and music keeps playing while
+  you browse.
+- Tools (store, editor, analysis, world settings) are **docked panels** with the density and clarity of DaVinci Resolve,
+  not floating popovers.
+
+## 2. What the references teach
+
+Seen in the images (`docs/reference/ui/`):
+
+| Reference | Take | Leave |
+|---|---|---|
+| **YouTube Music** (web player) | Left nav (Home / Explore / Library), search on top, big artwork in the centre, right tabs **Up next / Lyrics / Related**, bottom transport bar with a thin progress line on its top edge and title, artist, time next to the buttons. Pure black, one white pill for the main action. | Ads, like/dislike, social. |
+| **DaVinci Resolve** | One window made of **resizable panels** (media pool, effects, viewer, inspector, mixer), small dense text (12 px), icon + label toolbars, **page tabs at the bottom** (Media, Cut, Edit, Fusion, Color, Fairlight, Deliver), mono timecode, neutral grey panels `#28282e` on `#17181a`, a single warm accent (`#e64b3d`) on the active page, black viewer with the transport row right under it. | Menu bar, 7 pages. We keep 5. |
+| **Ableton Live** | Session / Arrangement switch, clip colours, a detail panel at the bottom. | Dense mixer. |
+| **VLC** | Plain transport, playlist on the side, always-visible time, fullscreen with auto-hiding controls. | Skeuomorphic skin. |
+| **foobar2000** | Library as a **dense list** (title, duration, key, BPM columns), keyboard first. | Windows chrome. |
+| **MilkDrop / Winamp** | The visualiser is the point of the player: art that reacts to the music. | Tiny window. |
+| **Spotify / Apple Music** (no free screenshot, described only) | Spotify: library sidebar, "now playing" right panel, queue panel, hover-to-play rows, mini player. Apple Music: calm full-screen now playing with large lyrics and a blurred artwork background. Both: media keys, lock-screen controls. | Recommendations, podcasts. |
+
+Principles taken from them: **one persistent transport**, **art first** (the world is the cover), **dense tools only where the
+user edits** (never on the library), **a single accent per theme**, **keyboard shortcuts everywhere**, **timecode in a
+monospace tabular font**, **panels instead of popovers**.
+
+## 3. New information architecture
+
+Five workspaces (Resolve-style page tabs; bottom tab bar on phones):
+
+| Workspace | Route | Role | Replaces |
+|---|---|---|---|
+| **Library** (home) | `/` | Playlist first: pinned demo, your songs, add a song, continue listening | home, `/playlist` |
+| **Player** | `/play/[id]`, `/play/demo` | Now playing: stage + right dock (Up next, Lyrics, World, Analysis) | player page |
+| **Store** | `/templates` | Browse and apply worlds: category tree, grid, live preview, inspector | store page |
+| **Create** | `/editor`, `/maps` | Template editor and map creator in the same shell | editor, maps |
+| **Studio** (staff) | `/moderation` | Review queue, split view, shortcuts | moderation |
+
+Add song (`/upload`, `/choose/[projectId]`) becomes a **drawer over the library** (route kept for deep links): drop zone,
+analysis progress as a row of the library, then world choice as step 2. Sign-in becomes a dialog (route kept).
+
+### Shell (desktop ≥ 1280 px)
+
+```text
+┌ top bar: logo · search · [Add song] · language · theme · account ─────────────────┐
+│ left rail │            stage / page content            │ right dock (tabs)        │
+│ Library   │  (3D world in Player, grid in Library…)    │ Up next · Lyrics · World │
+│ Store     │                                            │ · Analysis               │
+│ Create    │                                            │                          │
+├───────────┴────────────────────────────────────────────┴──────────────────────────┤
+│ transport dock: cover · title/key/BPM · ⏮ ▶ ⏭ · timeline (sections, energy) · time · volume · view · VR │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+768 px: left rail collapses to icons, right dock becomes a slide-over. 375 px: bottom tab bar + mini player (tap = full-screen
+now playing sheet); no side panels.
+
+## 4. Themes
+
+Dark only (product rule), three themes chosen in a switcher, stored in `localStorage` + a cookie (no flash on load),
+applied as `data-theme` on `<html>`:
+
+| Theme | Id | Look |
+|---|---|---|
+| Neon Nocturne (default) | `neon` | Today's palette: `#07051a`, violet / magenta / cyan, matches the default world. |
+| **Kiro** | `kiro` | Amazon Kiro look: warm-dark surfaces `#19161d` / `#211d25`, borders `#352f3d`, violet accent `#8e48ff`, focus `#9e61ff`, **animated ghost** mascot. Values read from kiro.dev's published CSS. |
+| Studio Grey | `studio` | DaVinci Resolve look: neutral greys `#17181a` / `#28282e`, black viewer, warm red-orange accent `#e64b3d`, 12 px dense type. Best for the editor. |
+
+The theme changes the 2D interface only. The 3D world always follows its template. Optional later: "tint the UI with the
+world's palette" (ambient accent taken from `template.palette`).
+
+Kiro ghost (theme `kiro`): our own SVG ghost drawn in the Kiro spirit, **not** a copy of the official logo file (trademark of
+Amazon). It can be replaced by the official asset if the owner decides so (`docs/reference/ui/kiro/icon.svg`).
+States: idle float, blink every 4–7 s, eyes follow the pointer, **pulses with the beat** (energy read from the audio clock
+through `worldStateAt`, never `setInterval`), sleeps (eyes closed, "z") when paused, happy bounce at the end of a song,
+shivers on errors, peeks from the corner while loading, rides the timeline as the **playhead** leaving a trail of notes.
+`prefers-reduced-motion`: static ghost, state shown by pose only.
+
+## 5. Checklist
+
+Priority: **P0** = must ship for the Kiroween submission (deadline **2026-12-04 14:00 PT**), **P1** = right after, **P2** = later.
+Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<slug>`.
+
+### Phase U0: research and decisions (done)
+
+- [x] Collect UI references (Resolve, YouTube Music, VLC, foobar2000, MilkDrop, Ableton, Kiro) into `docs/reference/ui/`.
+- [x] Write this plan, the v2 design system and ADR 004.
+- [ ] Owner: validate the five workspaces, the three themes and the cut line below (open question 21).
+
+### Phase U1: foundations (P0)
+
+- [x] Tokens v2 in `app/globals.css`: surface scale, text scale, borders, accent, focus, state colours, radii, z-index, motion (duration + easing), per theme (`[data-theme]`). Done in `phase-U1-foundations`.
+- [x] `features/theme` (`ThemeProvider`, `ThemeSwitcher`) + `lib/theme.ts` / `lib/theme-server.ts` (`getTheme` reads the `mw_theme` cookie in the root layout, so no flash and no script) + `ThemeSwitcher` with a swatch per theme. On phones the switcher is hidden until U2 (account menu).
+- [ ] `useReducedMotion` and a global "reduce effects" switch (no particles, no blur, static ghost).
+- [x] Icon set `components/ui/Icon.tsx` (inline SVG, 24 px grid). 13 icons so far (play, pause, prev, next, volume, search, plus, close, check, library, store, create, more); add shuffle, repeat, queue, lyrics, world, analysis, upload, vr, fullscreen, settings with the screen that needs them.
+- [ ] Primitives in `components/ui/`: done `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon` (tested). Still to do: `Slider`, `Tabs`, `Panel`, `PanelHeader`, `Tooltip`, `Dialog`/`Drawer`, `Menu`, `Toast`, `Kbd`, `Timecode`. One recipe each, tested; add each with the first screen that uses it.
+- [ ] Tabular mono font for timecodes (`font-variant-numeric: tabular-nums` + system mono; no new web font).
+- [ ] `GLASS_PANEL` / `GLASS_PILL` kept; add `SURFACE_PANEL` (opaque dock) for dense tools.
+- [ ] i18n namespaces `shell`, `library`, `theme` in en, fr, mg; `no-literal-text` test passes. (`theme` done; `shell` with U2, `library` with U4.)
+
+### Phase U2: app shell (P0, light version) and responsive (P1)
+
+- [ ] `features/shell`: `AppShell` (top bar, left rail, content, right dock slot, transport slot) in `app/layout.tsx`; pages stay thin.
+- [ ] Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
+- [ ] Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
+- [ ] Bottom tab bar and mini player on phones (375 px), rail collapsed at 768 px.
+- [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
+- [ ] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test.
+
+### Phase U3: persistent player (P0)
+
+- [ ] `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
+- [ ] Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
+- [ ] `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
+- [ ] **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
+- [ ] Media Session API: title, artwork, play / pause / seek / next from the OS and headphones.
+- [ ] One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
+- [ ] Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
+
+### Phase U4: Library, the new home (P0)
+
+- [ ] `/` = Library. Hero row: **Play the demo** (primary, pinned first item with its world thumbnail) and **Play a song** (opens file picker / drawer); never a bare "demo" page again.
+- [ ] Your songs from `usePlaylist`: list (foobar-style columns: cover, title, key, BPM, duration, world, plays) and grid toggle; hover shows a play button over the cover; row menu (play next, change world, remove).
+- [ ] Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
+- [ ] Empty state with the ghost: "Drop a song here to build its world", demo button.
+- [ ] Drag and drop anywhere on the page opens the Add song drawer.
+- [ ] `/playlist` redirects to `/`; `PlaylistPage` removed after its tests move.
+- [ ] Loading skeletons, error row with retry, 375 / 768 / 1280 px checked.
+
+### Phase U5: Now playing (P0 for the dock tabs, P1 for the rest)
+
+- [ ] Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
+- [ ] Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
+- [ ] View mode as a segmented control (Explore / Walk / City) and one clear **Enter VR** button when WebXR is available, with a comfort hint.
+- [ ] Loading screen: staff drawing itself, not "Loading…".
+- [ ] First-visit shortcut hint, dismissible, remembered.
+- [ ] Blurred world background behind the dock on small screens (Apple Music idea).
+
+### Phase U6: Add song flow (P1)
+
+- [ ] Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
+- [ ] Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
+- [ ] Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
+- [ ] `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
+- [ ] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
+
+### Phase U7: Store (P1)
+
+- [ ] Resolve "Effects library" layout: category tree (mood, colour, season, city…) · grid · preview viewer · inspector (author, uses, tags, **Apply to current song**).
+- [ ] Search, filters, sort (trending, new, featured); live preview on hover and focus; skeletons; illustrated empty state.
+- [ ] My templates and publish / report flows moved into the inspector.
+
+### Phase U8: Create (editor and map creator) (P2)
+
+- [ ] Same shell, theme `studio` offered by default, workspace bar with Resolve-style page tabs for editor sections.
+- [ ] Panels use `SURFACE_PANEL`, 12 px dense type, icon + label toolbars; no new editor features.
+- [ ] Keep the 3D object workspace behaviour unchanged (tests stay green).
+
+### Phase U9: account and staff pages (P1/P2)
+
+- [ ] Sign-in dialog with a one-line value ("Save your worlds, publish templates"), field-level errors, guest mode visible.
+- [ ] Account menu: theme, language, reduce effects, sign out.
+- [ ] Moderation split view (queue left, preview right), shortcuts `A` approve, `R` reject, `J`/`K` move, undo last decision.
+
+### Phase U10: Kiro theme and animated ghost (P0 theme + ghost, P1 states)
+
+- [ ] `[data-theme='kiro']` token set (values in the design system skill).
+- [ ] `components/ui/Ghost.tsx`: SVG ghost, props `mood` (`idle | listening | asleep | happy | scared | loading`) and `size`; CSS animations only.
+- [ ] Idle float and blink (P0); eyes follow pointer; beat pulse driven by `worldStateAt(...).energy` through `requestAnimationFrame` reading the audio clock (P1).
+- [ ] Ghost as the timeline **playhead** with a note trail in theme `kiro` (P1); loading peek; error shiver; end-of-song bounce (P1).
+- [ ] Replace `GhostGuide` icon by `Ghost` in every theme (colour from tokens), keep its props.
+- [ ] Reduced motion: static pose; effects off switch tested.
+
+### Phase U11: polish and proof (P0 for screenshots, rest P1)
+
+- [ ] Screenshot script (`apps/web/scripts/ui-check.mjs`): each workspace × 3 themes × 375 / 768 / 1280 px.
+- [ ] Accessibility: axe pass, focus order, visible focus in every theme, contrast ≥ 4.5:1 for text, ≥ 3:1 for controls.
+- [ ] Keyboard path for every workflow (add song, play, change world, apply store template).
+- [ ] i18n en, fr, mg complete; `pnpm -C apps/web exec vitest run src/i18n` passes.
+- [ ] Performance: first load JS of `/` below 200 KB gzip (the 3D code stays lazy), no layout shift from the dock.
+- [ ] README screenshots refreshed, `KIRO_USAGE.md` entry, `docs/handoff.md` updated at each phase end.
+
+## 6. Cut line for the submission (tomorrow, 2026-12-04 14:00 PT)
+
+Everything above is about 3 weeks of work. For the deadline, only this slice is realistic and still changes the first impression:
+
+1. **U1** tokens + theme switcher (neon, kiro, studio), primitives `Button`, `IconButton`, `Tabs`, `Skeleton`.
+2. **U10** Kiro theme with the idle / blink ghost.
+3. **U4** Library home with the two actions (demo, your songs) reusing `usePlaylist`.
+4. **U2** light shell: left rail + top bar (no resizable dock yet).
+5. **U3** minimum: transport dock on the player page only (persistent audio across routes comes after).
+6. **U11** screenshots for the Devpost page.
+
+Everything else is P1/P2 and follows the submission. Record the choice in `docs/open-questions.md` (row 21) with this default applied.
+
+## 7. Risks
+
+- **Persistent audio + one WebGL context** (U3) is the riskiest change: it touches `WorldCanvas`, `world-host.ts` and the audio clock. Do it behind a flag and keep the current page working until it passes `xr-verify`.
+- **Existing tests** for `SiteNav`, `PlaylistPage`, `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog` move or are rewritten, not deleted without replacement.
+- **Disk is ~96 % full:** reference images stay local in `docs/reference/ui/` (git-ignored, about 3.5 MB).
+- **Trademark:** the Kiro ghost is Amazon's mark. Our theme uses our own drawing and the public colour values; swapping to the official file is the owner's call.
+- **Design system rule changes:** v2 allows skeletons and toasts and per-theme tokens (v1 forbade spinners and new colours). The skill is updated in the same change.
