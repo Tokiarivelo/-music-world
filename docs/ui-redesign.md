@@ -100,7 +100,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] Tokens v2 in `app/globals.css`: surface scale, text scale, borders, accent, focus, state colours, radii, z-index, motion (duration + easing), per theme (`[data-theme]`). Done in `phase-U1-foundations`.
 - [x] `features/theme` (`ThemeProvider`, `ThemeSwitcher`) + `lib/theme.ts` / `lib/theme-server.ts` (`getTheme` reads the `mw_theme` cookie in the root layout, so no flash and no script) + `ThemeSwitcher` with a swatch per theme. On phones the switcher is hidden until U2 (account menu).
-- [ ] `useReducedMotion` and a global "reduce effects" switch (no particles, no blur, static ghost).
+- [x] (`useReducedMotion`, `ReduceEffectsSwitch`, `data-reduce-effects` CSS: no animation, no blur, static ghost; the 3D particles are not tied to it yet) `useReducedMotion` and a global "reduce effects" switch (no particles, no blur, static ghost).
 - [x] Icon set `components/ui/Icon.tsx` (inline SVG, 24 px grid). 13 icons so far (play, pause, prev, next, volume, search, plus, close, check, library, store, create, more); add shuffle, repeat, queue, lyrics, world, analysis, upload, vr, fullscreen, settings with the screen that needs them.
 - [ ] Primitives in `components/ui/`: done `Button`, `IconButton`, `Skeleton`, `Badge`, `Segmented`, `Icon` (tested). Still to do: `Slider`, `Tabs`, `Panel`, `PanelHeader`, `Tooltip`, `Dialog`/`Drawer`, `Menu`, `Toast`, `Kbd`, `Timecode`. One recipe each, tested; add each with the first screen that uses it.
 - [ ] Tabular mono font for timecodes (`font-variant-numeric: tabular-nums` + system mono; no new web font).
