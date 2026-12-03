@@ -446,3 +446,19 @@ repository:
 - Skills updated so every 3D generation follows the same philosophy: `blender-3d-models` (§ 0a philosophy, § 2 workflow
   with the in-app Walk view step, § 4b in-app checklist, § 5c colour contract and shader rules), `shape-kind`,
   `world-template`, `world-base`, `xr-verify`; `rules.md` skills table. New tool: `apps/web/scripts/walk-shots.mjs`.
+
+## 2026-12-03: player-first UI redesign (Kiro, phases U1–U11)
+
+- Plan and checklist written first (`docs/ui-redesign.md`, ADR 004), then one branch and one PR per phase: U1 tokens and
+  themes, U10 ghost, U4 library, U2 shell, U3 persistent player, U5 side panel and cinema mode, U6 Add song drawer, U7 store
+  browser, U9 account menu and moderation split view, U11 proof.
+- Skills used on every UI change: `design-system` (tokens, recipes, checklist), `new-web-feature` (feature-first folders);
+  the `context-gatherer` sub-agent mapped the audio clock and WebGL lifecycle before the persistent player was built.
+- Property tests (fast-check) on the new pure modules: the queue never loses or duplicates a song across next / previous;
+  store filters never mutate their input; the energy lane stays inside its box. A fast-check `return expect(...)`
+  mistake was caught by the property itself (a property returning `undefined` from `expect` reads as false).
+- Automated proof scripts added: `ui-check.mjs` (8 workspaces × 3 themes × 3 widths, fails on horizontal scroll),
+  `a11y-check.mjs` (axe-core: found the accent-as-text contrast in two themes, fixed with a `--mw-primary-text` token),
+  `keyboard-check.mjs` (9 keyboard-only steps), `first-load-js.mjs` (found three.js in the first load of library pages
+  through barrels; `"sideEffects": ["*.css"]` took `/` from 522 to 255 KB gzip).
+

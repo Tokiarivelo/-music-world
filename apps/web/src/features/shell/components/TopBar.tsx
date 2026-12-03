@@ -13,7 +13,7 @@ export function TopBar() {
   const openDrawer = useAddSong((a) => a.openDrawer);
   return (
     <header className="fixed inset-x-0 top-0 z-[var(--mw-z-dock)] flex h-14 items-center gap-3 border-b border-[var(--mw-border)] bg-[var(--mw-bg)] px-3 sm:px-4">
-      <Link href="/" className="hidden shrink-0 text-base font-semibold min-[480px]:block text-[var(--mw-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)]">
+      <Link href="/" className="hidden shrink-0 text-base font-semibold min-[480px]:block text-[var(--mw-primary-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)]">
         {common('appName')}
       </Link>
       <div className="flex-1" />

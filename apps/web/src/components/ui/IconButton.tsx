@@ -28,7 +28,7 @@ export function IconButton({ label, children, variant = 'plain', size = 'md', pr
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--mw-dur-fast)] ${SIZE[size]} ${VARIANT[variant]} ${pressed ? 'text-[var(--mw-primary)]' : ''} ${DISABLED} ${FOCUS_RING} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--mw-dur-fast)] ${SIZE[size]} ${VARIANT[variant]} ${pressed ? 'text-[var(--mw-primary-text)]' : ''} ${DISABLED} ${FOCUS_RING} ${className}`}
     >
       {children}
     </button>

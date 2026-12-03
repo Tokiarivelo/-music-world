@@ -29,7 +29,7 @@ export function GuidedTour() {
       role="dialog"
     >
       <p className="text-xs opacity-70">{t('tour.progress', { current: tour.index + 1, total: tour.total })}</p>
-      <h2 className="mt-1 text-base font-semibold text-[var(--mw-primary)]" id="mw-tour-title">
+      <h2 className="mt-1 text-base font-semibold text-[var(--mw-primary-text)]" id="mw-tour-title">
         {t(`tour.${tour.step}.title`)}
       </h2>
       <p className="mt-1 text-sm">{t(`tour.${tour.step}.body`)}</p>
@@ -37,7 +37,7 @@ export function GuidedTour() {
         <button className={`${BUTTON} border border-white/40`} onClick={tour.close} type="button">
           {t('tour.skip')}
         </button>
-        <button className={`${BUTTON} bg-[var(--mw-secondary)]`} onClick={tour.next} type="button">
+        <button className={`${BUTTON} bg-[var(--mw-secondary)] text-[var(--mw-bg)]`} onClick={tour.next} type="button">
           {t(last ? 'tour.done' : 'tour.next')}
         </button>
       </div>

@@ -6,10 +6,11 @@ description: The Music World UI design system v2 (player-first, DaVinci Resolve 
 # Design system v2
 
 > **Status:** v2 is the **target** (plan and checklist: `docs/ui-redesign.md`, decision: `docs/decisions/004-player-first-ui.md`).
-> **Shipped so far (phase U1):** the three themes and tokens in `app/globals.css`, `features/theme` (provider, cookie `mw_theme`,
-> `ThemeSwitcher`) and the primitives `Button`, `IconButton`, `Segmented`, `Badge`, `Skeleton`, `Icon` in `components/ui/`
-> (use them as the model for the next ones: one file, token classes only, a test next to it). Screens still on v1 keep
-> working because v1 token names are unchanged.
+> **Shipped (U1–U7, U9–U11):** tokens and three themes (`globals.css`), `features/theme` (cookie `mw_theme`, reduce effects),
+> primitives in `components/ui/` (`Button`, `IconButton`, `Segmented`, `Badge`, `Skeleton`, `Icon` (lucide-react), `Ghost`,
+> `Tabs`, `Panel`, `Slider`, `Drawer`, `Kbd`, `Popover`), the shell, library, persistent player, store browser, account menu.
+> Use them as the model for the next ones: one file, token classes only, a test next to it. Proof scripts:
+> `apps/web/scripts/{ui-check,a11y-check,keyboard-check,first-load-js}.mjs`.
 > Until a phase of the plan ships, the code still follows **v1** (kept at the end of this file as "Shipped v1").
 > New or restyled screens follow v2. When a phase ships, delete the matching v1 lines in the same commit.
 > Rules: `frontend.md` (UI, a11y, i18n), `product.md` (default look of the 3D world, which is **not** styled here).
@@ -48,8 +49,9 @@ Values live in `app/globals.css`; this table is the contract.
 | `--mw-border-strong` | `#433b80` | `#4a464f` | `#45454d` |
 | `--mw-text` | `#e8ecff` | `#f2f1f4` | `#e6e6ea` |
 | `--mw-text-muted` | `#a7acd6` | `#a39fab` | `#a0a0a8` |
-| `--mw-primary` (main action, active) | `#b04cff` | `#8e48ff` | `#e64b3d` |
-| `--mw-primary-hover` | `#c274ff` | `#9f63ff` | `#ef6a5d` |
+| `--mw-primary` (main action fill, active) | `#b04cff` | `#8e48ff` | `#c0392b` |
+| `--mw-primary-text` (accent as text on a dark surface) | `#c98bff` | `#b58aff` | `#ff7a6b` |
+| `--mw-primary-hover` | `#c274ff` | `#9f63ff` | `#d24a3c` |
 | `--mw-on-primary` | `#0a0620` | `#ffffff` | `#ffffff` |
 | `--mw-accent` (highlights, errors-adjacent) | `#ff4fd8` | `#b58aff` | `#f0a030` |
 | `--mw-secondary` (info, tags) | `#22d3ee` | `#6f9ae0` | `#5aa0e0` |
@@ -58,7 +60,7 @@ Values live in `app/globals.css`; this table is the contract.
 | `--mw-ghost` (ghost body) | `#22d3ee` | `#ffffff` | `#e6e6ea` |
 
 `kiro` values come from kiro.dev's published CSS; `studio` greys are sampled from a DaVinci Resolve 17 screenshot. Both are
-approximations to retune by eye. Contrast: text on `--mw-bg` / `--mw-surface` ≥ 4.5:1, controls ≥ 3:1 in all three themes.
+approximations to retune by eye (studio primary darkened from `#e64b3d` so white text on it reaches 5.4:1). The accent as **text** always uses `--mw-primary-text` (a fill colour cannot be both dark enough for white text and light enough for text on the background). `node apps/web/scripts/a11y-check.mjs` (axe) checks every workspace in every theme. Contrast: text on `--mw-bg` / `--mw-surface` ≥ 4.5:1, controls ≥ 3:1 in all three themes.
 Never hard-code a colour; a new role means a new token in all three themes **and** in this table.
 Back-compat: `--mw-bg`, `--mw-primary`, `--mw-accent`, `--mw-secondary` keep their names (v1 code keeps working).
 

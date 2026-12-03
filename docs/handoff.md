@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-03 · **Last updated by:** Kiro (UI redesign plan, launch template thumbnails)
+> **Date:** 2026-12-03 · **Last updated by:** Kiro (UI redesign U1–U11)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -15,19 +15,21 @@ Read docs/handoff.md and continue with the next actions.
 - Branch `phase-L03-template-and-plan` (from `main`; PR merged at the end of the phase). Before: `phase-L02-plan-carousel`, `phase-L01-base-plans`, `phase-K04-model-convert`, `phase-K03-model-import`, `phase-K07-vertex-edit`, `phase-K05-all-editable`, `phase-K02-model-params`, `phase-K01-model-parts`. Older: `phase-J3-landmarks` (J2 merged as PR #72). J3: landmark bridges (`BridgeStyle` in `engine/city.ts`, `shapes/landmark-geometry.ts`: Golden Gate suspension, Tower Bridge; the two longest city bridges), elevated metro lines A/B with 2 trains each and stations, a cable car on pylons (`engine/transit.ts`, `shapes/transit-geometry.ts`, `views/transit-view.ts`; metro only in a literal city, cable car in any town or city). Rolling stock are authored Blender models (`scripts/blender/build_transit.py`: `metro_head`, `metro_car`, `cable_cabin`, read from reference photos in `docs/reference/transit`, git-ignored); viaduct has sleepers, rails, third rail, platforms. Seen in the browser (walk view): the blue-silver train and the track on the viaduct, cable car pylon in the distance; bridges, stations up close and the cabin not yet seen. River and bridges (J3): the river is a ring round the town (`River` in `engine/city.ts`, analytic, `BEACH_WIDTH` 1.5 beaches with rocks, pebbles, foam, dune grass, parasols in `shapes/city-geometry.ts`); `City.limit` keeps lots, lights and traffic inside it; only the four central streets cross it (one bridge each, `BridgeTheme` by template: city = Golden Gate / Tower Bridge, village = stone and timber, haunted hollow = fortified Valentre style, enchanted realm = covered timber), every other street is cut at the beach (`Bridge.closed`). Bridges: `shapes/bridge-geometry.ts` (drawn `BRIDGE_VSCALE` 2.2 taller, `BRIDGE_WSCALE` 2.1 wider; towers re-proportioned to the real bridges with `enlarge()` in `bridge-geometry.ts`: bridge proportions are a `BridgeSpec` (`bridgeSpecOf(streetHalf, UrbanNorm.bridge)` in `engine/city.ts`, `City.bridgeSpec`): 1 = plain town model, growing with the street scale up to Manhattan (Tower Bridge towers x5 along, x3 across, x3 up; pylons x2.6 with a deep truss), overridable per template; the city reveal front goes on to `City.reach` so the river and bridges beyond the plate are not cut; colours from the photos (Portland stone, turquoise, International Orange); offline check: vertex-colour PLY of one bridge rendered with Blender Workbench; photos `docs/reference/bridges/tower-bridge.jpg`, `golden-gate-deck.jpg`; NY river x5.5, mountains pushed back x1.35), procedural surfaces in `shapes/bridge-material.ts` (stone blocks, boards, cobbles, asphalt, steel, shingles), built by the notes piece by piece (`engine/bridges.ts`, a growing draw range). Reference photos in `docs/reference/bridges` (git-ignored). The Quest triangle/draw-call budget is suspended in `tech.md` by the owner until restored. Not seen in the app up close (only in an offline render): bridges in place, beaches, foam. Older: J2 (`phase-J2-town-variety-zoo`). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
 - Previous phases (J1, J3 fixes, old checks): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-03, Kiro, branch `phase-U6-world-step`, from `main` after PR #103)
+## 2. Last session (2026-12-03, Kiro, branches `phase-U7-store` (PR #105) and `phase-U11-proof`)
 
-- U6 done: step 2 (world + plan) inside the Add song drawer (`TemplateChoicePage compact`).
-- U3 done: `PlayerBar` is the transport dock (cover, title, key · BPM, shuffle, prev / play / next, repeat, `Timeline` with section bands, energy lane, hover time / section / chord, time, volume, side panel toggle); `?` opens `ShortcutSheet`; world keys now ignore Shift (Shift+N / Shift+P are next / previous).
-- U5 done except the loading staff, first-visit hint and blurred background (P1): colours and layers live in the World tab (`WorldToolsSlot` portal; they float only in the editor and map creator); `SiteNav` deleted (`BackToLibrary`, Edit a copy in the World tab, Maps in the rail); cinema mode (`useCinemaIdle`, `data-cinema` CSS fades every control over the world after 3 s of untouched playback). Checked in Chromium.
-- Primitive added: `Kbd`. Still to add: `Tooltip`, `Menu`, `Toast`, `Timecode`.
-- `engine/world-state.property.test.ts` failed once in the full suite (determinism) and passes alone; no engine change here: likely a timeout under load (owner world-builder).
-- `validate-architecture.sh` still fails on `engine/sky.ts` (imports `three`), from `main`.
-- Not checked: IWER / Quest, a real upload through the drawer.
-
+- U7: `StoreBrowser` (categories from the data, search, sort, grid, inspector with *Apply to the current song* from the
+  queue's current song; 3D carousel behind a disclosure, lazy). U9: `AccountControl` (theme, language, reduce effects,
+  sign-in dialog, sign out), moderation split view (`A`, `R`, `J`/`K`, `U` undo = 5 s grace period, the API has no undo).
+- U11: `ui-check.mjs all` (72 shots, no horizontal scroll), `a11y-check.mjs` (axe: no violation left; new token
+  `--mw-primary-text`, studio fill `#c0392b`), `keyboard-check.mjs` (9 steps pass), `first-load-js.mjs` (`/` 522 → 255 KB
+  gzip, three.js out, by `"sideEffects": ["*.css"]` in `apps/web/package.json`; target 200 KB not reached, see question).
+- `xr/preload.ts` (from a parallel session) now reads the model catalog in idle time; `modelFiles(MODELS)` takes the catalog.
+- A parallel session works in this tree (accounts: Google name, commit `450cc20`); stage files by name.
+- `engine/world-state.property.test.ts` can time out (60 s) under full-suite load; passes alone.
+- Not checked: IWER / Quest with the shared player; a real upload through the drawer.
 ## 3. Next actions
 
-00000. **Agent/Owner** — `docs/ui-redesign.md`: confirm the cut line (§ 6), U7 store (category tree, grid, inspector, Apply to current song) → U9 (sign-in dialog, account menu, moderation split view) → U11 (screenshots, a11y, keyboard paths). Run `xr-verify` in IWER for the shared player. Open question 22 first if the demo cover matters. Read only the phase you start and the design-system skill.
+00000. **Agent/Owner** — `docs/ui-redesign.md`: confirm the cut line (§ 6), U8 (editor in the shell, studio theme) → P1 rest: U5 loading staff, first-visit hint, blurred background; U10 ghost states; U2 resizable dock; U1 `Tooltip`, `Toast`, `Timecode`. Run `xr-verify` in IWER for the shared player. Open question 22 first if the demo cover matters. Read only the phase you start and the design-system skill.
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen. Also: look at cars close up in a real browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
@@ -103,7 +105,7 @@ Plan, priorities and dates: `docs/roadmap.md` (read only the current phase). Sub
 | 14-base-plans 3.1–3.4 | Claude Code | done | branch `phase-L03-template-and-plan`; two choices, not seen in a browser |
 | 14-base-plans 8.9 | — | blocked | Quest check of plans, loop, walk ground, fog (human) |
 | UI redesign U0, U1 (part), U10 (P0), U4, U2 | Kiro | done | U4 drag and drop moved to U6; right dock and mini player wait for U3/U5 |
-| UI redesign U3, U5, U6 | Kiro | done | U5 P1 items left: loading staff, first-visit hint, blurred background |
+| UI redesign U3, U5, U6, U7, U9, U11 | Kiro | done | P1 items left in U2, U5, U10; U8 todo |
 | Launch template thumbnails | Kiro | done | rendered WebP per template; see section 2 |
 | I8 GLB/LOD, Quest 3 check | — | blocked | human: GLB needs the sourcing decision (`docs/open-questions.md` 1–2, 12) |
 | I10 R2 bucket + seed | — | blocked | human: bucket, API token, `--only` seed |
@@ -144,5 +146,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 12-object-editor | all phases done (1.1–9.4) | — (optional: variants for scenery) | design.md § As built (phases 1–9) |
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
-| ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0, U2–U6, U10 (P0) done; U1 partly | U7, U9, U11 | `docs/ui-redesign.md` § 5–6 |
+| ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U7, U9–U11 done (P0); P1 items left | U8 |  `docs/ui-redesign.md` § 5–6 |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |

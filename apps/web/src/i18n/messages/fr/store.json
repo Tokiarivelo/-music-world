@@ -57,7 +57,6 @@
   "cat.mine": "Mes modèles",
   "count": "{count} mondes",
   "noMatch": "Aucun monde ne correspond à cette recherche.",
-  "select": "Afficher {name}",
   "inspector": "Monde sélectionné",
   "inspectorClose": "Fermer",
   "grid": "Tous les mondes affichés"

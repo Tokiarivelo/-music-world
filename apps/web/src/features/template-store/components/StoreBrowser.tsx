@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import { Button, Drawer, Skeleton } from '@/components/ui';
 import { GhostGuide } from '@/features/onboarding';
@@ -10,10 +11,11 @@ import { useGallery } from '../hooks/use-gallery';
 import { categoryCounts, filterTemplates, STORE_CATEGORIES, STORE_SORTS, type StoreCategory, type StoreSort } from '../lib/store-filter';
 import { MyTemplates } from './MyTemplates';
 import { StoreInspector } from './StoreInspector';
-import { TemplateCarousel } from './TemplateCarousel';
 import { TemplateThumbnail } from './TemplateThumbnail';
 
 type Category = StoreCategory | 'mine';
+/** The 3D miniatures (three.js) load only when the disclosure is opened. */
+const TemplateCarousel = dynamic(() => import('./TemplateCarousel').then((m) => m.TemplateCarousel), { ssr: false });
 const SKELETONS = 8;
 /** Same breakpoint as the `lg:` inspector column. */
 const WIDE = '(min-width: 1024px)';
@@ -62,7 +64,7 @@ export function StoreBrowser({ signedIn, list = listStoreTemplates }: StoreBrows
                 aria-current={category === c ? 'true' : undefined}
                 onClick={() => setCategory(c)}
                 className={`flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-[var(--mw-r-sm)] px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)] ${
-                  category === c ? 'bg-[var(--mw-surface-2)] text-[var(--mw-primary)]' : 'text-[var(--mw-text-muted)] hover:bg-[var(--mw-surface)]'
+                  category === c ? 'bg-[var(--mw-surface-2)] text-[var(--mw-text)] shadow-[inset_3px_0_0_var(--mw-primary)]' : 'text-[var(--mw-text-muted)] hover:bg-[var(--mw-surface)]'
                 }`}
               >
                 <span>{t(`cat.${c}`)}</span>
@@ -112,7 +114,6 @@ export function StoreBrowser({ signedIn, list = listStoreTemplates }: StoreBrows
                   <button
                     type="button"
                     aria-pressed={selected?.id === item.id}
-                    aria-label={t('select', { name: item.template.name })}
                     onClick={() => pick(item.id)}
                     className={`block w-full space-y-2 rounded-[var(--mw-r-md)] p-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)] ${
                       selected?.id === item.id ? 'bg-[var(--mw-surface-2)] ring-2 ring-[var(--mw-primary)]' : 'hover:bg-[var(--mw-surface)]'

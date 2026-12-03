@@ -35,7 +35,7 @@ export function TemplatePickerDialog({ choice, onReplay, onClose }: TemplatePick
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4">
       <section role="dialog" aria-modal="true" aria-label={t("picker.title")} className="flex max-h-full w-full max-w-5xl flex-col gap-3 rounded-2xl border border-white/15 bg-[var(--mw-bg)] p-4">
-        <h2 className="text-xl font-semibold text-[var(--mw-primary)]">{t("picker.title")}</h2>
+        <h2 className="text-xl font-semibold text-[var(--mw-primary-text)]">{t("picker.title")}</h2>
         <div className="overflow-y-auto">
           <WorldPlanPicker worlds={worlds} worldId={picked} onWorld={setPicked} plan={plan} onPlan={setPlan} />
         </div>

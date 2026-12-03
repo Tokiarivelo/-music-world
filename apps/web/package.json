@@ -2,6 +2,9 @@
   "name": "@music-world/web",
   "version": "0.1.0",
   "private": true,
+  "sideEffects": [
+    "*.css"
+  ],
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -36,6 +39,7 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.185.4",
     "@vitejs/plugin-react": "6.3.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "fast-check": "4.11.0",

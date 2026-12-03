@@ -57,7 +57,6 @@
   "cat.mine": "My templates",
   "count": "{count} worlds",
   "noMatch": "No world matches this search.",
-  "select": "Show {name}",
   "inspector": "Selected world",
   "inspectorClose": "Close",
   "grid": "All the worlds shown"
