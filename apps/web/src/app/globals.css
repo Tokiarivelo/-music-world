@@ -256,6 +256,38 @@ body {
     animation: mw-ghost-blink 5.5s ease-in-out infinite;
   }
 
+  /* Player loading state: the staff draws itself, then the notes pop in (StaffLoader). */
+  @keyframes mw-staff-draw {
+    from {
+      stroke-dashoffset: 200;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes mw-staff-pop {
+    0%,
+    100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+    50% {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+  }
+
+  .mw-staff-loader .mw-staff-line {
+    stroke-dasharray: 200;
+    animation: mw-staff-draw 0.9s var(--mw-ease) both;
+  }
+
+  .mw-staff-loader .mw-staff-note {
+    transform-box: fill-box;
+    animation: mw-staff-pop 1.4s ease-in-out infinite both;
+  }
+
   .mw-ghost .mw-ghost-z {
     animation: mw-ghost-z 2.4s ease-in-out infinite;
   }

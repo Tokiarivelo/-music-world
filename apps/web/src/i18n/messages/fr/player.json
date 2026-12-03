@@ -64,5 +64,8 @@
   "keys.walk": "Marcher dans le monde",
   "keys.help": "Cette liste",
   "backToLibrary": "Retour à la bibliothèque",
-  "library": "Bibliothèque"
+  "library": "Bibliothèque",
+  "hint.before": "Appuie sur",
+  "hint.after": "pour voir tous les raccourcis clavier.",
+  "hint.close": "Masquer cette astuce"
 }

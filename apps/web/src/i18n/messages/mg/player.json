@@ -64,5 +64,8 @@
   "keys.walk": "Handeha ao amin'ny tontolo",
   "keys.help": "Ity lisitra ity",
   "backToLibrary": "Miverina any amin'ny tahiry",
-  "library": "Tahiry"
+  "library": "Tahiry",
+  "hint.before": "Tsindrio",
+  "hint.after": "hijerena ny hitsin-dàlana rehetra.",
+  "hint.close": "Afeno ity torohevitra ity"
 }

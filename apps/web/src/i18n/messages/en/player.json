@@ -64,5 +64,8 @@
   "keys.walk": "Walk in the world",
   "keys.help": "This list",
   "backToLibrary": "Back to the library",
-  "library": "Library"
+  "library": "Library",
+  "hint.before": "Press",
+  "hint.after": "for every keyboard shortcut.",
+  "hint.close": "Hide this hint"
 }

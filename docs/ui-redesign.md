@@ -140,10 +140,10 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] (`useCinemaIdle` + `data-cinema` CSS; checked in Chromium) Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
 - [x] (overlay on the right, opened from the transport dock; colours and layers render inside the World tab through `WorldToolsSlot`, floating only in the editor) Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
-- [ ] View mode as a segmented control (Explore / Walk / City) and one clear **Enter VR** button when WebXR is available, with a comfort hint.
-- [ ] Loading screen: staff drawing itself, not "Loading…".
-- [ ] First-visit shortcut hint, dismissible, remembered.
-- [ ] Blurred world background behind the dock on small screens (Apple Music idea).
+- [ ] View mode as a segmented control (Explore / Walk / City) and one clear **Enter VR** button when WebXR is available, with a comfort hint. **Not done on purpose:** Explore and Walk are already two toggles, and the Walk button is also the pegman you drag onto the world (`NavigationControls`); a segmented control would drop that gesture. The single Enter VR button exists.
+- [x] (`StaffLoader` in `components/ui`, CSS only; the dock shows a skeleton of its layout) Loading screen: staff drawing itself, not "Loading…".
+- [x] (`ShortcutHint`, `mw.shortcutHint.v1`) First-visit shortcut hint, dismissible, remembered.
+- [x] (the dock is translucent and blurs the world below 768 px) Blurred world background behind the dock on small screens (Apple Music idea).
 
 ### Phase U6: Add song flow (P1)
 

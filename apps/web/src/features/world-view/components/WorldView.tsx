@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { WorldControls, WorldScene } from "@/xr/world-host";
+import { StaffLoader } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { EditsRemote } from "../lib/edits-storage";
 import type { LyricsSearch } from "../lib/lyrics-search";
@@ -14,7 +15,11 @@ const WorldCanvas = dynamic(() => import("./WorldCanvas"), {
 
 function WorldLoading() {
   const t = useT("world");
-  return <p className="p-6 text-center">{t("loading")}</p>;
+  return (
+    <div className="flex h-dvh w-full items-center justify-center">
+      <StaffLoader label={t("loading")} />
+    </div>
+  );
 }
 
 interface WorldViewProps {
