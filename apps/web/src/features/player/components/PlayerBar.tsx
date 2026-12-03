@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Icon, IconButton } from "@/components/ui";
+import { Icon, IconButton, Slider } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { SongPlayer } from "../hooks/use-song-player";
 import { usePlaybackTime } from "../hooks/use-playback-time";
@@ -70,6 +70,21 @@ export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
         type="range"
         value={Math.min(time, player.duration)}
       />
+      {player.setVolume && (
+        <div className="hidden items-center gap-1 sm:flex">
+          <Icon name="volume" size={18} />
+          <Slider
+            label={t("volume")}
+            min={0}
+            max={1}
+            step={0.05}
+            value={player.volume ?? 1}
+            valueText={`${Math.round((player.volume ?? 1) * 100)} %`}
+            onChange={player.setVolume}
+            className="w-20"
+          />
+        </div>
+      )}
       <span className="w-24 text-right text-sm tabular-nums">
         {formatTime(time)} / {formatTime(player.duration)}
       </span>

@@ -40,5 +40,6 @@
   "analysis.tempo": "Tempo (BPM)",
   "analysis.duration": "Length",
   "analysis.notes": "Notes",
-  "analysis.sections": "Sections"
+  "analysis.sections": "Sections",
+  "volume": "Volume"
 }

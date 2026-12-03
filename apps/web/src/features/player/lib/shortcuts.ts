@@ -9,6 +9,8 @@ export type ShortcutAction =
   | 'next'
   | 'previous'
   | 'lyrics'
+  | 'volumeUp'
+  | 'volumeDown'
   | 'queue';
 
 export interface KeyInfo {
@@ -48,6 +50,8 @@ export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | n
   const onControl = target.tag === 'INPUT' || target.tag === 'BUTTON';
   if (e.key === 'ArrowLeft') return e.shiftKey ? 'seekBackLong' : 'seekBack';
   if (e.key === 'ArrowRight') return e.shiftKey ? 'seekForwardLong' : 'seekForward';
+  if (e.key === 'ArrowUp' && target.inputType !== 'range') return 'volumeUp';
+  if (e.key === 'ArrowDown' && target.inputType !== 'range') return 'volumeDown';
   if (e.repeat || onControl) return null;
   if (e.key === ' ') return 'toggle';
   if (e.shiftKey && e.key === 'N') return 'next';

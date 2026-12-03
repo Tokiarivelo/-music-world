@@ -5,6 +5,7 @@ export { Icon, ICON_NAMES, type IconName } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { Panel } from './Panel';
 export { Segmented, type SegmentedOption } from './Segmented';
+export { Slider, type SliderProps } from './Slider';
 export { Skeleton } from './Skeleton';
 export { DISABLED, FOCUS_RING } from './ui.consts';
 export { panelId, tabId, Tabs, type TabOption } from './Tabs';

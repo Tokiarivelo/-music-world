@@ -14,6 +14,8 @@ describe('actionForKey', () => {
     expect(actionForKey(key('N', { shiftKey: true }), body)).toBe('next');
     expect(actionForKey(key('P', { shiftKey: true }), body)).toBe('previous');
     expect(actionForKey(key('l'), body)).toBe('lyrics');
+    expect(actionForKey(key('ArrowUp'), body)).toBe('volumeUp');
+    expect(actionForKey(key('ArrowDown'), { tag: 'INPUT', inputType: 'range' })).toBeNull();
     expect(actionForKey(key('Q', { shiftKey: true }), body)).toBe('queue');
     expect(actionForKey(key('q'), body)).toBeNull();
   });
