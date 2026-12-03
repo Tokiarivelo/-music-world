@@ -59,5 +59,6 @@
   "noMatch": "No world matches this search.",
   "inspector": "Selected world",
   "inspectorClose": "Close",
-  "grid": "All the worlds shown"
+  "grid": "All the worlds shown",
+  "inspectorResize": "Resize the inspector"
 }

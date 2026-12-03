@@ -67,5 +67,6 @@
   "library": "Tahiry",
   "hint.before": "Tsindrio",
   "hint.after": "hijerena ny hitsin-dàlana rehetra.",
-  "hint.close": "Afeno ity torohevitra ity"
+  "hint.close": "Afeno ity torohevitra ity",
+  "dock.resize": "Ovay ny haben'ny tabilao eo anilany"
 }

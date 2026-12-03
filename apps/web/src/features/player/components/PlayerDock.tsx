@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Panel, panelId, tabId, Tabs, type TabOption } from '@/components/ui';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Panel, panelId, ResizeHandle, tabId, Tabs, useDockWidth, type TabOption } from '@/components/ui';
 import { useDockedWorldTools } from '@/features/world-view';
 import { useT } from '@/i18n';
 import type { Analysis, Template } from '@/templates/generated';
@@ -31,6 +31,7 @@ interface PlayerDockProps {
 export function PlayerDock({ player, analysis, template, onChangeWorld, open, onOpenChange }: PlayerDockProps) {
   const t = useT('player');
   const [tab, setTab] = useState<DockTab>('queue');
+  const width = useDockWidth('player');
   useDockedWorldTools();
 
   useEffect(() => {
@@ -55,7 +56,8 @@ export function PlayerDock({ player, analysis, template, onChangeWorld, open, on
   return (
     <>
       {open && (
-        <div className="absolute inset-x-3 bottom-28 top-36 z-20 sm:inset-x-auto sm:right-3 sm:w-80">
+        <div className="absolute inset-x-3 bottom-28 top-36 z-20 sm:inset-x-auto sm:right-3 sm:w-[var(--mw-dock-w)]" style={{ "--mw-dock-w": `${width}px` } as CSSProperties}>
+          <ResizeHandle workspace="player" label={t('dock.resize')} />
           <Panel
             label={t('dock.label')}
             className="h-full shadow-[var(--mw-shadow-2)]"
