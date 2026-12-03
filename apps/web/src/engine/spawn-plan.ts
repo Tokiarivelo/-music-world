@@ -494,10 +494,10 @@ export function buildSpawnPlan(
   const ads = adMixOf(template);
   const plainKindOf = (note: NoteEvent, mapped: ShapeKind, index: number): ShapeKind =>
     cityMode ? adKind(ads, seed, note.id, plannedKind(template, seed, note.id, mapped, index)) : reefMode ? reefKind(template, seed, note.id, mapped, index) : mapped;
-  // A building is built once: a literal city has a fixed number of lots, so the notes beyond them become something else
+  // A building is built once: a town (a literal city or a village) has a fixed number of lots, so the notes beyond them become something else
   // instead of pulling a finished building down to build it again on the same lot.
   const overflow = new Set<number>();
-  if (cityMode && templateIsCity(template)) {
+  if (cityMode) {
     const city = planCity(template, seed);
     const lots = city ? townPool(city, 'building').length : 0;
     if (lots > 0) {
