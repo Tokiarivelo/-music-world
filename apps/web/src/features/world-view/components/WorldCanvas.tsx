@@ -153,6 +153,16 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
         className="h-full w-full"
         role="img"
       />
+      {/* Until the world exists the canvas is black: show a calm backdrop and a label instead (fades out once ready). */}
+      <div
+        aria-live="polite"
+        className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-b from-[#0b0e17] via-[#141a2b] to-[#0b0e17] transition-opacity duration-700 ${handle ? "opacity-0" : "opacity-100"}`}
+        data-world-loading={handle ? "done" : "pending"}
+      >
+        {!handle && !failed && (
+          <p className="animate-pulse text-sm text-neutral-300">{t("loading")}</p>
+        )}
+      </div>
       {failed && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-6 backdrop-blur-sm">
           <div className="max-w-md rounded-2xl border border-white/10 bg-[#161a23] p-6 text-center shadow-2xl">
