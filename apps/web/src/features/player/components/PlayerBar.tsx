@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon, IconButton, Slider } from "@/components/ui";
+import { Icon, IconButton, Skeleton, Slider } from "@/components/ui";
 import { useQueue, type RepeatMode } from "@/features/queue";
 import { useT } from "@/i18n";
 import type { SongPlayer } from "../hooks/use-song-player";
@@ -47,7 +47,16 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
   useEndOfRun(player, time, queue?.onEnded);
   usePlayerShortcuts(player, shortcuts, queue);
 
-  if (!player.ready) return <p className="p-4 text-center text-sm">{t("loading")}</p>;
+  // Skeleton of the dock's own layout (the world area shows the staff loader); the text is for screen readers.
+  if (!player.ready)
+    return (
+      <div role="status" className="flex h-16 w-full items-center gap-4 px-6">
+        <Skeleton className="h-10 w-10" />
+        <Skeleton className="h-12 w-12 rounded-full" />
+        <Skeleton className="h-2 flex-1" />
+        <span className="sr-only">{t("loading")}</span>
+      </div>
+    );
 
   return (
     <div role="region" aria-label={t("dockLabel")} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6">

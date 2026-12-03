@@ -8,6 +8,7 @@ export { Kbd } from './Kbd';
 export { Popover } from './Popover';
 export { Panel } from './Panel';
 export { Segmented, type SegmentedOption } from './Segmented';
+export { StaffLoader } from './StaffLoader';
 export { Slider, type SliderProps } from './Slider';
 export { Skeleton } from './Skeleton';
 export { DISABLED, FOCUS_RING } from './ui.consts';
