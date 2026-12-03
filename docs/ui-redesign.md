@@ -133,7 +133,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (Continue listening and featured worlds done; "Recently added" is the songs list itself, sorted by last play; "Analysing now" waits for U6, no progress data on the library yet) Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
 - [x] Empty state with the ghost: "Drop a song here to build its world", demo button.
 - [ ] Drag and drop anywhere on the page opens the Add song drawer.
-- [ ] `/playlist` redirects to `/`; `PlaylistPage` removed after its tests move.
+- [x] `/playlist` redirects to `/`; `PlaylistPage` removed after its tests move.
 - [ ] Loading skeletons, error row with retry, 375 / 768 / 1280 px checked.
 
 ### Phase U5: Now playing (P0 for the dock tabs, P1 for the rest)
