@@ -2,11 +2,6 @@
   "appName": "Music World",
   "description": "Turn a song into a 3D world you can explore in the browser and in VR.",
   "language": "Language",
-  "navLabel": "Site navigation",
-  "navHome": "Home",
-  "navNewSong": "New song",
-  "navTemplates": "Templates",
-  "navMenu": "Menu",
   "tour.progress": "Step {current} of {total}",
   "tour.next": "Next",
   "tour.done": "Got it",
@@ -19,7 +14,5 @@
   "tour.notes.title": "Pause and play with the notes",
   "tour.notes.body": "When the song is paused, click a note to hear it, drag it to another line, or add a new line.",
   "tour.vr.title": "Step inside in VR",
-  "tour.vr.body": "On a Quest, open this page in the browser and choose Enter VR to stand inside the world and walk around.",
-  "navPlaylist": "My songs",
-  "navMaps": "Map creator"
+  "tour.vr.body": "On a Quest, open this page in the browser and choose Enter VR to stand inside the world and walk around."
 }

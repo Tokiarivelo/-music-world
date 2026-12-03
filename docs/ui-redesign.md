@@ -114,17 +114,17 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
 - [x] (mini player: `MiniPlayer` in the shell) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
 - [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
-- [ ] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test.
+- [x] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test. (Play pages: `BackToLibrary`; Edit a copy in the World tab; Maps in the rail.)
 
 ### Phase U3: persistent player (P0)
 
 - [x] (`PlayerProvider` + `usePlayerSource`; seen in Chromium: play the demo, go to the library, the song goes on in the mini player) `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
 - [x] (`features/queue`, persisted as `mw.queue.v1`; no queue UI yet, that is the Up next tab of U5) Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
-- [ ] (previous / next and auto-advance are in `PlayerBar` through `useQueueNavigation`; the full dock with cover, volume, repeat, shuffle remains) `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
-- [ ] **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
+- [x] (`PlayerBar` is the dock on the play pages: cover, title, key · BPM, shuffle, prev / play / next, repeat, timeline, time, volume; view mode and VR stay in the world controls) `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
+- [x] (no A-B loop, P2) **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
 - [x] Media Session API (Web Audio song: shown by browsers while sound plays; check on a phone): title, artwork, play / pause / seek / next from the OS and headphones.
 - [x] (one context at a time: only the play page mounts the world, and it is disposed on leave; reparenting is needed only for a 3D mini preview in the dock, not built, the mini player shows text) One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
-- [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; ↑/↓ volume, `L` lyrics and Shift+`Q` queue done too; open: `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
+- [x] (Space, ←/→ (Shift ±15 s), ↑/↓, `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view (which now ignores Shift), `L`, Shift+`Q`, `?` sheet `ShortcutSheet`) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
 
 ### Phase U4: Library, the new home (P0)
 
@@ -138,8 +138,8 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U5: Now playing (P0 for the dock tabs, P1 for the rest)
 
-- [ ] Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
-- [x] (overlay on the right, not a resizable dock; the old popovers stay until the World tab hosts colours and layers) Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
+- [x] (`useCinemaIdle` + `data-cinema` CSS; checked in Chromium) Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
+- [x] (overlay on the right, opened from the transport dock; colours and layers render inside the World tab through `WorldToolsSlot`, floating only in the editor) Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
 - [ ] View mode as a segmented control (Explore / Walk / City) and one clear **Enter VR** button when WebXR is available, with a comfort hint.
 - [ ] Loading screen: staff drawing itself, not "Loading…".
 - [ ] First-visit shortcut hint, dismissible, remembered.
@@ -149,7 +149,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 - [x] (`AddSongDrawer` in the shell, `Drawer` primitive; duration is not shown, the browser does not give it before decoding) Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
 - [x] (`AnalysingRow`; no live note preview) Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
-- [ ] Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
+- [x] (`TemplateChoicePage compact` in `AddSongDrawer`; its 3D carousel mounts only while step 2 is shown) Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
 - [x] (`/upload` shows the same `UploadPanel`; `/choose/<id>` stays a page) `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
 - [x] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
 

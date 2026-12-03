@@ -24,20 +24,26 @@ interface UploadPanelProps {
   onStatus?(status: UploadStatus | null): void;
   /** Called when the analysis is ready, before going to the world choice. */
   onDone?(): void;
+  /** When set, the world choice is shown by the caller (the drawer) instead of opening `/choose/<id>`. */
+  onAnalysed?(projectId: string): void;
 }
 
 /** Pick a song (+ optional .lrc), follow the analysis per stage, then go to `/choose/<id>` to pick the world. */
-export function UploadPanel({ deps, initialAudio = null, onStatus, onDone }: UploadPanelProps) {
+export function UploadPanel({ deps, initialAudio = null, onStatus, onDone, onAnalysed }: UploadPanelProps) {
   const router = useRouter();
   const playlist = usePlaylist();
   const title = useRef('');
   const onReady = useCallback(
     (projectId: string) => {
       if (title.current) playlist.add(projectId, title.current);
+      if (onAnalysed) {
+        onAnalysed(projectId);
+        return;
+      }
       onDone?.();
       router.push(CHOOSE_PATH(projectId));
     },
-    [router, playlist, onDone],
+    [router, playlist, onDone, onAnalysed],
   );
   const t = useT('upload');
   const upload = useUpload(useMemo(() => ({ createProject, getJob, onReady, ...deps }), [onReady, deps]));

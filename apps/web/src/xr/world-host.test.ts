@@ -259,3 +259,11 @@ describe('WorldHandle navigation commands (08-navigation-mode requirements 1, 4,
     expect(scene.navigation.state.preset).toBe('overview');
   });
 });
+
+describe('cappedPixelRatio on a low-end device', () => {
+  it('renders at a pixel ratio of 1', async () => {
+    const { cappedPixelRatio } = await import('./world-host');
+    expect(cappedPixelRatio(2, true)).toBe(1);
+    expect(cappedPixelRatio(3, false)).toBe(2);
+  });
+});

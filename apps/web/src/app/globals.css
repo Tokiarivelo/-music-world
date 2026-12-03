@@ -248,3 +248,20 @@ body {
     animation: mw-ghost-z 2.4s ease-in-out infinite;
   }
 }
+
+/* Cinema mode (ui-redesign U5): the play page sets data-cinema while the song plays untouched; every control over the
+   world fades (the canvas, first child of the world root, stays). Reduced motion: the fade is instant. */
+[data-cinema] [data-world-root] > :not(:first-child),
+[data-cinema] [data-cinema-fade] {
+  transition: opacity var(--mw-dur-slow) var(--mw-ease);
+}
+
+[data-cinema='true'] [data-world-root] > :not(:first-child),
+[data-cinema='true'] [data-cinema-fade] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-cinema='true'] {
+  cursor: none;
+}

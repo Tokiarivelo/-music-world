@@ -9,6 +9,7 @@ export type ShortcutAction =
   | 'next'
   | 'previous'
   | 'lyrics'
+  | 'help'
   | 'volumeUp'
   | 'volumeDown'
   | 'queue';
@@ -48,6 +49,7 @@ export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | n
   const textInput = target.tag === 'INPUT' && target.inputType !== 'range' && target.inputType !== 'checkbox' && target.inputType !== 'radio';
   if (textInput) return null;
   const onControl = target.tag === 'INPUT' || target.tag === 'BUTTON';
+  if (e.key === '?' && !e.repeat) return 'help'; // `?` means nothing to a button or a slider
   if (e.key === 'ArrowLeft') return e.shiftKey ? 'seekBackLong' : 'seekBack';
   if (e.key === 'ArrowRight') return e.shiftKey ? 'seekForwardLong' : 'seekForward';
   if (e.key === 'ArrowUp' && target.inputType !== 'range') return 'volumeUp';
@@ -62,3 +64,20 @@ export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | n
   if (!e.shiftKey && (e.key === 'f' || e.key === 'F')) return 'fullscreen';
   return null;
 }
+
+/** The keys listed by the help sheet, in reading order (`labelKey` is in the `player` namespace). */
+export const SHORTCUT_SHEET: readonly { keys: readonly string[]; labelKey: string }[] = [
+  { keys: ['Space'], labelKey: 'keys.toggle' },
+  { keys: ['←', '→'], labelKey: 'keys.seek' },
+  { keys: ['Shift', '← →'], labelKey: 'keys.seekLong' },
+  { keys: ['↑', '↓'], labelKey: 'keys.volume' },
+  { keys: ['M'], labelKey: 'keys.mute' },
+  { keys: ['Shift', 'N'], labelKey: 'keys.next' },
+  { keys: ['Shift', 'P'], labelKey: 'keys.previous' },
+  { keys: ['L'], labelKey: 'keys.lyrics' },
+  { keys: ['Shift', 'Q'], labelKey: 'keys.queue' },
+  { keys: ['F'], labelKey: 'keys.fullscreen' },
+  { keys: ['N'], labelKey: 'keys.explore' },
+  { keys: ['G'], labelKey: 'keys.walk' },
+  { keys: ['?'], labelKey: 'keys.help' },
+];

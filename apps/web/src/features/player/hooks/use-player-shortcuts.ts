@@ -30,7 +30,7 @@ export function usePlayerShortcuts(player: SongPlayer, enabled: boolean, queue?:
       if (!action) return;
       if (action === 'next' && !next) return;
       if (action === 'previous' && !previous) return;
-      if (action === 'lyrics' || action === 'queue') return;
+      if (action === 'lyrics' || action === 'queue' || action === 'help') return;
       event.preventDefault();
       switch (action) {
         case 'toggle':

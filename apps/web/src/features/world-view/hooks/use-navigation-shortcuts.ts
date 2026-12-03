@@ -19,7 +19,7 @@ export interface NavigationCommands {
 
 /**
  * `N` toggles the explore mode, `G` the walk mode, `R` resets the view, `1`–`5` select presets (08-navigation-mode requirement 3.2–3.3).
- * Ignored in text fields, with Ctrl / Alt / Meta, with auto-repeat, and while disabled (VR session).
+ * Ignored in text fields, with Shift / Ctrl / Alt / Meta, with auto-repeat, and while disabled (VR session).
  */
 export function useNavigationShortcuts(
   commands: NavigationCommands | null,
@@ -28,7 +28,8 @@ export function useNavigationShortcuts(
   useEffect(() => {
     if (!commands || !enabled) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.repeat || hasCommandModifier(e) || isEditableTarget(e.target))
+      // Shift belongs to the player keys (Shift+N next song, Shift+P previous).
+      if (e.repeat || e.shiftKey || hasCommandModifier(e) || isEditableTarget(e.target))
         return;
       if (e.code === "KeyN") commands.toggleExplore();
       else if (e.code === "KeyG") commands.toggleWalk();

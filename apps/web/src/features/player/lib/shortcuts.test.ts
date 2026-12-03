@@ -14,6 +14,7 @@ describe('actionForKey', () => {
     expect(actionForKey(key('N', { shiftKey: true }), body)).toBe('next');
     expect(actionForKey(key('P', { shiftKey: true }), body)).toBe('previous');
     expect(actionForKey(key('l'), body)).toBe('lyrics');
+    expect(actionForKey(key('?', { shiftKey: true }), body)).toBe('help');
     expect(actionForKey(key('ArrowUp'), body)).toBe('volumeUp');
     expect(actionForKey(key('ArrowDown'), { tag: 'INPUT', inputType: 'range' })).toBeNull();
     expect(actionForKey(key('Q', { shiftKey: true }), body)).toBe('queue');
@@ -32,6 +33,8 @@ describe('actionForKey', () => {
     expect(actionForKey(key('ArrowLeft'), { tag: 'INPUT', inputType: 'range' })).toBe('seekBack');
     expect(actionForKey(key('ArrowRight'), { tag: 'BUTTON' })).toBe('seekForward');
     expect(actionForKey(key(' '), { tag: 'BUTTON' })).toBeNull();
+    expect(actionForKey(key('?', { shiftKey: true }), { tag: 'BUTTON' })).toBe('help');
+    expect(actionForKey(key('?', { shiftKey: true }), { tag: 'INPUT', inputType: 'text' })).toBeNull();
     expect(actionForKey(key('m'), { tag: 'DIV', editable: true })).toBeNull();
     expect(actionForKey(key('ArrowLeft'), { tag: 'TEXTAREA' })).toBeNull();
   });

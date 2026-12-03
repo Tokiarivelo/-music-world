@@ -1,15 +1,24 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Icon, IconButton, Slider } from "@/components/ui";
+import { useQueue, type RepeatMode } from "@/features/queue";
 import { useT } from "@/i18n";
 import type { SongPlayer } from "../hooks/use-song-player";
 import { usePlaybackTime } from "../hooks/use-playback-time";
 import { useEndOfRun } from "../hooks/use-end-of-run";
 import { usePlayerShortcuts } from "../hooks/use-player-shortcuts";
+import { timecode, type TimelineChord, type TimelineEnergy, type TimelineSection } from "../lib/timeline";
+import { Timeline } from "./Timeline";
 
-function formatTime(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const REPEAT_KEY: Record<RepeatMode, "repeat.off" | "repeat.all" | "repeat.one"> = { off: "repeat.off", all: "repeat.all", one: "repeat.one" };
+
+export interface PlayerBarInfo {
+  title: string;
+  /** "Artist · C major · 120 BPM". */
+  subtitle?: string;
+  /** Same-origin image of the world; decorative (the title is next to it). */
+  cover?: string;
 }
 
 interface PlayerBarProps {
@@ -18,52 +27,89 @@ interface PlayerBarProps {
   shortcuts?: boolean;
   /** Queue controls (previous always works: it restarts the song when nothing came before). */
   queue?: { hasNext: boolean; next(): void; previous(): void; onEnded(): void };
+  /** Song shown on the left of the dock. */
+  info?: PlayerBarInfo;
+  /** Sections, energy and chords draw the timeline; without them a plain seek slider. */
+  analysis?: { sections: readonly TimelineSection[]; energy: readonly TimelineEnergy[]; chords: readonly TimelineChord[] };
+  /** Extra buttons at the right end (the side panel toggle). */
+  actions?: ReactNode;
 }
 
-/** Play/pause, seek slider and time; keyboard: see `usePlayerShortcuts`. */
-export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
+/** Transport dock: song, shuffle, previous / play / next, repeat, timeline, time, volume. Keys: `usePlayerShortcuts`. */
+export function PlayerBar({ player, shortcuts = true, queue, info, analysis, actions }: PlayerBarProps) {
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
   const { toggle } = player;
+  const shuffle = useQueue((q) => q.shuffle);
+  const repeat = useQueue((q) => q.repeat);
+  const toggleShuffle = useQueue((q) => q.toggleShuffle);
+  const cycleRepeat = useQueue((q) => q.cycleRepeat);
   useEndOfRun(player, time, queue?.onEnded);
-
   usePlayerShortcuts(player, shortcuts, queue);
 
-  if (!player.ready)
-    return <p className="p-4 text-center text-sm">{t("loading")}</p>;
+  if (!player.ready) return <p className="p-4 text-center text-sm">{t("loading")}</p>;
 
   return (
-    <div className="flex w-full items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
-      {queue && (
-        <IconButton label={t("previous")} onClick={queue.previous}>
-          <Icon name="prev" />
-        </IconButton>
+    <div role="region" aria-label={t("dockLabel")} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6">
+      {info && (
+        <div className="flex min-w-0 items-center gap-2 sm:w-56">
+          {info.cover && (
+            // eslint-disable-next-line @next/next/no-img-element -- same-origin static thumbnail
+            <img src={info.cover} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[var(--mw-r-sm)] object-cover" />
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium" title={info.title}>
+              {info.title}
+            </p>
+            {info.subtitle && <p className="truncate text-xs text-[var(--mw-text-muted)]">{info.subtitle}</p>}
+          </div>
+        </div>
       )}
-      <button
-        aria-label={player.playing ? t("pause") : t("play")}
-        className="min-w-20 rounded-full bg-[var(--mw-primary)] px-4 py-2 font-medium text-black"
-        onClick={toggle}
-        type="button"
-      >
-        {player.playing ? t("pause") : t("play")}
-      </button>
-      {queue && (
-        <IconButton label={t("next")} onClick={queue.next} disabled={!queue.hasNext}>
-          <Icon name="next" />
+      <div className="flex items-center gap-1">
+        {queue && (
+          <IconButton size="sm" label={t("shuffle")} pressed={shuffle} onClick={toggleShuffle} className="max-sm:hidden">
+            <Icon name="shuffle" size={16} />
+          </IconButton>
+        )}
+        {queue && (
+          <IconButton label={t("previous")} onClick={queue.previous}>
+            <Icon name="prev" />
+          </IconButton>
+        )}
+        <IconButton variant="filled" size="lg" label={player.playing ? t("pause") : t("play")} onClick={toggle}>
+          <Icon name={player.playing ? "pause" : "play"} />
         </IconButton>
-      )}
-      <input
-        aria-label={t("seek")}
-        className="flex-1 accent-[var(--mw-accent)]"
-        max={player.duration}
-        min={0}
-        onChange={(e) => player.seek(Number(e.target.value))}
-        step={0.01}
-        type="range"
-        value={Math.min(time, player.duration)}
-      />
+        {queue && (
+          <IconButton label={t("next")} onClick={queue.next} disabled={!queue.hasNext}>
+            <Icon name="next" />
+          </IconButton>
+        )}
+        {queue && (
+          <IconButton size="sm" label={t("repeat", { mode: t(REPEAT_KEY[repeat]) })} pressed={repeat !== "off"} onClick={cycleRepeat} className="max-sm:hidden">
+            <Icon name="repeat" size={16} />
+          </IconButton>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto">
+        {analysis ? (
+          <Timeline time={time} duration={player.duration} sections={analysis.sections} energy={analysis.energy} chords={analysis.chords} onSeek={player.seek} />
+        ) : (
+          <Slider
+            label={t("seek")}
+            min={0}
+            max={player.duration}
+            value={Math.min(time, player.duration)}
+            valueText={t("seekValue", { time: timecode(time), total: timecode(player.duration) })}
+            onChange={player.seek}
+            className="min-w-0 flex-1"
+          />
+        )}
+        <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">
+          {timecode(time)} / {timecode(player.duration)}
+        </span>
+      </div>
       {player.setVolume && (
-        <div className="hidden items-center gap-1 sm:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           <Icon name="volume" size={18} />
           <Slider
             label={t("volume")}
@@ -77,9 +123,7 @@ export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
           />
         </div>
       )}
-      <span className="w-24 text-right text-sm tabular-nums">
-        {formatTime(time)} / {formatTime(player.duration)}
-      </span>
+      {actions}
     </div>
   );
 }

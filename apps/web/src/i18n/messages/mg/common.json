@@ -2,11 +2,6 @@
   "appName": "Music World",
   "description": "Ovay tontolo 3D ny hira iray ka hodinihina ao amin'ny navigateur sy amin'ny VR.",
   "language": "Fiteny",
-  "navLabel": "Fitetezana ny tranokala",
-  "navHome": "Fandraisana",
-  "navNewSong": "Hira vaovao",
-  "navTemplates": "Modely",
-  "navMenu": "Menio",
   "tour.progress": "Dingana {current} amin'ny {total}",
   "tour.next": "Manaraka",
   "tour.done": "Azoko",
@@ -19,7 +14,5 @@
   "tour.notes.title": "Ajanony ary milalao amin'ny note",
   "tour.notes.body": "Rehefa mijanona ny hira, tsindrio ny note henoina, tarao any amin'ny andalana hafa, na manampia andalana vaovao.",
   "tour.vr.title": "Miditra ao anaty VR",
-  "tour.vr.body": "Amin'ny Quest, sokafy ity pejy ity ao amin'ny navigateur ary fidio ny Miditra VR mba hijoro ao anaty tontolo sy handeha.",
-  "navPlaylist": "Ireo hira nalaiko",
-  "navMaps": "Mpamorona sarintany"
+  "tour.vr.body": "Amin'ny Quest, sokafy ity pejy ity ao amin'ny navigateur ary fidio ny Miditra VR mba hijoro ao anaty tontolo sy handeha."
 }

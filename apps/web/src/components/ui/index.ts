@@ -4,6 +4,7 @@ export { Drawer } from './Drawer';
 export { Ghost, type GhostMood, type GhostProps } from './Ghost';
 export { Icon, ICON_NAMES, type IconName } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
+export { Kbd } from './Kbd';
 export { Panel } from './Panel';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { Slider, type SliderProps } from './Slider';
