@@ -94,6 +94,8 @@ export interface KindTrack {
   readonly kind: ShapeKind;
   readonly recordIndices: readonly number[];
   readonly landTimes: readonly number[];
+  /** Every record stands on its own spot of the city: slots are unique, so nothing is ever overwritten (and never dropped). */
+  readonly sited?: boolean;
 }
 
 /** One chord: its notes' structures are linked by a light arc (requirement 1.3). */
@@ -589,6 +591,7 @@ export function buildSpawnPlan(
     kind,
     recordIndices,
     landTimes: recordIndices.map((i) => records[i]!.landAt),
+    sited: recordIndices.every((i) => records[i]!.siteTo > records[i]!.siteFrom),
   }));
 
   const membersByChord = new Map<string, number[]>();

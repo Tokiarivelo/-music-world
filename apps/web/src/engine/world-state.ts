@@ -176,8 +176,18 @@ export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
     const landed = upperBound(track.landTimes, t);
     spawnedCount += landed;
     // Slot = k % budget: the last `budget` landed records of a kind occupy distinct slots (oldest overwritten).
-    for (let k = Math.max(0, landed - plan.budget); k < landed; k++) {
+    // A town object owns its spot for good: only a spot reused by a later object forgets the older one. Other kinds
+    // keep the last `budget` records.
+    let start = Math.max(0, landed - plan.budget);
+    let newest: Map<number, number> | null = null;
+    if (track.sited) {
+      start = 0;
+      newest = new Map();
+      for (let k = 0; k < landed; k++) newest.set(records[track.recordIndices[k]!]!.slot, k);
+    }
+    for (let k = start; k < landed; k++) {
       const r = records[track.recordIndices[k]!]!;
+      if (newest && newest.get(r.slot) !== k) continue;
       const elapsed = t - r.landAt;
       const growth = smoothstep(elapsed / r.growSec);
       structures.push({
