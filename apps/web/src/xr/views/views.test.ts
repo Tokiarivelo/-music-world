@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { townInstanceCap } from '../perf-tier';
 import { AdditiveBlending, Matrix4, Vector3, type InstancedMesh, type MeshBasicMaterial, type MeshStandardMaterial, type Object3D } from 'three';
 import { mulberry32 } from '@/engine/prng';
 import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
@@ -194,6 +195,7 @@ describe('StructureView (task 4.3)', () => {
       for (const s of state.structures) {
         const mesh = view.meshFor(s.kind, s.slot, s.variant)!;
         const at = view.instanceOf(mesh, s.slot);
+        if (at < 0 && templateHasCity(plan.template) && s.slot >= townInstanceCap()) continue; // beyond the device cap: not drawn
         expect(at).toBeGreaterThanOrEqual(0);
         expect(at).toBeLessThan(mesh.count);
         mesh.getMatrixAt(at, m);

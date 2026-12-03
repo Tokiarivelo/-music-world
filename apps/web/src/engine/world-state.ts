@@ -17,6 +17,10 @@ import type { SpawnPlan, SpawnRecord } from './spawn-plan';
 import { staffNotePosition } from './staff';
 import type { GlyphKind, PaletteRole, ShapeKind, Vec3 } from './types';
 
+/** A note that finds the town full lights this many objects (its own spot and the next ones), one every `BUMP_STAGGER_SEC`. */
+const BUMP_NEIGHBOURS = 4;
+const BUMP_STAGGER_SEC = 0.12;
+
 export interface NoteOnStaff {
   readonly index: number;
   readonly glyph: GlyphKind;
@@ -189,7 +193,10 @@ export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
       bumped = new Map();
       for (let k = 0; k < landed; k++) {
         const r = records[track.recordIndices[k]!]!;
-        if (first.has(r.slot)) bumped.set(r.slot, r.landAt);
+        if (first.has(r.slot)) {
+          // The note lights the object of its spot, then its neighbours one after another (spots are ranked by place).
+          for (let j = 0; j < BUMP_NEIGHBOURS; j++) bumped.set(r.slot + j, Math.max(bumped.get(r.slot + j) ?? -Infinity, r.landAt + j * BUMP_STAGGER_SEC));
+        }
         else first.set(r.slot, k);
       }
     }
@@ -212,7 +219,7 @@ export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
         colorRole: r.colorRole,
         structureHex: r.structureHex,
         colorT: r.colorT,
-        ...(bumped?.has(r.slot) ? { bumpedAt: bumped.get(r.slot)! } : {}),
+        ...(bumped?.has(r.slot) && bumped.get(r.slot)! <= t ? { bumpedAt: bumped.get(r.slot)! } : {}),
       });
     }
   }
