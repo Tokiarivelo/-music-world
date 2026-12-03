@@ -58,3 +58,23 @@ async def test_sign_out_deletes_the_session() -> None:
     await services.sign_out.execute(signed_in.session_token)
     assert await services.resolve_session.execute(signed_in.session_token) is None
     await services.sign_out.execute(None)
+
+
+async def test_google_name_becomes_the_author_name_without_overwriting_a_chosen_one() -> None:
+    services, (users, _), _ = _accounts()
+    created = await services.sign_in_google.execute("ada@example.com", "  Ada \n Lovelace  ")
+    assert created.user.display_name == "Ada Lovelace"
+
+    # An account still on its generated pseudonym takes the Google name at the next sign-in.
+    pseudonym = await services.sign_in_google.execute("bob@example.com")
+    assert pseudonym.user.display_name.startswith("creator-")
+    renamed = await services.sign_in_google.execute("bob@example.com", "Bob")
+    assert renamed.user.display_name == "Bob" and users.users[renamed.user.id].display_name == "Bob"
+
+    # A name already set is kept; an unusable or oversized name falls back or is cut.
+    kept = await services.sign_in_google.execute("ada@example.com", "Someone Else")
+    assert kept.user.display_name == "Ada Lovelace"
+    long = await services.sign_in_google.execute("cy@example.com", "x" * 100)
+    assert len(long.user.display_name) == 40
+    blank = await services.sign_in_google.execute("di@example.com", " \t ")
+    assert blank.user.display_name.startswith("creator-")

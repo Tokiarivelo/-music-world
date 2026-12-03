@@ -41,6 +41,19 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+MAX_DISPLAY_NAME = 40
+
+
+def clean_display_name(raw: str | None) -> str | None:
+    """The Google profile name as a public author name: single spaces, no control characters, at most 40 characters.
+    None when nothing usable is left (the pseudonym then stays)."""
+    if not raw:
+        return None
+    printable = "".join(c if c.isprintable() else " " for c in raw)
+    name = " ".join(printable.split())[:MAX_DISPLAY_NAME].strip()
+    return name or None
+
+
 def default_display_name(user_id: str) -> str:
     """Public name shown in the gallery: never derived from the e-mail address."""
     return f"creator-{hashlib.sha256(user_id.encode()).hexdigest()[:6]}"
