@@ -55,7 +55,7 @@ export function PlayerDock({ player, analysis, template, onChangeWorld, open, on
   return (
     <>
       {open && (
-        <div className="absolute inset-x-3 bottom-28 top-20 z-20 sm:inset-x-auto sm:right-3 sm:w-80">
+        <div className="absolute inset-x-3 bottom-28 top-36 z-20 sm:inset-x-auto sm:right-3 sm:w-80">
           <Panel
             label={t('dock.label')}
             className="h-full shadow-[var(--mw-shadow-2)]"

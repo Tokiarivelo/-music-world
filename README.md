@@ -26,8 +26,9 @@ world as a template. Anyone can publish templates in a community store.
    diorama with a floating control panel (details in [VR mode](#vr-mode)).
 5. Optional: `/upload` an MP3, WAV or FLAC (≤ 25 MB, ≤ 3 minutes). The page shows the analysis progress per stage
    and then opens your song's world. CPU analysis takes a few minutes per song (Demucs separation dominates).
-6. On the play pages the top-left bar links back to **Home**, **New song** (`/upload`) and **Templates**; on a phone it
-   collapses to one menu button. Leaving a page stops the audio and disposes the world.
+6. The home page is the **library**: *Play the demo*, *Play a song* (the Add song drawer; a file can also be dropped on
+   the page), your songs, featured worlds. Music keeps playing while you browse (mini player at the bottom); on the play
+   page, **Library** (top left) goes back. Press `?` on the play page for every keyboard shortcut.
 
 ## Run locally
 
@@ -95,6 +96,16 @@ make schemas                          # pydantic -> JSON Schema -> TS + zod
 make disk && make prune               # disk usage, then safe Docker clean-up
 ```
 
+## Screens
+
+Player-first interface (plan: `docs/ui-redesign.md`), three themes (Neon, Kiro, Studio) in the account menu.
+
+| Library (Kiro theme) | Now playing: timeline with sections and energy, side panel |
+|---|---|
+| ![Library](docs/screenshots/library.webp) | ![Player](docs/screenshots/player.webp) |
+| **Store (Studio theme)**: categories, search, inspector with *Apply to the current song* | **Phone** |
+| ![Store](docs/screenshots/store.webp) | ![Library on a phone](docs/screenshots/library-phone.webp) |
+
 ## Features
 
 | Feature | What it does | Where |
@@ -106,6 +117,7 @@ make disk && make prune               # disk usage, then safe Docker clean-up
 | Template store | E-mail magic-link accounts, publish an AI-generated template (re-validated, 32 KB, built-in shapes only), public gallery, reports that hide a template at a threshold. Launch templates: Halloween **Kiroween Pumpkin Night** and the richer **Haunted Hollow** (7 custom 3D recipes: jack-o'-lantern, haunted manor…), and the ocean **Nemo Reef** (21 kinds of sea objects — fish, shark, whale, jellyfish, octopus, turtle, shipwreck, treasure chest, coral… — all standing on the plate before the first note, more of them growing as notes land). | `apps/api/music_world/templates`, `/templates` |
 | Full-screen world | The 3D view fills the whole screen on every aspect ratio (phone portrait to ultra-wide); the plate floats in a sky dome with horizon glow, stars, a fogged ground and two rings of hills, all derived from the template palette and drawn in 3 calls. The cinematic camera backs off on narrow screens to keep the plate in view. | `apps/web/src/xr/views/environment-view.ts`, `scripts/blank-ratio.mjs` |
 | Layers | **Layers** popover: Drums, Bass, Vocals, Other instruments, Chords, Lyrics, Particles and effects, Staff, each switchable with a live meter, and presets (Everything, Rhythm only, Melody only, Voice and lyrics); karaoke lyrics line when the song has an `.lrc` or lyrics found online (artist and title can be typed when the file has no tags). View only: the audio and the world state are unchanged. | `apps/web/src/engine/layers.ts`, `features/world-view` |
+| Player-first UI | Library home, persistent player (the song goes on across pages, mini player, Media Session for OS and headphone keys), transport dock with a timeline of sections and energy (hover: time, section, chord), queue (play next, shuffle, repeat), side panel (Up next, Lyrics, World with colours and layers, Analysis), cinema mode, Add song drawer with the world choice as step 2, store browser with an inspector, account menu (theme, language, reduce effects), moderation split view (`A`, `R`, `J`/`K`, undo). Checked by `scripts/ui-check.mjs` (72 screenshots), `scripts/a11y-check.mjs` (axe) and `scripts/keyboard-check.mjs`. | `apps/web/src/features/{shell,library,player,queue,upload,template-store,moderation}`, `apps/web/src/components/ui` |
 | Onboarding | The home page leads to the demo in one click; a four-step guided tour (play, layers, notes, VR) opens on the first visit to `/play/demo`, can be skipped and replayed (`localStorage`, nothing sent). | `apps/web/src/features/onboarding` |
 | Navigation | On desktop and phone the world opens in the cinematic view; **Explore** (or `N`) unlocks orbit (drag), pan (right-drag, Shift-drag, two fingers), zoom (wheel, pinch), WASD/QE fly, view presets (`1`–`4`: Overview, Staff, City, Top) and reset (`R`). **Walk** (or `G`) puts you inside the world at human scale: an 80 m plate, eye at 1.6 m, drag to look, WASD to walk, collisions with structures, the ground continues past the plate edge. In VR the world is life-size by default (left stick glides, right stick snap-turns, B / Y toggles the table-top diorama). Camera only: never touches the song or the world state. | `apps/web/src/xr/navigation`, `features/world-view` |
 | Colors | The **Colors** button (bottom left) opens a popover: **Randomize** (a harmonious OKLCH scheme: analogous, complementary, triad or split-complement, with readable staff contrast), undo/redo, one color input and lock per role, Brightness and Contrast sliders (Brightness also scales the scene lights) and "Reset to the template". The scheme seed is shown ("Scheme #4F2A9"), copyable as a link and applied with `?palette=<seed>`: the same seed gives the same colors on every device. A view-only choice, saved per template in the browser; the template, the song and the audio are never touched. Neon Nocturne stays the dark reference look of `/play/demo`. | `apps/web/src/xr/palette-generator.ts`, `features/world-view` |
