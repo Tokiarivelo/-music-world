@@ -1,11 +1,14 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Drawer } from '@/components/ui';
 import { useT } from '@/i18n';
 import { useAddSong } from '../store/add-song.store';
-import { TemplateChoicePage } from './TemplateChoicePage';
 import { UploadPanel } from './UploadPanel';
+
+/** Step 2 holds the 3D carousel (three.js): loaded only when it is shown, so the shell stays light. */
+const TemplateChoicePage = dynamic(() => import('./TemplateChoicePage').then((m) => m.TemplateChoicePage), { ssr: false });
 
 /**
  * The Add song drawer of the shell: step 1 uploads and analyses (always mounted, so the upload goes on while the user

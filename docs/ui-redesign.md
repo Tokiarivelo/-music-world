@@ -186,7 +186,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (`a11y-check.mjs`: axe-core on 8 workspaces × 3 themes, no violation left; fixed: accent text contrast (`--mw-primary-text`), studio fill, store tile names, tour button, heading order, map dialog role) Accessibility: axe pass, focus order, visible focus in every theme, contrast ≥ 4.5:1 for text, ≥ 3:1 for controls.
 - [x] (`keyboard-check.mjs`: 9 steps with Tab, Enter, Space, arrows and Esc only; all pass) Keyboard path for every workflow (add song, play, change world, apply store template).
 - [x] i18n en, fr, mg complete; `pnpm -C apps/web exec vitest run src/i18n` passes.
-- [ ] Performance: first load JS of `/` below 200 KB gzip (the 3D code stays lazy), no layout shift from the dock.
+- [ ] Performance: first load JS of `/` below 200 KB gzip (the 3D code stays lazy), no layout shift from the dock. **Measured** (`first-load-js.mjs`, production build): 522 → 255 KB gzip, three.js 180 → 0 KB, by `"sideEffects": ["*.css"]` in `apps/web/package.json` (barrels are tree-shaken), lazy step 2 of the drawer and lazy store carousel, and the model catalog read in idle time in `xr/preload.ts`. Left over the target: React + Next (~70 KB), every locale's catalogs (~54 KB: load only the active one), zod schemas. The 1.7 MB 3D runtime is fetched after `load` on purpose (idle preload).
 - [ ] README screenshots refreshed, `KIRO_USAGE.md` entry, `docs/handoff.md` updated at each phase end.
 
 ## 6. Cut line for the submission (tomorrow, 2026-12-04 14:00 PT)

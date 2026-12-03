@@ -2,6 +2,9 @@
   "name": "@music-world/web",
   "version": "0.1.0",
   "private": true,
+  "sideEffects": [
+    "*.css"
+  ],
   "license": "MIT",
   "type": "module",
   "scripts": {

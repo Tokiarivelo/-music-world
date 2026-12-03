@@ -1,4 +1,4 @@
-import { MODELS } from './shapes/model-catalog';
+import type { MODELS } from './shapes/model-catalog';
 
 /**
  * Warm-up done while the user is still on a library page, so "play" does not start from a black canvas: the JS of the
@@ -16,8 +16,8 @@ export function canPreload(hints: Hints = typeof navigator === 'undefined' ? {} 
 }
 
 /** Every distinct GLB file name of the model catalog. */
-export function modelFiles(): string[] {
-  return [...new Set(Object.values(MODELS).map((spec) => spec.file))];
+export function modelFiles(models: typeof MODELS): string[] {
+  return [...new Set(Object.values(models).map((spec) => spec.file))];
 }
 
 /** Runs `task` when the browser is idle (a short timeout where `requestIdleCallback` does not exist). */
@@ -50,10 +50,10 @@ let modelsStarted = false;
  * Fetches the GLB files one by one (the browser HTTP cache then serves them when the world builds), each in its own idle
  * slice so a small machine is never blocked. Files are not parsed here.
  */
-export function preloadModels(files: readonly string[] = modelFiles(), base = '/models'): void {
+export function preloadModels(files?: readonly string[], base = '/models'): void {
   if (modelsStarted || !canPreload()) return;
   modelsStarted = true;
-  const queue = [...files];
+  const queue: string[] = files ? [...files] : [];
   const next = (): void => {
     const file = queue.shift();
     if (!file) return;
@@ -62,5 +62,13 @@ export function preloadModels(files: readonly string[] = modelFiles(), base = '/
       .catch(() => undefined)
       .finally(() => whenIdle(next));
   };
-  whenIdle(next);
+  // The catalog imports three.js: read it in idle time too, so the first load of a library page stays light.
+  if (files) whenIdle(next);
+  else
+    whenIdle(() => {
+      void import('./shapes/model-catalog').then(({ MODELS: catalog }) => {
+        queue.push(...modelFiles(catalog));
+        next();
+      });
+    });
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import { Button, Drawer, Skeleton } from '@/components/ui';
 import { GhostGuide } from '@/features/onboarding';
@@ -10,10 +11,11 @@ import { useGallery } from '../hooks/use-gallery';
 import { categoryCounts, filterTemplates, STORE_CATEGORIES, STORE_SORTS, type StoreCategory, type StoreSort } from '../lib/store-filter';
 import { MyTemplates } from './MyTemplates';
 import { StoreInspector } from './StoreInspector';
-import { TemplateCarousel } from './TemplateCarousel';
 import { TemplateThumbnail } from './TemplateThumbnail';
 
 type Category = StoreCategory | 'mine';
+/** The 3D miniatures (three.js) load only when the disclosure is opened. */
+const TemplateCarousel = dynamic(() => import('./TemplateCarousel').then((m) => m.TemplateCarousel), { ssr: false });
 const SKELETONS = 8;
 /** Same breakpoint as the `lg:` inspector column. */
 const WIDE = '(min-width: 1024px)';
