@@ -6,10 +6,11 @@ description: The Music World UI design system v2 (player-first, DaVinci Resolve 
 # Design system v2
 
 > **Status:** v2 is the **target** (plan and checklist: `docs/ui-redesign.md`, decision: `docs/decisions/004-player-first-ui.md`).
-> **Shipped so far (phase U1):** the three themes and tokens in `app/globals.css`, `features/theme` (provider, cookie `mw_theme`,
-> `ThemeSwitcher`) and the primitives `Button`, `IconButton`, `Segmented`, `Badge`, `Skeleton`, `Icon` in `components/ui/`
-> (use them as the model for the next ones: one file, token classes only, a test next to it). Screens still on v1 keep
-> working because v1 token names are unchanged.
+> **Shipped (U1–U7, U9–U11):** tokens and three themes (`globals.css`), `features/theme` (cookie `mw_theme`, reduce effects),
+> primitives in `components/ui/` (`Button`, `IconButton`, `Segmented`, `Badge`, `Skeleton`, `Icon` (lucide-react), `Ghost`,
+> `Tabs`, `Panel`, `Slider`, `Drawer`, `Kbd`, `Popover`), the shell, library, persistent player, store browser, account menu.
+> Use them as the model for the next ones: one file, token classes only, a test next to it. Proof scripts:
+> `apps/web/scripts/{ui-check,a11y-check,keyboard-check,first-load-js}.mjs`.
 > Until a phase of the plan ships, the code still follows **v1** (kept at the end of this file as "Shipped v1").
 > New or restyled screens follow v2. When a phase ships, delete the matching v1 lines in the same commit.
 > Rules: `frontend.md` (UI, a11y, i18n), `product.md` (default look of the 3D world, which is **not** styled here).
