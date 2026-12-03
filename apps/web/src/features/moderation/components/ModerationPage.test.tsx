@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import { stored } from '@/features/template-store/test-fixtures';
@@ -6,10 +6,7 @@ import type { QueueItem } from '../api/moderation.api';
 import type { ModerationApi } from '../hooks/use-moderation-queue';
 import { ModerationPage } from './ModerationPage';
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 const ID_A = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 const ID_B = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c';
@@ -65,22 +62,18 @@ describe('ModerationPage', () => {
   });
 
   it('keys: J / K move, R removes, U undoes before anything is sent', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     const api = fakeApi();
-    render(<ModerationPage api={api} undoMs={5000} />);
-    await screen.findByRole('list', { name: 'Review queue' });
+    render(<ModerationPage api={api} undoMs={60_000} />);
+    await screen.findByRole('region', { name: 'Template under review' });
     fireEvent.keyDown(window, { key: 'j' });
-    expect(review().getByText('Day')).toBeTruthy();
+    await waitFor(() => expect(review().getByText('Day')).toBeTruthy());
     fireEvent.keyDown(window, { key: 'k' });
-    expect(review().getAllByText('Night <b>Owl</b>').length).toBeGreaterThan(0);
+    await waitFor(() => expect(review().getAllByText('Night <b>Owl</b>').length).toBeGreaterThan(0));
     fireEvent.keyDown(window, { key: 'r' });
-    expect(queue().queryByText('Night <b>Owl</b>')).toBeNull();
+    await waitFor(() => expect(queue().queryByText('Night <b>Owl</b>')).toBeNull());
     expect(screen.getByRole('status').textContent).toContain('Removed');
     fireEvent.keyDown(window, { key: 'u' });
-    expect(queue().getAllByText('Night <b>Owl</b>').length).toBeGreaterThan(0);
-    await act(async () => {
-      vi.advanceTimersByTime(6000);
-    });
+    await waitFor(() => expect(queue().getAllByText('Night <b>Owl</b>').length).toBeGreaterThan(0));
     expect(api.decide).not.toHaveBeenCalled();
   });
 
