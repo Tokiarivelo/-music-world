@@ -21,7 +21,9 @@ import { useSongPlayer, type SongPlayerDeps } from "../hooks/use-song-player";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { synthesizeSong } from "../lib/synth-song";
+import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
+import { useMediaSession } from "../hooks/use-media-session";
 import { useQueueNavigation } from "../hooks/use-queue-navigation";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
 
@@ -48,6 +50,7 @@ export function DemoPlayback({
   planId?: PlanId | null;
 }) {
   const t = useT("player");
+  const common = useT("common");
   const player = useSongPlayer(DEMO_DEPS);
   const director = useDirector(DEMO_SOURCE);
   const store = useStoreTemplates(storeTemplateId);
@@ -56,6 +59,7 @@ export function DemoPlayback({
   const controls = useWorldControls(player, DEMO_SONG.title, choice);
   const { clock } = player;
   const queue = useQueueNavigation({ id: "demo", title: DEMO_SONG.title, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
+  useMediaSession(player, { title: DEMO_SONG.title, artist: common("appName"), artwork: MEDIA_ARTWORK }, queue);
   const template = useDirectedLayout(DEMO_SOURCE, choice.template);
   const { ready: playlistReady, played } = usePlaylist();
   useEffect(() => {

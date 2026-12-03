@@ -122,7 +122,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (`features/queue`, persisted as `mw.queue.v1`; no queue UI yet, that is the Up next tab of U5) Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
 - [ ] (previous / next and auto-advance are in `PlayerBar` through `useQueueNavigation`; the full dock with cover, volume, repeat, shuffle remains) `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
 - [ ] **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
-- [ ] Media Session API: title, artwork, play / pause / seek / next from the OS and headphones.
+- [x] Media Session API (Web Audio song: shown by browsers while sound plays; check on a phone): title, artwork, play / pause / seek / next from the OS and headphones.
 - [ ] One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
 - [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; open: ↑/↓ volume needs a master gain, `L`/`Q` need the U5 tabs, `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
 
