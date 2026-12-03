@@ -119,7 +119,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 ### Phase U3: persistent player (P0)
 
 - [ ] `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
-- [ ] Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
+- [x] (`features/queue`, persisted as `mw.queue.v1`; no queue UI yet, that is the Up next tab of U5) Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
 - [ ] `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
 - [ ] **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
 - [ ] Media Session API: title, artwork, play / pause / seek / next from the OS and headphones.
@@ -129,7 +129,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 ### Phase U4: Library, the new home (P0)
 
 - [x] `/` = Library (C1: hero row, songs follow in the next tasks). Hero row: **Play the demo** (primary, pinned first item with its world thumbnail) and **Play a song** (opens file picker / drawer); never a bare "demo" page again.
-- [x] (list/grid, play overlay, change world, remove done; "play next" waits for the U3 queue) Your songs from `usePlaylist`: list (foobar-style columns: cover, title, key, BPM, duration, world, plays) and grid toggle; hover shows a play button over the cover; row menu (play next, change world, remove).
+- [x] (list/grid, play overlay, change world, remove, play next done) Your songs from `usePlaylist`: list (foobar-style columns: cover, title, key, BPM, duration, world, plays) and grid toggle; hover shows a play button over the cover; row menu (play next, change world, remove).
 - [x] (Continue listening and featured worlds done; "Recently added" is the songs list itself, sorted by last play; "Analysing now" waits for U6, no progress data on the library yet) Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
 - [x] Empty state with the ghost: "Drop a song here to build its world", demo button.
 - [ ] Drag and drop anywhere on the page opens the Add song drawer. Deferred to U6: without the drawer a dropped file cannot be handed to `/upload`.

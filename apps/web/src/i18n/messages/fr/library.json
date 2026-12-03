@@ -20,5 +20,6 @@
   "featured.open": "Ouvrir {name} dans la boutique",
   "featured.all": "Voir tous les mondes",
   "empty": "Dépose un morceau ici pour construire son monde, ou commence par la démo.",
-  "empty.action": "Ajouter un morceau"
+  "empty.action": "Ajouter un morceau",
+  "song.playNext": "Lire {title} ensuite"
 }

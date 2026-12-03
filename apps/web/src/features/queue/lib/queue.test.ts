@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   advance,
   back,
-  EMPTY_QUEUE,
   enqueue,
   playNext,
   queueIds,
