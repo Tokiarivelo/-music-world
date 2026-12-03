@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Icon, IconButton } from '@/components/ui';
-import { playPath, type PlaylistEntry } from '@/features/playlist';
+import { playPath, songCredits, type PlaylistEntry } from '@/features/playlist';
 import { useT } from '@/i18n';
 import { formatDuration } from '../lib/format';
 import { SongCover } from './SongCover';
@@ -10,7 +10,8 @@ import { SongCover } from './SongCover';
 /** A song as a square card: the world is the cover, a play button appears on hover and keyboard focus. */
 export function SongCard({ entry, onRemove }: { entry: PlaylistEntry; onRemove: (id: string) => void }) {
   const t = useT('library');
-  const meta = [entry.key, entry.durationSec ? formatDuration(entry.durationSec) : null].filter(Boolean).join(' · ');
+  const credits = songCredits(entry.title);
+  const meta = [credits.artist, entry.key, entry.durationSec ? formatDuration(entry.durationSec) : null].filter(Boolean).join(' · ');
   return (
     <li className="group flex flex-col gap-2">
       <div className="relative">
@@ -25,8 +26,8 @@ export function SongCard({ entry, onRemove }: { entry: PlaylistEntry; onRemove: 
       </div>
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium" title={entry.title}>
-            {entry.title}
+          <p className="truncate text-sm font-medium" title={credits.title}>
+            {credits.title}
           </p>
           <p className="truncate text-xs text-[var(--mw-text-muted)]">{meta}</p>
         </div>

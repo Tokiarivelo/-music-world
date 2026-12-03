@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Icon, IconButton } from '@/components/ui';
-import { playPath } from '@/features/playlist';
+import { playPath, songCredits } from '@/features/playlist';
 import type { QueueItem } from '@/features/queue';
 import { useT } from '@/i18n';
 import { MEDIA_ARTWORK } from '../consts/player.consts';
@@ -27,8 +27,9 @@ function MiniPlayerBar({ player, source }: { player: SongPlayer; source: QueueIt
   const common = useT('common');
   const time = usePlaybackTime(player.clock);
   const queue = useQueueNavigation(source, player.restart);
+  const credits = songCredits(source.title);
   useEndOfRun(player, time, queue.onEnded);
-  useMediaSession(player, { title: source.title, artist: common('appName'), artwork: MEDIA_ARTWORK }, queue);
+  useMediaSession(player, { title: credits.title, artist: credits.artist ?? common('appName'), artwork: MEDIA_ARTWORK }, queue);
   const progress = player.duration > 0 ? Math.min(1, time / player.duration) : 0;
   return (
     <section
@@ -42,11 +43,16 @@ function MiniPlayerBar({ player, source }: { player: SongPlayer; source: QueueIt
         <Link
           href={playPath(source)}
           className="min-w-0 flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)]"
-          aria-label={t('mini.open', { title: source.title })}
+          aria-label={t('mini.open', { title: credits.title })}
         >
-          <span className="block truncate text-sm font-medium">{source.title}</span>
-          <span className="block font-mono text-xs tabular-nums text-[var(--mw-text-muted)]">
-            {clock(time)} / {clock(player.duration)}
+          <span className="block truncate text-sm font-medium" title={credits.title}>
+            {credits.title}
+          </span>
+          <span className="flex gap-2 text-xs text-[var(--mw-text-muted)]">
+            {credits.artist && <span className="truncate">{credits.artist}</span>}
+            <span className="shrink-0 font-mono tabular-nums">
+              {clock(time)} / {clock(player.duration)}
+            </span>
           </span>
         </Link>
         <IconButton label={t('previous')} onClick={queue.previous} className="max-sm:hidden">

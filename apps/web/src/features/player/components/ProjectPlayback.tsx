@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePlaylist } from "@/features/playlist";
+import { songCredits, usePlaylist } from "@/features/playlist";
 import { useT } from "@/i18n";
 import { SiteNav } from "@/features/navigation";
 import type { Analysis } from "@/templates/generated";
@@ -46,7 +46,11 @@ function ProjectWorld({
   const t = useT("player");
   const common = useT("common");
   const loadBuffer = useCallback(() => loadProjectAudio(projectId), [projectId]);
-  const player = usePlayerSource({ id: projectId, title: t("projectTitle"), templateRef: storeTemplateId, planRef: planId, loadBuffer });
+  // The uploaded file name (kept in the playlist) is the song's name; the generic title only until it is known.
+  const { ready: playlistReady, played, entries } = usePlaylist();
+  const songName = entries.find((e) => e.id === projectId)?.title ?? t("projectTitle");
+  const credits = songCredits(songName);
+  const player = usePlayerSource({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: planId, loadBuffer });
   // The lyrics search updates the analysis of this page (the stored one is updated by the job).
   const [found, setFound] = useState<Analysis | null>(null);
   const analysis = found ?? initial;
@@ -59,13 +63,12 @@ function ProjectWorld({
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
-  const controls = useWorldControls(player, t("projectTitle"), choice);
+  const controls = useWorldControls(player, credits.title, choice);
   const { clock } = player;
-  const queue = useQueueNavigation({ id: projectId, title: t("projectTitle"), templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
-  useMediaSession(player, { title: t("projectTitle"), artist: common("appName"), artwork: MEDIA_ARTWORK }, queue);
+  const queue = useQueueNavigation({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
+  useMediaSession(player, { title: credits.title, artist: credits.artist ?? common("appName"), artwork: MEDIA_ARTWORK }, queue);
   const template = useDirectedLayout(source, choice.template);
   // Every start of the song goes into this user's list of played songs (kept in this browser only).
-  const { ready: playlistReady, played } = usePlaylist();
   const { durationSec, key: songKey, tempoBpm } = analysis;
   useEffect(() => {
     if (player.run > 0 && playlistReady) played(projectId, t("projectTitle"), { durationSec, key: songKey, tempoBpm, templateRef: storeTemplateId, planRef: choice.plan });
