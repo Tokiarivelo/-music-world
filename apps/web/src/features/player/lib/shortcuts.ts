@@ -49,13 +49,13 @@ export function actionForKey(e: KeyInfo, target: TargetInfo): ShortcutAction | n
   const textInput = target.tag === 'INPUT' && target.inputType !== 'range' && target.inputType !== 'checkbox' && target.inputType !== 'radio';
   if (textInput) return null;
   const onControl = target.tag === 'INPUT' || target.tag === 'BUTTON';
+  if (e.key === '?' && !e.repeat) return 'help'; // `?` means nothing to a button or a slider
   if (e.key === 'ArrowLeft') return e.shiftKey ? 'seekBackLong' : 'seekBack';
   if (e.key === 'ArrowRight') return e.shiftKey ? 'seekForwardLong' : 'seekForward';
   if (e.key === 'ArrowUp' && target.inputType !== 'range') return 'volumeUp';
   if (e.key === 'ArrowDown' && target.inputType !== 'range') return 'volumeDown';
   if (e.repeat || onControl) return null;
   if (e.key === ' ') return 'toggle';
-  if (e.key === '?') return 'help';
   if (e.shiftKey && e.key === 'N') return 'next';
   if (e.shiftKey && e.key === 'P') return 'previous';
   if (e.shiftKey && e.key === 'Q') return 'queue';

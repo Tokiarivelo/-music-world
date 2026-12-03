@@ -3,7 +3,7 @@ import type { IconName } from '@/components/ui';
 export interface ShellItem {
   href: string;
   /** Key in the `shell` namespace. */
-  key: 'library' | 'store' | 'create' | 'studio';
+  key: 'library' | 'store' | 'create' | 'maps' | 'studio';
   icon: IconName;
   /** Only a moderator sees it. */
   staff?: boolean;
@@ -14,5 +14,6 @@ export const SHELL_ITEMS: readonly ShellItem[] = [
   { href: '/', key: 'library', icon: 'library' },
   { href: '/templates', key: 'store', icon: 'store' },
   { href: '/editor', key: 'create', icon: 'create' },
+  { href: '/maps', key: 'maps', icon: 'world' },
   { href: '/moderation', key: 'studio', icon: 'studio', staff: true },
 ];

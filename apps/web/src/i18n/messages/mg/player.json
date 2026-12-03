@@ -62,5 +62,7 @@
   "keys.fullscreen": "Efijery feno",
   "keys.explore": "Hijery ny tontolo",
   "keys.walk": "Handeha ao amin'ny tontolo",
-  "keys.help": "Ity lisitra ity"
+  "keys.help": "Ity lisitra ity",
+  "backToLibrary": "Miverina any amin'ny tahiry",
+  "library": "Tahiry"
 }

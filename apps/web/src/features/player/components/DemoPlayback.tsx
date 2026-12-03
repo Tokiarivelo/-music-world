@@ -12,7 +12,6 @@ import { useStoreTemplates } from "@/features/template-store";
 import { WorldView } from "@/features/world-view";
 import { loadAudioUrl } from "../api/project.api";
 import { useT } from "@/i18n";
-import { SiteNav } from "@/features/navigation";
 import { GuidedTour } from "@/features/onboarding";
 import { DEMO_SEED } from "../consts/player.consts";
 import { DEMO_SONG } from "../demo/demo-song";
@@ -24,6 +23,9 @@ import { useWorldControls } from "../hooks/use-world-controls";
 import { synthesizeSong } from "../lib/synth-song";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
+import { BackToLibrary } from "./BackToLibrary";
+import { useCinemaIdle } from "../hooks/use-cinema-idle";
+import { PanelToggle } from "./PanelToggle";
 import { PlayerDock } from "./PlayerDock";
 import { ShortcutSheet } from "./ShortcutSheet";
 import { useMediaSession } from "../hooks/use-media-session";
@@ -59,6 +61,8 @@ export function DemoPlayback({
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const cinema = useCinemaIdle(player.playing && !panel && !picking);
   const controls = useWorldControls(player, DEMO_SONG.title, choice);
   const { clock } = player;
   const queue = useQueueNavigation({ id: "demo", title: DEMO_SONG.title, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
@@ -76,20 +80,21 @@ export function DemoPlayback({
     [template, seed, clock],
   );
   return (
-    <div className="relative h-dvh w-full">
+    <div className="relative h-dvh w-full" data-cinema={cinema}>
       {choice.ready === false ? <div className="h-dvh w-full bg-[var(--mw-bg)]" aria-busy="true" /> : <WorldView controls={controls} editsKey={analysis.audioHash} onScoreMode={player.setMuted} scene={scene} />}
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
-        <SiteNav template={template} onTemplates={() => setPicking(true)} />
+      <div data-cinema-fade>
+        <BackToLibrary />
       </div>
       <ShortcutSheet />
-      <PlayerDock player={player} analysis={analysis} templateName={template.name} onChangeWorld={() => setPicking(true)} />
+      <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-[var(--mw-surface)]/95 border-t border-[var(--mw-border)]">
+      <div data-cinema-fade className="absolute inset-x-0 bottom-0 z-10 bg-[var(--mw-surface)]/95 border-t border-[var(--mw-border)]">
         <PlayerBar
           player={player}
           queue={queue}
+          actions={<PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />}
           analysis={analysis}
           info={{ title: DEMO_SONG.title, subtitle: t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) }), cover: MEDIA_ARTWORK.src }}
         />

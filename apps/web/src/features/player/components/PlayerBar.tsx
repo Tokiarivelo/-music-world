@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Icon, IconButton, Slider } from "@/components/ui";
 import { useQueue, type RepeatMode } from "@/features/queue";
 import { useT } from "@/i18n";
@@ -30,10 +31,12 @@ interface PlayerBarProps {
   info?: PlayerBarInfo;
   /** Sections, energy and chords draw the timeline; without them a plain seek slider. */
   analysis?: { sections: readonly TimelineSection[]; energy: readonly TimelineEnergy[]; chords: readonly TimelineChord[] };
+  /** Extra buttons at the right end (the side panel toggle). */
+  actions?: ReactNode;
 }
 
 /** Transport dock: song, shuffle, previous / play / next, repeat, timeline, time, volume. Keys: `usePlayerShortcuts`. */
-export function PlayerBar({ player, shortcuts = true, queue, info, analysis }: PlayerBarProps) {
+export function PlayerBar({ player, shortcuts = true, queue, info, analysis, actions }: PlayerBarProps) {
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
   const { toggle } = player;
@@ -120,6 +123,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis }: P
           />
         </div>
       )}
+      {actions}
     </div>
   );
 }

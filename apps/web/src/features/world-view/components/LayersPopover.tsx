@@ -28,6 +28,8 @@ interface LayersPopoverProps {
   lyricsSearch?: LyricsSearch;
   /** Polled for the activity meters (about 10 times a second while the panel is open). */
   activity(): Activity | null;
+  /** Inside the player's World tab: always open, no toggle button, no floating glass. */
+  inline?: boolean;
 }
 
 const BUTTON =
@@ -49,25 +51,26 @@ function swatchOf(id: LayerId, palette: Palette): string {
 }
 
 /** "Layers" popover (I5): a toggle per stem, chords, lyrics, effects and staff, presets, and a meter per stem. */
-export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, lyricsSearch }: LayersPopoverProps) {
+export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, lyricsSearch, inline = false }: LayersPopoverProps) {
   const t = useT("world");
   const [open, setOpen] = useState(false);
   const [levels, setLevels] = useState<Activity | null>(null);
 
+  const shown = open || inline;
   useEffect(() => {
-    if (!open) return;
+    if (!shown) return;
     const every = prefersReducedMotion() ? METER_INTERVAL_REDUCED_MS : METER_INTERVAL_MS;
     const id = setInterval(() => setLevels(activity()), every);
     return () => clearInterval(id);
-  }, [open, activity]);
+  }, [shown, activity]);
 
   const preset = presetOf(hidden);
   return (
-    <div className="absolute bottom-28 left-[8.5rem] z-10 flex max-w-[calc(100%-9.5rem)] flex-col items-start gap-2">
-      {open && (
+    <div className={inline ? "flex flex-col gap-2" : "absolute bottom-28 left-[8.5rem] z-10 flex max-w-[calc(100%-9.5rem)] flex-col items-start gap-2"}>
+      {shown && (
         <section
           aria-label={t("layers.title")}
-          className={`max-h-[calc(100vh-21rem)] w-72 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
+          className={inline ? "space-y-3 text-sm" : `max-h-[calc(100vh-21rem)] w-72 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
@@ -138,9 +141,11 @@ export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, 
           </ul>
         </section>
       )}
+      {!inline && (
       <button aria-expanded={open} className={BUTTON} onClick={() => setOpen(!open)} type="button">
         {t("layers.title")}
       </button>
+      )}
     </div>
   );
 }

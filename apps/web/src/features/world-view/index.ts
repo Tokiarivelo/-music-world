@@ -11,3 +11,4 @@ export type { MiniatureItem } from "./components/MiniatureCarousel";
 export { WorldMiniature } from "./components/WorldMiniature";
 export { WorldPlanPicker } from "./components/WorldPlanPicker";
 export type { PickerWorld } from "./components/WorldPlanPicker";
+export { useDockedWorldTools, WorldToolsSlot } from './components/WorldToolsSlot';

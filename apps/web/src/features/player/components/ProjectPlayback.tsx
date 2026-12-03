@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { songCredits, usePlaylist } from "@/features/playlist";
 import { useT } from "@/i18n";
-import { SiteNav } from "@/features/navigation";
 import type { Analysis } from "@/templates/generated";
 import { extendWithGenericNotes } from "@/engine/generic-notes";
 import {
@@ -23,6 +22,9 @@ import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
+import { BackToLibrary } from "./BackToLibrary";
+import { useCinemaIdle } from "../hooks/use-cinema-idle";
+import { PanelToggle } from "./PanelToggle";
 import { PlayerDock } from "./PlayerDock";
 import { ShortcutSheet } from "./ShortcutSheet";
 import { useMediaSession } from "../hooks/use-media-session";
@@ -64,6 +66,8 @@ function ProjectWorld({
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const cinema = useCinemaIdle(player.playing && !panel && !picking);
   const controls = useWorldControls(player, credits.title, choice);
   const { clock } = player;
   const queue = useQueueNavigation({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
@@ -87,19 +91,20 @@ function ProjectWorld({
     [world, template, seed, clock],
   );
   return (
-    <div className="relative h-dvh w-full">
+    <div className="relative h-dvh w-full" data-cinema={cinema}>
       {choice.ready === false ? <div className="h-dvh w-full bg-[var(--mw-bg)]" aria-busy="true" /> : <WorldView controls={controls} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />}
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
-        <SiteNav template={template} onTemplates={() => setPicking(true)} />
+      <div data-cinema-fade>
+        <BackToLibrary />
       </div>
       <ShortcutSheet />
-      <PlayerDock player={player} analysis={analysis} templateName={template.name} onChangeWorld={() => setPicking(true)} />
+      <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-[var(--mw-surface)]/95 border-t border-[var(--mw-border)]">
+      <div data-cinema-fade className="absolute inset-x-0 bottom-0 z-10 bg-[var(--mw-surface)]/95 border-t border-[var(--mw-border)]">
         <PlayerBar
           player={player}
           queue={queue}
+          actions={<PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />}
           analysis={analysis}
           info={{ title: credits.title, subtitle: [credits.artist, t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) })].filter(Boolean).join(" · "), cover: storeTemplateId ? undefined : MEDIA_ARTWORK.src }}
         />

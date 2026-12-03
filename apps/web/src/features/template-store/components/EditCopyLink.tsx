@@ -10,12 +10,14 @@ import type { Template } from '@/templates/generated';
 interface EditCopyLinkProps {
   template: Template;
   className?: string;
+  /** Show the label next to the pencil (in a panel); icon only by default. */
+  showLabel?: boolean;
 }
 
 const EDITOR_ROUTE = '/editor';
 
 /** "Edit a copy": a built-in template opens by id; any other (store, AI-generated) is handed over in `sessionStorage`. */
-export function EditCopyLink({ template, className }: EditCopyLinkProps) {
+export function EditCopyLink({ template, className, showLabel = false }: EditCopyLinkProps) {
   const t = useT('editor');
   const builtin = BUILTIN_TEMPLATES.some((b) => b.id === template.id);
   const href = builtin ? `${EDITOR_ROUTE}?from=${encodeURIComponent(template.id)}` : `${EDITOR_ROUTE}?from=session`;
@@ -31,7 +33,7 @@ export function EditCopyLink({ template, className }: EditCopyLinkProps) {
       onClick={() => !builtin && stashTemplate(template, HANDOFF_KEY)}
     >
       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-      <span className="sr-only">{t('editCopy')}</span>
+      <span className={showLabel ? undefined : "sr-only"}>{t('editCopy')}</span>
     </Link>
   );
 }

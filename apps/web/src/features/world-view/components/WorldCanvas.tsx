@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
@@ -27,6 +28,7 @@ import { ColorsPopover } from "./ColorsPopover";
 import type { LyricsSearch } from "../lib/lyrics-search";
 import { LayersPopover } from "./LayersPopover";
 import { LyricsOverlay } from "./LyricsOverlay";
+import { useWorldToolsSlot } from "../store/world-tools-slot.store";
 import { NavigationControls } from "./NavigationControls";
 
 interface WorldCanvasProps {
@@ -123,8 +125,28 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
   );
   useNavigationShortcuts(commands, !immersive);
 
+  // The colour and layer panels go into the player's World tab when it is mounted, else they float over the world.
+  const slot = useWorldToolsSlot((s) => s.slot);
+  const docked = useWorldToolsSlot((s) => s.docked);
+  const tools = scene && (
+        <>
+          {paletteStore && (
+            <ColorsPopover inline={slot !== null} store={paletteStore} templatePalette={scene.template.palette} />
+          )}
+          <LayersPopover
+            inline={slot !== null}
+            activity={() => handle?.activity() ?? null}
+            hasLyrics={hasLyrics}
+            hidden={hiddenLayers}
+            lyricsSearch={lyricsSearch}
+            onChange={setHiddenLayers}
+            palette={scene.template.palette}
+          />
+        </>
+  );
+
   return (
-    <div className="fixed inset-0">
+    <div className="fixed inset-0" data-world-root>
       <div
         ref={containerRef}
         aria-label={t("canvasLabel")}
@@ -158,24 +180,11 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
       {commands && !immersive && (
         <NavigationControls commands={commands} handle={handle} state={navigation} />
       )}
-      {paletteStore && scene && !immersive && (
-        <ColorsPopover
-          store={paletteStore}
-          templatePalette={scene.template.palette}
-        />
-      )}
+      {scene && !immersive && (slot ? createPortal(tools, slot) : docked ? null : tools)}
       {scene && !immersive && controls && <EditToolbar api={noteEdits} />}
       {scene && !immersive && (
         <>
           <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />
-          <LayersPopover
-            activity={() => handle?.activity() ?? null}
-            hasLyrics={hasLyrics}
-            hidden={hiddenLayers}
-            lyricsSearch={lyricsSearch}
-            onChange={setHiddenLayers}
-            palette={scene.template.palette}
-          />
           {hasLyrics && (
             <LyricsOverlay hidden={hiddenLayers.has("lyrics")} lyrics={lyrics} now={() => scene.clock.now()} />
           )}

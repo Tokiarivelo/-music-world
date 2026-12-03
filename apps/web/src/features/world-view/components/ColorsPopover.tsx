@@ -11,6 +11,8 @@ interface ColorsPopoverProps {
   store: PaletteStore;
   /** The template's own colors: what a role shows when it has no override. */
   templatePalette: Palette;
+  /** Inside the player's World tab: always open, no toggle button, no floating glass. */
+  inline?: boolean;
 }
 
 const BUTTON =
@@ -19,7 +21,7 @@ const BUTTON =
   "disabled:opacity-40";
 
 /** "Colors" popover (I4 requirement 1): randomize, undo/redo, per-role lock and color, reset, shareable seed. */
-export function ColorsPopover({ store, templatePalette }: ColorsPopoverProps) {
+export function ColorsPopover({ store, templatePalette, inline = false }: ColorsPopoverProps) {
   const t = useT("world");
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -37,11 +39,11 @@ export function ColorsPopover({ store, templatePalette }: ColorsPopoverProps) {
   };
 
   return (
-    <div className="absolute bottom-28 left-4 z-10 flex max-w-[calc(100%-2rem)] flex-col items-start gap-2">
-      {open && (
+    <div className={inline ? "flex flex-col gap-2" : "absolute bottom-28 left-4 z-10 flex max-w-[calc(100%-2rem)] flex-col items-start gap-2"}>
+      {(open || inline) && (
         <section
           aria-label={t("colors.title")}
-          className={`max-h-[calc(100vh-17rem)] w-72 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
+          className={inline ? "space-y-3 text-sm" : `max-h-[calc(100vh-17rem)] w-72 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
@@ -107,6 +109,7 @@ export function ColorsPopover({ store, templatePalette }: ColorsPopoverProps) {
           </button>
         </section>
       )}
+      {!inline && (
       <button
         aria-expanded={open}
         className={BUTTON}
@@ -115,6 +118,7 @@ export function ColorsPopover({ store, templatePalette }: ColorsPopoverProps) {
       >
         {t("colors.open")}
       </button>
+      )}
     </div>
   );
 }

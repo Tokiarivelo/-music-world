@@ -62,5 +62,7 @@
   "keys.fullscreen": "Plein écran",
   "keys.explore": "Explorer le monde",
   "keys.walk": "Marcher dans le monde",
-  "keys.help": "Cette liste"
+  "keys.help": "Cette liste",
+  "backToLibrary": "Retour à la bibliothèque",
+  "library": "Bibliothèque"
 }

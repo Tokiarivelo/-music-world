@@ -114,7 +114,7 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
 - [x] (mini player: `MiniPlayer` in the shell) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
 - [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
-- [ ] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test.
+- [x] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test. (Play pages: `BackToLibrary`; Edit a copy in the World tab; Maps in the rail.)
 
 ### Phase U3: persistent player (P0)
 
@@ -138,8 +138,8 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U5: Now playing (P0 for the dock tabs, P1 for the rest)
 
-- [ ] Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
-- [x] (overlay on the right, not a resizable dock; the old popovers stay until the World tab hosts colours and layers) Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
+- [x] (`useCinemaIdle` + `data-cinema` CSS; checked in Chromium) Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
+- [x] (overlay on the right, opened from the transport dock; colours and layers render inside the World tab through `WorldToolsSlot`, floating only in the editor) Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
 - [ ] View mode as a segmented control (Explore / Walk / City) and one clear **Enter VR** button when WebXR is available, with a comfort hint.
 - [ ] Loading screen: staff drawing itself, not "Loading…".
 - [ ] First-visit shortcut hint, dismissible, remembered.
