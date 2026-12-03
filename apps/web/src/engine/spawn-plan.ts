@@ -94,6 +94,8 @@ export interface KindTrack {
   readonly kind: ShapeKind;
   readonly recordIndices: readonly number[];
   readonly landTimes: readonly number[];
+  /** Every record stands on its own spot of the city: slots are unique, so nothing is ever overwritten (and never dropped). */
+  readonly sited?: boolean;
 }
 
 /** One chord: its notes' structures are linked by a light arc (requirement 1.3). */
@@ -492,10 +494,10 @@ export function buildSpawnPlan(
   const ads = adMixOf(template);
   const plainKindOf = (note: NoteEvent, mapped: ShapeKind, index: number): ShapeKind =>
     cityMode ? adKind(ads, seed, note.id, plannedKind(template, seed, note.id, mapped, index)) : reefMode ? reefKind(template, seed, note.id, mapped, index) : mapped;
-  // A building is built once: a literal city has a fixed number of lots, so the notes beyond them become something else
+  // A building is built once: a town (a literal city or a village) has a fixed number of lots, so the notes beyond them become something else
   // instead of pulling a finished building down to build it again on the same lot.
   const overflow = new Set<number>();
-  if (cityMode && templateIsCity(template)) {
+  if (cityMode) {
     const city = planCity(template, seed);
     const lots = city ? townPool(city, 'building').length : 0;
     if (lots > 0) {
@@ -589,6 +591,7 @@ export function buildSpawnPlan(
     kind,
     recordIndices,
     landTimes: recordIndices.map((i) => records[i]!.landAt),
+    sited: recordIndices.every((i) => records[i]!.siteTo > records[i]!.siteFrom),
   }));
 
   const membersByChord = new Map<string, number[]>();

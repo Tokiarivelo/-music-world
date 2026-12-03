@@ -3,6 +3,7 @@
  * slot per `SpawnRecord.slot`. Each frame, live structures write their slot (scale.y = growth × height, color =
  * palette role or gradient × emissive); slots without a live structure collapse to zero scale (seek backwards).
  */
+import { townInstanceCap } from '../perf-tier';
 import {
   Color,
   Group,
@@ -305,7 +306,7 @@ export class StructureView implements WorldView {
   private capacityOf(kind: ShapeKind, records: number): number {
     const cls = this.city ? isCityKind(kind) : null;
     if (!this.city || cls === null) return Math.min(this.plan.budget, records);
-    return Math.max(1, townPool(this.city, cls).length);
+    return Math.max(1, Math.min(townInstanceCap(), townPool(this.city, cls).length));
   }
 
   /**
@@ -792,6 +793,7 @@ export class StructureView implements WorldView {
       if (!isRecordShown(this.plan, s.index, hidden)) continue;
       if (this.lotFences && s.growth > 0.5 && townClassOf(s.kind) === 'building') this.housed.add(s.slot); // a house stands on this lot: its plot gets its fence
       const own = this.plan.records[s.index];
+      if (s.bumpedAt !== undefined) this.touched.set(s.index, Math.max(s.bumpedAt, this.touched.get(s.index) ?? s.bumpedAt)); // the town is full: a new note lights an object instead of building
       if (own?.rainbow && !this.touched.has(s.index)) this.touched.set(s.index, own.landAt); // a rainbow note lights what it builds
       const mesh = this.meshFor(s.kind, s.slot, s.variant);
       if (!mesh) continue;

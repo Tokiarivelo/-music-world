@@ -121,8 +121,9 @@ describe('budget (req 1.5)', () => {
         const s = worldStateAt(plan, t);
         for (const track of plan.tracks) {
           const live = s.structures.filter((x) => x.kind === track.kind);
-          expect(live.length).toBeLessThanOrEqual(plan.budget);
           expect(new Set(live.map((x) => x.slot)).size).toBe(live.length);
+          if (track.sited) continue; // a town kind has one spot per object, not a budget
+          expect(live.length).toBeLessThanOrEqual(plan.budget);
           const landed = track.recordIndices.filter((i) => plan.records[i]!.landAt <= t);
           expect(live.map((x) => x.index)).toEqual(landed.slice(Math.max(0, landed.length - plan.budget)));
         }
