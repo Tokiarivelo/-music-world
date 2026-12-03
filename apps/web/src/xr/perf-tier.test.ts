@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOWN_CAP_HIGH, TOWN_CAP_LOW, townInstanceCap } from './perf-tier';
+import { isLowEndDevice, TOWN_CAP_HIGH, TOWN_CAP_LOW, townInstanceCap } from './perf-tier';
 
 describe('townInstanceCap', () => {
   it('caps a headset and a small machine', () => {
@@ -9,5 +9,12 @@ describe('townInstanceCap', () => {
   });
   it('lets a desktop draw more', () => {
     expect(townInstanceCap({ userAgent: 'Chrome', hardwareConcurrency: 12, deviceMemory: 8 })).toBe(TOWN_CAP_HIGH);
+  });
+});
+
+describe('isLowEndDevice', () => {
+  it('follows the town cap tier', () => {
+    expect(isLowEndDevice({ hardwareConcurrency: 2 })).toBe(true);
+    expect(isLowEndDevice({ hardwareConcurrency: 12, deviceMemory: 8 })).toBe(false);
   });
 });

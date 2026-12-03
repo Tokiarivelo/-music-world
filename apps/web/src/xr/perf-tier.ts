@@ -18,3 +18,8 @@ export function townInstanceCap(hints: DeviceHints = typeof navigator === 'undef
   const small = (hints.hardwareConcurrency ?? 8) <= 4 || (hints.deviceMemory ?? 8) <= 4;
   return headset || small ? TOWN_CAP_LOW : TOWN_CAP_HIGH;
 }
+
+/** True on a headset or a small machine (4 cores or fewer, 4 GB or less): the canvas then renders at a pixel ratio of 1. */
+export function isLowEndDevice(hints: DeviceHints = typeof navigator === 'undefined' ? {} : (navigator as DeviceHints)): boolean {
+  return townInstanceCap(hints) === TOWN_CAP_LOW;
+}

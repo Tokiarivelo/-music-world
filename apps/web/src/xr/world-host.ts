@@ -65,6 +65,7 @@ import type {
   WalkMapBase,
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
+import { isLowEndDevice } from "./perf-tier";
 import type { MusicScene, WorldClock } from "./systems/world-systems";
 import type { WorldControls } from "./systems/xr-systems";
 
@@ -407,9 +408,9 @@ const NON_IMMERSIVE = "non-immersive";
 export const MAX_PIXEL_RATIO = 2;
 
 /** Pixel ratio actually used for a device ratio. */
-export function cappedPixelRatio(devicePixelRatio: number): number {
+export function cappedPixelRatio(devicePixelRatio: number, lowEnd = isLowEndDevice()): number {
   return Math.min(
-    MAX_PIXEL_RATIO,
+    lowEnd ? 1 : MAX_PIXEL_RATIO,
     Math.max(1, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1),
   );
 }
