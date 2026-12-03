@@ -35,17 +35,17 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `clownfish.glb` | `recipe:clownfish` (ocean life, ocellaris clownfish, three white bands; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
 | `fish_school.glb` | `recipe:fish_school` (ocean life, school of small silver fish; `build_ocean.py`, helpers `ocean_helpers.py`) | 3600 |
 | `pufferfish.glb` | `recipe:pufferfish` (ocean life, spiny pufferfish, inflated body; `build_ocean.py`, helpers `ocean_helpers.py`) | 1600 |
-| `kelp.glb` | `recipe:kelp` (ocean life, polished templates) | see `build_ocean.py` |
-| `seagrass.glb` | `recipe:seagrass` (ocean life, polished templates) | see `build_ocean.py` |
+| `kelp.glb` | `recipe:kelp` (ocean life, giant kelp Macrocystis, stipes with pneumatocysts and lanceolate blades, haptera holdfast; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
+| `seagrass.glb` | `recipe:seagrass` (ocean life, eelgrass Zostera, strap leaves in sheathed shoots on a rooted rhizome; `build_ocean.py`, helpers `ocean_helpers.py`) | 1200 |
 | `staghorn_coral.glb` | `recipe:staghorn_coral` (ocean life, Acropora cervicornis, forking antler branches; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
-| `brain_coral.glb` | `recipe:brain_coral` (ocean life, polished templates) | see `build_ocean.py` |
-| `coral_fan.glb` | `recipe:coral_fan` (ocean life, polished templates) | see `build_ocean.py` |
-| `tube_sponge.glb` | `recipe:tube_sponge` (ocean life, polished templates) | see `build_ocean.py` |
-| `sea_anemone.glb` | `recipe:sea_anemone` (ocean life, polished templates) | see `build_ocean.py` |
-| `starfish.glb` | `recipe:starfish` (ocean life, polished templates) | see `build_ocean.py` |
-| `sea_urchin.glb` | `recipe:sea_urchin` (ocean life, polished templates) | see `build_ocean.py` |
-| `crab.glb` | `recipe:crab` (ocean life, polished templates) | see `build_ocean.py` |
-| `seashell.glb` | `recipe:seashell` (ocean life, polished templates) | see `build_ocean.py` |
+| `brain_coral.glb` | `recipe:brain_coral` (ocean life, grooved brain coral Diploria, dome with winding ridges and a dead skirt; `build_ocean.py`, helpers `ocean_helpers.py`) | 1300 |
+| `coral_fan.glb` | `recipe:coral_fan` (ocean life, gorgonian sea fan, flat forking branches fused into a lace; `build_ocean.py`, helpers `ocean_helpers.py`) | 1400 |
+| `tube_sponge.glb` | `recipe:tube_sponge` (ocean life, branching tube sponge, fused tubes with lipped dark oscula; `build_ocean.py`, helpers `ocean_helpers.py`) | 1000 |
+| `sea_anemone.glb` | `recipe:sea_anemone` (ocean life, bubble-tip anemone, column and oral disc with a crown of bulb-tipped tentacles; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
+| `starfish.glb` | `recipe:starfish` (ocean life, common starfish Asterias, curved arms with a spine row and an ambulacral groove; `build_ocean.py`, helpers `ocean_helpers.py`) | 1000 |
+| `sea_urchin.glb` | `recipe:sea_urchin` (ocean life, violet sea urchin, flattened test with ten spine bands; `build_ocean.py`, helpers `ocean_helpers.py`) | 1200 |
+| `crab.glb` | `recipe:crab` (ocean life, red rock crab Plagusia, toothed carapace, stalked eyes, jointed claws and legs; `build_ocean.py`, helpers `ocean_helpers.py`) | 1500 |
+| `seashell.glb` | `recipe:seashell` (ocean life, spiral whelk shell, ribbed whorls, shoulder knobs, flared pink aperture; `build_ocean.py`, helpers `ocean_helpers.py`) | 1100 |
 | `shipwreck.glb` | `recipe:shipwreck` (ocean life, wooden shipwreck, ribs, broken masts, silt mound; `build_ocean.py`, helpers `ocean_helpers.py`) | 3000 |
 | `castle.glb` | `recipe:castle` (fantasy, polished templates) | see `build_fantasy.py` |
 | `wizard_tower.glb` | `recipe:wizard_tower` (fantasy, polished templates) | see `build_fantasy.py` |

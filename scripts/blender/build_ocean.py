@@ -712,7 +712,7 @@ def kelp() -> bpy.types.Object:
     blade springing from a round gas bladder (pneumatocyst, about 2-3 cm, a pea on the stipe) and growing upward and
     outward, lanceolate, 30-50 cm long for 6-10 cm wide (about 6 : 1), wrinkled and twisted with a finely toothed
     margin; a narrow scimitar-shaped apical blade at the top of each stipe. Colour: golden olive-brown blades
-    (#9a8a34 to #c0ae4a, translucent and paler at the margins), darker brown-olive stipes (#6b5a26), olive-gold
+    (#a8963c to #d0bc56, translucent and paler at the margins), darker brown-olive stipes (#6b5a26), olive-gold
     bladders (#a89436), dark brown holdfast (#4e3d22)."""
     b = Builder()
     stipe_c, blade_c, edge_c, bladder_c, hold_c = lin("#6b5a26"), lin("#a8963c"), lin("#d0bc56"), lin("#a89436"), lin("#4e3d22")
@@ -756,8 +756,8 @@ def seagrass() -> bpy.types.Object:
 
     A creeping rhizome just under the sand with tufts of fine roots at the nodes; from each node a shoot: a short pale
     sheath holding 3 to 6 strap-like leaves, 0.3-1 m long for only 3-10 mm wide (100 : 1 and more), blunt rounded tips,
-    arching and leaning with the current, the outer leaves shorter. Colour: bright grass green (#4f8f3c) in the young
-    inner leaves, olive green (#6f8a3e) in the older outer ones, tips browning and yellowing (#a99a52), a pale
+    arching and leaning with the current, the outer leaves shorter. Colour: bright grass green (#58a044) in the young
+    inner leaves, olive green (#7a9444) in the older outer ones, tips browning and yellowing (#a99a52), a pale
     green-white sheath (#b8c48a) and a tan rhizome (#9a8058)."""
     b = Builder()
     young, old, tip_c, sheath, rhiz = lin("#58a044"), lin("#7a9444"), lin("#a99a52"), lin("#b8c48a"), lin("#9a8058")
@@ -893,7 +893,7 @@ def brain_coral() -> bpy.types.Object:
     outline, a thin vertical skirt at the foot where the living tissue stops; the whole surface is a maze of long
     meandering valleys (about 1/20 to 1/30 of the diameter apart) separated by rounded ridges, each ridge split along
     its crest by a fine groove, the meanders running roughly parallel, winding, breaking off and starting again.
-    Colour: living tissue tan to golden ochre on the ridges (#cdb57c), greenish olive-brown valleys (#6e6644), a paler
+    Colour: living tissue tan to golden ochre on the ridges (#d2bb84), greenish olive-brown valleys (#8a7f58), a paler
     cream crest line (#e6d8ae), a grey-brown dead skirt at the base (#8c8270).
     Built as a low dome (the valley floor) carrying the ridges as winding half-buried tubes: the meanders stay sharp
     with far fewer triangles than a displaced dense dome."""
@@ -906,7 +906,7 @@ def brain_coral() -> bpy.types.Object:
         th = (PI / 2) * i / 9
         prof.append((R * math.cos(th) ** 0.85, z0 + (H - z0) * math.sin(th) ** 1.1))
     prof.append((0.0, H))
-    lathe(b, prof, lambda p, n: tint(valley_c, p.x * 7, 0.08) if p.z > 0.06 else tint(skirt_c, p.y * 9, 0.08), seg=18, radial_fn=lambda a, z: lobe(a) * (1.0 if z > 0.02 else 0.97))
+    lathe(b, prof, lambda p, n: tint(valley_c, p.x * 7, 0.08) if p.z > 0.06 else tint(skirt_c, p.y * 9, 0.08), seg=16, radial_fn=lambda a, z: lobe(a) * (1.0 if z > 0.02 else 0.97))
 
     def dome_z(x: float, y: float) -> float | None:
         r = math.hypot(x, y) / (R * lobe(math.atan2(y, x)))
@@ -920,7 +920,7 @@ def brain_coral() -> bpy.types.Object:
 
     def flush(run: list[Vector]) -> None:
         if len(run) >= 2:
-            tube(b, run, [0.026] * len(run), ridge, seg=3)
+            tube(b, run, [0.034] * len(run), ridge, seg=3)
 
     for li in range(17):  # winding ridges, roughly parallel, broken here and there like a maze
         u0 = -0.465 + gap * li
@@ -934,14 +934,14 @@ def brain_coral() -> bpy.types.Object:
             k_ = math.sin(min(1.0, rho) * PI / 2) / max(rho, 1e-6) if rho < 1.0 else 2.0  # pattern radius = arc length
             x, y = pu * k_, pv * k_
             z = dome_z(x, y)
-            brk = noise.noise(Vector((li * 0.9, v * 4.0, 1.3))) > 0.5  # a break in the ridge
+            brk = noise.noise(Vector((li * 0.9, v * 4.0, 1.3))) > 0.6  # a break in the ridge
             if z is None or brk:
                 flush(run)
                 run = []
                 continue
             nrm = Vector((x, y, (z - 0.05) * 1.6)).normalized()
-            p = Vector((x, y, z)) + nrm * 0.012
-            if not run or (p - run[-1]).length >= 0.08 or si == steps:
+            p = Vector((x, y, z)) + nrm * 0.004
+            if not run or (p - run[-1]).length >= 0.085 or si == steps:
                 run.append(p)
         flush(run)
     print("brain_coral raw tris", est_tris(b))
@@ -954,8 +954,8 @@ def coral_fan() -> bpy.types.Object:
     A flat, upright fan about as wide as high (here 1.1 x 1.05), only a few centimetres thick, standing across the
     current on a short trunk from a disc holdfast; the trunk forks again and again into ever finer branches that
     spread like an open hand, and the fine outer branches fuse sideways into a lace-like mesh; the outline is a
-    rounded fan, a little ragged. Colour: orange-red (#c8462c) branches, a darker brick trunk (#8e3422), paler
-    salmon growing tips (#ee8a5c), pale polyp specks."""
+    rounded fan, a little ragged. Colour: orange-red (#d0542e) branches, a darker brick trunk (#963a24), paler
+    salmon growing tips (#f0905e), pale polyp specks."""
     b = Builder()
     trunk_c, branch_c, tip_c = lin("#963a24"), lin("#d0542e"), lin("#f0905e")
     ell(b, (0, 0, 0.015), (0.07, 0.05, 0.02), shade(trunk_c, 0.8), seg=7, rings=3)  # holdfast
@@ -1003,8 +1003,8 @@ def tube_sponge() -> bpy.types.Object:
 
     A cluster of six to eight upright, slightly curved tubes fused at a common base, each about 5 to 8 times as tall as
     wide, narrowing a little above the base and widening again to a thin-lipped round opening (osculum) with a deep,
-    dark central cavity; the outer wall is lumpy with small conules. Colour: dusty grey-mauve (#8e7a96) to olive-tan
-    (#7f7a52) walls, a paler lip (#b6a8b8), the cavity dark plum-brown (#2e2230)."""
+    dark central cavity; the outer wall is lumpy with small conules. Colour: dusty grey-mauve (#b09cb6) to olive-tan
+    (#a09a6a) walls, a paler lip (#b6a8b8), the cavity dark plum-brown (#2e2230)."""
     b = Builder()
     wall_a, wall_b, lip_c, hole_c = lin("#b09cb6"), lin("#a09a6a"), lin("#b6a8b8"), lin("#2e2230")
     ell(b, (0, 0, 0.04), (0.26, 0.22, 0.07), mix(wall_a, wall_b, 0.6), seg=10, rings=4, amp=0.15, seed=1.5)  # fused base
@@ -1038,7 +1038,7 @@ def sea_anemone() -> bpy.types.Object:
     """Bubble-tip anemone (Entacmaea quadricolor), from Commons photos (docs/reference/ocean/sea_anemone).
 
     A smooth, muscular column (about as tall as wide, here 0.3 x 0.36) on a wider pedal disc gripping the rock, a flat
-    oral disc on top with a slit mouth on a small cone, and a crown of 3 cycles of tentacles (about 40 here), the inner
+    oral disc on top with a slit mouth on a small cone, and a crown of 3 cycles of tentacles (32 here), the inner
     ones longer; each tentacle is a soft tube with the typical bulb swelling below a narrow, rounded tip, standing up
     and curling outward. Colour: column orange-brown (#9a5a3a) with faint vertical stripes, oral disc tan (#c49464),
     tentacles translucent tan-orange (#d4a064) with a pale ring at the bulb (#ecd3a8) and a rose-pink tip (#e0889a)."""
@@ -1256,11 +1256,11 @@ def seashell() -> bpy.types.Object:
     A conical shell lying on its side on the sand, about 1.8 times as long as wide (here about 0.5 x 0.45 x 0.4): a pointed
     spire of four to five whorls each about twice as large than the one before (log spiral), the big body whorl
     with rounded axial ribs crossed by fine spiral cords and a row of low knobs on the shoulder, and a large oval
-    aperture with a thickened, flared outer lip. Colour: cream (#ead6b4) with brown spiral bands and zig-zag flames
-    (#9a5a34, #c48a5a), a salmon-pink lip (#f0aa8a) and a deeper orange-pink glossy interior (#d9775e)."""
+    aperture with a thickened, flared outer lip. Colour: cream (#f0dfc0) with two brown spiral bands (#8a4a2a) and axial
+    flames (#b0703e), a salmon-pink lip (#f0aa8a) and a deeper orange-pink glossy interior (#d9775e)."""
     b = Builder()
     cream, band_c, flame_c, lip_c, inner_c = lin("#f0dfc0"), lin("#8a4a2a"), lin("#b0703e"), lin("#f0aa8a"), lin("#d9775e")
-    turns, n = 4.5, 52
+    turns, n = 4.5, 49
     k = math.log(2.0) / (2 * PI)  # growth per radian (about 2 x per whorl)
     th_end = 2 * PI * turns
     pts, radii, ths = [], [], []
