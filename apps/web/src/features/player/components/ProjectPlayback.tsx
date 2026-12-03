@@ -94,20 +94,18 @@ function ProjectWorld({
       <PlayerDock player={player} analysis={analysis} templateName={template.name} onChangeWorld={() => setPicking(true)} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
-        <PlayerBar player={player} queue={queue} />
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-[var(--mw-surface)]/95 border-t border-[var(--mw-border)]">
+        <PlayerBar
+          player={player}
+          queue={queue}
+          analysis={analysis}
+          info={{ title: credits.title, subtitle: [credits.artist, t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) })].filter(Boolean).join(" · "), cover: storeTemplateId ? undefined : MEDIA_ARTWORK.src }}
+        />
         {extended && (
           <p className="text-center text-xs opacity-80">
             {t("genericTail", { minutes: Math.round(analysis.durationSec / 60) })}
           </p>
         )}
-        <p className="pb-2 text-center text-xs opacity-60">
-          {t("demoStats", {
-            key: analysis.key,
-            bpm: Math.round(analysis.tempoBpm),
-            count: analysis.notes.length,
-          })}
-        </p>
       </div>
     </div>
   );

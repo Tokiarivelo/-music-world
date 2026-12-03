@@ -43,5 +43,8 @@
   "analysis.sections": "Sections",
   "volume": "Volume",
   "mini.label": "Now playing",
-  "mini.open": "Open the world of {title}"
+  "mini.open": "Open the world of {title}",
+  "dockLabel": "Player",
+  "seekValue": "{time} of {total}",
+  "songMeta": "{key} · {bpm} BPM"
 }

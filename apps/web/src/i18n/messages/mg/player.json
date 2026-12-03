@@ -43,5 +43,8 @@
   "analysis.sections": "Ampahany",
   "volume": "Feo",
   "mini.label": "Mitory izao",
-  "mini.open": "Sokafy ny tontolon'i {title}"
+  "mini.open": "Sokafy ny tontolon'i {title}",
+  "dockLabel": "Mpamaky",
+  "seekValue": "{time} amin'ny {total}",
+  "songMeta": "{key} · {bpm} BPM"
 }

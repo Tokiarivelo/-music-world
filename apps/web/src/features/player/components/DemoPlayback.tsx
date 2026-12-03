@@ -84,16 +84,14 @@ export function DemoPlayback({
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">
-        <PlayerBar player={player} queue={queue} />
-        <p className="pb-2 text-center text-xs opacity-60">
-          {t("demoNote", { title: DEMO_SONG.title })} ·{" "}
-          {t("demoStats", {
-            key: analysis.key,
-            bpm: Math.round(analysis.tempoBpm),
-            count: analysis.notes.length,
-          })}
-        </p>
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-[var(--mw-surface)]/95 border-t border-[var(--mw-border)]">
+        <PlayerBar
+          player={player}
+          queue={queue}
+          analysis={analysis}
+          info={{ title: DEMO_SONG.title, subtitle: t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) }), cover: MEDIA_ARTWORK.src }}
+        />
+        <p className="pb-2 text-center text-xs text-[var(--mw-text-muted)]">{t("demoNote", { title: DEMO_SONG.title })}</p>
       </div>
     </div>
   );
