@@ -10,7 +10,8 @@ fileMatchPattern: "apps/web/src/**"
 ```text
 apps/web/src/
 ├── app/                      # routes only — thin pages that compose feature components
-├── features/<feature>/       # upload | player | world-view | director | template-store | template-editor | auth
+├── components/ui/            # design-system primitives shared by every feature (Button, IconButton, Segmented, Icon…)
+├── features/<feature>/       # upload | player | world-view | director | template-store | template-editor | auth | theme
 │   ├── components/           # one component per file, no inline sub-components
 │   ├── hooks/                # one hook per file
 │   ├── store/                # Zustand store owned by this feature (only if needed)
@@ -27,6 +28,8 @@ apps/web/src/
 ## Rules
 
 - **Thin pages**: `app/**/page.tsx` composes feature components; no fetching, hooks or logic there.
+- **`components/ui/` is the only shared component folder**: pure presentational primitives (no fetching, no feature imports,
+  tokens only). Import them from `@/components/ui`.
 - **Barrel imports only** across features: `import { PlayerBar } from '@/features/player'`, never a deep path into
   another feature.
 - **No global `hooks/` or `store/`**. A store is shared only when two features really need it (then it lives in the

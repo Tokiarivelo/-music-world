@@ -1,17 +1,114 @@
 @import 'tailwindcss';
 
-/* Palette tokens of the default template (see PROJECT.md §2). */
-:root {
+/* Design system v2 tokens (skill `design-system`). The default theme is `neon`; `kiro` and `studio` override the same
+   names. `data-theme` can sit on <html> (the user's theme) or on any element (theme swatches, previews). Components only
+   use these variables, never hex values. */
+:root,
+[data-theme='neon'] {
   --mw-bg: #07051a;
+  --mw-surface: #0f0c26;
+  --mw-surface-2: #17133a;
+  --mw-border: #2a2552;
+  --mw-border-strong: #433b80;
+  --mw-text: #e8ecff;
+  --mw-text-muted: #a7acd6;
   --mw-primary: #b04cff;
+  --mw-primary-hover: #c274ff;
+  --mw-on-primary: #0a0620;
   --mw-accent: #ff4fd8;
   --mw-secondary: #22d3ee;
+  --mw-danger: #ff5c7a;
+  --mw-focus: #ff4fd8;
+  --mw-ghost: #22d3ee;
+}
+
+/* Amazon Kiro look: values from kiro.dev's published CSS. */
+[data-theme='kiro'] {
+  --mw-bg: #19161d;
+  --mw-surface: #211d25;
+  --mw-surface-2: #28242e;
+  --mw-border: #352f3d;
+  --mw-border-strong: #4a464f;
+  --mw-text: #f2f1f4;
+  --mw-text-muted: #a39fab;
+  --mw-primary: #8e48ff;
+  --mw-primary-hover: #9f63ff;
+  --mw-on-primary: #ffffff;
+  --mw-accent: #b58aff;
+  --mw-secondary: #6f9ae0;
+  --mw-danger: #f94359;
+  --mw-focus: #9e61ff;
+  --mw-ghost: #ffffff;
+}
+
+/* DaVinci Resolve look: neutral greys sampled from a Resolve 17 screenshot. */
+[data-theme='studio'] {
+  --mw-bg: #17181a;
+  --mw-surface: #28282e;
+  --mw-surface-2: #323239;
+  --mw-border: #1d1d21;
+  --mw-border-strong: #45454d;
+  --mw-text: #e6e6ea;
+  --mw-text-muted: #a0a0a8;
+  --mw-primary: #e64b3d;
+  --mw-primary-hover: #ef6a5d;
+  --mw-on-primary: #ffffff;
+  --mw-accent: #f0a030;
+  --mw-secondary: #5aa0e0;
+  --mw-danger: #ff5a4d;
+  --mw-focus: #5aa0e0;
+  --mw-ghost: #e6e6ea;
+}
+
+/* Shape, motion and layering tokens shared by every theme. */
+:root {
+  --mw-r-sm: 6px;
+  --mw-r-md: 10px;
+  --mw-r-lg: 16px;
+  --mw-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --mw-shadow-2: 0 8px 24px rgb(0 0 0 / 0.45);
+  --mw-dur-fast: 120ms;
+  --mw-dur: 200ms;
+  --mw-dur-slow: 400ms;
+  --mw-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mw-z-dock: 20;
+  --mw-z-drawer: 30;
+  --mw-z-menu: 40;
+  --mw-z-dialog: 50;
+  --mw-z-toast: 60;
 }
 
 html,
 body {
   background: var(--mw-bg);
-  color: #e8ecff;
+  color: var(--mw-text);
+}
+
+/* Reduced motion: no animation or transition anywhere (the ghost keeps a static pose). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mw-skeleton-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  .mw-skeleton {
+    animation: mw-skeleton-pulse 1.4s ease-in-out infinite;
+  }
 }
 
 /* macOS / iOS scrollbars: thin, rounded, transparent at rest; `mw-scrolling` (lib/scrollbar-autohide.ts) shows them while
