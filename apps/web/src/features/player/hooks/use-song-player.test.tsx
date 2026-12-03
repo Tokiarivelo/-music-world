@@ -90,3 +90,39 @@ describe("useSongPlayer (task 5, requirement 5.2)", () => {
     expect(hook.result.current.run).toBe(2);
   });
 });
+
+describe("useSongPlayer song change and volume (ui-redesign U3)", () => {
+  it("swaps the song in the same audio context, keeps the clock, resets the run and keeps the volume", async () => {
+    const ctx = new FakePlayerContext();
+    let created = 0;
+    const hook = renderHook(
+      ({ key, duration }: { key: string; duration: number }) =>
+        useSongPlayer({
+          createContext: () => {
+            created++;
+            return ctx;
+          },
+          loadBuffer: async () => ({ duration }),
+          sourceKey: key,
+        }),
+      { initialProps: { key: "a", duration: 24 } },
+    );
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    const clock = hook.result.current.clock;
+    act(() => hook.result.current.setVolume?.(0.5));
+    act(() => hook.result.current.toggle());
+    expect(hook.result.current.run).toBe(1);
+    const firstSource = ctx.sources.at(-1)!;
+
+    hook.rerender({ key: "b", duration: 40 });
+    expect(firstSource.stopped).toBe(true);
+    await waitFor(() => expect(hook.result.current.duration).toBe(40));
+    expect(hook.result.current.run).toBe(0);
+    expect(hook.result.current.playing).toBe(false);
+    expect(hook.result.current.clock).toBe(clock);
+    expect(clock.now()).toBe(0);
+    expect(hook.result.current.volume).toBe(0.5);
+    expect(created).toBe(1);
+    expect(ctx.closed).toBe(false);
+  });
+});

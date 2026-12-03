@@ -112,34 +112,34 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 - [x] (top bar, left rail, content; the right dock and transport slots come with U3/U5; full-screen routes `play`, `editor`, `maps` live in the `(bare)` group) `features/shell`: `AppShell` (top bar, left rail, content, right dock slot, transport slot) in `app/layout.tsx`; pages stay thin.
 - [x] Left rail with Library / Store / Create (+ Studio for moderators), active state, keyboard nav, tooltips when collapsed.
 - [x] (search deferred to U7: the store has no search yet) Top bar: logo, search (filters the library, jumps to the store), "Add song", language, theme, account.
-- [x] (mini player waits for U3) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
+- [x] (mini player: `MiniPlayer` in the shell) Bottom tab bar on phones (375 px), rail collapsed at 768 px.
 - [ ] Resizable and collapsible right dock; sizes persisted per workspace (P1).
 - [ ] Replace `SiteNav` (☰ pill) by the shell navigation; delete it and its test.
 
 ### Phase U3: persistent player (P0)
 
-- [ ] `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
+- [x] (`PlayerProvider` + `usePlayerSource`; seen in Chromium: play the demo, go to the library, the song goes on in the mini player) `features/player`: `PlayerProvider` mounted in the root layout; owns the `<audio>` element and the audio clock, survives route changes (music keeps playing).
 - [x] (`features/queue`, persisted as `mw.queue.v1`; no queue UI yet, that is the Up next tab of U5) Queue model (Zustand): current, up next, history, shuffle, repeat (off / all / one), "play next", persisted in the browser playlist store.
 - [ ] (previous / next and auto-advance are in `PlayerBar` through `useQueueNavigation`; the full dock with cover, volume, repeat, shuffle remains) `TransportDock` (bottom): cover (world thumbnail), title + key + BPM, prev / play / next, timeline, time, volume, repeat, shuffle, view mode, VR, fullscreen.
 - [ ] **Timeline** (Resolve ruler idea): thin progress line, section bands (verse, chorus…), energy lane, chord ticks on hover, seek preview tooltip, keyboard seek ±5 s, A-B loop (P2).
 - [x] Media Session API (Web Audio song: shown by browsers while sound plays; check on a phone): title, artwork, play / pause / seek / next from the OS and headphones.
-- [ ] One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
-- [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; open: ↑/↓ volume needs a master gain, `L`/`Q` need the U5 tabs, `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
+- [x] (one context at a time: only the play page mounts the world, and it is disposed on leave; reparenting is needed only for a 3D mini preview in the dock, not built, the mini player shows text) One WebGL canvas only: the world host is reparented between the Player stage and the mini preview in the dock (never two contexts). The audio clock stays the only time source; no `setInterval`.
+- [ ] (done: Space, ←/→ (Shift ±15 s), `M`, `F`, Shift+`N` / Shift+`P` because `N` is the explore view; ↑/↓ volume, `L` lyrics and Shift+`Q` queue done too; open: `?` help sheet) Global shortcuts (Space, ←/→, ↑/↓ volume, `N`/`P`, `M` mute, `F` fullscreen, `L` lyrics, `Q` queue, `?` help); help sheet.
 
 ### Phase U4: Library, the new home (P0)
 
 - [x] `/` = Library (C1: hero row, songs follow in the next tasks). Hero row: **Play the demo** (primary, pinned first item with its world thumbnail) and **Play a song** (opens file picker / drawer); never a bare "demo" page again.
 - [x] (list/grid, play overlay, change world, remove, play next done) Your songs from `usePlaylist`: list (foobar-style columns: cover, title, key, BPM, duration, world, plays) and grid toggle; hover shows a play button over the cover; row menu (play next, change world, remove).
-- [x] (Continue listening and featured worlds done; "Recently added" is the songs list itself, sorted by last play; "Analysing now" waits for U6, no progress data on the library yet) Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
+- [x] (all done; "Recently added" is the songs list itself, sorted by last play; "Analysing now" reads the upload of the drawer) Sections: Continue listening, Recently added, Analysing now (live progress row), then the store's featured worlds.
 - [x] Empty state with the ghost: "Drop a song here to build its world", demo button.
-- [ ] Drag and drop anywhere on the page opens the Add song drawer. Deferred to U6: without the drawer a dropped file cannot be handed to `/upload`.
+- [x] Drag and drop anywhere on the library page opens the Add song drawer with the file (U6).
 - [x] `/playlist` redirects to `/`; `PlaylistPage` removed after its tests move.
 - [x] Loading skeletons (songs, featured), 375 / 768 / 1280 px × 3 themes checked with `ui-check.mjs`, no horizontal scroll. No error row: songs are local, and the featured row hides itself when the store is unreachable.
 
 ### Phase U5: Now playing (P0 for the dock tabs, P1 for the rest)
 
 - [ ] Stage fills the centre; controls fade after 3 s without pointer or touch (cinema mode), return on move; `F` toggles real fullscreen.
-- [ ] Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
+- [x] (overlay on the right, not a resizable dock; the old popovers stay until the World tab hosts colours and layers) Right dock tabs: **Up next** (queue), **Lyrics** (synced, current line highlighted), **World** (template, plan, colours, layers: replaces `ColorsPopover`, `LayersPopover`, `TemplatePickerDialog`), **Analysis** (key, tempo, sections, chords).
 - [ ] View mode as a segmented control (Explore / Walk / City) and one clear **Enter VR** button when WebXR is available, with a comfort hint.
 - [ ] Loading screen: staff drawing itself, not "Loading…".
 - [ ] First-visit shortcut hint, dismissible, remembered.
@@ -147,11 +147,11 @@ Tick each box in the commit that does it. One phase = one branch `phase-U<n>-<sl
 
 ### Phase U6: Add song flow (P1)
 
-- [ ] Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
-- [ ] Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
+- [x] (`AddSongDrawer` in the shell, `Drawer` primitive; duration is not shown, the browser does not give it before decoding) Drawer over the library: drop zone with file card (name, size, duration), format and 25 MB check before upload, optional lyrics `.lrc` in a collapsible block.
+- [x] (`AnalysingRow`; no live note preview) Analysis progress as a library row with stage names in plain words, live note preview, "you can leave this page", retry and demo fallback on failure.
 - [ ] Step 2 world choice inside the drawer (carousel + plan picker); sticky "Create the world" button on phones.
-- [ ] `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
-- [ ] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
+- [x] (`/upload` shows the same `UploadPanel`; `/choose/<id>` stays a page) `/upload` and `/choose/[projectId]` keep working as deep links to the drawer.
+- [x] Royalty and data notes kept (`UPLOAD_TEXT.dataNote`), shown in an ⓘ disclosure that stays reachable.
 
 ### Phase U7: Store (P1)
 

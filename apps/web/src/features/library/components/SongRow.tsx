@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Icon, IconButton } from '@/components/ui';
-import { playPath, type PlaylistEntry } from '@/features/playlist';
+import { playPath, songCredits, type PlaylistEntry } from '@/features/playlist';
 import { useQueue } from '@/features/queue';
 import { useT } from '@/i18n';
 import { formatDuration } from '../lib/format';
@@ -14,6 +14,7 @@ const PLAY_OVERLAY =
 /** A song as a 56 px list row: cover with a play overlay, title, key, BPM and duration (mono), actions. */
 export function SongRow({ entry, onRemove }: { entry: PlaylistEntry; onRemove: (id: string) => void }) {
   const t = useT('library');
+  const credits = songCredits(entry.title);
   const href = playPath(entry);
   const playNext = useQueue((q) => q.playNext);
   return (
@@ -25,10 +26,10 @@ export function SongRow({ entry, onRemove }: { entry: PlaylistEntry; onRemove: (
         </span>
       </Link>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium" title={entry.title}>
-          {entry.title}
+        <p className="truncate text-sm font-medium" title={credits.title}>
+          {credits.title}
         </p>
-        <p className="truncate text-xs text-[var(--mw-text-muted)]">{t('song.plays', { count: entry.plays })}</p>
+        <p className="truncate text-xs text-[var(--mw-text-muted)]">{[credits.artist, t('song.plays', { count: entry.plays })].filter(Boolean).join(' · ')}</p>
       </div>
       <span className="hidden w-16 truncate text-xs text-[var(--mw-text-muted)] sm:block">{entry.key ?? ''}</span>
       <span className="hidden w-16 font-mono text-xs tabular-nums text-[var(--mw-text-muted)] sm:block">{entry.tempoBpm ? `${Math.round(entry.tempoBpm)} BPM` : ''}</span>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Icon, IconButton } from "@/components/ui";
+import { Icon, IconButton, Slider } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { SongPlayer } from "../hooks/use-song-player";
 import { usePlaybackTime } from "../hooks/use-playback-time";
+import { useEndOfRun } from "../hooks/use-end-of-run";
 import { usePlayerShortcuts } from "../hooks/use-player-shortcuts";
 
 function formatTime(sec: number): string {
@@ -25,15 +25,7 @@ export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
   const { toggle } = player;
-  const endedRun = useRef(0);
-  const onEnded = queue?.onEnded;
-  useEffect(() => {
-    if (!onEnded || player.run === 0 || player.duration <= 0 || endedRun.current === player.run) return;
-    if (time >= player.duration - 0.05) {
-      endedRun.current = player.run;
-      onEnded();
-    }
-  }, [time, player.run, player.duration, onEnded]);
+  useEndOfRun(player, time, queue?.onEnded);
 
   usePlayerShortcuts(player, shortcuts, queue);
 
@@ -70,6 +62,21 @@ export function PlayerBar({ player, shortcuts = true, queue }: PlayerBarProps) {
         type="range"
         value={Math.min(time, player.duration)}
       />
+      {player.setVolume && (
+        <div className="hidden items-center gap-1 sm:flex">
+          <Icon name="volume" size={18} />
+          <Slider
+            label={t("volume")}
+            min={0}
+            max={1}
+            step={0.05}
+            value={player.volume ?? 1}
+            valueText={`${Math.round((player.volume ?? 1) * 100)} %`}
+            onChange={player.setVolume}
+            className="w-20"
+          />
+        </div>
+      )}
       <span className="w-24 text-right text-sm tabular-nums">
         {formatTime(time)} / {formatTime(player.duration)}
       </span>

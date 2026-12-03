@@ -21,5 +21,9 @@
   "featured.all": "Voir tous les mondes",
   "empty": "Dépose un morceau ici pour construire son monde, ou commence par la démo.",
   "empty.action": "Ajouter un morceau",
-  "song.playNext": "Lire {title} ensuite"
+  "song.playNext": "Lire {title} ensuite",
+  "analysing.title": "En cours d'analyse",
+  "analysing.open": "Détails",
+  "analysing.retry": "Réessayer",
+  "drop.hint": "Dépose le morceau pour construire son monde"
 }

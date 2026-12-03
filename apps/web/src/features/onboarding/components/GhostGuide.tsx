@@ -5,10 +5,13 @@ interface GhostGuideProps {
   /** Translated message shown next to the ghost. */
   message: string;
   /** Optional next-step link so empty states and hints always offer an action. */
-  action?: { label: string; href: string };
+  action?: { label: string; href: string } | { label: string; onClick(): void };
   /** Visual tone: 'alert' announces errors with role="alert". */
   variant?: 'hint' | 'empty' | 'alert';
 }
+
+const ACTION_CLASS =
+  'shrink-0 rounded-full border border-[var(--mw-border-strong)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mw-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]';
 
 /** Small mischievous ghost guide for upload hints, empty states, and playful errors. */
 export function GhostGuide({ message, action, variant = 'hint' }: GhostGuideProps) {
@@ -24,13 +27,15 @@ export function GhostGuide({ message, action, variant = 'hint' }: GhostGuideProp
     >
       <Ghost mood={isAlert ? 'scared' : 'idle'} size={40} />
       <p className="min-w-0 flex-1">{message}</p>
-      {action && (
-        <Link
-          href={action.href}
-          className="shrink-0 rounded-full border border-[var(--mw-border-strong)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mw-surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mw-focus)]"
-        >
+      {action && 'href' in action && (
+        <Link href={action.href} className={ACTION_CLASS}>
           {action.label}
         </Link>
+      )}
+      {action && 'onClick' in action && (
+        <button type="button" onClick={action.onClick} className={ACTION_CLASS}>
+          {action.label}
+        </button>
       )}
     </div>
   );

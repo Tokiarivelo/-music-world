@@ -50,5 +50,11 @@
   "choose.songs": "My songs",
   "choose.songsHint": "Pick an analysed song to build the world with.",
   "choose.current": "Current song",
-  "choose.by": "by {author}"
+  "choose.by": "by {author}",
+  "drawerTitle": "Add a song",
+  "drawerClose": "Close",
+  "fileCard": "{name} · {size} MB",
+  "notesSummary": "Rights and data",
+  "canLeave": "You can close this panel or browse: the analysis goes on and shows in your library.",
+  "tryDemo": "Play the demo instead"
 }

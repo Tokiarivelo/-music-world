@@ -17,12 +17,14 @@ import { GuidedTour } from "@/features/onboarding";
 import { DEMO_SEED } from "../consts/player.consts";
 import { DEMO_SONG } from "../demo/demo-song";
 import { usePlaySeed } from "../hooks/use-play-seed";
-import { useSongPlayer, type SongPlayerDeps } from "../hooks/use-song-player";
+import type { SongPlayerDeps } from "../hooks/use-song-player";
+import { usePlayerSource } from "./PlayerProvider";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { synthesizeSong } from "../lib/synth-song";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
+import { PlayerDock } from "./PlayerDock";
 import { useMediaSession } from "../hooks/use-media-session";
 import { useQueueNavigation } from "../hooks/use-queue-navigation";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
@@ -51,7 +53,7 @@ export function DemoPlayback({
 }) {
   const t = useT("player");
   const common = useT("common");
-  const player = useSongPlayer(DEMO_DEPS);
+  const player = usePlayerSource({ id: "demo", title: DEMO_SONG.title, templateRef: storeTemplateId, planRef: planId, loadBuffer: DEMO_DEPS.loadBuffer });
   const director = useDirector(DEMO_SOURCE);
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
@@ -78,6 +80,7 @@ export function DemoPlayback({
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
         <SiteNav template={template} onTemplates={() => setPicking(true)} />
       </div>
+      <PlayerDock player={player} analysis={analysis} templateName={template.name} onChangeWorld={() => setPicking(true)} />
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}

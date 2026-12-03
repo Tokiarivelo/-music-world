@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { usePlaylist } from "@/features/playlist";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { songCredits, usePlaylist } from "@/features/playlist";
 import { useT } from "@/i18n";
 import { SiteNav } from "@/features/navigation";
 import type { Analysis } from "@/templates/generated";
@@ -17,12 +17,13 @@ import { loadProjectAudio, projectEditsRemote } from "../api/project.api";
 import { useLyricsSearch } from "../hooks/use-lyrics-search";
 import { useProjectAnalysis } from "../hooks/use-project-analysis";
 import { usePlaySeed } from "../hooks/use-play-seed";
-import { useSongPlayer } from "../hooks/use-song-player";
+import { usePlayerSource } from "./PlayerProvider";
 import { useAiTemplateChoice } from "../hooks/use-ai-template-choice";
 import { useWorldControls } from "../hooks/use-world-controls";
 import { seedFromHash } from "../lib/seed";
 import { MEDIA_ARTWORK } from "../consts/player.consts";
 import { PlayerBar } from "./PlayerBar";
+import { PlayerDock } from "./PlayerDock";
 import { useMediaSession } from "../hooks/use-media-session";
 import { useQueueNavigation } from "../hooks/use-queue-navigation";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
@@ -44,14 +45,12 @@ function ProjectWorld({
 }: ProjectWorldProps) {
   const t = useT("player");
   const common = useT("common");
-  const deps = useMemo(
-    () => ({
-      createContext: () => new AudioContext(),
-      loadBuffer: () => loadProjectAudio(projectId),
-    }),
-    [projectId],
-  );
-  const player = useSongPlayer(deps);
+  const loadBuffer = useCallback(() => loadProjectAudio(projectId), [projectId]);
+  // The uploaded file name (kept in the playlist) is the song's name; the generic title only until it is known.
+  const { ready: playlistReady, played, entries } = usePlaylist();
+  const songName = entries.find((e) => e.id === projectId)?.title ?? t("projectTitle");
+  const credits = songCredits(songName);
+  const player = usePlayerSource({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: planId, loadBuffer });
   // The lyrics search updates the analysis of this page (the stored one is updated by the job).
   const [found, setFound] = useState<Analysis | null>(null);
   const analysis = found ?? initial;
@@ -64,13 +63,12 @@ function ProjectWorld({
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
-  const controls = useWorldControls(player, t("projectTitle"), choice);
+  const controls = useWorldControls(player, credits.title, choice);
   const { clock } = player;
-  const queue = useQueueNavigation({ id: projectId, title: t("projectTitle"), templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
-  useMediaSession(player, { title: t("projectTitle"), artist: common("appName"), artwork: MEDIA_ARTWORK }, queue);
+  const queue = useQueueNavigation({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: choice.plan }, player.restart);
+  useMediaSession(player, { title: credits.title, artist: credits.artist ?? common("appName"), artwork: MEDIA_ARTWORK }, queue);
   const template = useDirectedLayout(source, choice.template);
   // Every start of the song goes into this user's list of played songs (kept in this browser only).
-  const { ready: playlistReady, played } = usePlaylist();
   const { durationSec, key: songKey, tempoBpm } = analysis;
   useEffect(() => {
     if (player.run > 0 && playlistReady) played(projectId, t("projectTitle"), { durationSec, key: songKey, tempoBpm, templateRef: storeTemplateId, planRef: choice.plan });
@@ -93,6 +91,7 @@ function ProjectWorld({
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-11rem)] sm:max-w-none">
         <SiteNav template={template} onTemplates={() => setPicking(true)} />
       </div>
+      <PlayerDock player={player} analysis={analysis} templateName={template.name} onChangeWorld={() => setPicking(true)} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--mw-bg)] to-transparent pt-6">

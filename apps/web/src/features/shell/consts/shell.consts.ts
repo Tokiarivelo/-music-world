@@ -16,5 +16,3 @@ export const SHELL_ITEMS: readonly ShellItem[] = [
   { href: '/editor', key: 'create', icon: 'create' },
   { href: '/moderation', key: 'studio', icon: 'studio', staff: true },
 ];
-
-export const UPLOAD_ROUTE = '/upload';

@@ -21,5 +21,9 @@
   "featured.all": "See all worlds",
   "empty": "Drop a song here to build its world, or start with the demo.",
   "empty.action": "Add a song",
-  "song.playNext": "Play {title} next"
+  "song.playNext": "Play {title} next",
+  "analysing.title": "Analysing now",
+  "analysing.open": "Details",
+  "analysing.retry": "Try again",
+  "drop.hint": "Drop the song to build its world"
 }

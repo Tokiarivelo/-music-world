@@ -50,5 +50,11 @@
   "choose.songs": "Ny hirako",
   "choose.songsHint": "Fidio ny hira efa voadihady hananganana ny tontolo.",
   "choose.current": "Hira ankehitriny",
-  "choose.by": "nataon’i {author}"
+  "choose.by": "nataon’i {author}",
+  "drawerTitle": "Ampio hira",
+  "drawerClose": "Akatony",
+  "fileCard": "{name} · {size} Mo",
+  "notesSummary": "Zo sy angona",
+  "canLeave": "Azonao akatona ity tabilao ity na mitety: mitohy ny famakafakana ary miseho ao amin'ny tahiry.",
+  "tryDemo": "Alefaso ny demo"
 }
