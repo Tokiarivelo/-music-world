@@ -14,6 +14,7 @@ import {
   PlaneGeometry,
   Euler,
   Float32BufferAttribute,
+  type BufferGeometry,
   Quaternion,
   Vector3,
   type DataTexture,
@@ -50,7 +51,7 @@ import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
-import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -438,8 +439,7 @@ export class StructureView implements WorldView {
       const variant = Number(index);
       const mesh = variant === 0 ? base : others[variant - 1];
       if (!mesh) continue;
-      void loadModelFile(file).then((raw) => {
-        if (!raw || this.disposed) return;
+      const apply = (raw: BufferGeometry): void => {
         const fitted = fitBuildingModel(raw);
         const old = mesh.geometry;
         for (const name of Object.keys(old.attributes)) {
@@ -456,7 +456,22 @@ export class StructureView implements WorldView {
         else this.authoredMaterial ??= authoredBuildingMaterial();
         mesh.material = curved ? this.authoredCurvedMaterial! : this.authoredMaterial!; // its own material: the model's colours, a fixed sun and a fine window grid
         this.authoredVariants.set(variant, file);
-        this.lastT = Number.NaN;
+    this.lastT = Number.NaN;
+        mesh.visible = true;
+      };
+      // Built again (a colour change): the file is already here, so the authored tower is in place at once and the
+      // procedural one never shows. Otherwise it stays hidden until the file has loaded (or failed).
+      const ready = peekModelFile(file);
+      if (ready) {
+        apply(ready);
+        continue;
+      }
+      const wasVisible = mesh.visible;
+      if (ready === undefined) mesh.visible = false;
+      void loadModelFile(file).then((raw) => {
+        if (this.disposed) return;
+        if (raw) apply(raw);
+        else mesh.visible = wasVisible;
       });
     }
   }

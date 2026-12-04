@@ -334,6 +334,13 @@ export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {
 }
 
 const cache = new Map<string, Promise<BufferGeometry | null>>();
+/** Files whose load has finished, so a view that is built again (a colour change) can use them in the same frame. */
+const settled = new Map<string, BufferGeometry | null>();
+
+/** The geometry of a file already loaded by `loadModelFile` (`null`: it could not load); `undefined` while it is not known yet. */
+export function peekModelFile(file: string): BufferGeometry | null | undefined {
+  return settled.get(file);
+}
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
 export function loadModelGeometry(kind: string, base = '/models'): Promise<BufferGeometry | null> {
@@ -351,7 +358,11 @@ export function loadModelFile(file: string, base = '/models'): Promise<BufferGeo
         if (!model) return null;
         return mergeGeometries(model.parts.map((p) => p.geometry));
       })
-      .catch(() => null);
+      .catch(() => null)
+      .then((geometry) => {
+        settled.set(file, geometry);
+        return geometry;
+      });
     cache.set(file, promise);
   }
   return promise;
