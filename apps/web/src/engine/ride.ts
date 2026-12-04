@@ -8,7 +8,7 @@ import type { StreetTraffic } from './traffic';
 import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, trainAt } from './transit';
 
 /** The eye above the rails, in transit units (the window band of the car). */
-export const RIDE_EYE = 0.085;
+export const RIDE_EYE = 0.062;
 /** How far forward of the middle of the front car the passenger sits (share of a car length). */
 const SEAT_FORWARD = 0.3;
 /** Where the passenger's eye hangs below the rope (transit units): the middle of the cabin. */

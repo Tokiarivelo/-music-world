@@ -23,7 +23,7 @@ import bmesh  # noqa: E402
 from build_models import Builder, bpy, shade  # noqa: E402
 from build_ocean import ell, lin  # noqa: E402
 
-BUDGET = {"metro_head": 2000, "metro_car": 1500, "cable_cabin": 1500}
+BUDGET = {"metro_head": 2300, "metro_car": 1500, "cable_cabin": 1500}
 
 STEEL = lin("#bcc1c7")  # brushed stainless body
 STEEL_LOW = lin("#a3a9b0")
@@ -36,12 +36,16 @@ RUBBER = lin("#25272c")
 FACE = lin("#15171b")
 
 
-def hull(b: Builder, pts, color) -> None:
-    """Convex hull of points painted in one colour (a wedge, a nose, a chamfered box)."""
+def hull(b: Builder, pts, color, open_back: bool = False) -> None:
+    """Convex hull of points painted in one colour (a wedge, a nose, a chamfered box). `open_back` drops the faces that look
+    back along -X: the cab face has no back wall, so a passenger at the front sees through the nose, not a black panel."""
     verts = [b.bm.verts.new(p) for p in pts]
     res = bmesh.ops.convex_hull(b.bm, input=verts)
     faces = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
     b._paint(faces, color)
+    if open_back:
+        back = [f for f in faces if f.normal.x < -0.7]
+        bmesh.ops.delete(b.bm, geom=back, context="FACES_ONLY")
 
 
 def quad(b: Builder, pts, color) -> None:
@@ -64,7 +68,7 @@ def bogie(b: Builder, x: float) -> None:
             b.cylinder((x + dx, y - 0.011, 0.032), (x + dx, y + 0.011, 0.032), 0.03, 0.03, lin("#6d7078"), seg=9)
 
 
-def carbody(b: Builder, x0: float, x1: float) -> None:
+def carbody(b: Builder, x0: float, x1: float, cab: bool = False) -> None:
     """Brushed stainless shell of an R160-type car (NYC subway photo): rounded roof section, horizontal fluting, dark
     skirt, four pairs of sliding doors with small windows, two windows between each pair, roof air conditioning, gangways."""
     cx, L = (x0 + x1) / 2, x1 - x0
@@ -93,8 +97,8 @@ def carbody(b: Builder, x0: float, x1: float) -> None:
             b.box((cx + dx, 0, 0.3), (0.2, 0.12, 0.022), ROOF)  # air-conditioning unit
             b.box((cx + dx, 0, 0.312), (0.16, 0.09, 0.006), lin("#6f757c"))
     b.box((cx, 0, 0.056), (0.18, 0.2, 0.04), lin("#4a4e56"))  # underfloor equipment box
-    for x in (x0, x1):
-        b.box((x, 0, 0.19), (0.016, 0.19, 0.15), RUBBER)  # the gangway between cars
+    for x in (x0,) if cab else (x0, x1):
+        b.box((x, 0, 0.19), (0.016, 0.19, 0.15), RUBBER)  # the gangway between cars (none at the cab end: it would wall the driver's view)
 
 
 def metro_car() -> bpy.types.Object:
@@ -111,22 +115,30 @@ def metro_head() -> bpy.types.Object:
     corners and leaning back a little, with the windscreen, the emergency door in the middle (steel, with a window),
     two white headlights and two red marker lamps low on the face, a red route bullet above, and a dark bumper."""
     b = Builder()
-    carbody(b, -0.5, 0.44)
+    carbody(b, -0.5, 0.44, cab=True)
     bogie(b, -0.33)
     bogie(b, 0.3)
     prof_a = [(-0.12, 0.108), (0.12, 0.108), (0.122, 0.22), (0.108, 0.265), (0.06, 0.285), (-0.06, 0.285), (-0.108, 0.265), (-0.122, 0.22)]
-    hull(b, [(0.44, y, z) for y, z in prof_a] + [(0.5, y * 0.9, 0.11 + (z - 0.11) * 0.95) for y, z in prof_a], FACE)  # the cab face
-    hull(b, [(0.44, -0.121, 0.11), (0.44, 0.121, 0.11), (0.5, -0.108, 0.1), (0.5, 0.108, 0.1), (0.44, -0.121, 0.075), (0.44, 0.121, 0.075), (0.5, -0.108, 0.075), (0.5, 0.108, 0.075)], SKIRT)  # bumper
-    hull(b, [(0.499, -0.098, 0.168), (0.499, -0.034, 0.168), (0.499, -0.098, 0.255), (0.499, -0.034, 0.255), (0.492, -0.1, 0.17), (0.492, -0.036, 0.17), (0.492, -0.1, 0.25), (0.492, -0.036, 0.25)], lin("#27303b"))  # windscreen left
-    hull(b, [(0.499, 0.098, 0.168), (0.499, 0.034, 0.168), (0.499, 0.098, 0.255), (0.499, 0.034, 0.255), (0.492, 0.1, 0.17), (0.492, 0.036, 0.17), (0.492, 0.1, 0.25), (0.492, 0.036, 0.25)], lin("#27303b"))  # windscreen right
-    hull(b, [(0.503, -0.03, 0.15), (0.503, 0.03, 0.15), (0.503, -0.03, 0.262), (0.503, 0.03, 0.262), (0.494, -0.03, 0.15), (0.494, 0.03, 0.15), (0.494, -0.03, 0.262), (0.494, 0.03, 0.262)], lin("#a9afb6"))  # the emergency door
-    hull(b, [(0.505, -0.016, 0.19), (0.505, 0.016, 0.19), (0.505, -0.016, 0.24), (0.505, 0.016, 0.24), (0.498, -0.016, 0.19), (0.498, 0.016, 0.19), (0.498, -0.016, 0.24), (0.498, 0.016, 0.24)], lin("#2a3340"))  # its window
+    hull(b, [(0.44, y, z) for y, z in prof_a] + [(0.5, y * 0.9, 0.11 + (z - 0.11) * 0.95) for y, z in prof_a], FACE, open_back=True)  # the cab face, open at the back
+    hull(b, [(0.44, -0.121, 0.11), (0.44, 0.121, 0.11), (0.5, -0.108, 0.1), (0.5, 0.108, 0.1), (0.44, -0.121, 0.075), (0.44, 0.121, 0.075), (0.5, -0.108, 0.075), (0.5, 0.108, 0.075)], SKIRT, open_back=True)  # bumper
+    hull(b, [(0.499, -0.098, 0.168), (0.499, -0.034, 0.168), (0.499, -0.098, 0.255), (0.499, -0.034, 0.255), (0.492, -0.1, 0.17), (0.492, -0.036, 0.17), (0.492, -0.1, 0.25), (0.492, -0.036, 0.25)], lin("#27303b"), open_back=True)  # windscreen left
+    hull(b, [(0.499, 0.098, 0.168), (0.499, 0.034, 0.168), (0.499, 0.098, 0.255), (0.499, 0.034, 0.255), (0.492, 0.1, 0.17), (0.492, 0.036, 0.17), (0.492, 0.1, 0.25), (0.492, 0.036, 0.25)], lin("#27303b"), open_back=True)  # windscreen right
+    hull(b, [(0.503, -0.03, 0.15), (0.503, 0.03, 0.15), (0.503, -0.03, 0.262), (0.503, 0.03, 0.262), (0.494, -0.03, 0.15), (0.494, 0.03, 0.15), (0.494, -0.03, 0.262), (0.494, 0.03, 0.262)], lin("#a9afb6"), open_back=True)  # the emergency door
+    hull(b, [(0.505, -0.016, 0.19), (0.505, 0.016, 0.19), (0.505, -0.016, 0.24), (0.505, 0.016, 0.24), (0.498, -0.016, 0.19), (0.498, 0.016, 0.19), (0.498, -0.016, 0.24), (0.498, 0.016, 0.24)], lin("#2a3340"), open_back=True)  # its window
     for y in (-0.07, 0.07):
         ell(b, (0.498, y, 0.125), (0.007, 0.014, 0.014), lin("#fff6d6"), seg=8, rings=4)  # headlights
         ell(b, (0.496, y * 1.5, 0.125), (0.005, 0.009, 0.009), lin("#d23a32"), seg=6, rings=3)  # marker lamps
     quad(b, [(0.4985, -0.016, 0.268), (0.4985, 0.016, 0.268), (0.4985, 0.016, 0.28), (0.4985, -0.016, 0.28)], lin("#d23a32"))  # route bullet
     for s in (-1, 1):  # the cab side window and the cab door
         flank(b, 0.355, 0.415, 0.17, 0.235, s, 0.1238, GLASS)
+    # The driver's place, seen by the passenger who sits at the front (the shell is see-through from inside, so these parts
+    # are what makes it a cab): a sloped dashboard with a console, the two windscreen pillars, the header and a thin centre post.
+    desk = lin("#2b2f36")
+    hull(b, [(0.41, -0.108, 0.12), (0.41, 0.108, 0.12), (0.46, -0.108, 0.13), (0.46, 0.108, 0.13), (0.41, -0.108, 0.155), (0.41, 0.108, 0.155), (0.46, -0.108, 0.175), (0.46, 0.108, 0.175)], desk)  # the dashboard
+    for s in (-1, 1):
+        hull(b, [(0.44, s * 0.1, 0.18), (0.44, s * 0.118, 0.18), (0.5, s * 0.1, 0.18), (0.5, s * 0.108, 0.18), (0.44, s * 0.1, 0.27), (0.44, s * 0.118, 0.26), (0.495, s * 0.1, 0.265), (0.495, s * 0.108, 0.255)], desk)  # a windscreen pillar
+    b.box((0.47, 0, 0.268), (0.06, 0.2, 0.014), desk)  # the header
+    b.box((0.492, 0, 0.22), (0.01, 0.012, 0.09), desk)  # the centre post
     return b.finish("metro_head", BUDGET["metro_head"], 0.25)
 
 
