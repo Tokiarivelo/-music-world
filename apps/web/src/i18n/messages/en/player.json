@@ -68,5 +68,6 @@
   "hint.before": "Press",
   "hint.after": "for every keyboard shortcut.",
   "hint.close": "Hide this hint",
-  "dock.resize": "Resize the side panel"
+  "dock.resize": "Resize the side panel",
+  "settings": "Settings"
 }

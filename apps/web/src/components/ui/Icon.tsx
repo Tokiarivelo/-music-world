@@ -4,6 +4,7 @@ import {
   Ellipsis,
   Glasses,
   Globe,
+  Keyboard,
   Layers,
   Library,
   ListMusic,
@@ -54,6 +55,7 @@ const ICONS = {
   fullscreen: Maximize,
   settings: Settings,
   layers: Layers,
+  keyboard: Keyboard,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

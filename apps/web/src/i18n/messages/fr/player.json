@@ -68,5 +68,6 @@
   "hint.before": "Appuie sur",
   "hint.after": "pour voir tous les raccourcis clavier.",
   "hint.close": "Masquer cette astuce",
-  "dock.resize": "Redimensionner le panneau latéral"
+  "dock.resize": "Redimensionner le panneau latéral",
+  "settings": "Réglages"
 }

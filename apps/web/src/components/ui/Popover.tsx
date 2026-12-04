@@ -12,13 +12,15 @@ interface PopoverProps {
   children: (close: () => void) => ReactNode;
   /** Classes of the trigger button. */
   triggerClassName?: string;
+  /** `bottom` (under the trigger, top bar) or `top` (above it, transport bar). */
+  placement?: 'bottom' | 'top';
 }
 
 /**
  * A button that opens a small panel under it (account menu): `Esc` or a click outside closes it and gives the focus
  * back to the button. Not a `role="menu"`: the panel holds switches and links, reached with Tab.
  */
-export function Popover({ trigger, label, children, triggerClassName = '' }: PopoverProps) {
+export function Popover({ trigger, label, children, triggerClassName = '', placement = 'bottom' }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -59,7 +61,7 @@ export function Popover({ trigger, label, children, triggerClassName = '' }: Pop
           id={id}
           role="dialog"
           aria-label={label}
-          className="absolute right-0 top-full z-[var(--mw-z-menu)] mt-2 w-72 rounded-[var(--mw-r-md)] border border-[var(--mw-border)] bg-[var(--mw-surface)] p-2 shadow-[var(--mw-shadow-2)]"
+          className={`absolute right-0 z-[var(--mw-z-menu)] w-72 ${placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'} rounded-[var(--mw-r-md)] border border-[var(--mw-border)] bg-[var(--mw-surface)] p-2 shadow-[var(--mw-shadow-2)]`}
         >
           {children(() => setOpen(false))}
         </div>

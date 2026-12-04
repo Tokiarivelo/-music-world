@@ -166,7 +166,7 @@ export function NavigationControls({
       )}
       <div
         aria-label={t("nav.group")}
-        className="absolute right-4 top-20 z-10 flex max-w-[calc(100%-2rem)] flex-col items-end gap-2"
+        className="absolute right-4 top-20 z-10 max-sm:top-32 flex max-w-[calc(100%-2rem)] flex-col items-end gap-2"
         role="group"
       >
         <div className="flex flex-wrap justify-end gap-2">

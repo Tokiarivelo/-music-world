@@ -32,12 +32,14 @@ interface PlayerBarProps {
   info?: PlayerBarInfo;
   /** Sections, energy and chords draw the timeline; without them a plain seek slider. */
   analysis?: { sections: readonly TimelineSection[]; energy: readonly TimelineEnergy[]; chords: readonly TimelineChord[] };
-  /** Extra buttons at the right end (the side panel toggle). */
+  /** Extra buttons at the right end (the side panel toggle, settings). */
   actions?: ReactNode;
+  /** Buttons at the left end (back to the library). */
+  start?: ReactNode;
 }
 
 /** Transport dock: song, shuffle, previous / play / next, repeat, timeline, time, volume. Keys: `usePlayerShortcuts`. */
-export function PlayerBar({ player, shortcuts = true, queue, info, analysis, actions }: PlayerBarProps) {
+export function PlayerBar({ player, shortcuts = true, queue, info, analysis, actions, start }: PlayerBarProps) {
   const t = useT("player");
   const time = usePlaybackTime(player.clock);
   const { toggle } = player;
@@ -62,6 +64,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
 
   return (
     <div role="region" aria-label={t("dockLabel")} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-4 sm:px-6">
+      {start}
       {info && (
         <div className="flex min-w-0 items-center gap-2 sm:w-56">
           {info.cover && (
@@ -142,7 +145,7 @@ export function PlayerBar({ player, shortcuts = true, queue, info, analysis, act
           />
         </div>
       )}
-      {actions}
+      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
     </div>
   );
 }

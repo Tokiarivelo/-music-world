@@ -23,7 +23,7 @@ export function ViewPopover({ prefs, onChange }: ViewPopoverProps) {
   const t = useT("world");
   const [open, setOpen] = useState(false);
   return (
-    <div className="absolute bottom-28 left-[14rem] z-10 flex max-w-[calc(100%-15rem)] flex-col items-start gap-2">
+    <div className="absolute bottom-28 max-sm:bottom-48 left-[14rem] max-sm:left-4 z-10 flex max-w-[calc(100%-15rem)] flex-col items-start gap-2">
       {open && (
         <section
           aria-label={t("view.title")}
