@@ -159,3 +159,33 @@ Everything shown is real footage of the app.
 Code: https://github.com/Tokiarivelo/-music-world
 Author: Tokiarivelo
 ```
+
+## Testing instructions (private: judges and Devpost managers only)
+
+Replace `<PUBLIC_URL>` with the deployed address before submitting (README still says `TODO(deploy)`).
+
+```text
+No credentials are needed. The demo, the AI world director, the template store and VR all work without an account.
+
+Web (desktop Chrome, Edge or Firefox; headphones recommended):
+1. Open <PUBLIC_URL>/play/demo and press Play. Notes slide along the staff, land and build the city in time with the song.
+   Space = play/pause, Left/Right arrows = seek 5 s (the world jumps straight to that moment). Press ? for all shortcuts.
+2. Press "Generate world with AI". The director suggests a new world, and a label shows which provider and model made it.
+   If no provider can be reached, a built-in director answers, so this step always works.
+3. Open <PUBLIC_URL>/templates, pick "Kiroween Pumpkin Night" or "Nemo Reef", then press "Use this template".
+4. Optional: in /editor, edit a copy of any template and see it change live over the demo song.
+5. Optional: /upload an MP3, WAV or FLAC (up to 25 MB, up to 3 min). Analysis runs on CPU and takes a few minutes per song.
+   Progress is shown for each stage, then your song's world opens.
+
+Meta Quest:
+Open <PUBLIC_URL>/play/demo in Quest Browser and press "Enter VR". The world appears as a tabletop model in front of you.
+A/X = play/pause, thumbstick = seek, grip = recenter. Pinch with your left hand to play or pause.
+The floating panel has play, seek, the template picker and Exit VR.
+
+Accounts (optional, only for publishing a template to the store):
+Use "Continue with Google" at /sign-in with any Google account. No test account is needed.
+
+Without the public URL: clone the repo, run `pnpm install` then `pnpm -C apps/web dev`, and open
+http://localhost:3000/play/demo. That runs the demo song without a backend.
+Full setup: README.md, "Run locally".
+```
