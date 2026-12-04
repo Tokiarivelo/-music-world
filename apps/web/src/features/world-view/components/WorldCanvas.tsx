@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useT } from "@/i18n";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import type { ViewPresetId } from "@/xr/navigation/orbit-camera";
@@ -28,7 +28,9 @@ import type { LyricsSearch } from "../lib/lyrics-search";
 import { LayersPopover } from "./LayersPopover";
 import { LyricsOverlay } from "./LyricsOverlay";
 import { useWorldToolsSlot } from "../store/world-tools-slot.store";
-import { NavigationControls } from "./NavigationControls";
+import { NavigationControls, type NavMode } from "./NavigationControls";
+import { OBJECT_DRAG_TYPE, objectDropOf, type ObjectDrop } from "../lib/object-drop";
+import type { ZoneHighlight } from "@/xr/zone-highlight";
 
 interface WorldCanvasProps {
   scene?: WorldScene;
@@ -38,9 +40,26 @@ interface WorldCanvasProps {
   onScoreMode?(on: boolean): void;
   lyricsSearch?: LyricsSearch;
   onLoaded?(): void;
+  /** Navigation modes offered in the dock; unset = all of them, vehicles included. */
+  navModes?: readonly NavMode[];
+  /** Set, the world accepts objects dragged onto it (`application/x-mw-object`) and reports where they land. */
+  onObjectDrop?(drop: ObjectDrop): void;
+  /** A template zone drawn on the ground of the world; null removes it. */
+  highlightZone?: ZoneHighlight | null;
 }
 
-export default function WorldCanvas({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch, onLoaded }: WorldCanvasProps) {
+export default function WorldCanvas({
+  scene,
+  controls,
+  editsKey,
+  editsRemote,
+  onScoreMode,
+  lyricsSearch,
+  onLoaded,
+  navModes,
+  onObjectDrop,
+  highlightZone = null,
+}: WorldCanvasProps) {
   const t = useT("world");
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<WorldHandle | null>(null);
@@ -110,6 +129,39 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
   const lyrics = scene?.analysis.lyrics;
   const hasLyrics = !!lyrics && lyrics.length > 0;
 
+  // The zone the editor points at, drawn on the ground (view-only; gone on unmount).
+  const zone = highlightZone;
+  useEffect(() => {
+    if (!handle) return;
+    handle.setZoneHighlight(zone);
+    return () => handle.setZoneHighlight(null);
+    // The zone is compared by value: the page may rebuild the object on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handle, zone?.xMin, zone?.xMax, zone?.zMin, zone?.zMax, zone?.color, zone === null]);
+
+  // Objects dragged from a palette onto the world: the marker follows the pointer, the drop reports plate metres.
+  const acceptsDrag = (e: DragEvent): boolean => !!onObjectDrop && Array.from(e.dataTransfer.types).includes(OBJECT_DRAG_TYPE);
+  const onDragOver = (e: DragEvent): void => {
+    if (!acceptsDrag(e) || !handle) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    handle.showDropMarker({ x: e.clientX, y: e.clientY });
+  };
+  const onDragLeave = (e: DragEvent): void => {
+    if (!onObjectDrop || !handle) return;
+    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+    handle.showDropMarker(null);
+  };
+  const onDrop = (e: DragEvent): void => {
+    if (!acceptsDrag(e) || !handle) return;
+    e.preventDefault();
+    handle.showDropMarker(null);
+    const plan = handle.planPointAt(e.clientX, e.clientY);
+    if (!plan) return;
+    const drop = objectDropOf(e.dataTransfer.getData(OBJECT_DRAG_TYPE), plan);
+    if (drop) onObjectDrop?.(drop);
+  };
+
   // Player commands for VR; swapping them never rebuilds the world.
   useEffect(() => {
     handle?.setControls(controls ?? null);
@@ -123,17 +175,23 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
   const exploring = navigation.mode === "explore";
   const walking = navigation.mode === "walk";
   const riding = navigation.mode === "ride";
+  const offered = useCallback((mode: NavMode): boolean => !navModes || navModes.includes(mode), [navModes]);
   const commands = useMemo<NavigationCommands | null>(
     () =>
       handle && {
-        toggleExplore: () =>
-          handle.setCameraMode(exploring ? "cinematic" : "explore"),
-        toggleWalk: () => handle.setCameraMode(walking ? "cinematic" : "walk"),
-        toggleRide: () => handle.setCameraMode(riding ? "cinematic" : "ride"),
+        toggleExplore: () => {
+          if (offered("explore")) handle.setCameraMode(exploring ? "cinematic" : "explore");
+        },
+        toggleWalk: () => {
+          if (offered("walk")) handle.setCameraMode(walking ? "cinematic" : "walk");
+        },
+        toggleRide: () => {
+          if (!navModes) handle.setCameraMode(riding ? "cinematic" : "ride");
+        },
         selectPreset: (id: ViewPresetId) => handle.setViewPreset(id),
         reset: () => handle.resetView(),
       },
-    [handle, exploring, walking, riding],
+    [handle, exploring, walking, riding, navModes, offered],
   );
   useNavigationShortcuts(commands, !immersive);
 
@@ -163,6 +221,9 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
         ref={containerRef}
         aria-label={t("canvasLabel")}
         className="h-full w-full"
+        onDragLeave={onObjectDrop ? onDragLeave : undefined}
+        onDragOver={onObjectDrop ? onDragOver : undefined}
+        onDrop={onObjectDrop ? onDrop : undefined}
         role="img"
       />
       {/* Until the world exists the canvas is black: show a calm backdrop and a label instead (fades out once ready). */}
@@ -203,6 +264,7 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
         <NavigationControls
           commands={commands}
           handle={handle}
+          navModes={navModes}
           rows={scene && controls ? <PlayNotesHint api={noteEdits} /> : null}
           state={navigation}
         >

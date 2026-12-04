@@ -159,7 +159,8 @@ MAX_MAP_SEED = 2_147_483_647
 
 
 class PlacedObject(ContractModel):
-    """An object a creator put on the map by hand (map creator): it stands from the first frame, fully grown.
+    """An object a creator put on the map by hand (map creator): it stands from the first frame, fully grown, or
+    (`appear="notes"`) is built by the music: it takes the onset of a note and falls and grows like a note object.
 
     `x`, `z` are metres from the centre of the plate (the world of a city or a reef is wider than the plate), `yaw`
     degrees about the vertical axis, `scale` multiplies the height of the kind. Notes still spawn their own objects."""
@@ -173,6 +174,10 @@ class PlacedObject(ContractModel):
     scale: float = Field(default=1, ge=0.2, le=5)
     variant: int = Field(default=0, ge=0, le=15, description="Look variant (building type, tree shape).")
     color: HexColor | None = Field(default=None, description="Override of the colour of this object.")
+    appear: Literal["start", "notes"] = Field(
+        default="start",
+        description="start: stands from the first frame; notes: built by the music (takes the onset of a note).",
+    )
 
 
 class WorldLayout(ContractModel):

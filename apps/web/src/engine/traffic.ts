@@ -326,14 +326,18 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
   const blocks = Math.max((lines.xs.length - 1) * (lines.zs.length - 1), (lines.zs.length - 1) ** 2); // few long blocks hold as many cars as the cross streets say
   const loops = city.free ? freeRoutes(city) : [];
   const loopLength = loops.reduce((sum, r) => sum + r.length, 0);
+  const carRoutes = candidateSpecs(city, lines, 2);
+  const bikeRoutes = candidateSpecs(city, lines, 1);
   const caps: Record<VehicleKind, number> = city.free
     ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(TRAFFIC_MAX_FREE, Math.round(loopLength / 5))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
-    : { car: Math.max(6, Math.min(TRAFFIC_MAX_GRID, Math.round(blocks / 5))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
+    : {
+        // A town too small for any street block has no road to drive on.
+        car: carRoutes.length === 0 ? 0 : Math.max(6, Math.min(TRAFFIC_MAX_GRID, Math.round(blocks / 5))),
+        bicycle: bikeRoutes.length === 0 ? 0 : Math.max(2, Math.min(10, Math.round(blocks / 14))),
+      };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
   const total = caps.car + caps.bicycle;
   const kinds: VehicleKind[] = [...Array(caps.car).fill('car'), ...Array(caps.bicycle).fill('bicycle')];
-  const carRoutes = candidateSpecs(city, lines, 2);
-  const bikeRoutes = candidateSpecs(city, lines, 1);
   const built = new Map<string, Route>();
   const build = (sp: Spec, lane: number): Route => {
     const key = `${sp.i0},${sp.j0},${sp.i1},${sp.j1},${lane}`;

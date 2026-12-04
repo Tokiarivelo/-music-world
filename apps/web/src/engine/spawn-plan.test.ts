@@ -8,7 +8,8 @@ import { zonesFor } from './layout';
 import { groundedKindsOf } from './town';
 import { mapNote } from './mapping';
 import { foldMidi } from './edits';
-import { buildSpawnPlan, glyphOf, staffUOf } from './spawn-plan';
+import { buildSpawnPlan, glyphOf, placedNoteIndices, staffUOf } from './spawn-plan';
+import { worldStateAt } from './world-state';
 import type { EngineAnalysis } from './types';
 
 const DEMO: EngineAnalysis = demo;
@@ -190,5 +191,70 @@ describe('buildSpawnPlan in a city template (I39)', () => {
 
   it('is deterministic', () => {
     expect(buildSpawnPlan(DEMO, CITY, 7).records.map((r) => r.target)).toEqual(plan.records.map((r) => r.target));
+  });
+});
+
+describe('placed objects: appear at the start or with the notes', () => {
+  const placedObject = (id: string, appear: 'start' | 'notes') => ({ id, kind: 'crystal', x: 3, y: 0, z: -2, yaw: 0, scale: 1, variant: 0, color: null, appear });
+  const withPlaced = (list: ReturnType<typeof placedObject>[]) => makeTemplate({ layout: { placed: list, inventory: [], patches: [], sequence: [] } });
+  const placedOf = (plan: ReturnType<typeof buildSpawnPlan>, id: string) => plan.records.find((r) => r.noteId === `scenery:placed:${id}`)!;
+
+  it('keeps a start object standing from the first frame', () => {
+    const plan = buildSpawnPlan(DEMO, withPlaced([placedObject('a', 'start')]), 3);
+    const r = placedOf(plan, 'a');
+    expect(r.index).toBeLessThan(plan.sceneryCount);
+    expect(worldStateAt(plan, 0).structures.some((s) => s.index === r.index && s.phase === 'alive')).toBe(true);
+  });
+
+  it('spreads the notes-placed objects evenly over the sorted onsets', () => {
+    expect(placedNoteIndices(1, 10)).toEqual([5]);
+    expect(placedNoteIndices(3, 8)).toEqual([2, 4, 6]);
+    expect(placedNoteIndices(2, 0)).toEqual([]);
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 60 }), fc.integer({ min: 1, max: 400 }), (m, n) => {
+        const idx = placedNoteIndices(m, n);
+        expect(idx).toHaveLength(m);
+        expect(idx.every((i) => i >= 0 && i < n)).toBe(true);
+        expect(idx).toEqual([...idx].sort((a, b) => a - b));
+      }),
+    );
+  });
+
+  it('builds a notes object at the onset of its note, with the fall and grow timing of notes', () => {
+    const tpl = withPlaced([placedObject('a', 'notes'), placedObject('b', 'notes')]);
+    const plan = buildSpawnPlan(DEMO, tpl, 3);
+    const sorted = [...DEMO.notes].sort((p, q) => p.time - q.time || (p.id < q.id ? -1 : 1));
+    const hosts = placedNoteIndices(2, sorted.length);
+    ['a', 'b'].forEach((id, k) => {
+      const r = placedOf(plan, id);
+      const host = sorted[hosts[k]!]!;
+      expect(r.onset).toBe(host.time);
+      expect(r.landAt).toBeCloseTo(host.time + tpl.staff.fallDuration, 9);
+      expect(r.growSec).toBe(Math.max(0.2, host.duration));
+      expect(r.index).toBeGreaterThanOrEqual(plan.sceneryCount);
+      expect(worldStateAt(plan, host.time - 0.01).structures.some((s) => s.index === r.index)).toBe(false);
+      expect(worldStateAt(plan, r.landAt + r.growSec + 0.1).structures.some((s) => s.index === r.index)).toBe(true);
+    });
+    expect(plan.onsets).toEqual([...plan.onsets].sort((a, b) => a - b));
+    for (const track of plan.tracks) expect(track.landTimes).toEqual([...track.landTimes].sort((a, b) => a - b));
+  });
+
+  it('falls back to the start without notes', () => {
+    const plan = buildSpawnPlan({ ...DEMO, notes: [], chords: [] }, withPlaced([placedObject('a', 'notes')]), 3);
+    expect(placedOf(plan, 'a').index).toBeLessThan(plan.sceneryCount);
+  });
+
+  it('is deterministic and seek-equivalent', () => {
+    const tpl = withPlaced([placedObject('a', 'notes'), placedObject('b', 'start'), placedObject('c', 'notes')]);
+    const plan = buildSpawnPlan(DEMO, tpl, 3);
+    expect(buildSpawnPlan(DEMO, tpl, 3).records).toEqual(plan.records);
+    fc.assert(
+      fc.property(fc.array(fc.double({ min: 0, max: DEMO.durationSec, noNaN: true }), { minLength: 2, maxLength: 6 }), (times) => {
+        const last = times[times.length - 1]!;
+        for (const t of times) worldStateAt(plan, t);
+        expect(worldStateAt(plan, last)).toEqual(worldStateAt(buildSpawnPlan(DEMO, tpl, 3), last));
+      }),
+      { numRuns: 20 },
+    );
   });
 });

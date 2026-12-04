@@ -153,3 +153,53 @@ describe("routeGroups (R8.3)", () => {
     ]);
   });
 });
+
+describe("NavigationControls navModes", () => {
+  const handle = () => ({
+    rideRoutes: () => ["metro-A", "metro-B", "car-1", "car-2"],
+    seeVehicle: vi.fn(),
+    getOff: vi.fn(),
+    setRideChase: vi.fn(),
+    setRideRoute: vi.fn(),
+    setRideSound: vi.fn(),
+    setRideCalm: vi.fn(),
+    showLanding: vi.fn(),
+    landAt: vi.fn(),
+    landAtMap: vi.fn(),
+  });
+  const names = () => screen.queryAllByRole("button").map((b) => b.textContent ?? "");
+
+  it("keeps vehicles and routes in the default dock", () => {
+    render(<NavigationControls commands={commands()} handle={handle() as never} state={{ mode: "explore", preset: "staff" }} />);
+    expect(screen.getByRole("button", { name: "Ride" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "See my vehicle" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Car \d/ }).length).toBeGreaterThan(0);
+  });
+
+  it("shows only the listed modes: no ride, vehicle, follow camera, route or ride sound", () => {
+    render(
+      <NavigationControls
+        commands={commands()}
+        handle={handle() as never}
+        navModes={["explore", "walk"]}
+        state={{ mode: "explore", preset: "staff", atStop: true, chase: true }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Explore" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Walk" })).toBeTruthy();
+    const all = names().join("|");
+    for (const gone of ["Ride", "vehicle", "Follow", "Line", "Car", "sound", "Get off"]) expect(all).not.toContain(gone);
+  });
+
+  it("hides the mode that is not listed and the ride controls while walking", () => {
+    render(<NavigationControls commands={commands()} handle={null} navModes={["explore"]} state={{ mode: "walk", preset: null }} />);
+    expect(screen.getByRole("button", { name: "Explore" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Walk" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ride" })).toBeNull();
+  });
+
+  it("shows no ride sound toggle even if the camera were riding", () => {
+    render(<NavigationControls commands={commands()} handle={handle() as never} navModes={["explore", "walk"]} state={{ mode: "ride", preset: null }} />);
+    expect(screen.queryByRole("button", { name: /sound/i })).toBeNull();
+  });
+});

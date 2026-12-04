@@ -197,7 +197,7 @@ describe("city obstacles", () => {
       variant: 0,
       key: i,
     }));
-    const city = { lots, gardens: [], monuments: [] };
+    const city = { lots, gardens: [], monuments: [], streets: [] };
     const plan = {
       seed: 1,
       template: {
