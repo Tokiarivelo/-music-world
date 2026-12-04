@@ -472,3 +472,9 @@ repository:
   window backs walling the cab views, a full disc acting as a floor in the bathysphere, the sky ring running through crystals,
   and the follow camera without the vehicle size.
 - Property tests added: soft start of the tour (monotonic, never faster than cruise), halo pure in time, follow camera above the vehicle.
+
+## 2026-12-03: skills `motion-design` and `video-scriptwriter`
+- Two new skills in `.kiro/skills/`, built from web research (demo-video structure and word budgets, Devpost judge advice,
+  YouTube loudness, Disney's 12 principles applied to UI). Listed in the `rules.md` skills table.
+- `video-scriptwriter` carries a 12-point audit used on `docs/video-scenario.md`; `motion-design` carries timing, easing,
+  music-sync rules and ffmpeg recipes for the demo video, the web UI and the 3D world.
