@@ -49,6 +49,8 @@ nothing; a missing one costs a rework. Do not wait for `/<name>`; the slash form
 | `blender-3d-models` | Modelling, previewing, budgeting and wiring an authored 3D model (animal, plant, prop, building) with headless Blender; the shared philosophy (real photos, shader detail sharp at every distance, Walk view shots fixed from what is seen); motion and natural colours |
 | `world-base` | **Before any template work** (create, restyle, fix a world): the one base every template stands on — land, sea, air, sky, space; wide world, spots, one scale, one timing; fixes slabs, scattered objects, wrong sizes |
 | `world-template` | Creating or checking a world template (incl. default look fidelity) |
+| `motion-design` | Editing or rendering the demo video, designing any animation, transition, easing or duration (video, web UI, 3D world) |
+| `video-scriptwriter` | Writing or auditing `docs/video-scenario.md`, a voice-over, a storyboard, the Devpost video or its description |
 | `xr-verify` | Verifying any XR change in IWER and on a Quest, perf budget |
 | `deploy-ovh` | Deploying to the OVHcloud instance |
 | `review-change` | Reviewing a change before commit or PR |
