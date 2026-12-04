@@ -78,7 +78,7 @@ a Quest frame budget.
 ```text
 #KiroweenHackathon26 Music World turns any song into a living 3D world: notes slide along a glowing staff and build
 a neon city, an AI director (Meta Muse / Claude on Bedrock) designs new worlds, and on Meta Quest it becomes a
-tabletop diorama. Built spec-first with Kiro. Try it: TODO(deploy) · Video: TODO(YouTube URL)
+tabletop diorama. Built spec-first with Kiro. Try it: https://melodiscape.cloud · Video: https://youtu.be/trMNqiBFbUs
 ```
 
 ## 4. Blog post outline (draft, P2)

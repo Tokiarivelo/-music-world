@@ -123,3 +123,145 @@ All images are 1800×1200 (3:2) PNG files, under 700 KB each, in `assets/gallery
 8. `apps/web/public/brand/icon-animated.gif` — animated icon
 
 Note: these are illustrations. Add 2–3 real screenshots of the running app (default world, Walk view, editor) before submitting.
+
+## Video — YouTube title and description
+
+**Link:** https://youtu.be/trMNqiBFbUs
+
+**Title:** Music World: hear a song, walk inside it
+
+```text
+Music World turns any song into a living 3D world you can explore in the browser and in VR.
+Try it: https://melodiscape.cloud
+
+Algorithms find every note, chord and beat; an AI only reads the mood and never invents a note. The same song always builds the same world. Mute a layer (vocals, drums, bass), change the weather, play the notes yourself, fly over the city, ride a car, the metro or the cable car, or walk its streets. Anyone can build a template, publish it to the community store and let others play their songs in it.
+
+Chapters
+0:00 Music World
+0:04 Every song is a place
+0:20 Add a song: notes, chords and beats
+0:34 Layers: take the voice out
+0:49 Climate: rain, storm, sunset, night
+1:01 Play with the notes
+1:11 Every song opens in its own world
+1:25 Explore, ride a car, the metro, the cable car, walk
+1:42 Community store
+1:55 Built with Kiro: specs, steering, skills, agents, hooks
+2:13 Credits
+
+Music
+  "Everybody Loves My Baby" — Aileen Stanley, Nathaniel Shilkret, 1924 — public domain (Library of Congress National Jukebox)
+  "Take Me Out to the Ball Game" — Harvey Hindermyer, 1908 — public domain (Library of Congress National Jukebox)
+  "When Alexander Takes His Ragtime Band to France" — Marion Harris, 1918 — public domain (Library of Congress National Jukebox)
+  "Neon Nocturne" — self-made
+Voice-over: Kokoro TTS (Apache-2.0), a synthetic voice.
+Built with Kiro · Three.js · Immersive Web SDK · Demucs · Basic Pitch · librosa
+Everything shown is real footage of the app.
+
+Code: https://github.com/Tokiarivelo/-music-world
+Author: Tokiarivelo
+```
+
+## Testing instructions (private: judges and Devpost managers only)
+
+Replace `<PUBLIC_URL>` with the deployed address before submitting (README still says `TODO(deploy)`).
+
+```text
+No credentials are needed. The demo, the AI world director, the template store and VR all work without an account.
+
+Web (desktop Chrome, Edge or Firefox; headphones recommended):
+1. Open <PUBLIC_URL>/play/demo and press Play. Notes slide along the staff, land and build the city in time with the song.
+   Space = play/pause, Left/Right arrows = seek 5 s (the world jumps straight to that moment). Press ? for all shortcuts.
+2. Press "Generate world with AI". The director suggests a new world, and a label shows which provider and model made it.
+   If no provider can be reached, a built-in director answers, so this step always works.
+3. Open <PUBLIC_URL>/templates, pick "Kiroween Pumpkin Night" or "Nemo Reef", then press "Use this template".
+4. Optional: in /editor, edit a copy of any template and see it change live over the demo song.
+5. Optional: /upload an MP3, WAV or FLAC (up to 25 MB, up to 3 min). Analysis runs on CPU and takes a few minutes per song.
+   Progress is shown for each stage, then your song's world opens.
+
+Meta Quest:
+Open <PUBLIC_URL>/play/demo in Quest Browser and press "Enter VR". The world appears as a tabletop model in front of you.
+A/X = play/pause, thumbstick = seek, grip = recenter. Pinch with your left hand to play or pause.
+The floating panel has play, seek, the template picker and Exit VR.
+
+Accounts (optional, only for publishing a template to the store):
+Use "Continue with Google" at /sign-in with any Google account. No test account is needed.
+
+Without the public URL: clone the repo, run `pnpm install` then `pnpm -C apps/web dev`, and open
+http://localhost:3000/play/demo. That runs the demo song without a backend.
+Full setup: README.md, "Run locally".
+```
+
+## How the project meets the main technology requirement (Kiro)
+
+Source of facts: `KIRO_USAGE.md` (summary and dated session log) and the `.kiro/` folder.
+
+```text
+Music World was built spec-first on Kiro. The .kiro/ folder runs the project: every requirement, rule, workflow and
+agent role is written there, and every coding session loaded it.
+
+Specs (.kiro/specs/, 14 specs)
+Each feature has requirements.md (EARS), design.md and tasks.md. Tasks cite requirement ids. The features range from
+foundation, music analysis, world engine, default template, AI world director, template store and XR mode through
+editor, moderation, editable notes, object editor, authored 3D models and base plans.
+236 tasks are ticked and 15 are open. The open ones are mostly human checks: a real Quest headset, live credentials and
+the server. Each task got exactly one commit ("<spec>: <task> <summary>"), so the git history maps 1:1 to tasks.md.
+When the code departed from the design, an "As built" section recorded it in the same commit.
+
+Steering (.kiro/steering/, 15 files)
+rules.md is the single source of truth. Always-included files cover product vision, stack and non-negotiable rules,
+structure, coding standards, handoff and documentation. File-match files load only for the area being edited
+(backend architecture, API routes, frontend, IWSDK/WebXR, LLM director, tests, infrastructure, environment).
+We also made steering executable: scripts/agents/validate-architecture.sh checks the rules on every `make check`
+(Clean Architecture boundaries, a pure world engine, no secrets in the web app).
+
+Custom agents (.kiro/agents/, 4)
+- world-builder owns the 3D engine and the XR mode.
+- audio-analyst owns the Python analysis pipeline.
+- ai-director owns the LLM providers, prompts and output validation.
+- reviewer is read-only and did the whole-app security review.
+Who owns each task is recorded in docs/handoff.md, so two agents never work on the same task.
+
+Skills (.kiro/skills/, 16)
+Reusable step-by-step workflows:
+- start / handoff open and close every session.
+- new-api-module and new-web-feature add a backend context or a web feature.
+- analysis-stage, llm-provider, shape-kind, world-base, world-template and blender-3d-models build the music, AI and 3D parts.
+- xr-verify checks XR in the emulator and on a Quest.
+- design-system, motion-design and video-scriptwriter cover UI, animation and the demo video.
+- review-change and deploy-ovh review a change and deploy it.
+Every agent invokes them automatically when a task matches.
+
+Hooks (.kiro/hooks/, 9)
+- On save: run the architecture validator; run the engine property tests when the engine changes; regenerate the
+  JSON schemas when a pydantic schema changes; review director code for data-only LLM output and spend caps; check
+  that pages stay thin.
+- After each task (postTaskExecution): update the docs and the handoff.
+- Manual: start a session, write the handoff, update the Kiro usage log.
+Honest note: most sessions ran in a terminal agent that loads the same .kiro/ files, and file-save hooks do not fire
+there. The same checks ran on every task through `make check` instead.
+
+Property-based testing
+- fast-check guards the web engine, player clock and XR helpers.
+- Hypothesis guards analysis, upload, director and template store.
+Key properties:
+- worldStateAt(plan, t) is deterministic and pure; seeking equals playing frame by frame.
+- Any LLM JSON is either rejected or renderable.
+- The analysis invariants always hold.
+Hand-made mutants proved the properties actually catch bugs. They found 3 real data-loss bugs (for example, a
+floating-point rounding error that silently dropped the last note of a song) and 6 weak or vacuous properties.
+
+MCP
+world-builder is set to load the workspace MCP config and to check IWSDK API names against Meta's docs. In practice,
+IWSDK and IWER APIs were checked against the installed typings and sources. No MCP call is recorded.
+
+Powers
+Not used.
+
+Shared rules across agents
+CLAUDE.md and AGENTS.md only point to .kiro/steering/rules.md, and .claude/skills is a link to .kiro/skills. Kiro and
+any other agent therefore follow one set of specs, steering and skills. Any session resumes from one line:
+"Read docs/handoff.md and continue."
+
+Full write-up with numbers and the session log: KIRO_USAGE.md in the repository.
+```
