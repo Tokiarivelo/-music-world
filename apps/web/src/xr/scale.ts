@@ -36,12 +36,20 @@ export function plateWidthM(mode: ScaleMode): number {
 /** Scale of the scene root: plate metres (template units) to world metres. */
 export function rootScale(mode: ScaleMode, terrainSize: number): number {
   // The big world keeps the object size; the table-top diorama frames the middle of the world and lets the rest run out past the frame.
-  const wide = mode === 'immersive' ? 1 : Math.min(span, DIORAMA_FRAME_SPAN);
+  const wide = mode === 'immersive' ? 1 : framedPlates();
   return plateWidthM(mode) / ((terrainSize > 0 ? terrainSize : 1) * wide);
 }
 
 /** Plates of the world the table-top diorama fits in its frame; a wider world (a town) runs on beyond it, toward the horizon. */
 export const DIORAMA_FRAME_SPAN = 4;
+/** A world of at most this many plates is framed closer, so the camera enters the circle of the built land and no empty rim is shown. */
+export const DIORAMA_TIGHT_SPAN = 4;
+export const DIORAMA_TIGHT_FRAME = 3;
+
+/** Plates of the world inside the table-top frame (the world runs on past it). */
+function framedPlates(): number {
+  return Math.min(span, span <= DIORAMA_TIGHT_SPAN ? DIORAMA_TIGHT_FRAME : DIORAMA_FRAME_SPAN);
+}
 
 /** How many plates wide the world is (a city is wider than its plate); set when a scene is loaded. */
 let span = 1;
@@ -52,7 +60,7 @@ export function setWorldSpan(value: number): void {
 /** Target radius for the diorama navigation clamp; scaled for wider worlds so the whole diorama can be explored. */
 export function targetRadiusM(): number {
   if (span <= 1) return NAV_TARGET_RADIUS_M;
-  const wide = Math.min(span, DIORAMA_FRAME_SPAN);
+  const wide = framedPlates();
   return NAV_TARGET_RADIUS_M * Math.max(1, (span / wide) * 1.5);
 }
 
@@ -99,7 +107,7 @@ export const VIEW_SCALE = IMMERSIVE_PLATE_M / DIORAMA_WIDTH_M;
 
 /** Metres of the world per metre of the orbit pose (the factor `viewToWorld` applies to distances). */
 export function viewDistanceScale(mode: ScaleMode): number {
-  return mode === 'immersive' ? VIEW_SCALE * Math.min(span, DIORAMA_FRAME_SPAN) : 1;
+  return mode === 'immersive' ? VIEW_SCALE * framedPlates() : 1;
 }
 
 export function viewToWorld(p: Vec3, mode: ScaleMode, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
@@ -110,7 +118,7 @@ export function viewToWorld(p: Vec3, mode: ScaleMode, out: Vec3 = { x: 0, y: 0, 
     return out;
   }
   const at = anchorPlacement('immersive');
-  const wide = Math.min(span, DIORAMA_FRAME_SPAN);
+  const wide = framedPlates();
   const k = VIEW_SCALE * wide;
   out.x = at.x + (p.x - DIORAMA_POSITION.x) * k;
   out.y = at.y + (p.y - DIORAMA_POSITION.y) * k;
@@ -126,7 +134,7 @@ export function worldToView(p: Vec3, mode: ScaleMode, out: Vec3 = { x: 0, y: 0, 
     return out;
   }
   const at = anchorPlacement('immersive');
-  const wide = Math.min(span, DIORAMA_FRAME_SPAN);
+  const wide = framedPlates();
   const k = VIEW_SCALE * wide;
   out.x = DIORAMA_POSITION.x + (p.x - at.x) / k;
   out.y = DIORAMA_POSITION.y + (p.y - at.y) / k;
