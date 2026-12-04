@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
-import { ExploreIcon, PegmanIcon, ResetIcon } from "./NavIcons";
+import { ExploreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import { VIEW_PRESET_IDS } from "@/xr/navigation/orbit-camera";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
@@ -39,6 +39,8 @@ export function NavigationControls({
   const t = useT("world");
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
+  const riding = state.mode === "ride";
+  const routes = handle?.rideRoutes?.() ?? []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const lastLandingPoint = useRef<{ x: number; y: number } | null>(null);
@@ -178,9 +180,9 @@ export function NavigationControls({
         className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex flex-col items-center gap-2 px-4 max-sm:bottom-44"
         role="group"
       >
-        {(exploring || walking) && (
+        {(exploring || walking || riding) && (
           <p className="max-w-xl rounded-lg bg-black/40 px-3 py-1 text-center text-xs text-white/70 backdrop-blur max-sm:hidden">
-            {walking ? t("nav.walkHint") : t("nav.hint")}
+            {riding ? t("nav.rideHint") : walking ? t("nav.walkHint") : t("nav.hint")}
           </p>
         )}
         {rows}
@@ -212,7 +214,28 @@ export function NavigationControls({
             <PegmanIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
             {t("nav.walk")}
           </button>
-          {walking && (
+          {(routes.length > 0 || riding) && (
+            <button
+              aria-pressed={riding}
+              className={`${BUTTON} ${riding ? ACTIVE : IDLE}`}
+              onClick={commands.toggleRide}
+              title="T"
+              type="button"
+            >
+              <TrainIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t("nav.ride")}
+            </button>
+          )}
+          {riding && routes.length > 1 && (
+            <div aria-label={t("nav.rideGroup")} className="flex flex-wrap justify-center gap-2" role="group">
+              {routes.map((id) => (
+                <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
+                  {id === "loop" ? t("nav.route.loop") : id === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A")}
+                </button>
+              ))}
+            </div>
+          )}
+          {(walking || riding) && (
             <button
               className={`${BUTTON} ${IDLE}`}
               onClick={commands.reset}

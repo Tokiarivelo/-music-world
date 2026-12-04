@@ -27,6 +27,8 @@ import {
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
+import { rideRoutes, type RideRoute } from "@/engine/ride";
+import { templateIsCity } from "@/engine/town";
 import { bridgeBuilt } from "@/engine/bridges";
 import { groundHeightAt } from "@/engine/ground-height";
 import { obstaclesAt, type Circle } from "./navigation/walk-camera";
@@ -168,6 +170,10 @@ export interface WorldHandle {
   setControls(controls: WorldControls | null): void;
   /** Camera commands of the navigation mode (08-navigation-mode requirements 1, 4): never touch the world state. */
   setCameraMode(mode: CameraMode): void;
+  /** Routes of the vehicles the viewer can board in this world (`metro-A`, `metro-B`, `loop`); empty when there is none. */
+  rideRoutes(): string[];
+  /** Chooses the route of the ride mode (boards it at once when already riding). */
+  setRideRoute(id: string): void;
   setViewPreset(id: ViewPresetId): void;
   resetView(): void;
   /**
@@ -516,7 +522,7 @@ async function buildWorld(
   const applyScale = (): void => {
     // The dome world is the big world in every mode: the orbit camera (explore, cinematic) is mapped to it by
     // `viewToWorld`, so the whole landscape around the plate is in the frame.
-    const big = inSession || nav.mode === "walk" || domeStore.enabled;
+    const big = inSession || nav.mode === "walk" || nav.mode === "ride" || domeStore.enabled;
     scene.setScaleMode(big ? "immersive" : "diorama");
     // The table-top world: never zoom out past the frame of the world (the aspect decides: a portrait phone needs more).
     nav.maxDistance = big ? NAV_DISTANCE_MAX_WORLD_M : Math.min(NAV_DISTANCE_MAX_M, NAV_FIT_WORLD_WIDTH / Math.max(0.5, world.camera.aspect));
@@ -524,7 +530,7 @@ async function buildWorld(
     else if (nav.state.preset !== null || nav.mode === "cinematic")
       wide = false;
     const fov =
-      nav.mode === "walk"
+      nav.mode === "walk" || nav.mode === "ride"
         ? WALK_FOV_DEG
         : wide && !inSession
           ? HORIZON_FOV_DEG
@@ -694,6 +700,30 @@ async function buildWorld(
     const built = bridgeBuilt(groundCache.noteTimes, baseClock?.now() ?? 0);
     return groundHeightAt(groundCache.city, (x - centre.x) / k, (z - centre.z) / k, built) * k;
   });
+  // Ride mode (V01): a passenger of the first train of a route; the routes follow the transit of the town.
+  let routeCache: { plan: SpawnPlan; routes: RideRoute[]; scale: number } | null = null;
+  let rideId: string | null = null;
+  const routesOf = (): RideRoute[] => {
+    if (!basePlan || !templateHasCity(basePlan.template)) return [];
+    if (routeCache?.plan !== basePlan)
+      routeCache = {
+        plan: basePlan,
+        routes: rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template)),
+        scale: rootScale("immersive", basePlan.template.terrain.size),
+      };
+    return routeCache.routes;
+  };
+  const currentRoute = (): RideRoute | null => {
+    const routes = routesOf();
+    return routes.find((r) => r.id === rideId) ?? routes[0] ?? null;
+  };
+  nav.configureRide(() => {
+    const route = currentRoute();
+    if (!route || !baseClock || !routeCache) return null;
+    const p = route.at(baseClock.now());
+    const k = routeCache.scale;
+    return { x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k, hx: p.hx, hz: p.hz };
+  });
   // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
   const walkStartDz = (): number | undefined => {
     if (!basePlan || !templateHasCity(basePlan.template)) return undefined;
@@ -845,6 +875,14 @@ async function buildWorld(
     },
     setCameraMode(mode) {
       if (!disposed) nav.setMode(mode);
+    },
+    rideRoutes() {
+      return disposed ? [] : routesOf().map((r) => r.id);
+    },
+    setRideRoute(id) {
+      if (disposed) return;
+      rideId = id;
+      nav.reboard();
     },
     setViewPreset(id) {
       if (!disposed) nav.setPreset(id);

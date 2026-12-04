@@ -26,6 +26,18 @@ export function PegmanIcon({ className }: IconProps): ReactElement {
   );
 }
 
+/** A train seen from the front (the Ride button). */
+export function TrainIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg {...base} className={className}>
+      <rect height="13" rx="3" width="12" x="6" y="3" />
+      <path d="M6 11h12M9 20l-2 2M15 20l2 2" />
+      <circle cx="9.5" cy="15" r="0.8" fill="currentColor" />
+      <circle cx="14.5" cy="15" r="0.8" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function ExploreIcon({ className }: IconProps): ReactElement {
   return (
     <svg {...base} className={className}>

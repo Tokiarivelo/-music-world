@@ -113,16 +113,18 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
   const [linesOpen, setLinesOpen] = useState(false);
   const exploring = navigation.mode === "explore";
   const walking = navigation.mode === "walk";
+  const riding = navigation.mode === "ride";
   const commands = useMemo<NavigationCommands | null>(
     () =>
       handle && {
         toggleExplore: () =>
           handle.setCameraMode(exploring ? "cinematic" : "explore"),
         toggleWalk: () => handle.setCameraMode(walking ? "cinematic" : "walk"),
+        toggleRide: () => handle.setCameraMode(riding ? "cinematic" : "ride"),
         selectPreset: (id: ViewPresetId) => handle.setViewPreset(id),
         reset: () => handle.resetView(),
       },
-    [handle, exploring, walking],
+    [handle, exploring, walking, riding],
   );
   useNavigationShortcuts(commands, !immersive);
 
