@@ -13,7 +13,7 @@ S3 storage, worker memory limit, Caddy cache headers (B4).
       Redis is down (fail open, logged). Same limits across uvicorn workers and instances.
 - [x] **M2 Database pool.** Explicit `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT_SEC`; total below
       Postgres `max_connections`.
-- [ ] **M3 Queue fairness.** Max active analysis jobs per user (`ANALYSIS_MAX_ACTIVE_PER_USER`, 429 `TOO_MANY_JOBS`);
+- [x] **M3 Queue fairness.** Max active analysis jobs per user (`ANALYSIS_MAX_ACTIVE_PER_USER`, 429 `TOO_MANY_JOBS`);
       identical audio uploaded while its analysis is already queued or running joins that job instead of enqueuing another.
 - [ ] **M4 Queue visibility.** `GET /api/jobs/{id}` returns `queue_position` for queued jobs; the upload page shows it.
 - [ ] **M5 Light jobs apart.** Separate arq queue (`light`) for lyrics search and demo jobs so they do not wait behind

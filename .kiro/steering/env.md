@@ -46,6 +46,7 @@ provider rules. Source of truth in code: `apps/api/music_world/shared/settings.p
 | `TEMPLATE_REPORT_HIDE_THRESHOLD` | `3` | Distinct reports that hide a store template |
 | `MODERATOR_EMAILS` | empty | Comma-separated e-mails (case-insensitive) that may use `/moderation`; empty disables the feature (404). Kept hashed in memory, never logged |
 | `UPLOAD_RATE_LIMIT_PER_HOUR` | `20` | Song uploads per user or client IP |
+| `ANALYSIS_MAX_ACTIVE_PER_USER` | `2` | Analysis jobs one signed-in user may have queued or running (`0` = no cap); over it `429 TOO_MANY_JOBS`. A song already being analysed is joined, not counted again |
 | `DB_POOL_SIZE` | `10` | Postgres connections kept open per API / worker process |
 | `DB_MAX_OVERFLOW` | `10` | Extra connections a process may open under load; (2 uvicorn + 1 arq) x (size + overflow) must stay below Postgres `max_connections` |
 | `DB_POOL_TIMEOUT_SEC` | `30` | Wait for a free connection before the request fails |

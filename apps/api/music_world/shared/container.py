@@ -61,6 +61,7 @@ from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND, DEMO
 from music_world.projects.infrastructure.arq_job_queue import ArqJobQueue
 from music_world.projects.infrastructure.demo_job_handler import DemoJobHandler
 from music_world.projects.infrastructure.ffprobe_audio_probe import FfprobeAudioProbe
+from music_world.projects.infrastructure.sqlalchemy_analysis_load import SqlAlchemyAnalysisLoad
 from music_world.projects.infrastructure.sqlalchemy_job_repository import SqlAlchemyJobRepository
 from music_world.projects.infrastructure.sqlalchemy_project_repository import SqlAlchemyProjectRepository
 from music_world.shared.clock import utc_now
@@ -436,7 +437,17 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
         get_job=GetJob(repo),
         run_job=RunJob(repo, handlers, utc_now),
         check_health=CheckHealth(settings.app_version, PostgresProbe(engine), RedisProbe(redis), S3Probe(settings)),
-        create_project=CreateProject(projects, store, FfprobeAudioProbe(), analysis_cache, enqueue_job, uuid7, utc_now),
+        create_project=CreateProject(
+            projects,
+            store,
+            FfprobeAudioProbe(),
+            analysis_cache,
+            enqueue_job,
+            uuid7,
+            utc_now,
+            load=SqlAlchemyAnalysisLoad(sessions),
+            max_active_per_user=settings.analysis_max_active_per_user,
+        ),
         get_project=get_project,
         analysis_cache=analysis_cache,
         get_project_analysis=get_project_analysis,

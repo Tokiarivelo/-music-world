@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     # Comma-separated e-mails allowed to review reported templates (10-template-moderation). Empty = feature off.
     moderator_emails: str = ""
     upload_rate_limit_per_hour: int = 20
+    # Analysis jobs a signed-in user may have queued or running at once (0 = no cap); 429 TOO_MANY_JOBS above.
+    analysis_max_active_per_user: int = 2
     # Connection pool of each API / worker process (SQLAlchemy defaults are 5 + 10). Keep
     # processes x (db_pool_size + db_max_overflow) below Postgres `max_connections` (100 by default).
     db_pool_size: int = 10

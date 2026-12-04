@@ -38,6 +38,14 @@ class ProjectRepository(Protocol):
     async def save(self, project: Project) -> None: ...
 
 
+class AnalysisLoad(Protocol):
+    """What the analysis queue is busy with; only jobs updated since `since` count, so a job lost with the queue
+    cannot block a song or a user forever."""
+
+    async def in_flight_for_audio(self, audio_hash: str, since: datetime) -> Job | None: ...
+    async def active_for_owner(self, owner_id: str, since: datetime) -> int: ...
+
+
 class AudioProbe(Protocol):
     """Reads the duration of an audio file from its content; raises `AudioUnreadableError`."""
 

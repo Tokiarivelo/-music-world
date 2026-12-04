@@ -17,6 +17,10 @@ class UnknownJobKindError(MusicWorldError):
     code = "JOB_KIND_UNKNOWN"
 
 
+class TooManyActiveJobsError(MusicWorldError):
+    code = "TOO_MANY_JOBS"
+
+
 class ProjectNotFoundError(NotFoundError):
     code = "PROJECT_NOT_FOUND"
 
