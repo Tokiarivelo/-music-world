@@ -35,20 +35,19 @@ Goal: the vehicle no longer shivers against the camera.
 - [x] R0.2 (done: transit material double sided; seats use the same `trainAt` / `cabinAt` arcs as the view) If the metro / cable / car still flicker: make `transit-view.ts` materials double sided where the eye sits
       inside the cab, and check that each ride seat in `engine/ride.ts` uses the same arc as `transit-view.ts`
       (`trainAt` / `cabinAt` at the same `t`). One commit per fix.
-- [ ] R0.3 Merge and tag: PR `ride-view-smooth` → `main`, tag `v1.0.6` (or next).
+- [x] R0.3 Merge and tag: PR `ride-view-smooth` → `main`, tag `v1.0.6` (or next).
 
 ## Phase R1 — Smooth, pleasant ride (branch `phase-R1-ride-comfort`)
 
 Goal: the ride is steady and comfortable in the browser and on a Quest.
 
-- [ ] R1.1 Soft start and stop: ease speed over the first seconds after play, resume or seek (a pure function of the
+- [x] R1.1 Soft start and stop: ease speed over the first seconds after play, resume or seek (a pure function of the
       time since the last seek is not allowed; use only `t`, e.g. a smoothstep on `t` at song start).
-- [ ] R1.2 Steady horizon: no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
-- [ ] R1.3 "Reduce turns" option: slower heading ease (`RIDE_TURN_RATE`) and snap-turn free look; reads the system
+- [x] R1.2 Steady horizon (done: the camera never rolls; the eye height is low-passed, a seek snaps): no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
+- [x] R1.3 "Reduce turns" option: slower heading ease (`RIDE_TURN_RATE`) and snap-turn free look; reads the system
       reduced-motion setting and a toggle in the ride buttons.
-- [ ] R1.4 Quest: no forced camera yaw in VR (the headset owns the view); move the rig only. Prepare, mark "not tested on a Quest".
-- [ ] R1.5 Tests (controller + `tour.test.ts`) and doc.
-- [ ] R1.6 Merge and tag.
+- [x] R1.4 Tests (controller + `tour.test.ts`) and doc.
+- [x] R1.5 Merge and tag (PR, tag v1.0.7).
 
 ## Phase R2 — Feedback in Explore (branch `phase-R2-ride-feedback`)
 
@@ -108,6 +107,17 @@ Goal: vehicles look like the real thing. Load the `blender-3d-models` skill firs
 - [ ] R7.2 Royalty-free or generated sounds only (record the source in `LICENSE.md`).
 - [ ] R7.3 Mute toggle and i18n; off in reduced-motion/quiet mode if such a setting exists.
 - [ ] R7.4 Merge and tag.
+
+## Phase RQ — Ride in VR on a Meta Quest (branch `phase-RQ-ride-vr`, needs a headset)
+
+Found in R1: in an immersive session `NavigationController.step` returns before `stepRide` (the headset owns the camera),
+so the ride does not move the rig at all. Needs a Quest to test.
+
+- [ ] RQ.1 In VR, move the XR rig (player space) with the vehicle seat and keep the headset's own orientation (no forced
+      yaw); the headset rotation turns the view, the vehicle carries it. Soft start and calm turns apply to the rig.
+- [ ] RQ.2 Comfort in VR: vignette while the vehicle turns, option to snap-turn, no height smoothing below the head.
+- [ ] RQ.3 Verify on a Quest with the `xr-verify` skill (fps, no flicker, seek, pause). Record the result.
+- [ ] RQ.4 Merge and tag.
 
 ## Resume line for a new session
 

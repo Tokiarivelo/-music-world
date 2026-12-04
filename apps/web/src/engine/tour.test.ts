@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEON_NOCTURNE } from '@/templates/default';
 import type { Template } from '@/templates/generated';
 import { TEST_CITY } from '@/templates/default/test-city';
-import { podArc, tourFrame, tourOf, tourRoutes, TOUR_VEHICLES } from './tour';
+import { podArc, tourFrame, tourOf, tourRoutes, tourRun, TOUR_EASE_SEC, TOUR_VEHICLES } from './tour';
 
 const world = (environment: 'land' | 'underwater'): Template =>
   ({ ...(NEON_NOCTURNE as Template), id: `tour-${environment}`, mappings: [], fx: { ...(NEON_NOCTURNE as Template).fx, environment } }) as Template;
@@ -54,5 +54,22 @@ describe('tour variety and pods', () => {
     const a = routes[0]!.at(40);
     const b = routes[1]!.at(40);
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(tour.carLength); // a pod behind the first
+  });
+});
+
+describe('soft start', () => {
+  it('starts at rest, never goes back, never jumps, and reaches the cruise speed', () => {
+    const tour = tourOf(world('underwater'))!;
+    expect(tourRun(tour, 0)).toBe(0);
+    expect(tourRun(tour, -5)).toBe(0);
+    let last = 0;
+    for (let t = 0.05; t < 40; t += 0.05) {
+      const run = tourRun(tour, t);
+      expect(run).toBeGreaterThanOrEqual(last);
+      expect(run - last).toBeLessThanOrEqual(tour.speed * 0.05 + 1e-9); // never faster than cruise
+      last = run;
+    }
+    const t = TOUR_EASE_SEC + 10;
+    expect(tourRun(tour, t + 1) - tourRun(tour, t)).toBeCloseTo(tour.speed, 9);
   });
 });

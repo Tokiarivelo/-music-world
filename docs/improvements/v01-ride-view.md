@@ -32,3 +32,7 @@ state from to the host (`WorldClock.onTime`) and the ride seat reads that same i
 so the inside of the hull stays solid from the cockpit. Reference photos of vehicles (submarine, bathysphere, airship,
 saucer, metro cab, tram, bus, cars; Wikimedia Commons, licence in each `sources.json`) are in `docs/reference/vehicles/`
 (git-ignored, look only).
+
+Comfort (R1): the tour pods pick up speed over the first 6 s of the song (`tourRun`), the eye height is low-passed in the
+controller (a seek snaps), and a "Reduce turns" button slows the heading follow and the look keys. Not seen on a Quest: in
+an immersive session the ride does not move the rig yet (phase RQ in `v01-ride-view-next.md`).

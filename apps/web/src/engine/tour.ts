@@ -97,8 +97,17 @@ export function tourFrame(tour: Tour, s: number): { x: number; z: number; angle:
   return { x: tour.radius * Math.cos(a), z: tour.radius * Math.sin(a), angle: a + Math.PI / 2 };
 }
 
+/** The pods pick up speed over this many seconds from the start of the song, so the ride never begins with a jolt. */
+export const TOUR_EASE_SEC = 6;
+
+/** Distance run by the lead of the line at time `t`: speed rises linearly over `TOUR_EASE_SEC`, then stays constant. Pure and continuous. */
+export const tourRun = (tour: Tour, t: number): number => {
+  const u = Math.max(0, t);
+  return u < TOUR_EASE_SEC ? (tour.speed * u * u) / (2 * TOUR_EASE_SEC) : tour.speed * (u - TOUR_EASE_SEC / 2);
+};
+
 /** Arc of the middle of pod `pod` at time `t` (pod 0 leads). */
-export const podArc = (tour: Tour, pod: number, t: number): number => tour.speed * t - pod * tour.gap * tour.carLength;
+export const podArc = (tour: Tour, pod: number, t: number): number => tourRun(tour, t) - pod * tour.gap * tour.carLength;
 
 /** The route of the ride view: the passenger sits in the eye seat of pod `pod`. */
 export function tourRoute(tour: Tour, pod = 0): RideRoute {
