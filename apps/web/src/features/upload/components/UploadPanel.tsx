@@ -62,7 +62,7 @@ export function UploadPanel({ deps, initialAudio = null, onStatus, onDone, onAna
   useEffect(() => {
     if (!onStatus) return;
     if (phase.kind === 'uploading') onStatus({ title: title.current, phase: 'uploading', progress: 0, stage: null, errorKey: null });
-    else if (phase.kind === 'analysing') onStatus({ title: title.current, phase: 'analysing', progress: job?.progress ?? 0, stage: job?.stage ?? null, errorKey: null });
+    else if (phase.kind === 'analysing') onStatus({ title: title.current, phase: 'analysing', progress: job?.progress ?? 0, stage: job?.stage ?? null, queuePosition: job?.queuePosition ?? null, errorKey: null });
     else if (phase.kind === 'error' && title.current) onStatus({ title: title.current, phase: 'error', progress: 0, stage: null, errorKey: phase.messageKey });
     else onStatus(null);
   }, [phase, job, onStatus]);

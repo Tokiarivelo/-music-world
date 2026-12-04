@@ -12,6 +12,7 @@ def job_to_contract(job: Job) -> JobContract:
         stage=job.stage,
         progress=job.progress,
         error=job.error,
+        queue_position=job.queue_position,
         created_at=job.created_at,
         updated_at=job.updated_at,
     )

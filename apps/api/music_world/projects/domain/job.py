@@ -26,6 +26,7 @@ class Job:
     created_at: datetime
     updated_at: datetime
     subject_id: str | None = None  # what the job works on (e.g. the project of an analysis job)
+    queue_position: int | None = None  # analyses ahead of a queued job; computed when read, never stored
 
     @classmethod
     def queued(cls, job_id: str, kind: str, now: datetime, subject_id: str | None = None) -> "Job":

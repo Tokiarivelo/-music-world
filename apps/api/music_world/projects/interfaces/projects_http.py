@@ -21,7 +21,7 @@ from music_world.schemas import LayoutEdits, Project, ProjectCreated
 from music_world.shared.auth import AccessibleProjectId, CurrentCaller, SignedInCaller
 from music_world.shared.errors import RateLimitedError
 from music_world.shared.http import ERROR_RESPONSES
-from music_world.shared.rate_limit import SlidingWindowLimiter
+from music_world.shared.rate_limit import RateLimiter
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -96,8 +96,8 @@ async def create_project(
     audio: Annotated[UploadFile, File(description="MP3, WAV or FLAC; checked by content.")],
     lyrics: Annotated[UploadFile | None, File(description="Optional timed lyrics (.lrc, UTF-8).")] = None,
 ) -> ProjectCreated:
-    limiter: SlidingWindowLimiter = request.app.state.container.upload_limiter
-    if not limiter.allow(caller.rate_key):  # per user when signed in, per client IP otherwise
+    limiter: RateLimiter = request.app.state.container.upload_limiter
+    if not await limiter.allow(caller.rate_key):  # per user when signed in, per client IP otherwise
         raise RateLimitedError("too many songs uploaded, try again later")
     lrc = await _read_lrc(lyrics)
     async with _spooled(audio) as path:

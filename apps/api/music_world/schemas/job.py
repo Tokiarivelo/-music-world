@@ -40,6 +40,9 @@ class Job(ContractModel):
     stage: str | None = Field(default=None, description="Current stage name, if the job reports stages.")
     progress: float = Field(ge=0, le=1)
     error: str | None = Field(default=None, description="Error code when status is `failed`.")
+    queue_position: int | None = Field(
+        default=None, ge=0, description="Analyses running or waiting ahead of a queued job; `null` otherwise."
+    )
     created_at: datetime
     updated_at: datetime
 

@@ -18,8 +18,10 @@ export function AnalysingRow() {
       ? upload.error(status.errorKey ?? 'UNKNOWN')
       : status.phase === 'uploading'
         ? upload('uploading')
-        : active
-          ? upload(`stage.${active.id}`)
+        : status.queuePosition != null && status.queuePosition > 0
+          ? upload('queued', { count: status.queuePosition })
+          : active
+            ? upload(`stage.${active.id}`)
           : upload('analysing');
   return (
     <section aria-labelledby="library-analysing" className="space-y-3">

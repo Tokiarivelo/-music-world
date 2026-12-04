@@ -61,13 +61,14 @@ from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND, DEMO
 from music_world.projects.infrastructure.arq_job_queue import ArqJobQueue
 from music_world.projects.infrastructure.demo_job_handler import DemoJobHandler
 from music_world.projects.infrastructure.ffprobe_audio_probe import FfprobeAudioProbe
+from music_world.projects.infrastructure.sqlalchemy_analysis_load import SqlAlchemyAnalysisLoad
 from music_world.projects.infrastructure.sqlalchemy_job_repository import SqlAlchemyJobRepository
 from music_world.projects.infrastructure.sqlalchemy_project_repository import SqlAlchemyProjectRepository
 from music_world.shared.clock import utc_now
 from music_world.shared.db import create_engine, create_session_factory
 from music_world.shared.ids import uuid7
 from music_world.shared.object_store import ObjectStoreAdapter, build_object_store
-from music_world.shared.rate_limit import SlidingWindowLimiter
+from music_world.shared.rate_limit import RateLimiter, SlidingWindowLimiter, share_limiters
 from music_world.shared.settings import Settings
 from music_world.system.application.use_cases.check_health import CheckHealth
 from music_world.system.infrastructure.probes import PostgresProbe, RedisProbe, S3Probe
@@ -113,7 +114,7 @@ class DirectorServices:
     direct_demo_layout: DirectDemoLayout
     generate_demo_world: GenerateDemoWorld
     list_providers: ListProviders
-    limiter: SlidingWindowLimiter
+    limiter: RateLimiter
     providers: dict[ProviderId, LLMProvider] = field(default_factory=dict)
 
     async def close(self) -> None:
@@ -197,7 +198,7 @@ class AccountServices:
     sign_in_google: SignInWithGoogle
     resolve_session: ResolveSession
     sign_out: SignOut
-    verify_ip_limiter: SlidingWindowLimiter
+    verify_ip_limiter: RateLimiter
     moderators: ModeratorDirectory
 
 
@@ -245,7 +246,7 @@ class TemplateServices:
     list_hidden: ListHiddenTemplates
     restore: RestoreTemplate
     remove: RemoveTemplate
-    moderation_limiter: SlidingWindowLimiter
+    moderation_limiter: RateLimiter
     publish_limiter: SlidingWindowLimiter
 
 
@@ -309,7 +310,7 @@ class ModelServices:
     list_models: ListModels
     get_file: GetModelFile
     delete: DeleteModel
-    limiter: SlidingWindowLimiter
+    limiter: RateLimiter
 
 
 @dataclass
@@ -333,7 +334,7 @@ class Container:
     check_project_access: CheckProjectAccess
     get_project_edits: GetProjectEdits
     save_project_edits: SaveProjectEdits
-    upload_limiter: SlidingWindowLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
+    upload_limiter: RateLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
     engine: AsyncEngine | None = None
     redis: ArqRedis | None = None
     handlers: dict[str, JobHandler] = field(default_factory=dict)
@@ -404,10 +405,16 @@ def _analysis_handler(
     return AnalyzeProjectJobHandler(projects, analyze)
 
 
-def build_container(settings: Settings, *, with_analysis: bool = False) -> Container:
+def build_container(settings: Settings, *, with_analysis: bool = False, light_only: bool = False) -> Container:
     """Builds adapters lazily: no connection is opened until first use, so the API starts even if a
-    dependency is down (and /api/health reports it). `with_analysis` (worker only) registers the analysis job."""
-    engine = create_engine(settings.database_url)
+    dependency is down (and /api/health reports it). `with_analysis` (worker only) registers the analysis job;
+    `light_only` (light worker) registers only the short jobs, so torch is never loaded there."""
+    engine = create_engine(
+        settings.database_url,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout_sec=settings.db_pool_timeout_sec,
+    )
     sessions = create_session_factory(engine)
     redis = ArqRedis.from_url(settings.redis_url)
     repo = SqlAlchemyJobRepository(sessions)
@@ -417,21 +424,38 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
     analysis_cache = AnalysisCache(analyses)
     handlers: dict[str, JobHandler] = {DEMO_JOB_KIND: DemoJobHandler()}
     enqueue_job = EnqueueJob(
-        repo, ArqJobQueue(redis), [*handlers.keys(), ANALYZE_PROJECT_JOB_KIND, SEARCH_LYRICS_JOB_KIND], uuid7, utc_now
+        repo,
+        ArqJobQueue(redis, settings.light_queue_name),
+        [*handlers.keys(), ANALYZE_PROJECT_JOB_KIND, SEARCH_LYRICS_JOB_KIND],
+        uuid7,
+        utc_now,
     )
-    get_project = GetProject(projects, repo, analysis_cache)
+    load = SqlAlchemyAnalysisLoad(sessions)
+    get_project = GetProject(projects, repo, analysis_cache, load, utc_now)
     project_audio = ProjectsAudioSource(get_project)
-    if with_analysis:
+    if with_analysis and not light_only:
         handlers[ANALYZE_PROJECT_JOB_KIND] = _analysis_handler(settings, store, analyses, project_audio)
+    if with_analysis:
         handlers[SEARCH_LYRICS_JOB_KIND] = _lyrics_search_handler(settings, store, analyses, project_audio)
     get_project_analysis = GetProjectAnalysis(project_audio, analyses)
-    return Container(
+    container = Container(
         settings=settings,
         enqueue_job=enqueue_job,
-        get_job=GetJob(repo),
+        get_job=GetJob(repo, load, utc_now),
         run_job=RunJob(repo, handlers, utc_now),
         check_health=CheckHealth(settings.app_version, PostgresProbe(engine), RedisProbe(redis), S3Probe(settings)),
-        create_project=CreateProject(projects, store, FfprobeAudioProbe(), analysis_cache, enqueue_job, uuid7, utc_now),
+        create_project=CreateProject(
+            projects,
+            store,
+            FfprobeAudioProbe(),
+            analysis_cache,
+            enqueue_job,
+            uuid7,
+            utc_now,
+            load=load,
+            max_active_per_user=settings.analysis_max_active_per_user,
+            max_queue_depth=settings.analysis_queue_max_depth,
+        ),
         get_project=get_project,
         analysis_cache=analysis_cache,
         get_project_analysis=get_project_analysis,
@@ -460,3 +484,13 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
         redis=redis,
         handlers=handlers,
     )
+    # One count per user across every API worker and instance (the in-memory ones stay the Redis-down fallback).
+    for name, owner in (
+        ("director", container.director),
+        ("accounts", container.accounts),
+        ("templates", container.templates),
+        ("models", container.models),
+        ("projects", container),
+    ):
+        share_limiters(owner, redis, name)
+    return container

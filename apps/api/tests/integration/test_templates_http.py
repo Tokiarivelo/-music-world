@@ -150,3 +150,11 @@ async def test_update_draft_owner_only_and_draft_only() -> None:
     assert reread.json()["template"]["id"].endswith(draft["template"]["id"][-8:])
     assert (frozen.status_code, frozen.json()["error"]["code"]) == (409, "TEMPLATE_NOT_EDITABLE")
     assert after.json()["template"]["name"] == "Ada Dawn"
+
+
+async def test_public_gallery_page_can_be_cached_briefly() -> None:
+    app = _app()
+    async with _client(app) as anon, LifespanManager(anon):
+        response = await anon.get("/api/templates")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "public, max-age=30, stale-while-revalidate=30"

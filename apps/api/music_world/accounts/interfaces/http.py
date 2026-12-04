@@ -91,7 +91,7 @@ async def sign_in_google(
     # Not configured or wrong secret: the same answer, so nothing is learned about the setup.
     if not expected or not hmac.compare_digest((x_auth_secret or "").encode(), expected.encode()):
         raise AuthRequiredError("sign-in is not available")
-    if not services.verify_ip_limiter.allow(client_ip(request)):
+    if not await services.verify_ip_limiter.allow(client_ip(request)):
         raise RateLimitedError("too many sign-in attempts, try again later")
     signed_in = await services.sign_in_google.execute(body.email, body.name)
     _set_cookies(response, signed_in, settings)

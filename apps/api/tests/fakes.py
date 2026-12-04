@@ -11,6 +11,7 @@ from pathlib import Path
 from music_world.accounts.domain.model import Session, User
 from music_world.models.domain.model import ModelAsset
 from music_world.projects.domain.job import Job
+from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND
 from music_world.projects.domain.project import Project
 from music_world.schemas.analysis import AnalysisResult
 from music_world.system.application.ports import CheckStatus
@@ -62,9 +63,12 @@ class InMemoryJobRepository:
 class RecordingQueue:
     def __init__(self) -> None:
         self.enqueued: list[str] = []
+        self.light: list[str] = []
 
-    async def enqueue(self, job_id: str) -> None:
+    async def enqueue(self, job_id: str, *, light: bool = False) -> None:
         self.enqueued.append(job_id)
+        if light:
+            self.light.append(job_id)
 
 
 class StaticProbe:
@@ -281,3 +285,31 @@ class InMemoryModelRepository:
             return False
         del self.items[asset_id]
         return True
+
+
+class InMemoryAnalysisLoad:
+    """Same contract as `SqlAlchemyAnalysisLoad`, computed from the in-memory repositories."""
+
+    def __init__(self, projects: InMemoryProjectRepository, jobs: InMemoryJobRepository) -> None:
+        self._projects, self._jobs = projects, jobs
+
+    def _unfinished(self, since: datetime) -> list[tuple[Project, Job]]:
+        pairs = [(p, self._jobs.jobs.get(p.job_id or "")) for p in self._projects.projects.values()]
+        return [
+            (p, j)
+            for p, j in pairs
+            if j is not None and not j.is_finished and j.kind == ANALYZE_PROJECT_JOB_KIND and j.updated_at >= since
+        ]
+
+    async def in_flight_for_audio(self, audio_hash: str, since: datetime) -> Job | None:
+        found = [j for p, j in self._unfinished(since) if p.audio_hash == audio_hash]
+        return replace(min(found, key=lambda j: j.created_at)) if found else None
+
+    async def queue_depth(self, since: datetime) -> int:
+        return len({j.id for _, j in self._unfinished(since)})
+
+    async def jobs_ahead(self, job: Job, since: datetime) -> int:
+        return len({j.id for _, j in self._unfinished(since) if j.created_at < job.created_at})
+
+    async def active_for_owner(self, owner_id: str, since: datetime) -> int:
+        return len({j.id for p, j in self._unfinished(since) if p.owner_id == owner_id})

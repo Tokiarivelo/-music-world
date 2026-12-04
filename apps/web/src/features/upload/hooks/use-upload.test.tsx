@@ -7,6 +7,7 @@ import { useUpload, type UploadDeps } from './use-upload';
 const job = (status: Job['status'], stage: string | null, progress: number, error: string | null = null): Job => ({
   id: 'job-1',
   kind: 'analyze_project',
+  queuePosition: null,
   status,
   stage,
   progress,

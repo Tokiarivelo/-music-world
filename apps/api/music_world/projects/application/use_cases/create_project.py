@@ -3,9 +3,11 @@ import hashlib
 import json
 import tempfile
 from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from music_world.projects.application.ports import (
+    AnalysisLoad,
     AnalysisLookup,
     AudioProbe,
     AudioStore,
@@ -14,6 +16,7 @@ from music_world.projects.application.ports import (
     ProjectRepository,
 )
 from music_world.projects.application.use_cases.enqueue_job import EnqueueJob
+from music_world.projects.domain.errors import QueueFullError, TooManyActiveJobsError
 from music_world.projects.domain.job import Job
 from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND
 from music_world.projects.domain.project import (
@@ -27,6 +30,7 @@ from music_world.projects.domain.project import (
 )
 
 _HASH_CHUNK = 1024 * 1024
+IN_FLIGHT_WINDOW = timedelta(minutes=45)  # 3 tries x the 15 minute job timeout
 
 
 @dataclass(frozen=True)
@@ -59,9 +63,15 @@ class CreateProject:
         enqueue_job: EnqueueJob,
         new_id: IdGenerator,
         clock: Clock,
+        *,
+        load: AnalysisLoad | None = None,
+        max_active_per_user: int = 0,
+        max_queue_depth: int = 0,
     ) -> None:
         self._repo, self._store, self._probe, self._analyses = repo, store, probe, analyses
         self._enqueue_job, self._new_id, self._clock = enqueue_job, new_id, clock
+        self._load, self._max_active_per_user = load, max_active_per_user  # 0 = no per-user cap
+        self._max_queue_depth = max_queue_depth  # 0 = unbounded queue
 
     async def execute(
         self, audio_path: Path, lrc: bytes | None = None, owner_id: str | None = None, file_name: str | None = None
@@ -90,13 +100,33 @@ class CreateProject:
             created_at=self._clock(),
             owner_id=owner_id,
         )
-        await self._repo.add(project)  # persisted before the job is enqueued, so the worker always finds it
         if await self._analyses.exists(audio_hash):
+            await self._repo.add(project)
             return CreatedProject(project, None)
+        since = self._clock() - IN_FLIGHT_WINDOW
+        shared = await self._load.in_flight_for_audio(audio_hash, since) if self._load else None
+        if shared is not None:  # the same song is already being analysed: wait for that run, do not start another
+            project = replace(project, job_id=shared.id)
+            await self._repo.add(project)
+            return CreatedProject(project, shared)
+        await self._check_load(owner_id, since)
+        await self._repo.add(project)  # persisted before the job is enqueued, so the worker always finds it
         job = await self._enqueue_job.execute(ANALYZE_PROJECT_JOB_KIND, subject_id=project.id)
         project = replace(project, job_id=job.id)
         await self._repo.save(project)
         return CreatedProject(project, job)
+
+    async def _check_load(self, owner_id: str | None, since: datetime) -> None:
+        if self._load is None:
+            return
+        if self._max_queue_depth and await self._load.queue_depth(since) >= self._max_queue_depth:
+            raise QueueFullError("the analysis queue is full, try again in a few minutes")
+        if (
+            self._max_active_per_user
+            and owner_id is not None
+            and await self._load.active_for_owner(owner_id, since) >= self._max_active_per_user
+        ):
+            raise TooManyActiveJobsError("too many songs are being analysed, wait for one to finish")
 
     async def _save_name_hint(self, audio_hash: str, file_name: str) -> None:
         """The uploaded file's name, kept next to the work files: the lyrics lookup guesses artist and title from it
