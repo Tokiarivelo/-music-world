@@ -1,4 +1,6 @@
-"""Converts FBX, OBJ and USD to GLB with headless Blender, in a sandbox (docs/decisions/003-model-import.md).
+"""Converts FBX, OBJ, USD, .blend files and Blender scripts to GLB with headless Blender, in a sandbox.
+
+See docs/decisions/003-model-import.md and 005-blend-and-script-import.md.
 
 Blender stays an external tool (GPL, never linked or shipped): the API only runs the binary. The run is jailed with
 bubblewrap (no network, no host files but a read-only system and one scratch directory), limited in memory, CPU time and
@@ -55,7 +57,8 @@ class BlenderConverter:
             "--bind", str(work), "/work", "--ro-bind", str(SCRIPT), "/convert.py",
             "--chdir", "/work", "--setenv", "HOME", "/work", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
             self._blender if self._blender.startswith("/") else shutil.which(self._blender) or self._blender,
-            "-b", "--factory-startup", "--python", "/convert.py", "--", f"/work/{name}", "/work/out.glb",
+            "-b", "--factory-startup", "--disable-autoexec", "--python", "/convert.py",
+            "--", f"/work/{name}", "/work/out.glb",
         ]  # fmt: skip
         return command
 

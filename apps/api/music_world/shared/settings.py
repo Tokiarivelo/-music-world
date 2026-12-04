@@ -89,6 +89,9 @@ class Settings(BaseSettings):
     # accepted. The run is jailed with bubblewrap; without it nothing is run.
     blender_bin: str = ""
     blender_timeout_seconds: float = 60.0
+    # Accept Blender Python scripts (.py) as model imports. User code: it runs only inside the bubblewrap jail, and only
+    # when this is true (docs/decisions/005-blend-and-script-import.md). Off by default.
+    blender_allow_scripts: bool = False
 
     @property
     def storage_configured(self) -> bool:

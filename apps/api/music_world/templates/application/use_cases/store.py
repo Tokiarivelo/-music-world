@@ -158,6 +158,7 @@ class GetStoreTemplate:
 class Thumbnail:
     data: bytes
     content_type: str
+    shared: bool = True  # False: a draft or hidden thumbnail, seen by its owner only; never in a shared cache
 
 
 class GetThumbnail:
@@ -169,7 +170,9 @@ class GetThumbnail:
         data = await self._store.get_bytes(template.thumbnail_key) if template.thumbnail_key else None
         if data is None or template.thumbnail_type is None:
             raise _not_found(template_id)
-        return Thumbnail(data, template.thumbnail_type)
+        return Thumbnail(
+            data, template.thumbnail_type, shared=template.featured or template.status is TemplateStatus.PUBLISHED
+        )
 
 
 def page_size(limit: int | None) -> int:

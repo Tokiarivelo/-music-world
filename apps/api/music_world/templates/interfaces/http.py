@@ -13,7 +13,7 @@ from music_world.shared.errors import RateLimitedError
 from music_world.shared.http import ERROR_RESPONSES
 from music_world.templates.application.use_cases.store import CreateTemplateCommand, UpdateDraftCommand
 from music_world.templates.domain.errors import StoreTemplateNotFoundError, TemplateInvalidError, ThumbnailTooLargeError
-from music_world.templates.domain.model import MAX_PAGE_SIZE, StoreTemplate, TemplatePage
+from music_world.templates.domain.model import MAX_PAGE_SIZE, StoreTemplate, TemplatePage, TemplateStatus
 from music_world.templates.domain.specification import MAX_TEMPLATE_BYTES
 from music_world.templates.domain.thumbnail import MAX_THUMBNAIL_BYTES
 
@@ -88,7 +88,8 @@ async def list_templates(
     summary="The caller's own templates (drafts and published)",
     responses={401: ERROR_RESPONSES[401]},
 )
-async def list_mine(services: Services, caller: SignedInCaller) -> StoreTemplatePage:
+async def list_mine(services: Services, caller: SignedInCaller, response: Response) -> StoreTemplatePage:
+    response.headers["Cache-Control"] = "private, no-store"
     return _page(await services.list_mine.execute(caller.user_id or ""))
 
 
@@ -151,8 +152,13 @@ async def update_template(
     summary="Get a published template (or one of the caller's own drafts)",
     responses={404: ERROR_RESPONSES[404]},
 )
-async def get_template(template_id: TemplateId, services: Services, caller: CurrentCaller) -> StoreTemplateContract:
-    return _contract(await services.get.execute(template_id, caller.user_id))
+async def get_template(
+    template_id: TemplateId, services: Services, caller: CurrentCaller, response: Response
+) -> StoreTemplateContract:
+    template = await services.get.execute(template_id, caller.user_id)
+    if not template.featured and template.status is not TemplateStatus.PUBLISHED:
+        response.headers["Cache-Control"] = "private, no-store"  # an owner's draft or hidden template
+    return _contract(template)
 
 
 @router.post(
@@ -193,7 +199,8 @@ async def put_thumbnail(
 )
 async def get_thumbnail(template_id: TemplateId, services: Services, caller: CurrentCaller) -> Response:
     thumbnail = await services.get_thumbnail.execute(template_id, caller.user_id)
-    headers = {"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"}
+    cache = "public, max-age=300" if thumbnail.shared else "private, no-store"  # drafts never reach a shared cache
+    headers = {"Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
     return Response(thumbnail.data, media_type=thumbnail.content_type, headers=headers)
 
 

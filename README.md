@@ -202,6 +202,7 @@ after the launch templates. **Use this template** opens `/play/demo?template=<st
 (default 3) distinct reports it leaves the gallery. Uploads are limited to `UPLOAD_RATE_LIMIT_PER_HOUR` (default 20)
 per user or IP, publication to `TEMPLATE_PUBLISH_RATE_LIMIT_PER_HOUR` (default 10) per user.
 A user may have `ANALYSIS_MAX_ACTIVE_PER_USER` (default 2) songs being analysed at once (`429 TOO_MANY_JOBS`); the same song uploaded while it is being analysed shares the running job. All rate limits are counted in Redis, so they hold across API workers.
+Model imports: `BLENDER_BIN` (path of headless Blender, empty = GLB only) enables FBX, OBJ, USD and `.blend` conversion inside a bubblewrap jail; `BLENDER_ALLOW_SCRIPTS=true` additionally accepts Blender Python scripts (`.py`), off by default (`docs/decisions/005-blend-and-script-import.md`).
 People listed in `MODERATOR_EMAILS` (comma-separated, empty by default) get a **Moderation** link and the page
 `/moderation`: the hidden templates with their report reasons, each to **Restore** (published again, reports
 forgotten) or **Remove** (deleted). Everyone else gets a 404, and every decision is written to an audit table.

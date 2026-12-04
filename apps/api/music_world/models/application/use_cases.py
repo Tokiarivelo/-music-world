@@ -7,7 +7,7 @@ from datetime import datetime
 from music_world.models.application.ports import ModelConverter, ModelRepository, ModelStore
 from music_world.models.domain import limits
 from music_world.models.domain.errors import ModelError, ModelNotFoundError, ModelQuotaError, ModelUnsupportedError
-from music_world.models.domain.formats import CONVERTED, detect_format
+from music_world.models.domain.formats import CONVERTED, ModelFormat, detect_format
 from music_world.models.domain.glb import read_glb
 from music_world.models.domain.glb_writer import write_glb
 from music_world.models.domain.model import ModelAsset
@@ -56,9 +56,10 @@ class ImportModel:
         new_id: Callable[[], str],
         clock: Callable[[], datetime],
         converter: ModelConverter | None = None,
+        allow_scripts: bool = False,
     ) -> None:
         self._repo, self._store, self._new_id, self._clock = repo, store, new_id, clock
-        self._converter = converter
+        self._converter, self._allow_scripts = converter, allow_scripts
 
     async def execute(self, command: ImportCommand) -> Imported:
         name, author = check_metadata(command.name, command.license, command.author)
@@ -68,7 +69,11 @@ class ImportModel:
         data = command.data
         fmt = detect_format(data, command.filename)
         if fmt is None:
-            raise ModelUnsupportedError("the file must be a .glb, .fbx (binary), .obj or .usd model")
+            raise ModelUnsupportedError(
+                "the file must be a .glb, .fbx (binary), .obj, .usd, .blend or .py (Blender script) model"
+            )
+        if fmt is ModelFormat.PY and not self._allow_scripts:
+            raise ModelUnsupportedError("Blender scripts (.py) are disabled on this server: export a .glb or .blend")
         if fmt in CONVERTED:
             if self._converter is None:
                 raise ModelUnsupportedError(

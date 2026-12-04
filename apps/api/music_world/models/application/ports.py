@@ -17,6 +17,7 @@ class ModelStore(Protocol):
 
 
 class ModelConverter(Protocol):
-    """Turns FBX, OBJ or USD bytes into candidate GLB bytes (never trusted: the validator runs on the result)."""
+    """Turns FBX, OBJ, USD, .blend or Blender script bytes into candidate GLB bytes
+    (never trusted: the validator runs on the result)."""
 
     async def convert(self, data: bytes, fmt: ModelFormat) -> bytes: ...

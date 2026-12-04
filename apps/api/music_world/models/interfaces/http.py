@@ -90,7 +90,12 @@ async def import_model(
     caller: SignedInCaller,
     file: Annotated[
         UploadFile,
-        File(description="A .glb, or an .fbx (binary), .obj or .usd when the server can convert it; at most 2 MiB"),
+        File(
+            description=(
+                "A .glb, or an .fbx (binary), .obj, .usd, .blend or .py (Blender script, when enabled) "
+                "the server can convert; at most 2 MiB"
+            )
+        ),
     ],
     name: Annotated[str, Form(max_length=80)],
     license: Annotated[str, Form(max_length=16)],  # noqa: A002 - the wire name

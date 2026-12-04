@@ -52,6 +52,7 @@ provider rules. Source of truth in code: `apps/api/music_world/shared/settings.p
 | `DB_POOL_SIZE` | `10` | Postgres connections kept open per API / worker process |
 | `DB_MAX_OVERFLOW` | `10` | Extra connections a process may open under load; (2 uvicorn + 1 arq) x (size + overflow) must stay below Postgres `max_connections` |
 | `DB_POOL_TIMEOUT_SEC` | `30` | Wait for a free connection before the request fails |
-| `BLENDER_BIN` | empty | Path of headless Blender used to convert FBX / OBJ / USD imports to GLB (spec 13, 4.1). Empty = GLB only. Needs `bwrap`: without the sandbox nothing runs |
+| `BLENDER_BIN` | empty | Path of headless Blender used to convert FBX / OBJ / USD / .blend imports to GLB (spec 13, 4.1). Empty = GLB only. Needs `bwrap`: without the sandbox nothing runs |
 | `BLENDER_TIMEOUT_SECONDS` | `60` | Kill a conversion after this long |
+| `BLENDER_ALLOW_SCRIPTS` | `false` | Accept Blender Python scripts (`.py`) as model imports. User code: runs only inside the bwrap jail and only when `true` (needs `BLENDER_BIN`); `.blend` files never need it. ADR 005 |
 
