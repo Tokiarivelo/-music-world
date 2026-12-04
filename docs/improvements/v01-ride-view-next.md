@@ -41,7 +41,7 @@ Goal: the vehicle no longer shivers against the camera.
 
 Goal: the ride is steady and comfortable in the browser and on a Quest.
 
-- [ ] R1.1 Soft start and stop: ease speed over the first seconds after play, resume or seek (a pure function of the
+- [x] R1.1 Soft start and stop: ease speed over the first seconds after play, resume or seek (a pure function of the
       time since the last seek is not allowed; use only `t`, e.g. a smoothstep on `t` at song start).
 - [ ] R1.2 Steady horizon: no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
 - [ ] R1.3 "Reduce turns" option: slower heading ease (`RIDE_TURN_RATE`) and snap-turn free look; reads the system
