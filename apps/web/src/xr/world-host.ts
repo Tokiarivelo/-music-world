@@ -1085,7 +1085,10 @@ async function buildWorld(
       const k = routeCache.scale;
       const p = route.at(frameT ?? baseClock.now());
       const view = worldToView({ x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k }, "immersive");
-      nav.flyTo(view, (route.size * k) / viewDistanceScale("immersive"));
+      // Walls of the ground plan (citadel, bastion…): the camera must end above their towers, not inside them.
+      const wallTop = basePlan && templateHasCity(basePlan.template) ? Math.max(0, ...cityOf(basePlan.template, basePlan.seed).walls.map((w) => w.height + w.thick * 3 + 0.1)) : 0;
+      const clearAbove = Math.max(0, wallTop - p.y) * k / viewDistanceScale("immersive");
+      nav.flyTo(view, (route.size * k) / viewDistanceScale("immersive"), clearAbove);
     },
     setRideCalm(on) {
       if (!disposed) nav.calmTurns = on;

@@ -375,4 +375,12 @@ describe("NavigationController ride mode (V01)", () => {
     expect(c.pose.target.x).toBeCloseTo(0.1, 2);
     expect(c.pose.target.z).toBeCloseTo(-1.25, 2);
   });
+
+  it("flies above the walls of a walled plan, not inside them", () => {
+    const c = new NavigationController();
+    c.reducedMotion = true;
+    c.flyTo({ x: 0.1, y: 0.95, z: -1.25 }, 0.05, 1.2);
+    const { distance, pitch } = c.pose;
+    expect(c.pose.target.y + distance * Math.sin(pitch)).toBeGreaterThanOrEqual(0.95 + 1.2);
+  });
 });

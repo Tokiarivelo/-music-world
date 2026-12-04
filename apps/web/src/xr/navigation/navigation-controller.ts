@@ -83,6 +83,9 @@ const CHASE_UP = 1.6;
 /** "See my vehicle": the explore camera ends this many vehicle lengths away, looking down at this angle. */
 const FLY_BACK = 6;
 const FLY_PITCH_DEG = 32;
+/** Steeper angle and safety factor used when the camera must clear a wall (`flyTo`'s `clearAbove`). */
+const FLY_CLEAR_PITCH_DEG = 62;
+const FLY_CLEAR_MARGIN = 1.15;
 
 /** How fast the view turns toward the heading of the vehicle (1/s), and how long the passenger takes to cross to the other cab. */
 const RIDE_TURN_RATE = 4;
@@ -366,12 +369,19 @@ export class NavigationController {
   }
 
   /** "See my vehicle": the explore camera flies to the vehicle (the view-space `target`, `size` in view metres) and looks down at it. */
-  flyTo(target: { x: number; y: number; z: number }, size: number): void {
+  flyTo(target: { x: number; y: number; z: number }, size: number, clearAbove = 0): void {
     if (this.modeValue !== "explore") this.setMode("explore");
     this.autoOrbit = false;
     this.presetValue = null;
-    const distance = Math.max(NAV_DISTANCE_MIN_M * 2, size * FLY_BACK);
-    this.moveTo(clampPose({ target, yaw: this.poseValue.yaw, pitch: FLY_PITCH_DEG * DEG, distance }, this.targetRadiusValue));
+    let distance = Math.max(NAV_DISTANCE_MIN_M * 2, size * FLY_BACK);
+    let pitch = FLY_PITCH_DEG * DEG;
+    // Inside a walled plan the camera behind the vehicle would sit in a wall: climb above its top (steeper, then farther).
+    const need = clearAbove * FLY_CLEAR_MARGIN;
+    if (distance * Math.sin(pitch) < need) {
+      pitch = FLY_CLEAR_PITCH_DEG * DEG;
+      distance = Math.max(distance, need / Math.sin(pitch));
+    }
+    this.moveTo(clampPose({ target, yaw: this.poseValue.yaw, pitch, distance }, this.targetRadiusValue));
     this.emit();
   }
 
