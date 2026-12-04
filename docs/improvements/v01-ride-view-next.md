@@ -35,7 +35,7 @@ Goal: the vehicle no longer shivers against the camera.
 - [x] R0.2 (done: transit material double sided; seats use the same `trainAt` / `cabinAt` arcs as the view) If the metro / cable / car still flicker: make `transit-view.ts` materials double sided where the eye sits
       inside the cab, and check that each ride seat in `engine/ride.ts` uses the same arc as `transit-view.ts`
       (`trainAt` / `cabinAt` at the same `t`). One commit per fix.
-- [ ] R0.3 Merge and tag: PR `ride-view-smooth` → `main`, tag `v1.0.6` (or next).
+- [x] R0.3 Merge and tag: PR `ride-view-smooth` → `main`, tag `v1.0.6` (or next).
 
 ## Phase R1 — Smooth, pleasant ride (branch `phase-R1-ride-comfort`)
 
