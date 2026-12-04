@@ -462,3 +462,13 @@ repository:
   `keyboard-check.mjs` (9 keyboard-only steps), `first-load-js.mjs` (found three.js in the first load of library pages
   through barrels; `"sideEffects": ["*.css"]` took `/` from 522 to 255 KB gzip).
 
+
+## 2026-12-04 — Ride view phases R0–R5 (checklist-driven)
+
+- Plan written first as a phase checklist (`docs/improvements/v01-ride-view-next.md`): one branch per phase, one commit per
+  task, PR + merge + tag at the end (v1.0.6 → v1.0.13).
+- Skills used: `blender-3d-models` (vehicles rebuilt from Wikimedia Commons photos, Blender previews, in-app shots),
+  `handoff`. A screenshot script (`apps/web/scripts/ride-shots.mjs`) found what the tests could not: a gangway box and closed
+  window backs walling the cab views, a full disc acting as a floor in the bathysphere, the sky ring running through crystals,
+  and the follow camera without the vehicle size.
+- Property tests added: soft start of the tour (monotonic, never faster than cruise), halo pure in time, follow camera above the vehicle.

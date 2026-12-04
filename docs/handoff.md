@@ -1,6 +1,6 @@
 # Handoff
 
-> **Date:** 2026-12-03 · **Last updated by:** Kiro (UI redesign U1–U11)
+> **Date:** 2026-12-04 · **Last updated by:** Kiro (ride view R0–R5)
 > **Format:** 6 fixed sections, **150 lines max**, rewritten at each handoff (see `.kiro/steering/handoff.md`).
 > Previous sessions: `docs/handoff-archive/<YYYY-MM>.md` (not read by default).
 
@@ -15,21 +15,20 @@ Read docs/handoff.md and continue with the next actions.
 - Branch `phase-L03-template-and-plan` (from `main`; PR merged at the end of the phase). Before: `phase-L02-plan-carousel`, `phase-L01-base-plans`, `phase-K04-model-convert`, `phase-K03-model-import`, `phase-K07-vertex-edit`, `phase-K05-all-editable`, `phase-K02-model-params`, `phase-K01-model-parts`. Older: `phase-J3-landmarks` (J2 merged as PR #72). J3: landmark bridges (`BridgeStyle` in `engine/city.ts`, `shapes/landmark-geometry.ts`: Golden Gate suspension, Tower Bridge; the two longest city bridges), elevated metro lines A/B with 2 trains each and stations, a cable car on pylons (`engine/transit.ts`, `shapes/transit-geometry.ts`, `views/transit-view.ts`; metro only in a literal city, cable car in any town or city). Rolling stock are authored Blender models (`scripts/blender/build_transit.py`: `metro_head`, `metro_car`, `cable_cabin`, read from reference photos in `docs/reference/transit`, git-ignored); viaduct has sleepers, rails, third rail, platforms. Seen in the browser (walk view): the blue-silver train and the track on the viaduct, cable car pylon in the distance; bridges, stations up close and the cabin not yet seen. River and bridges (J3): the river is a ring round the town (`River` in `engine/city.ts`, analytic, `BEACH_WIDTH` 1.5 beaches with rocks, pebbles, foam, dune grass, parasols in `shapes/city-geometry.ts`); `City.limit` keeps lots, lights and traffic inside it; only the four central streets cross it (one bridge each, `BridgeTheme` by template: city = Golden Gate / Tower Bridge, village = stone and timber, haunted hollow = fortified Valentre style, enchanted realm = covered timber), every other street is cut at the beach (`Bridge.closed`). Bridges: `shapes/bridge-geometry.ts` (drawn `BRIDGE_VSCALE` 2.2 taller, `BRIDGE_WSCALE` 2.1 wider; towers re-proportioned to the real bridges with `enlarge()` in `bridge-geometry.ts`: bridge proportions are a `BridgeSpec` (`bridgeSpecOf(streetHalf, UrbanNorm.bridge)` in `engine/city.ts`, `City.bridgeSpec`): 1 = plain town model, growing with the street scale up to Manhattan (Tower Bridge towers x5 along, x3 across, x3 up; pylons x2.6 with a deep truss), overridable per template; the city reveal front goes on to `City.reach` so the river and bridges beyond the plate are not cut; colours from the photos (Portland stone, turquoise, International Orange); offline check: vertex-colour PLY of one bridge rendered with Blender Workbench; photos `docs/reference/bridges/tower-bridge.jpg`, `golden-gate-deck.jpg`; NY river x5.5, mountains pushed back x1.35), procedural surfaces in `shapes/bridge-material.ts` (stone blocks, boards, cobbles, asphalt, steel, shingles), built by the notes piece by piece (`engine/bridges.ts`, a growing draw range). Reference photos in `docs/reference/bridges` (git-ignored). The Quest triangle/draw-call budget is suspended in `tech.md` by the owner until restored. Not seen in the app up close (only in an offline render): bridges in place, beaches, foam. Older: J2 (`phase-J2-town-variety-zoo`). To check by eye (nothing seen on screen or on a Quest yet): plot fences, the zoo, bridge arch, landing position, auto explore/walk switch.
 - Previous phases (J1, J3 fixes, old checks): `docs/handoff-archive/2026-12.md`. Push: `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`.
 
-## 2. Last session (2026-12-04, Kiro, branch `phase-U13-play-fixes`)
+## 2. Last session (2026-12-04, Kiro, ride view phases R0–R5, tags v1.0.6 → v1.0.13)
 
-- Owner answers: open questions 21 (cut line) approved, 23 (first-load JS) and 24 (view toggles) left as they are.
-- Q22 fixed: the default Neon Nocturne world is the reference plate again. The plate template never takes the dome world
-  (`world-host` `applyDome`), keeps its gradient sky (`weather-view`), and is not a literal city (`templateIsCity` false
-  for it), so its buildings and spikes stand in their zones on the left. City tests use `templates/default/test-city.ts`.
-- Demo cover `public/templates/neon-nocturne.webp` rendered again; `template-thumbs.mjs` clicks icon buttons by name.
-- Play page layout: no floating language / theme any more; Library, keyboard shortcuts (hint bubble), settings and the
-  side panel live in the transport bar; phone offsets for the view row, View, walk map, tour and panel. Overlap scan
-  of every control at 1920, 1280, 768 and 375 px: none.
-- Night around the plate: `plateNightColors` (`xr/palette.ts`): zenith `#07051a`, faint horizon `#211a3e`, far ground and hills near-black blue (the camera looks down, so the ground is what surrounds the plate). Measured background pixel `#0e0b23`. Cover rendered again.
-- Not checked: IWER / Quest.
+- Ride view (V01) worked through `docs/improvements/v01-ride-view-next.md` (checklist, one branch per phase, one commit per task, merge + tag).
+- R0/R1: eye and vehicles read the same clock instant (`WorldClock.onTime`); soft start of tour pods; low-passed eye height; "Reduce turns".
+- R2: halo on the followed vehicle (`views/ride-marker.ts`), "See my vehicle" fly-to, follow camera (`setChase`).
+- R3/R3b/R4/R5: tour vehicles redone from photos; cabs see-through from inside (open-backed cab fronts, no gangway at the cab end,
+  dashboard and pillars); every tour vehicle and the metro cab seen in the app (`apps/web/scripts/ride-shots.mjs`, `MW_TEMPLATE_ID`, `MW_FRAMES`, `MW_PICK`).
+- 136 reference photos in `docs/reference/vehicles/` (git-ignored, licence per `sources.json`), interiors included.
+- Owner reports not fixed yet (phase R6): trains of a line meet on one track, cable cabin through pylon heads, line and follow
+  camera through buildings; no seats or objects on board (phase R7).
 
 ## 3. Next actions
 
+000000. **Agent** — ride view phase R6 then R7 of `docs/improvements/v01-ride-view-next.md` (read only that phase; `engine/transit.ts`, `engine/city.ts`, `scripts/blender/build_transit.py`, `build_tour.py`). Verify with `node apps/web/scripts/ride-shots.mjs` (needs `next dev` on 3001 and the API).
 00000. **Agent** — `xr-verify` in IWER (shared player, default world).
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
