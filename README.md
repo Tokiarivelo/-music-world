@@ -9,13 +9,17 @@ world as a template. Anyone can publish templates in a community store.
 > Built with [Kiro](https://kiro.dev) for **Kiroween 2026**, category **Frankenstein**: Python DSP + an LLM world
 > director + WebXR (IWSDK) + procedural generation + a community template store, stitched into one app.
 
+**▶ Demo video (2:29): [youtu.be/trMNqiBFbUs](https://youtu.be/trMNqiBFbUs)** · **Try it: [melodiscape.cloud](https://melodiscape.cloud)**
+
+[![Music World demo video](https://img.youtube.com/vi/trMNqiBFbUs/maxresdefault.jpg)](https://youtu.be/trMNqiBFbUs)
+
 ![Reference look](assets/reference-image-original.png)
 
 ## Test it in 2 minutes (judges)
 
-**Public URL: `TODO(deploy)` — not deployed yet.** Until it is, use the local run below.
+**Public URL: [melodiscape.cloud](https://melodiscape.cloud)** (demo: [melodiscape.cloud/play/demo](https://melodiscape.cloud/play/demo)). The local run below works too.
 
-1. Open `<public URL>/play/demo` (local: `http://localhost:3000/play/demo`). Press **Play**: the demo song
+1. Open `https://melodiscape.cloud/play/demo` (local: `http://localhost:3000/play/demo`). Press **Play**: the demo song
    *Neon Nocturne* (57.6 s, self-made and royalty-free, pre-analysed by the real pipeline) builds the world.
    `Space` = play/pause, `←` / `→` = seek ±5 s: the world jumps to exactly the state of that moment.
 2. Press **Generate world with AI**: the director proposes a new template; the label shows which provider and model
