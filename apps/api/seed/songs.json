@@ -36,6 +36,33 @@
       "license": "All rights reserved (local tuning only, never published)",
       "source_url": null,
       "is_public": false
+    },
+    {
+      "slug": "harvey-hindermyer-take-me-out-to-the-ball-game",
+      "file": "take-me-out.mp3",
+      "title": "Take Me Out to the Ball Game",
+      "artist": "Harvey Hindermyer (1908)",
+      "license": "Public domain (Library of Congress National Jukebox, 1908 recording)",
+      "source_url": "https://archive.org/details/loc-jukebox-730655-take-me-out-to-the-ball-game",
+      "is_public": true
+    },
+    {
+      "slug": "aileen-stanley-everybody-loves-my-baby",
+      "file": "everybody-loves-my-baby.mp3",
+      "title": "Everybody Loves My Baby",
+      "artist": "Aileen Stanley, Nathaniel Shilkret (1924)",
+      "license": "Public domain (Library of Congress National Jukebox, 1924 recording)",
+      "source_url": "https://archive.org/details/loc-jukebox-71230-everybody-loves-my-baby-but-my-baby-don-t-love-nobody-but-me",
+      "is_public": true
+    },
+    {
+      "slug": "marion-harris-when-alexander-takes-his-ragtime-band-to-france",
+      "file": "alexander-ragtime.mp3",
+      "title": "When Alexander Takes His Ragtime Band to France",
+      "artist": "Marion Harris (1918)",
+      "license": "Public domain (Library of Congress National Jukebox, 1918 recording)",
+      "source_url": "https://archive.org/details/loc-jukebox-29399-when-alexander-takes-his-ragtime-band-to-france",
+      "is_public": true
     }
   ]
 }

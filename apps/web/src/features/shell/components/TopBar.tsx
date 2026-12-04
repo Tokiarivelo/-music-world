@@ -25,8 +25,11 @@ export function TopBar() {
       >
         <Icon name="menu" size={18} />
       </IconButton>
-      <Link href="/" className="hidden shrink-0 text-base font-semibold min-[480px]:block text-[var(--mw-primary-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)]">
-        {common('appName')}
+      <Link href="/" className="flex shrink-0 items-center gap-2 text-base font-semibold text-[var(--mw-primary-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mw-focus)]">
+        {/* The animated project icon (GIF, 256 px source): a plain <img>, since the image optimizer would freeze it. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/icon-animated.gif" alt="" width={36} height={36} className="size-9 shrink-0" />
+        <span className="max-[479px]:sr-only">{common('appName')}</span>
       </Link>
       <div className="flex-1" />
       <Button variant="primary" size="sm" aria-label={t('addSong')} onClick={() => openDrawer()} className="max-sm:w-8 max-sm:px-0">
