@@ -16,11 +16,13 @@ describe('Living City zoned plan', () => {
     const city = cityOf(living, seed);
     const used = townPool(city, 'building') as readonly Lot[];
 
-    it(`builds far fewer buildings than the plain grid, with more parks and fewer trees (seed ${seed})`, () => {
-      const grid = cityOf(plain, seed);
-      expect(used.length).toBeLessThan(townPool(grid, 'building').length * 0.65);
-      expect(city.blocks.filter((b) => b.park).length).toBeGreaterThan(grid.blocks.filter((b) => b.park).length);
-      expect(city.gardens.length).toBeLessThan(grid.gardens.length);
+    it(`is a compact, built-up city with more parks and fewer trees per block than the plain grid (seed ${seed})`, () => {
+      const grid = cityOf(plain, seed); // the plain grid is a wider world: compare per block
+      const per = (n: number, c: typeof city): number => n / Math.max(1, c.blocks.length);
+      expect(city.lots.length).toBeLessThan(grid.lots.length); // fewer terrains
+      expect(per(used.length, city)).toBeGreaterThan(per(townPool(grid, 'building').length, grid)); // built up: more buildings on each block
+      expect(city.blocks.filter((b) => b.park).length / city.blocks.length).toBeGreaterThan(grid.blocks.filter((b) => b.park).length / grid.blocks.length);
+      expect(per(city.gardens.length, city)).toBeLessThan(per(grid.gardens.length, grid));
     });
 
     it(`has shopping centres, each alone on its block and always used (seed ${seed})`, () => {

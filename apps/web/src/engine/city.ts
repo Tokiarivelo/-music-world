@@ -91,7 +91,7 @@ export const ZONED_CITIES: ReadonlySet<string> = new Set(['living-city']);
 export const MALL_VARIANT = 18;
 export type CityZone = 'downtown' | 'commercial' | 'residential';
 /** Share of the cells of a zone that hold a building (the plain grid builds 70 % / 40 % / 20 %). */
-const ZONE_BUILT: Readonly<Record<CityZone, number>> = { downtown: 0.55, commercial: 0.38, residential: 0.24 };
+const ZONE_BUILT: Readonly<Record<CityZone, number>> = { downtown: 0.9, commercial: 0.75, residential: 0.55 };
 /** Share of the blocks of a zone that are parks. */
 const ZONE_PARK: Readonly<Record<CityZone, number>> = { downtown: 0, commercial: 0.1, residential: 0.27 };
 /** Share of the commercial blocks that hold a shopping centre. */
@@ -437,6 +437,8 @@ export function templateHasCity(template: WorldTemplate): boolean {
 export const CITY_SPAN = 4;
 /** A city with its own urban norm (New York: Manhattan blocks, avenues, a funfair estate) is laid out for a wider world. */
 export const URBAN_CITY_SPAN = 6;
+/** A zoned city (Living City) is a compact world: no empty rim round the built land. */
+export const ZONED_CITY_SPAN = 2.4;
 /** Largest world of a city, in plate metres. */
 export const CITY_MAX_SIZE = 84;
 
@@ -457,7 +459,7 @@ function hasGroundedLife(template: WorldTemplate): boolean {
 /** How many times wider than its plate the world of a template is (1, `CITY_SPAN` for a city, `GROUNDED_SPAN` for a reef or realm). */
 export function worldSpan(template: WorldTemplate): number {
   // Capped: the plan has thousands of spots per 10 000 square units, so a template with a big plate is not widened as much.
-  if (templateHasCity(template)) return Math.max(1, Math.min(template.id in URBAN_NORM ? URBAN_CITY_SPAN : CITY_SPAN, CITY_MAX_SIZE / Math.max(1, template.terrain.size)));
+  if (templateHasCity(template)) return Math.max(1, Math.min(template.id in URBAN_NORM ? URBAN_CITY_SPAN : ZONED_CITIES.has(template.id) ? ZONED_CITY_SPAN : CITY_SPAN, CITY_MAX_SIZE / Math.max(1, template.terrain.size)));
   // A reef, a realm, or any open world (sky, space, air): objects stand in patches over a wider world than the plate.
   if (hasGroundedLife(template) || groundedKindsOf(template).length > 0) return Math.max(1, Math.min(GROUNDED_SPAN, GROUNDED_MAX_SIZE / Math.max(1, template.terrain.size)));
   return 1;
@@ -1102,10 +1104,12 @@ export function poolOf(city: City, cls: 'building' | 'garden' | 'monument' | 'ro
 
 /** Share of the lots, monument and garden spots a town really uses: the rest stays open (a square, a lawn), so houses never stand wall to wall. */
 const USED_SHARE: Readonly<Record<'building' | 'garden' | 'monument' | 'roadside', number>> = { building: 0.55, garden: 0.8, monument: 0.5, roadside: 1 };
+/** A zoned city is built up: nearly every lot, park and garden is used. */
+const USED_SHARE_ZONED: Readonly<Record<'building' | 'garden' | 'monument' | 'roadside', number>> = { building: 0.9, garden: 0.9, monument: 0.8, roadside: 1 };
 const sparseCache = new WeakMap<object, unknown[]>();
 /** The spots a town uses, in their original order: a fixed, well-spread share (no two spots in a row are both dropped). */
-function sparse<T extends { readonly x: number; readonly z: number }>(pool: readonly T[], cls: keyof typeof USED_SHARE): readonly T[] {
-  const share = USED_SHARE[cls];
+function sparse<T extends { readonly x: number; readonly z: number }>(pool: readonly T[], cls: keyof typeof USED_SHARE, zoned = false): readonly T[] {
+  const share = (zoned ? USED_SHARE_ZONED : USED_SHARE)[cls];
   if (share >= 1) return pool;
   const cached = sparseCache.get(pool);
   if (cached) return cached as T[];
@@ -1129,7 +1133,7 @@ function sparse<T extends { readonly x: number; readonly z: number }>(pool: read
 
 /** The spots a town really uses for a class (a share of `poolOf`): the notes, the companions and the sites all index this pool. */
 export function townPool(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
-  return sparse(poolOf(city, cls), cls);
+  return sparse(poolOf(city, cls), cls, !!city.zoned);
 }
 
 

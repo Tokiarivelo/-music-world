@@ -3,8 +3,8 @@
  * machine crashes when too many heavy models are instanced, so the cap follows the device; the lots nearest the
  * centre are kept (the pool is ranked from the centre outwards).
  */
-export const TOWN_CAP_LOW = 150;
-export const TOWN_CAP_HIGH = 600;
+export const TOWN_CAP_LOW = 300;
+export const TOWN_CAP_HIGH = 1500;
 
 interface DeviceHints {
   readonly userAgent?: string;

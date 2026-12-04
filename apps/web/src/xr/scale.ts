@@ -44,11 +44,13 @@ export function rootScale(mode: ScaleMode, terrainSize: number): number {
 export const DIORAMA_FRAME_SPAN = 4;
 /** A world of at most this many plates is framed closer, so the camera enters the circle of the built land and no empty rim is shown. */
 export const DIORAMA_TIGHT_SPAN = 4;
-export const DIORAMA_TIGHT_FRAME = 3;
+/** Share of a compact world inside the frame: the world is about 1.6 times wider than the frame, so the camera stands inside the circle. */
+export const DIORAMA_TIGHT_RATIO = 0.62;
 
 /** Plates of the world inside the table-top frame (the world runs on past it). */
 function framedPlates(): number {
-  return Math.min(span, span <= DIORAMA_TIGHT_SPAN ? DIORAMA_TIGHT_FRAME : DIORAMA_FRAME_SPAN);
+  // Only a compact city (more than a reef's 2 plates, at most `DIORAMA_TIGHT_SPAN`) is framed closer; a plate or a reef keeps its frame.
+  return span > 2 && span <= DIORAMA_TIGHT_SPAN ? span * DIORAMA_TIGHT_RATIO : Math.min(span, DIORAMA_FRAME_SPAN);
 }
 
 /** How many plates wide the world is (a city is wider than its plate); set when a scene is loaded. */
