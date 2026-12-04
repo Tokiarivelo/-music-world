@@ -7,6 +7,7 @@ Output: video/out/music-world-demo.mp4 (+ .srt). Run: python3 scripts/video/asse
 """
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -21,15 +22,15 @@ FPS = 30
 # (name, source clip or None for a card, start in clip, length, voice cue, voice lead s, lower third)
 SEGMENTS = [
     ("intro", None, 0, 4.0, None, 0, None),
-    ("s1", "s1", 7.5, 16.0, 1, 2.0, None),
+    ("s1", "s1", 10.0, 16.0, 1, 2.0, None),
     ("s2", "s2", 0.5, 14.0, 2, 1.0, "Add a song"),
-    ("s3", "s3", 9.0, 15.0, 3, 0.5, "Layers"),
+    ("s3", "s3", 11.0, 15.0, 3, 0.5, "Layers"),
     ("s4", "s4", 0.3, 12.5, 4, 0.5, "Climate"),
     ("s5", "s5", 0.3, 10.0, 5, 0.5, "Play with the notes"),
-    ("s6a", "s6a", 8.5, 4.5, 6, 0.6, "Take Me Out to the Ball Game · New York Skyline"),
-    ("s6b", "s6b", 8.5, 4.5, None, 0, "Everybody Loves My Baby · Living City"),
-    ("s6c", "s6c", 8.5, 4.5, None, 0, "When Alexander Takes His Ragtime Band to France · Star Bastion"),
-    ("s7", "s7", 0.3, 15.0, 7, 0.5, "Explore · Ride · Walk"),
+    ("s6a", "s6a", 13.0, 4.5, 6, 0.6, "Take Me Out to the Ball Game · New York Skyline"),
+    ("s6b", "s6b", 11.0, 4.5, None, 0, "Neon Nocturne · Living City"),
+    ("s6c", "s6c", 13.0, 4.5, None, 0, "When Alexander Takes His Ragtime Band to France · Star Bastion"),
+    ("s7", "s7", 0.3, 17.0, 7, 0.5, "Explore · Car · Metro · Cable car · Walk"),
     ("s9", "s9", 0.3, 13.0, 9, 0.5, "Community store"),
     ("s10", "s10", 0.3, 18.5, 10, 0.5, "Specs · Steering · Skills · Agents · Hooks"),
     ("outro", None, 0, 16.0, 11, 1.0, None),
@@ -76,13 +77,13 @@ def card(name: str, dur: float, bed_at: float) -> Path:
 
 def clip(name: str, src: str, start: float, dur: float, lower: str | None) -> Path:
     out = TMP / f"{name}.mkv"
-    vf = f"fps={FPS},scale=1920:1080,fade=t=in:d={DIP},fade=t=out:st={dur - DIP}:d={DIP}"
+    vf = f"fps={FPS},scale=1920:1080,tpad=stop_mode=clone:stop_duration=20,trim=duration={dur},setpts=PTS-STARTPTS,fade=t=in:d={DIP},fade=t=out:st={dur - DIP}:d={DIP}"
     if lower:
         vf += (f",drawbox=x=0:y=ih-230:w=iw:h=110:color=black@0.0:t=fill,"
                f"drawtext=fontfile='{FONT}':text='{esc(lower)}':fontsize=40:fontcolor=white:x=96:y=h-210:"
                f"box=1:boxcolor=0x07051A@0.62:boxborderw=18:alpha='if(lt(t,0.4),t/0.4,if(gt(t,{dur - 0.4}),({dur}-t)/0.4,1))'")
     run(["-ss", str(start), "-t", str(dur), "-i", str(RAW / f"{src}.mkv"), "-vf", vf,
-         "-af", f"aresample=48000,afade=t=in:d={DIP},afade=t=out:st={dur - DIP}:d={DIP}",
+         "-af", f"aresample=48000,apad=whole_dur={dur},atrim=duration={dur},afade=t=in:d={DIP},afade=t=out:st={dur - DIP}:d={DIP}",
          "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-c:a", "pcm_s16le", str(out)])
     return out
 
@@ -109,7 +110,10 @@ def main() -> None:
     cues = {c["n"]: c for c in json.loads((VOICE / "cues.json").read_text())}
     parts, voices, subs, t = [], [], [], 0.0
     for name, src, start, dur, cue, lead, lower in SEGMENTS:
-        parts.append(card(name, dur, 0 if name == "intro" else 30) if src is None else clip(name, src, start, dur, lower))
+        if os.environ.get("ONLY_FINAL") and (TMP / f"{name}.mkv").exists():
+            parts.append(TMP / f"{name}.mkv")
+        else:
+            parts.append(card(name, dur, 0 if name == "intro" else 30) if src is None else clip(name, src, start, dur, lower))
         if cue:
             at = t + lead
             voices.append((VOICE / f"cue-{cue:02d}.wav", at))
@@ -140,14 +144,14 @@ def main() -> None:
         ins += ["-i", str(wav)]
         filt.append(f"[{i + 1}:a]aresample=48000,pan=stereo|c0=c0|c1=c0,adelay={int(at * 1000)}:all=1,volume=1.6[v{i}]")
     filt.append("".join(f"[v{i}]" for i in range(len(voices))) + f"amix=inputs={len(voices)}:normalize=0,apad=whole_dur={total}[vo]")
-    filt.append("[vo]asplit[vo1][vo2]")
-    filt.append("[0:a]volume=0.8[bed];[bed][vo1]sidechaincompress=threshold=0.02:ratio=8:attack=100:release=400[duck]")
+    filt.append("[vo]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,asplit[vo1][vo2]")
+    filt.append("[0:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=0.8[bed];[bed][vo1]sidechaincompress=threshold=0.02:ratio=8:attack=100:release=400[duck]")
     filt.append(f"[duck][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={total - 3}:d=3[a]")
     sub_style = "FontName=Inter,FontSize=20,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=3,Outline=1,Shadow=0,MarginV=70"
     vf = f"subtitles='{srt}':force_style='{sub_style}',fade=t=out:st={total - 1}:d=1"
     run(["-i", str(TMP / "joined.mkv"), *ins, "-filter_complex", ";".join(filt) + f";[0:v]{vf}[v]",
          "-map", "[v]", "-map", "[a]", "-t", str(total),
-         "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
+         "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(OUT / "music-world-demo.mp4")])
     print(f"done {total:.1f}s -> {OUT / 'music-world-demo.mp4'}")
 

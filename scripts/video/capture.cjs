@@ -139,9 +139,9 @@ async function stopRec(rec) {
   }
   async function press(locator, hold = 900) {
     try {
-      const b = await locator.boundingBox({ timeout: 3000 });
+      const b = await locator.boundingBox({ timeout: 1500 }).catch(() => null);
       if (b) await glide(b.x + b.width / 2, b.y + b.height / 2);
-      await locator.dispatchEvent('click');
+      await locator.dispatchEvent('click', {}, { timeout: 3000 });
     } catch (e) {
       console.log('  ! skip', String(e).slice(0, 100));
     }
@@ -216,16 +216,10 @@ async function stopRec(rec) {
     await btn('Play').dispatchEvent('click');
     await wait(3000);
     await press(btn('Open the side panel'), 1200);
-    let voice = null, drums = null;
-    for (const tab of ['World', 'Analysis', 'Up next']) {
-      await press(btn(tab), 1000);
-      const ctl = (re) => page.getByRole('button', { name: re }).or(page.getByRole('switch', { name: re })).or(page.getByRole('checkbox', { name: re }));
-      if (await ctl(/voice|vocal/i).count()) {
-        voice = ctl(/voice|vocal/i).first();
-        drums = ctl(/drum/i).first();
-        break;
-      }
-    }
+    await press(page.getByRole('tab', { name: 'World', exact: true }).or(btn('World')).first(), 1500);
+    const ctl = (re) => page.getByRole('switch', { name: re }).or(page.getByRole('checkbox', { name: re })).or(page.getByRole('button', { name: re })).or(page.getByText(re)).first();
+    const voice = (await ctl(/^vocals$/i).count()) ? ctl(/^vocals$/i) : null;
+    const drums = ctl(/^drums$/i);
     console.log('  layers', !!voice, JSON.stringify(await page.$$eval('button,[role=switch],[role=checkbox]', (bs) => bs.filter((x) => x.offsetParent).map((x) => (x.getAttribute('aria-label') || x.textContent.trim()).slice(0, 24)))));
     if (voice) {
       await press(voice, 3500);
@@ -238,7 +232,8 @@ async function stopRec(rec) {
   await shot('s4', async () => {
     await press(btn('View'), 900);
     for (const w of ['Rain', 'Storm', 'Sunset', 'Night', 'Clear']) await press(btn(w), 2400);
-    await page.keyboard.press('Escape');
+    await press(btn('View'), 300);
+    if (await btn('Rain').isVisible().catch(() => false)) await page.mouse.click(1500, 300);
     await wait(600);
   });
   await shot('s5', async () => {
@@ -269,10 +264,13 @@ async function stopRec(rec) {
   // Scene 6: the other songs, each in its assigned world, overview only (no parameter change).
   for (const [id, url] of CATALOG)
     await shot(id, async () => {
-      await openWorld(url, 8000);
-      await explore(9);
+      await openWorld(url, 9000);
       await btn('Play').dispatchEvent('click');
-      await orbit(7000, 360);
+      await wait(1200);
+      await explore(10);
+      await wait(800);
+      await btn('Explore').dispatchEvent('click').catch(() => {});
+      await orbit(8000, 360);
     });
 
   // Scene 9: community store and editor.
