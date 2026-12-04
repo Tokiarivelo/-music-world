@@ -310,3 +310,13 @@ Made by us during the hackathon:
 - The gallery images
 - The demo video
 ```
+
+## Bonus prizes entered
+
+The repository only knows two bonus prizes (roadmap 9.5, `docs/submission.md`). Tick each one only after its post is
+published, and put the link in the form. If the form lists other bonus prizes, enter every one the project fits
+(entering costs nothing).
+
+- **Blog post:** a public post about building Music World with Kiro that mentions Kiroween 2026. Link: `TODO(blog)`.
+- **Social post:** a public post that starts with `#KiroweenHackathon26` and links the video or the repo.
+  Link: `TODO(social)`.
