@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Template } from '@/templates/generated';
 import { createMap, placedOf, placeObject } from '../lib/map-model';
@@ -71,5 +71,34 @@ describe('MapCanvas gizmos', () => {
     fireEvent.pointerDown(canvas, at(toScreen(view, 6, 6)));
     expect(fns.onPlace).toHaveBeenCalledTimes(1);
     expect(fns.onSelect).toHaveBeenLastCalledWith(['o2']);
+  });
+});
+
+describe('MapCanvas drop and keyboard', () => {
+  it('turns a dropped object card into plan metres', () => {
+    const t = createMap({ name: 'm', from: null, environment: 'meadow', plateSize: 16, seed: 1 });
+    const onDropKind = vi.fn();
+    render(<MapCanvas template={t} selection={[]} tool="select" snap={0} onPlace={vi.fn()} onSelect={vi.fn()} onPreview={vi.fn()} onCommit={vi.fn()} onDelete={vi.fn()} onDropKind={onDropKind} />);
+    const canvas = screen.getByRole('application');
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 640, right: 640, bottom: 640, x: 0, y: 0, toJSON: () => ({}) });
+    const data = (kind: string) => ({ types: ['application/x-mw-object'], getData: () => JSON.stringify({ kind }), dropEffect: 'none' });
+    const drop = createEvent.drop(canvas, { dataTransfer: data('tree') });
+    Object.defineProperties(drop, { clientX: { value: 320 }, clientY: { value: 320 } }); // jsdom has no DragEvent coordinates
+    fireEvent(canvas, drop);
+    expect(onDropKind).toHaveBeenCalledTimes(1);
+    const [kind, x, z] = onDropKind.mock.calls[0] as [string, number, number];
+    expect(kind).toBe('tree');
+    expect(Math.abs(x)).toBeLessThan(0.01);
+    expect(Math.abs(z)).toBeLessThan(0.01);
+    fireEvent.drop(canvas, { clientX: 10, clientY: 10, dataTransfer: { types: [], getData: () => 'not json', dropEffect: 'none' } });
+    expect(onDropKind).toHaveBeenCalledTimes(1);
+  });
+
+  it('Enter with the place tool places at the centre (keyboard route)', () => {
+    const t = createMap({ name: 'm', from: null, environment: 'meadow', plateSize: 16, seed: 1 });
+    const onPlace = vi.fn();
+    render(<MapCanvas template={t} selection={[]} tool="place" snap={0} onPlace={onPlace} onSelect={vi.fn()} onPreview={vi.fn()} onCommit={vi.fn()} onDelete={vi.fn()} />);
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'Enter' });
+    expect(onPlace).toHaveBeenCalledWith(0, 0);
   });
 });

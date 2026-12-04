@@ -12,7 +12,7 @@ export function StaffSection({ draft, errors, update }: SectionProps) {
   const t = useT('editor');
   const { style, path, clef, glow, lookahead, fallDuration } = draft.staff;
   return (
-    <Section title={t('section.staff')}>
+    <Section title={t('section.staff')} help={t('help.staff')}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SelectInput
           label={t('staff.style')}

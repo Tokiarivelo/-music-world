@@ -19,7 +19,7 @@ export function TextInput({ label, value, maxLength, hint, error, onChange }: Te
   const described = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(' ');
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="text-xs font-medium">
         {label}
       </label>
       <input
@@ -33,7 +33,7 @@ export function TextInput({ label, value, maxLength, hint, error, onChange }: Te
         onChange={(e) => onChange(e.target.value)}
       />
       {hint && (
-        <p id={`${id}-hint`} className="text-xs opacity-70">
+        <p id={`${id}-hint`} className="text-xs text-[var(--mw-text-muted)]">
           {hint}
         </p>
       )}

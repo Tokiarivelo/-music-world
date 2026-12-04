@@ -4,6 +4,7 @@ import { stashTemplate, UNSAVED_KEY } from '@/lib/template-stash';
 import { NEON_NOCTURNE } from '@/templates/default';
 import { EditorShell } from './EditorShell';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock('@/features/player', () => ({ PreviewPlayback: () => null }));
 vi.mock('@/features/auth', () => ({
   AUTH_ROUTES: { signIn: '/sign-in', afterSignIn: '/templates' },
@@ -21,6 +22,7 @@ vi.mock('@/features/template-store', () => ({
 afterEach(() => {
   cleanup();
   window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 describe('EditorShell', () => {

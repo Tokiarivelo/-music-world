@@ -2,7 +2,7 @@
 export function Hint({ id, children }: { id: string; children?: string }) {
   if (!children) return null;
   return (
-    <p id={id} className="text-xs leading-snug opacity-70">
+    <p id={id} className="text-xs leading-snug text-[var(--mw-text-muted)]">
       {children}
     </p>
   );

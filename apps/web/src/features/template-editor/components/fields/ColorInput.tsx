@@ -23,14 +23,14 @@ export function ColorInput({ label, hexLabel, value, hint, error, onChange }: Co
   const [typed, setTyped] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="text-xs font-medium">
         {label}
       </label>
       <div className="flex items-center gap-2">
         <input
           id={id}
           type="color"
-          className={`h-8 w-10 rounded border border-white/20 bg-transparent ${FOCUS}`}
+          className={`h-8 w-10 rounded border border-[var(--mw-border-strong)] bg-transparent ${FOCUS}`}
           value={HEX.test(value) ? value.toLowerCase() : '#000000'}
           onChange={(e) => {
             setTyped(null);

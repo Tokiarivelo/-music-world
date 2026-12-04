@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Icon, FOCUS_RING, Tooltip } from '@/components/ui';
 import { useSession } from '@/features/auth';
 import { useT } from '@/i18n';
+import { RAIL_ID, useRailOpen } from '@/lib/shell-rail';
 import { SHELL_ITEMS } from '../consts/shell.consts';
 
 /** `/` matches only itself; the other workspaces match their sub-routes too (`/templates/…`). */
@@ -18,8 +19,11 @@ export function ShellNav({ placement }: { placement: 'rail' | 'tabs' }) {
   const { moderator } = useSession();
   const items = SHELL_ITEMS.filter((item) => !item.staff || moderator);
   const rail = placement === 'rail';
+  const [railOpen] = useRailOpen();
+  if (rail && !railOpen) return null;
   return (
     <nav
+      id={rail ? RAIL_ID : undefined}
       aria-label={t('navLabel')}
       className={
         rail

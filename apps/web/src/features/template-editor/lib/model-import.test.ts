@@ -78,3 +78,17 @@ describe('recipe of an imported model', () => {
     expect(modelUrl('elephant')).toBe('/models/elephant.glb');
   });
 });
+
+describe('Blender sources (.blend, .py)', () => {
+  it('accepts a .blend like any model, within the model size limit', () => {
+    expect(importProblems({ ...OK, file: { name: 'Crate.BLEND', size: 1000 } })).toEqual([]);
+    expect(importProblems({ ...OK, file: { name: 'crate.blend', size: 3 * 1024 * 1024 } })).toEqual(['size']);
+  });
+  it('accepts a script up to 256 KB and names its own size problem', () => {
+    expect(importProblems({ ...OK, file: { name: 'make.py', size: 256 * 1024 } })).toEqual([]);
+    expect(importProblems({ ...OK, file: { name: 'make.py', size: 256 * 1024 + 1 } })).toEqual(['scriptSize']);
+  });
+  it('still refuses other formats', () => {
+    expect(importProblems({ ...OK, file: { name: 'crate.stl', size: 10 } })).toEqual(['extension']);
+  });
+});

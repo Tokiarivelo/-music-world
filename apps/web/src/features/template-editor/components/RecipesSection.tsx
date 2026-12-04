@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { Button, Icon } from '@/components/ui';
 import { useT } from '@/i18n';
 import { MAX_RECIPES } from '../consts/recipe.consts';
-import { BUTTON } from '../consts/ui.consts';
 import type { SectionProps } from '../interfaces/section.types';
 import { addImportedRecipe } from '../lib/model-import';
 import { addRecipe } from '../lib/recipe-model';
@@ -16,8 +16,8 @@ export function RecipesSection(props: SectionProps) {
   const { draft, update } = props;
   const [importing, setImporting] = useState(false);
   return (
-    <Section title={t('section.recipes')}>
-      <p className="text-xs opacity-70">
+    <Section title={t('section.recipes')} help={t('help.recipes')}>
+      <p className="text-xs text-[var(--mw-text-muted)]">
         {draft.recipes.length === 0 ? t('recipe.none') : t('recipe.count', { count: draft.recipes.length, max: MAX_RECIPES })}
       </p>
       <ol className="flex flex-col gap-3">
@@ -25,12 +25,16 @@ export function RecipesSection(props: SectionProps) {
           <RecipeEditor key={index} {...props} index={index} recipe={recipe} />
         ))}
       </ol>
-      <button type="button" className={`${BUTTON} self-start`} disabled={draft.recipes.length >= MAX_RECIPES} onClick={() => update((d) => addRecipe(d))}>
-        {t('recipe.add')}
-      </button>
-      <button type="button" className={`${BUTTON} self-start`} disabled={draft.recipes.length >= MAX_RECIPES} onClick={() => setImporting(true)}>
-        {t('import.open')}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={draft.recipes.length >= MAX_RECIPES} onClick={() => update((d) => addRecipe(d))}>
+          <Icon name="plus" size={14} />
+          {t('recipe.add')}
+        </Button>
+        <Button size="sm" variant={draft.recipes.length === 0 ? 'primary' : 'secondary'} disabled={draft.recipes.length >= MAX_RECIPES} onClick={() => setImporting(true)}>
+          <Icon name="upload" size={14} />
+          {t('import.open')}
+        </Button>
+      </div>
       {importing && (
         <ImportModelDialog
           onImported={(model) => update((d) => addImportedRecipe(d, model)?.template ?? d)}

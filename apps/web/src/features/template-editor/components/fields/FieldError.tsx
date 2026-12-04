@@ -8,7 +8,7 @@ export function FieldError({ id, error }: { id: string; error: EditorError | und
   const t = useT('editor');
   if (!error) return null;
   return (
-    <p id={id} role="alert" className="text-xs text-[var(--mw-accent)]">
+    <p id={id} role="alert" className="text-xs text-[var(--mw-danger)]">
       {t(`error.${error.code}`)}
     </p>
   );

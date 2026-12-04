@@ -21,10 +21,13 @@ interface AddSongState {
   /** A file dropped on the page, handed to the form when the drawer opens. */
   dropped: File | null;
   status: UploadStatus | null;
+  /** Id of the project whose analysis finished last in this session (the editor picks it up as its song). */
+  analysedId: string | null;
   openDrawer(file?: File | null): void;
   closeDrawer(): void;
   takeDropped(): File | null;
   report(status: UploadStatus | null): void;
+  setAnalysed(id: string | null): void;
 }
 
 /** The Add song drawer (open / closed, a dropped file) and the upload it runs; client state only, not persisted. */
@@ -32,6 +35,7 @@ export const useAddSong = create<AddSongState>()((set, get) => ({
   open: false,
   dropped: null,
   status: null,
+  analysedId: null,
   openDrawer: (file = null) => set({ open: true, dropped: file ?? null }),
   closeDrawer: () => set({ open: false }),
   takeDropped: () => {
@@ -40,4 +44,5 @@ export const useAddSong = create<AddSongState>()((set, get) => ({
     return file;
   },
   report: (status) => set({ status }),
+  setAnalysed: (analysedId) => set({ analysedId }),
 }));

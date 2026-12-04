@@ -25,7 +25,7 @@ describe('AccountControl', () => {
     renderMenu();
     fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }));
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull(); // the language switch lives in the top bar
     expect(screen.getByRole('switch', { name: 'Reduce effects' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     const dialog = screen.getByRole('dialog', { name: 'Sign in' });

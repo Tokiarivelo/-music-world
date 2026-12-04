@@ -85,6 +85,14 @@ through `worldStateAt`, never `setInterval`), sleeps (eyes closed, "z") when pau
 shivers on errors, peeks from the corner while loading, rides the timeline as the **playhead** leaving a trail of notes.
 `prefers-reduced-motion`: static ghost, state shown by pose only.
 
+## 4b. Editor workspace (2026-12-04)
+
+Template editor and map creator merged into `/editor`: header with panel toggle, song picker and 3D / 2D `Segmented`;
+four pages (World, Objects, Map, Music), each with a page header; field groups are `Section` = Panel look + `PanelHeader`
+(new primitive in `components/ui`); sticky bottom actions with an explicit visibility badge. Shell: rail toggle
+(hamburger `IconButton` in the top bar, `mw.shell.rail`), `LanguageSwitch variant="bar"` always in the top bar (removed
+from the account menu). Screenshots: `docs/template-editor/workspace-*.png`.
+
 ## 5. Checklist
 
 Priority: **P0** = must ship for the Kiroween submission (deadline **2026-12-04 14:00 PT**), **P1** = right after, **P2** = later.

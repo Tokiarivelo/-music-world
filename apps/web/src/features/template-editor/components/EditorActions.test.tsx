@@ -19,14 +19,14 @@ describe('EditorActions', () => {
     const s = saver();
     const { rerender } = render(<EditorActions state={STATE} signedIn saver={s} onReset={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share in the store' }));
     expect(s.save).toHaveBeenCalled();
     expect(s.publish).toHaveBeenCalled();
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
     const invalid = { ...STATE, errors: [{ path: 'name', code: 'name' as const }] };
     rerender(<EditorActions state={invalid} signedIn saver={s} onReset={vi.fn()} />);
     expect((screen.getByRole('button', { name: 'Save draft' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Share in the store' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('signed out: offers sign-in only for saving, and keeps the document for the round trip', () => {

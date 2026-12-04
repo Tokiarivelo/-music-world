@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/i18n';
 import { worldSize } from '@/engine/city';
+import { OBJECT_DRAG_TYPE, parseObjectPayload } from '@/features/world-view';
+import { zoneToPlateRect, type ZoneHighlight } from '@/xr/zone-highlight';
 import type { Template } from '@/templates/generated';
 import { movePlaced, placedInBox, placedOf, snapTo, updatePlaced } from '../lib/map-model';
 import { dotRadius, hitTest, rotateHandle, scaleFromPointer, scaleHandle, toScreen, toWorld, yawFromPointer, type PlanView, type Pt } from '../lib/plan-view';
@@ -23,6 +25,12 @@ export interface MapCanvasProps {
   /** The end of a drag: one undo step. */
   onCommit(next: Template): void;
   onDelete(): void;
+  /** An object card dropped on the plan (`application/x-mw-object`), at plate metres. */
+  onDropKind?(kind: string, x: number, z: number): void;
+  /** A template zone to outline on the ground (the zone card the user points at); null: none. */
+  zone?: ZoneHighlight | null;
+  /** Accessible name of the plan; the editor words it for its two tools. */
+  label?: string;
 }
 
 type Drag =
@@ -39,7 +47,7 @@ function colorOf(kind: string, template: Template): string {
 }
 
 /** The map seen from above: click to place, drag to move, handles to rotate and scale, drag the ground to box select. */
-export function MapCanvas({ template, selection, tool, snap, onPlace, onSelect, onPreview, onCommit, onDelete }: MapCanvasProps) {
+export function MapCanvas({ template, selection, tool, snap, onPlace, onSelect, onPreview, onCommit, onDelete, onDropKind, zone = null, label }: MapCanvasProps) {
   const t = useT('maps');
   const ref = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag>(null);
@@ -69,6 +77,20 @@ export function MapCanvas({ template, selection, tool, snap, onPlace, onSelect, 
     const origin = toScreen(view, 0, 0);
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
     ctx.beginPath(); ctx.moveTo(origin.x, 0); ctx.lineTo(origin.x, SIZE); ctx.moveTo(0, origin.y); ctx.lineTo(SIZE, origin.y); ctx.stroke();
+    if (zone) {
+      const r = zoneToPlateRect(zone, worldSize(template));
+      const p0 = toScreen(view, r.cx - r.w / 2, r.cz - r.d / 2);
+      const p1 = toScreen(view, r.cx + r.w / 2, r.cz + r.d / 2);
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = zone.color;
+      ctx.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = zone.color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+      ctx.restore();
+    }
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -180,13 +202,32 @@ export function MapCanvas({ template, selection, tool, snap, onPlace, onSelect, 
       height={SIZE}
       tabIndex={0}
       role="application"
-      aria-label={t('canvas.label')}
+      aria-label={label ?? t('canvas.label')}
       className="aspect-square h-full max-h-full w-auto max-w-full touch-none select-none self-center rounded-2xl border border-white/20"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
       onPointerCancel={() => { drag.current = null; setBox(null); onPreview(null); }}
+      onDragOver={(e) => {
+        if (onDropKind && Array.from(e.dataTransfer.types).includes(OBJECT_DRAG_TYPE)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }
+      }}
+      onDrop={(e) => {
+        const kind = onDropKind ? parseObjectPayload(e.dataTransfer.getData(OBJECT_DRAG_TYPE)) : null;
+        if (!onDropKind || kind === null) return;
+        e.preventDefault();
+        const r = e.currentTarget.getBoundingClientRect();
+        const w = toWorld(view, ((e.clientX - r.left) / r.width) * SIZE, ((e.clientY - r.top) / r.height) * SIZE);
+        onDropKind(kind, w.x, w.z);
+      }}
       onKeyDown={(e) => {
+        if (e.key === 'Enter' && tool === 'place') {
+          e.preventDefault();
+          onPlace(0, 0); // keyboard route to "place": the centre of the plate, then move it with the X / Z fields
+          return;
+        }
         if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length > 0) {
           e.preventDefault();
           onDelete();

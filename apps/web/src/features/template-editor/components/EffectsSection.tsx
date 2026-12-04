@@ -13,7 +13,7 @@ export function EffectsSection({ draft, errors, update }: SectionProps) {
   const t = useT('editor');
   const { particles, bloom, beatPulse, chordLinks, material } = draft.fx;
   return (
-    <Section title={t('section.effects')}>
+    <Section title={t('section.effects')} help={t('help.effects')}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SelectInput
           label={t('fx.particles')}

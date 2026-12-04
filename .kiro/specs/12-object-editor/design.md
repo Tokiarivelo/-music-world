@@ -174,3 +174,22 @@
 - Limits: the scaffold has 4 rail levels (the built-in has 8, for the 48-part cap); streets, lakes, bridges and reef patches
   stay engine code.
 
+
+## Editor workspace: map merged, 2D/3D, drag-and-drop, appear (2026-12-04)
+
+- `/maps` redirects to `/editor` (`?from=`, `?open=` kept); the rail has one **Create** entry. `features/map-creator` keeps only
+  `MapCanvas` (plan view, now with `onDropKind` and a `zone` outline) and the pure model / browser-draft storage.
+- Editor header: side-panel toggle (`mw.editor.panel` in localStorage), **Song** picker (demo · the user's songs when
+  signed in · "Import a song…" opens the Add song drawer and adopts the analysed project; `?project=` updated with
+  `router.replace`), and the stage switch **3D world** (`PreviewPlayback navModes=["explore","walk"]`, `onObjectDrop`,
+  `highlightZone`) / **2D plan** (`MapCanvas`).
+- Pages: World · Objects · **Map** (place tool, kind, snap, "Appears: At the start / With the notes", list of placed
+  objects, inspector with move / yaw / scale / variant / colour / appear / copy / array / delete, undo / redo of
+  `layout.placed` only, `usePlacedEditing`) · Music (rules as "When … build …" sentences; zone cards with swatch, plain
+  name, thumbnail, mini-map presets, coverage; hover/focus/select outlines the zone in 3D and on the ZoneMap).
+- Object cards (inventory and catalog) are `draggable` (`application/x-mw-object`, `{kind}`); "Place … on the world"
+  is the keyboard/click route (opens the 2D plan with the place tool; Enter on the plan places at the centre).
+  `placeKind` adds the stock/model recipe first when needed.
+- The whole document (template + placed objects) autosaves to the browser (`mw.map.draft`, 400 ms) and is restored when
+  no template is asked for. Save draft = private ("Only you can see it"); "Share in the store" publishes.
+- Import accepts `.blend` and `.py` (Blender script ≤ 256 KB, may be disabled on the server → clear message).

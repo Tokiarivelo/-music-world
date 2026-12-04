@@ -14,6 +14,6 @@ export type { PickerWorld } from "./components/WorldPlanPicker";
 export { useDockedWorldTools, WorldToolsSlot } from './components/WorldToolsSlot';
 export { WorldPreloader } from './components/WorldPreloader';
 export type { NavMode } from "./components/NavigationControls";
-export { OBJECT_DRAG_TYPE } from "./lib/object-drop";
+export { OBJECT_DRAG_TYPE, parseObjectPayload } from "./lib/object-drop";
 export type { ObjectDrop } from "./lib/object-drop";
 export type { ZoneHighlight } from "@/xr/zone-highlight";

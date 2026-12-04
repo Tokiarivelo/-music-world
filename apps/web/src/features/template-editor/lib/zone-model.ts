@@ -37,3 +37,13 @@ export function zoneRect(zone: Bounds, size: number): { x: number; y: number; w:
   const y = to(zone.zMin);
   return { x, y, w: Math.max(0, to(zone.xMax) - x), h: Math.max(0, to(zone.zMax) - y) };
 }
+
+/** Colour of the zone at this position of the list: the swatch of its card, its rectangle on the map and on the world ground. */
+export function zoneColor(index: number): string {
+  return `hsl(${(index * 67 + 200) % 360}, 80%, 60%)`;
+}
+
+/** The preset a zone is, or `custom` for a free rectangle (the word that names its place on the plate). */
+export function zonePlace(zone: Bounds): ZonePreset | 'custom' {
+  return presetOf(zone) ?? 'custom';
+}
