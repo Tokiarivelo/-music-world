@@ -7,6 +7,27 @@ const VIEWPORT = 800;
 const FOV = 20;
 
 describe("NavigationController (08-navigation-mode)", () => {
+  it("turns slowly round the world in explore until the viewer takes the control, and a preset stays put", () => {
+    const c = new NavigationController();
+    c.setMode("explore");
+    for (let t = 0; t < 3; t += 0.1) c.step(0.1, false, VIEWPORT, FOV);
+    const turning = c.pose.yaw;
+    c.step(1, false, VIEWPORT, FOV);
+    expect(c.pose.yaw).not.toBe(turning);
+    c.input.pointerDown(1, 0, 0, 0, false);
+    c.input.pointerMove(1, 40, 0);
+    c.step(0.016, false, VIEWPORT, FOV);
+    const held = c.pose.yaw;
+    c.step(1, false, VIEWPORT, FOV);
+    expect(c.pose.yaw).toBe(held);
+
+    const p = new NavigationController();
+    p.reducedMotion = true;
+    p.setPreset("top");
+    p.step(1, false, VIEWPORT, FOV);
+    expect(p.pose).toEqual(VIEW_PRESETS.top);
+  });
+
   it("starts cinematic on the cinematic pose and ignores input", () => {
     const c = new NavigationController();
     c.input.wheel(0.5);

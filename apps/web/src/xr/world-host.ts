@@ -132,6 +132,12 @@ export interface WorldHandle {
   /** Replaces the song, template, seed or clock (typed command API, frontend.md). */
   load(scene: WorldScene): void;
   /**
+   * Resolves once the last scene change has been built and drawn for a few frames (shaders compiled, views in place),
+   * so the page can start the song on a world that is really there. Resolves at once when nothing is pending, and
+   * never rejects.
+   */
+  whenReady(): Promise<void>;
+  /**
    * View-only colors on top of the template (I4 requirement 5): `null` restores the template. Never mutates the
    * template, never touches the clock or the audio; the views are rebuilt from the same plan data.
    */
@@ -436,6 +442,8 @@ const NON_IMMERSIVE = "non-immersive";
 
 /** Device pixel ratio cap (I2 requirement 1): beyond 2 the fill cost grows with no visible gain. */
 export const MAX_PIXEL_RATIO = 2;
+/** Frames drawn after a scene change before the world counts as ready. */
+const SETTLE_FRAMES = 3;
 
 /** Pixel ratio actually used for a device ratio. */
 export function cappedPixelRatio(devicePixelRatio: number, lowEnd = isLowEndDevice()): number {
@@ -771,6 +779,11 @@ async function buildWorld(
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
     rate: c.rate ? () => c.rate!() : undefined,
     onFrame: () => {
+      if (settleFrames > 0 && --settleFrames === 0) {
+        const done = waiters;
+        waiters = [];
+        for (const resolve of done) resolve();
+      }
       scorePlayer.frame();
       // Ripples of the lakes: the shared water clock, and the walker's feet in plate units.
       setWaterTime(performance.now() / 1000);
@@ -787,7 +800,11 @@ async function buildWorld(
   });
   let override: PaletteOverride | null = null;
   let layout: LayoutMode = DEFAULT_LAYOUT;
+  // Frames still to draw before the last scene change counts as ready (views are built by the systems after `show`).
+  let settleFrames = 0;
+  let waiters: Array<() => void> = [];
   const show = (): void => {
+    settleFrames = SETTLE_FRAMES;
     if (basePlan && baseClock)
       scene.setScene(
         applyPaletteOverride(basePlan, override),
@@ -899,8 +916,14 @@ async function buildWorld(
     setHiddenLayers(hidden) {
       if (!disposed) layerStore.set(hidden);
     },
+    whenReady() {
+      if (disposed || settleFrames === 0) return Promise.resolve();
+      return new Promise<void>((resolve) => waiters.push(resolve));
+    },
     setPaletteOverride(next) {
       if (disposed) return;
+      // The page re-sends the override after every load: an unchanged one must not rebuild every view a second time.
+      if (JSON.stringify(next) === JSON.stringify(override)) return;
       override = next;
       show();
     },
@@ -1043,6 +1066,7 @@ async function buildWorld(
     dispose() {
       if (disposed) return;
       disposed = true;
+      for (const resolve of waiters.splice(0)) resolve();
       rideMarker.dispose();
       unbind();
       offTouch();

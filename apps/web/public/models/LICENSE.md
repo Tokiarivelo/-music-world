@@ -104,9 +104,9 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `metro_car.glb` | `recipe:metro_car` (stainless middle car) | 1500 |
 | `cable_cabin.glb` | `recipe:cable_cabin` (white and tinted glass gondola with hanger) | 1500 |
 | `tour_sub.glb` | `recipe:tour_sub` (yellow submarine) | 1800 |
-| `tour_bathy.glb` | `recipe:tour_bathy` (glass bathysphere pod) | 1500 |
-| `tour_zeppelin.glb` | `recipe:tour_zeppelin` (airship with gondola) | 1800 |
-| `tour_saucer.glb` | `recipe:tour_saucer` (flying saucer) | 1500 |
+| `tour_bathy.glb` | `recipe:tour_bathy` (Rheem-style bathysphere: white dome, yellow ball, brass ports, legs) | 1800 |
+| `tour_zeppelin.glb` | `recipe:tour_zeppelin` (Zeppelin NT style airship with gondola) | 1800 |
+| `tour_saucer.glb` | `recipe:tour_saucer` (silver flying saucer with ribbed cockpit) | 1800 |
 | `fair_gate.glb` | `recipe:fair_gate` | 2800 |
 | `fair_ferris_frame.glb` | `recipe:fair_ferris_frame` (lattice A-frames) | 2400 |
 | `fair_ferris_wheel.glb` | `recipe:fair_ferris_wheel` (turning part, tangent spokes) | 3000 |

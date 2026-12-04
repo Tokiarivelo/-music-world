@@ -10,6 +10,7 @@ import {
   NAV_AUTO_WALK_DISTANCE_M,
   NAV_DISTANCE_MIN_M,
   NAV_EASE_MAX_SEC,
+  NAV_AUTO_ORBIT_DEG_PER_SEC,
   NAV_MAX_STEP_SEC,
   WALK_KEY_LOOK_RAD_PER_SEC,
   WALK_LOOK_RAD_PER_PX,
@@ -142,6 +143,8 @@ export class NavigationController {
   /** Eye lift above the flat ground, eased so a step onto a deck is a climb, not a jump. */
   private lift = 0;
   private modeValue: CameraMode = "cinematic";
+  /** Explore opened by the toggle turns slowly round the target, like a carousel, until the viewer takes the control. */
+  private autoOrbit = false;
   private presetValue: ViewPresetId | null = null;
   private poseValue: OrbitPose = cinematicPose();
   private goal: OrbitPose = this.poseValue;
@@ -330,6 +333,7 @@ export class NavigationController {
   /** "See my vehicle": the explore camera flies to the vehicle (the view-space `target`, `size` in view metres) and looks down at it. */
   flyTo(target: { x: number; y: number; z: number }, size: number): void {
     if (this.modeValue !== "explore") this.setMode("explore");
+    this.autoOrbit = false;
     this.presetValue = null;
     const distance = Math.max(NAV_DISTANCE_MIN_M * 2, size * FLY_BACK);
     this.moveTo(clampPose({ target, yaw: this.poseValue.yaw, pitch: FLY_PITCH_DEG * DEG, distance }, this.targetRadiusValue));
@@ -475,6 +479,7 @@ export class NavigationController {
         };
         this.poseValue = this.capped(clampPose(startPose, this.targetRadiusValue));
         this.moveTo(clampPose(goalPose, this.targetRadiusValue));
+        this.autoOrbit = true;
         this.emit();
         return;
       }
@@ -498,6 +503,7 @@ export class NavigationController {
         this.goal === VIEW_PRESETS.overview || this.isCinematicGoal();
       this.presetValue = onOverview ? "overview" : null;
       if (onOverview) this.moveTo(overviewPose(this.aspect));
+      this.autoOrbit = true;
     }
     this.emit();
   }
@@ -509,6 +515,7 @@ export class NavigationController {
       this.input.clear();
     }
     this.presetValue = id;
+    this.autoOrbit = false; // a preset is a chosen view: it stays put
     this.moveTo(
       id === "overview" ? overviewPose(this.aspect) : VIEW_PRESETS[id],
     );
@@ -607,11 +614,18 @@ export class NavigationController {
       p = this.capped(p);
       this.poseValue = p;
       this.goal = p;
+      this.autoOrbit = false; // the viewer took the control: the camera stays where they put it
       if (this.presetValue !== null) {
         this.presetValue = null;
         this.emit();
       }
       return p;
+    }
+    if (this.modeValue === "explore" && this.autoOrbit && !this.reducedMotion) {
+      const dyaw = NAV_AUTO_ORBIT_DEG_PER_SEC * DEG * Math.max(0, dtSec);
+      const together = this.poseValue === this.goal;
+      this.goal = { ...this.goal, yaw: this.goal.yaw + dyaw };
+      this.poseValue = together ? this.goal : { ...this.poseValue, yaw: this.poseValue.yaw + dyaw };
     }
     if (this.poseValue !== this.goal) {
       this.easeElapsed += Math.max(0, dtSec);

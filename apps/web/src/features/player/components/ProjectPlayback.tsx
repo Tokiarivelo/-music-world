@@ -34,6 +34,7 @@ import { ShortcutHint } from "./ShortcutHint";
 import { useMediaSession } from "../hooks/use-media-session";
 import { useQueueNavigation } from "../hooks/use-queue-navigation";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
+import { useReplayWhenReady } from "../hooks/use-replay-when-ready";
 
 import type { PlanId } from "@/engine/base-plan";
 
@@ -71,6 +72,7 @@ function ProjectWorld({
   const store = useStoreTemplates(storeTemplateId);
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
+  const replayer = useReplayWhenReady(player);
   const [panel, setPanel] = useState(false);
   const [keys, setKeys] = useState(false);
   const cinema = useCinemaIdle(player.playing && !panel && !picking);
@@ -98,12 +100,12 @@ function ProjectWorld({
   );
   return (
     <div className="relative h-dvh w-full" data-cinema={cinema}>
-      {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />}
+      {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} onLoaded={replayer.onWorldLoaded} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />}
       <ShortcutSheet open={keys} onClose={() => setKeys(false)} />
       <BackToLibrary />
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
-      {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
+      {picking && <TemplatePickerDialog choice={choice} onReplay={replayer.replay} onClose={() => setPicking(false)} />}
       <div data-cinema-fade className="absolute inset-x-0 bottom-0 z-10 border-t border-[var(--mw-border)] bg-[var(--mw-surface)]/95 max-md:bg-[var(--mw-surface)]/70 max-md:backdrop-blur-xl max-md:backdrop-saturate-150">
         <PlayerBar
           player={player}
