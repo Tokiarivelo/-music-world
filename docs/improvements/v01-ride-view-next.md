@@ -46,8 +46,8 @@ Goal: the ride is steady and comfortable in the browser and on a Quest.
 - [x] R1.2 Steady horizon (done: the camera never rolls; the eye height is low-passed, a seek snaps): no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
 - [x] R1.3 "Reduce turns" option: slower heading ease (`RIDE_TURN_RATE`) and snap-turn free look; reads the system
       reduced-motion setting and a toggle in the ride buttons.
-- [x] R1.5 Tests (controller + `tour.test.ts`) and doc.
-- [ ] R1.4 Merge and tag.
+- [x] R1.4 Tests (controller + `tour.test.ts`) and doc.
+- [x] R1.5 Merge and tag (PR, tag v1.0.7).
 
 ## Phase R2 — Feedback in Explore (branch `phase-R2-ride-feedback`)
 
