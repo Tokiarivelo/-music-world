@@ -340,6 +340,10 @@ describe("NavigationController ride mode (V01)", () => {
     expect(cam.eye.x).toBeLessThan(seat.x); // behind (heading +x)
     expect(cam.eye.y).toBeGreaterThan(seat.y); // above
     expect(cam.at).toEqual({ x: seat.x, y: seat.y, z: seat.z }); // looks at the vehicle
+    c.input.pointerDown(1, 0, 0, 0, false);
+    c.input.pointerMove(1, 0, 600); // drag far down
+    c.step(0.016, false, VIEWPORT, FOV);
+    expect(c.consumeRideCamera()!.eye.y).toBeGreaterThan(seat.y); // still above the vehicle
     c.setChase(false);
     expect(c.chasing).toBe(false);
     c.setChase(true);

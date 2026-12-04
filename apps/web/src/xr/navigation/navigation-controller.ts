@@ -402,9 +402,12 @@ export class NavigationController {
       // Third person: behind and above the vehicle, looking at it; the drag orbits round it.
       const size = seat.size ?? 1;
       const back = size * CHASE_BACK;
+      // Never below the vehicle: a drag down tilts the view toward the horizon but keeps the camera above the roof
+      // (it used to swing under the train and the viaduct).
+      const lift = Math.max(0, Math.sin(this.rideLookPitch)) * back;
       const cam = {
         x: eye.x + Math.sin(yaw) * back,
-        y: eye.y + size * CHASE_UP + Math.sin(this.rideLookPitch) * back,
+        y: eye.y + size * CHASE_UP + lift,
         z: eye.z + Math.cos(yaw) * back,
       };
       this.rideCam = { eye: cam, at: { ...eye } };
