@@ -212,3 +212,5 @@ export const NAV_MAX_STEP_SEC = 0.1;
 /** Preset / cinematic easing: exponential rate per second and wall-time cap (then snap). */
 export const NAV_EASE_PER_SEC = 6;
 export const NAV_EASE_MAX_SEC = 1.5;
+/** Explore opened by the toggle turns round the world at this speed until the viewer takes the control. */
+export const NAV_AUTO_ORBIT_DEG_PER_SEC = 6;

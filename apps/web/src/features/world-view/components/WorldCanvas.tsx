@@ -37,9 +37,10 @@ interface WorldCanvasProps {
   editsRemote?: EditsRemote;
   onScoreMode?(on: boolean): void;
   lyricsSearch?: LyricsSearch;
+  onLoaded?(): void;
 }
 
-export default function WorldCanvas({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch }: WorldCanvasProps) {
+export default function WorldCanvas({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch, onLoaded }: WorldCanvasProps) {
   const t = useT("world");
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<WorldHandle | null>(null);
@@ -81,8 +82,19 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
   }, []);
 
   // The world is rebuilt from the scene only when it changes (the plan is computed once per song).
+  const loadedRef = useRef(onLoaded);
+  loadedRef.current = onLoaded;
   useEffect(() => {
-    if (handle && scene) handle.load(scene);
+    if (!handle || !scene) return;
+    let stale = false;
+    handle.load(scene);
+    // Tell the page once this scene is really on screen (a newer scene makes this call void).
+    void handle.whenReady().then(() => {
+      if (!stale) loadedRef.current?.();
+    });
+    return () => {
+      stale = true;
+    };
   }, [handle, scene]);
 
   // The listener's colors (I4) go on top of the template after each load.

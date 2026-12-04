@@ -35,15 +35,18 @@ interface WorldViewProps {
   onScoreMode?(on: boolean): void;
   /** Offered in the layers panel when the song has a voice but no lyrics. */
   lyricsSearch?: LyricsSearch;
+  /** The scene is built and drawn: the page may start the song (called again after each new scene). */
+  onLoaded?(): void;
 }
 
-export function WorldView({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch }: WorldViewProps) {
+export function WorldView({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch, onLoaded }: WorldViewProps) {
   return (
     <WorldCanvas
       controls={controls}
       editsKey={editsKey}
       editsRemote={editsRemote}
       lyricsSearch={lyricsSearch}
+      onLoaded={onLoaded}
       onScoreMode={onScoreMode}
       scene={scene}
     />
