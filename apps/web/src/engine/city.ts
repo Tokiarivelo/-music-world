@@ -287,6 +287,13 @@ export interface TrafficLight {
 
 export const LAMP_KERB = STREET_HALF + 0.035;
 export const LAMPS_PER_SEGMENT = 2;
+/** Free space kept between the edge of a road path and the centre of what stands beside it (plate units): half the widest footprint of the class (`TOWN_MAX_FOOTPRINT`) and a margin. */
+export const LOT_ROAD_CLEAR = 0.34;
+export const GARDEN_ROAD_CLEAR = 0.42;
+export const MONUMENT_ROAD_CLEAR = 0.48;
+export const ROADSIDE_ROAD_CLEAR = 0.3;
+/** Lamps hang 0.045 outside their own road; anything nearer than this to a road path is on it. */
+const LAMP_ROAD_CLEAR = 0.02;
 
 export interface LampSpot {
   readonly x: number;
@@ -302,6 +309,7 @@ export function lampSpots(city: Pick<City, 'streets' | 'half'> & { readonly path
   const spots: LampSpot[] = [];
   const add = (x: number, z: number): void => {
     const key = Math.hypot(x, z);
+    if (city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < LAMP_ROAD_CLEAR) return; // a lamp of one road never stands on the asphalt of another
     if (key < Math.min(city.half * 0.98, city.limit ?? Infinity)) spots.push({ x, z, key });
   };
   // Lamps along every street along x (at z), between consecutive avenues, and along every avenue (at x), between consecutive streets.
@@ -427,6 +435,71 @@ export function wallRadius(wall: CityWall, a: number): number {
 export function onStreet(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'> & { readonly paths?: readonly RoadPath[] }, x: number, z: number, margin = 0): boolean {
   if (city.paths && city.paths.length > 0 && nearestPath(city.paths, x, z).edge < margin) return true;
   return city.streets.some((s) => (s.axis === 'x' ? Math.abs(z - s.at) < city.streetHalf + margin : Math.abs(x - s.at) < city.avenueHalf + margin));
+}
+
+/** Steps of the keep plinth: share of the keep radius and height (plate units). The ground mesh and the walker's eye read the same table. */
+export const KEEP_PLINTH_STEPS: ReadonlyArray<readonly [number, number]> = [[1, 0.02], [0.82, 0.035], [0.62, 0.05]];
+
+/** Height of the keep plinth at distance `r` from the centre (0 outside it, or when the plan has no keep). */
+export function keepPlinthHeight(keep: number, r: number): number {
+  let y = 0;
+  if (keep > 0) for (const [share, h] of KEEP_PLINTH_STEPS) if (r <= keep * share && h > y) y = h;
+  return y;
+}
+
+/**
+ * Where the walk starts, as a z (plate units) on the x = 0 axis: the road point nearest to `z0`, so the walker never
+ * appears inside a house, a fountain or a wall. `null` when no road crosses the axis near `z0` (the caller keeps `z0`).
+ */
+export function walkStartZ(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'> & { readonly paths?: readonly RoadPath[] }, z0: number): number | null {
+  const STEP = 0.02;
+  const REACH = 4;
+  const INSIDE = -0.06; // this far inside the asphalt
+  for (let d = 0; d <= REACH; d += STEP) {
+    if (onStreet(city, 0, z0 + d, INSIDE)) return z0 + d;
+    if (d > 0 && onStreet(city, 0, z0 - d, INSIDE)) return z0 - d;
+  }
+  return null;
+}
+
+const SETTLE_STEP = 0.06;
+const SETTLE_DIRECTIONS = 16;
+const SETTLE_ITERATIONS = 60;
+
+/**
+ * The nearest spot beside the streets of the town (grid streets and the ring roads, spokes and lanes of a plan) for an
+ * object of half-width `radius`: a point already clear is returned as is. A pure walk (fixed directions, fixed step), so
+ * the same place for the same inputs. The shared "is on road" test is `onStreet(city, x, z, radius)`.
+ */
+export function settleOffStreets(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'> & { readonly paths?: readonly RoadPath[] }, x: number, z: number, radius: number): { x: number; z: number } {
+  let px = x;
+  let pz = z;
+  for (let it = 0; it < SETTLE_ITERATIONS && onStreet(city, px, pz, radius); it += 1) {
+    let best = -1;
+    let bx = px;
+    let bz = pz;
+    for (let k = 0; k < SETTLE_DIRECTIONS; k += 1) {
+      const a = (k / SETTLE_DIRECTIONS) * Math.PI * 2;
+      const qx = px + Math.cos(a) * SETTLE_STEP;
+      const qz = pz + Math.sin(a) * SETTLE_STEP;
+      const c = clearanceFrom(city, qx, qz);
+      if (c > best + 1e-9) {
+        best = c;
+        bx = qx;
+        bz = qz;
+      }
+    }
+    px = bx;
+    pz = bz;
+  }
+  return { x: px, z: pz };
+}
+
+/** Distance from `(x, z)` to the nearest street edge (negative on the asphalt). */
+function clearanceFrom(city: Pick<City, 'streets' | 'streetHalf' | 'avenueHalf'> & { readonly paths?: readonly RoadPath[] }, x: number, z: number): number {
+  let best = city.paths && city.paths.length > 0 ? nearestPath(city.paths, x, z).edge : Infinity;
+  for (const s of city.streets) best = Math.min(best, s.axis === 'x' ? Math.abs(z - s.at) - city.streetHalf : Math.abs(x - s.at) - city.avenueHalf);
+  return best;
 }
 
 /** Does the template stand on the town base: notes make buildings (Neon Nocturne, Living City) or a recipe is a building (village, manor, realm). */
@@ -683,6 +756,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const keep = planned ? plan.keep : 0;
   const paths: RoadPath[] = planned ? buildPaths(plan.paths, built, keep, seed) : [];
   const free = planned && !!plan.free;
+  const clearOfPaths = (x: number, z: number, radius: number): boolean => paths.length === 0 || nearestPath(paths, x, z).edge >= radius;
   const nearWall = (x: number, z: number): boolean => {
     const a = Math.atan2(z, x);
     const r = Math.hypot(x, z);
@@ -870,7 +944,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           if (wet(x, z, 0.35)) continue;
           if (keep > 0 && Math.hypot(x, z) < keep + 0.3) continue; // the plinth of the keep
           if (walls.length > 0 && nearWall(x, z)) continue; // a wall is not built over
-          if (paths.length > 0 && nearestPath(paths, x, z).edge < 0.22) continue; // nor over a road
+          if (!clearOfPaths(x, z, LOT_ROAD_CLEAR)) continue; // nor over a road: the widest house (`TOWN_MAX_FOOTPRINT`) stays beside it
           if (roadDist(x, z) < ROAD_HALF_WIDTH + 0.08 + 0.2) continue;
           const r = Math.hypot(x, z) / reach;
           const band = planned && plan.bands ? (plan.bands.find((b) => Math.hypot(x, z) / built <= b.upTo) ?? plan.bands[plan.bands.length - 1]!) : null;
@@ -892,6 +966,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
               const gx = x + (k - (spots - 1) / 2) * w * 0.5 + (cellRng() - 0.5) * w * 0.2;
               const gz = z + (cellRng() - 0.5) * d * 0.2;
               if (park && townMode && Math.hypot(gx - mx, gz - mz) < TOWN_PARK_CLEAR) continue; // the middle of a town park is the monument's
+              if (!clearOfPaths(gx, gz, GARDEN_ROAD_CLEAR)) continue; // a tree, a stall or a well never stands on a road
               gardens.push({ x: gx, z: gz, key: ragged + k * 0.01 });
             }
             continue;
@@ -913,6 +988,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           };
           const jx = slide(a === 0, a === cellsX - 1, w);
           const jz = slide(b === 0, b === cellsZ - 1, d);
+          if (!clearOfPaths(x + jx, z + jz, LOT_ROAD_CLEAR)) continue; // the slide may carry the house toward a road
           const flip = cellRng() < 0.5 ? Math.PI : 0;
           const radial = planned && plan.orient === 'radial';
           // A radial plan turns every house toward the centre (the keep), so the houses stand in rings; a grid plan turns them toward their street.
@@ -938,6 +1014,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
     // A town park holds one monument (one fountain), in the middle; a city park has four spots for its needles and crystals.
     const spots: ReadonlyArray<readonly [number, number]> = townMode ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1]];
     for (const [dx, dz] of spots) {
+      if (!clearOfPaths(mx + dx * spread, mz + dz * spread, MONUMENT_ROAD_CLEAR)) continue; // a fountain never stands on a road
       monuments.push({ x: mx + dx * spread, z: mz + dz * spread, key: Math.hypot(mx, mz) + n * 1e-4 });
     }
   });
@@ -949,6 +1026,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   const offZ = streetHalf + sidewalkW * 0.5;
   for (const sx of linesX) {
     for (const sz of lines) {
+      if (free) break; // a free plan has no grid streets: the signals are at the ring × spoke crossings below
       if (wet(sx, sz, 0.3) || Math.hypot(sx, sz) > limit) continue;
       if (roadDist(sx, sz) < ROAD_HALF_WIDTH + 0.2) continue;
       const phase = signalPhase(sx, sz);
@@ -985,7 +1063,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
   }
   // Street furniture: placed on the sidewalk, well clear of crossings, traffic lights and street lamps.
   const roadside: Roadside[] = [];
-  const lamps = lampSpots({ streets, half, limit, streetHalf, avenueHalf, paths });
+  const lamps = lampSpots({ streets: free ? [] : streets, half, limit, streetHalf, avenueHalf, paths });
   const sideZ = streetHalf + sidewalkW * 0.78;
   const sideX = avenueHalf + sidewalkW * 0.78;
   for (const [n, block] of blocks.entries()) {
@@ -1003,6 +1081,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
         if (Math.hypot(x, z) > Math.min(half * 0.97, limit) || wet(x, z, 0.4)) continue;
         if (lights.some((l) => Math.hypot(l.x - x, l.z - z) < 0.35)) continue;
         if (lamps.some((l) => Math.hypot(l.x - x, l.z - z) < 0.30)) continue;
+        if (!clearOfPaths(x, z, ROADSIDE_ROAD_CLEAR)) continue; // on the kerb of a grid street, never on a ring road or a spoke
         roadside.push({ x, z, yaw, key: Math.hypot(x, z) + (yaw + 4) * 1e-3 });
       }
     }

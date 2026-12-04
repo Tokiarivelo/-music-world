@@ -4,7 +4,7 @@
  * crosses a wall, no house stands on a wall.
  */
 import { Color } from 'three';
-import { onStreet, wallRadius, type City, type CityWall } from '@/engine/city';
+import { KEEP_PLINTH_STEPS, onStreet, wallRadius, type City, type CityWall } from '@/engine/city';
 import { LOOP_HALF_WIDTH, type LoopLine, type RailLine } from '@/engine/transit';
 import { pyramid, type Builder } from './ground-builder';
 
@@ -154,7 +154,7 @@ export function loopTunnels(b: Builder, city: City, wall: CityWall, loop: LoopLi
 
 /** A stepped round plinth for the keep at the centre of the plan. */
 function plinth(b: Builder, radius: number): void {
-  const steps: ReadonlyArray<readonly [number, number]> = [[1, 0.02], [0.82, 0.035], [0.62, 0.05]];
+  const steps = KEEP_PLINTH_STEPS;
   const sides = 28;
   for (const [share, y] of steps) {
     const r = radius * share;

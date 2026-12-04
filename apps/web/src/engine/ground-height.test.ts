@@ -41,3 +41,14 @@ describe('walkCamera lift', () => {
     expect(cam.at.y).toBeCloseTo(0.3 + EYE_HEIGHT_M, 6);
   });
 });
+
+describe('keep plinth', () => {
+  it('lifts the walker on the steps of a keep and not outside it', async () => {
+    const { keepPlinthHeight, KEEP_PLINTH_STEPS } = await import('./city');
+    expect(keepPlinthHeight(0, 0)).toBe(0);
+    expect(keepPlinthHeight(2, 2.1)).toBe(0);
+    expect(keepPlinthHeight(2, 0)).toBe(KEEP_PLINTH_STEPS[2]![1]);
+    expect(keepPlinthHeight(2, 1.9)).toBe(KEEP_PLINTH_STEPS[0]![1]);
+    expect(groundHeightAt({ bridges: [], streetHalf: 0.2, avenueHalf: 0.2, keep: 2 }, 0.5, 0.5)).toBeGreaterThan(0);
+  });
+});

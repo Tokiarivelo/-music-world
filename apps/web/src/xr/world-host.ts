@@ -26,7 +26,10 @@ import {
 } from "./constants";
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
-import { cityOf, templateHasCity, worldSize, worldSpan, type City } from "@/engine/city";
+import { cityOf, templateHasCity, walkStartZ, worldSize, worldSpan, type City } from "@/engine/city";
+
+/** Metres south of the plate centre where the walk starts by default (`walk-camera.ts`). */
+const WALK_DEFAULT_START_DZ = 30;
 import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
 import type { Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
@@ -846,9 +849,12 @@ async function buildWorld(
   // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
   const walkStartDz = (): number | undefined => {
     if (!basePlan || !templateHasCity(basePlan.template)) return undefined;
-    const keep = cityOf(basePlan.template, basePlan.seed).keep;
-    if (keep <= 0) return undefined;
-    return (keep + 0.35) * rootScale("immersive", basePlan.template.terrain.size);
+    const city = cityOf(basePlan.template, basePlan.seed);
+    const k = rootScale("immersive", basePlan.template.terrain.size);
+    if (city.keep <= 0 && city.paths.length === 0) return undefined;
+    // On the road nearest the usual start (30 m south of the middle, or the south side of the keep), never inside a house or a fountain.
+    const z0 = city.keep > 0 ? city.keep + 0.35 : WALK_DEFAULT_START_DZ / k;
+    return (walkStartZ(city, z0) ?? z0) * k;
   };
   let landingMarkerActive = false;
   // Halo of the followed vehicle, seen from every view but the cab (V01).
@@ -863,9 +869,11 @@ async function buildWorld(
   const rideCockpit = new RideCockpit();
   scene.addToRoot?.(rideCockpit.object);
   const updateRideCockpit = (t: number): void => {
-    // "My car" is the roadster in every view once the car route is chosen: the street car it replaces is not drawn.
+    // "My car" is the roadster in every view, whether or not its street car has landed yet (a street car is drawn only
+    // once a car note has landed on its slot, so the halo and the follow camera would point at an empty road): the
+    // street car it replaces is not drawn.
     const route = currentRoute();
-    const seat = route && route.kind === "car" && (nav.mode === "ride" || rideId === route.id) ? route.at(t) : null;
+    const seat = route && route.kind === "car" ? route.at(t) : null;
     rideCockpit.update(seat, route ? route.size / 4 : 0); // a car's `size` is four eye heights
     setRiddenCar(seat && rideCockpit.ready && route ? route.at : null);
   };
