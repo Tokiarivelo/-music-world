@@ -68,6 +68,11 @@ export interface RideSeat {
 
 /** How fast the view turns toward the heading of the vehicle (1/s), and how long the passenger takes to cross to the other cab. */
 const RIDE_TURN_RATE = 4;
+/** Reduce turns: the view follows a bend more slowly, so a corner is a gentle drift instead of a swing. */
+const RIDE_CALM_TURN_RATE = 1.2;
+/** The eye height follows the vehicle with this rate (1/s), so a bump or a slope never shakes the view; a jump above the snap (a seek) is taken at once (world metres). */
+const RIDE_EYE_RATE = 5;
+const RIDE_EYE_SNAP_M = 4;
 const RIDE_SLIDE_SEC = 1;
 
 export interface NavigationState {
@@ -91,6 +96,8 @@ export class NavigationController {
   readonly input = new NavigationInput();
   /** Snap instead of easing (prefers-reduced-motion, requirement 4.4). */
   reducedMotion = false;
+  /** Ride mode: slower heading follow (reduce turns). */
+  calmTurns = false;
   private maxDistanceValue = NAV_DISTANCE_MAX_M;
 
   /** Farthest any camera pose may be (diorama metres); the host lowers it in the big world, inside the sky dome. */
@@ -272,6 +279,7 @@ export class NavigationController {
   private rideEye: { x: number; y: number; z: number } | null = null;
   private rideSlide: { from: { x: number; y: number; z: number }; t: number } | null = null;
   private rideCam: ReturnType<typeof walkCamera> | null = null;
+  private rideY: number | null = null;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
   configureRide(seatOf: () => RideSeat | null): void {
@@ -288,6 +296,7 @@ export class NavigationController {
     this.rideRaw = null;
     this.rideEye = null;
     this.rideSlide = null;
+    this.rideY = null;
     this.rideCam = null;
   }
 
@@ -314,7 +323,7 @@ export class NavigationController {
     }
     const dt = Math.min(Math.max(dtSec, 0), NAV_MAX_STEP_SEC);
     // Look around: drag, arrows and Q / E turn the head; the heading of the vehicle carries it.
-    this.rideLookYaw -= d.orbitX * WALK_LOOK_RAD_PER_PX + d.keys.turn * 1.4 * dt;
+    this.rideLookYaw -= d.orbitX * WALK_LOOK_RAD_PER_PX + d.keys.turn * (this.calmTurns ? 0.7 : 1.4) * dt;
     this.rideLookPitch = Math.max(
       -WALK_PITCH_LIMIT_RAD,
       Math.min(
@@ -336,12 +345,16 @@ export class NavigationController {
       eye = { x: from.x + (seat.x - from.x) * e, y: from.y + (seat.y - from.y) * e, z: from.z + (seat.z - from.z) * e };
       if (f >= 1) this.rideSlide = null;
     }
+    // Low-pass the height: a slope or a bump of the road never shakes the view.
+    if (this.rideY === null || Math.abs(eye.y - this.rideY) > RIDE_EYE_SNAP_M || this.reducedMotion) this.rideY = eye.y;
+    else this.rideY += (eye.y - this.rideY) * (1 - Math.exp(-RIDE_EYE_RATE * dt));
+    eye = { x: eye.x, y: this.rideY, z: eye.z };
     this.rideEye = eye;
     const target = Math.atan2(-seat.hx, -seat.hz);
     if (this.rideHeading === null) this.rideHeading = target;
     else {
       const diff = Math.atan2(Math.sin(target - this.rideHeading), Math.cos(target - this.rideHeading));
-      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-RIDE_TURN_RATE * dt));
+      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-(this.calmTurns ? RIDE_CALM_TURN_RATE : RIDE_TURN_RATE) * dt));
     }
     const yaw = this.rideHeading + this.rideLookYaw;
     const cosP = Math.cos(this.rideLookPitch);

@@ -278,4 +278,32 @@ describe("NavigationController ride mode (V01)", () => {
     expect(c.mode).toBe("explore");
     expect(c.consumeRideCamera()).toBeNull();
   });
+
+  it("smooths the eye height (a bump never shakes the view), takes a seek at once, and calm turns follow a bend more slowly", () => {
+    let current = { ...seat };
+    const run = (calm: boolean): { y: number; heading: number } => {
+      const c = new NavigationController();
+      c.calmTurns = calm;
+      c.configureRide(() => current);
+      current = { ...seat };
+      c.setMode("ride");
+      c.step(0.016, false, VIEWPORT, FOV);
+      current = { ...seat, y: seat.y + 0.5, hx: 0, hz: 1 };
+      c.step(0.1, false, VIEWPORT, FOV);
+      const cam = c.consumeRideCamera()!;
+      return { y: cam.eye.y, heading: Math.abs(cam.at.z - cam.eye.z) };
+    };
+    const normal = run(false);
+    expect(normal.y).toBeGreaterThan(seat.y);
+    expect(normal.y).toBeLessThan(seat.y + 0.5); // still on its way up
+    expect(run(true).heading).toBeLessThan(normal.heading); // turned less in the same time
+    const c = new NavigationController();
+    current = { ...seat };
+    c.configureRide(() => current);
+    c.setMode("ride");
+    c.step(0.016, false, VIEWPORT, FOV);
+    current = { ...seat, y: seat.y + 50 };
+    c.step(0.016, false, VIEWPORT, FOV);
+    expect(c.consumeRideCamera()!.eye.y).toBe(seat.y + 50);
+  });
 });

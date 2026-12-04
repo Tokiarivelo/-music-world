@@ -176,6 +176,8 @@ export interface WorldHandle {
   rideRoutes(): string[];
   /** Chooses the route of the ride mode (boards it at once when already riding). */
   setRideRoute(id: string): void;
+  /** Ride mode: follow bends and head turns more slowly (reduce turns). */
+  setRideCalm(on: boolean): void;
   setViewPreset(id: ViewPresetId): void;
   resetView(): void;
   /**
@@ -895,6 +897,9 @@ async function buildWorld(
       if (disposed) return;
       rideId = id;
       nav.reboard();
+    },
+    setRideCalm(on) {
+      if (!disposed) nav.calmTurns = on;
     },
     setViewPreset(id) {
       if (!disposed) nav.setPreset(id);

@@ -43,7 +43,7 @@ Goal: the ride is steady and comfortable in the browser and on a Quest.
 
 - [x] R1.1 Soft start and stop: ease speed over the first seconds after play, resume or seek (a pure function of the
       time since the last seek is not allowed; use only `t`, e.g. a smoothstep on `t` at song start).
-- [ ] R1.2 Steady horizon: no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
+- [x] R1.2 Steady horizon (done: the camera never rolls; the eye height is low-passed, a seek snaps): no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
 - [ ] R1.3 "Reduce turns" option: slower heading ease (`RIDE_TURN_RATE`) and snap-turn free look; reads the system
       reduced-motion setting and a toggle in the ride buttons.
 - [ ] R1.4 Quest: no forced camera yaw in VR (the headset owns the view); move the rig only. Prepare, mark "not tested on a Quest".
