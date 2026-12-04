@@ -1,8 +1,7 @@
 import { MeshBasicMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cityOf } from '@/engine/city';
-import { NEON_NOCTURNE } from '@/templates/default';
-import type { Template } from '@/templates/generated';
+import { TEST_CITY } from '@/templates/default/test-city';
 import { buildBridgeGeometry, bridgePieces } from '../shapes/bridge-geometry';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
 import { STOCK_RECIPES } from '../shapes/stock-recipes';
@@ -10,7 +9,7 @@ import { BridgeRecipePieces, bridgeSkipOf } from './bridge-recipe-pieces';
 
 const house = STOCK_RECIPES.find((r) => r.name === 'house')! as ShapeRecipe;
 const named = (name: string): ShapeRecipe => ({ ...structuredClone(house), name }) as ShapeRecipe;
-const template = NEON_NOCTURNE as Template;
+const template = TEST_CITY;
 const city = cityOf(template, 1);
 
 describe('bridge pieces from recipes (13-authored-models 8.5c)', () => {

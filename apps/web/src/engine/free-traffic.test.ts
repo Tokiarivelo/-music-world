@@ -5,11 +5,11 @@ import { cityOf, signalColor, signalPhase } from './city';
 import { pathCrossings } from './road-paths';
 import { buildSpawnPlan } from './spawn-plan';
 import { streetTrafficOf } from './traffic';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { TEST_CITY } from '@/templates/default/test-city';
 
 /** Free plans (14-base-plans 8.3): cars on the spokes, a stop line and a signal at every ring × spoke crossing. */
 describe.each(['wheel', 'citadel', 'bastion'] as const)('traffic on the free plan %s', (id) => {
-  const plan = buildSpawnPlan(demo, withPlan(DEFAULT_TEMPLATE, id), 3);
+  const plan = buildSpawnPlan(demo, withPlan(TEST_CITY, id), 3);
   const city = cityOf(plan.template, plan.seed);
   const traffic = streetTrafficOf(plan);
   const crossings = pathCrossings(city.paths);

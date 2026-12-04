@@ -56,7 +56,7 @@ export function PlayerDock({ player, analysis, template, onChangeWorld, open, on
   return (
     <>
       {open && (
-        <div className="absolute inset-x-3 bottom-28 top-36 z-20 sm:inset-x-auto sm:right-3 sm:w-[var(--mw-dock-w)]" style={{ "--mw-dock-w": `${width}px` } as CSSProperties}>
+        <div className="absolute inset-x-3 bottom-28 top-36 max-sm:bottom-48 max-sm:top-48 z-20 sm:inset-x-auto sm:right-3 sm:w-[var(--mw-dock-w)]" style={{ "--mw-dock-w": `${width}px` } as CSSProperties}>
           <ResizeHandle workspace="player" label={t('dock.resize')} />
           <Panel
             label={t('dock.label')}

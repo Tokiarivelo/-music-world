@@ -33,7 +33,7 @@ import { obstaclesAt, type Circle } from "./navigation/walk-camera";
 import { activityAt, type Activity, type HiddenLayers } from "@/engine/layers";
 import { DEFAULT_LAYOUT, type LayoutMode } from "@/engine/layout";
 import { skyStore } from "./sky-store";
-import { domeStore } from "./dome-store";
+import { domeStore, type DomeSettings } from "./dome-store";
 import type { LandscapeId } from "@/engine/landscapes";
 import { weatherStore } from "./weather-store";
 import type { TimeMode, WeatherMode } from "@/engine/weather";
@@ -66,6 +66,7 @@ import type {
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
 import { isLowEndDevice } from "./perf-tier";
+import { templateKeepsPlate } from "@/engine/town";
 import type { MusicScene, WorldClock } from "./systems/world-systems";
 import type { WorldControls } from "./systems/xr-systems";
 
@@ -631,6 +632,16 @@ async function buildWorld(
   });
 
   let basePlan: SpawnPlan | null = null;
+  // The dome world asked by the view; the default plate world (reference image) never takes it: it keeps its dark
+  // square plate, its own hills and its palette sky.
+  let requestedDome: DomeSettings | null = null;
+  const applyDome = (): void => {
+    if (!requestedDome) return;
+    const enabled = requestedDome.enabled && !(basePlan !== null && templateKeepsPlate(basePlan.template));
+    const was = domeStore.enabled;
+    domeStore.set({ enabled, landscape: requestedDome.landscape });
+    if (enabled !== was) nav.setDome(enabled);
+  };
   let baseClock: WorldClock | null = null;
   // Walk mode: the plate and the structures that have landed (recomputed twice a second at most).
   const centre = anchorPlacement("immersive");
@@ -729,6 +740,7 @@ async function buildWorld(
       loaded = { analysis, template, seed };
       basePlan = buildSpawnPlan(analysis, template, seed, edits, layout);
       baseClock = clock;
+      applyDome(); // the dome follows the template: the plate world never takes it
       setWorldSpan(worldSpan(template));
       const radius = targetRadiusM();
       setNavTargetRadius(radius);
@@ -814,9 +826,8 @@ async function buildWorld(
     },
     setDome(dome) {
       if (disposed) return;
-      const was = domeStore.enabled;
-      domeStore.set({ enabled: dome.enabled, landscape: dome.landscape });
-      if (dome.enabled !== was) nav.setDome(dome.enabled);
+      requestedDome = dome;
+      applyDome();
     },
     setAuroraSky(enabled) {
       if (!disposed) skyStore.set(enabled);

@@ -7,6 +7,7 @@ import { worldSize } from './city';
 import { inventoryOf, reefOf, roleOf, worldPlanKind } from './world-plan';
 import { TemplateSchema } from '@/templates/generated';
 import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { TEST_CITY } from '@/templates/default/test-city';
 
 const featured = (name: string) =>
   TemplateSchema.parse(JSON.parse(readFileSync(resolve(__dirname, `../../../api/music_world/templates/infrastructure/featured/${name}.json`), 'utf8')));
@@ -24,7 +25,9 @@ describe('world plans', () => {
   });
 
   it('chooses the plan from the template', () => {
-    expect(worldPlanKind(DEFAULT_TEMPLATE)).toBe('city');
+    expect(worldPlanKind(TEST_CITY)).toBe('city');
+    // The default plate is not a town: its buildings and spikes keep the zones of the reference image.
+    expect(worldPlanKind(DEFAULT_TEMPLATE)).not.toBe('city');
     expect(worldPlanKind(ABYSS)).toBe('reef');
   });
 
@@ -78,7 +81,7 @@ describe('world plans', () => {
   });
 
   it('lets the director set the mix of a city, and orders grounded notes whatever their rule gave', () => {
-    const directed = { ...DEFAULT_TEMPLATE, layout: { placed: [], seed: null, inventory: [], patches: [], sequence: [{ kind: 'tree' as const, patch: null, weight: 1 }, { kind: 'car' as const, patch: null, weight: 1 }] } };
+    const directed = { ...TEST_CITY, layout: { placed: [], seed: null, inventory: [], patches: [], sequence: [{ kind: 'tree' as const, patch: null, weight: 1 }, { kind: 'car' as const, patch: null, weight: 1 }] } };
     const kinds = new Set(buildSpawnPlan(demo, directed, 4).records.map((r) => r.kind));
     expect(kinds.has('tree') && kinds.has('car')).toBe(true);
     expect(kinds.has('bush') || kinds.has('conifer') || kinds.has('bicycle')).toBe(false); // the mix replaces the default one

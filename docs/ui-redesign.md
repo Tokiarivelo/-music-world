@@ -210,3 +210,9 @@ Everything else is P1/P2 and follows the submission. Record the choice in `docs/
 - **Trademark:** the Kiro ghost is Amazon's mark. Our theme uses our own drawing and the public colour values; swapping to the official file is the owner's call.
 - **Design system rule changes:** v2 allows skeletons and toasts and per-theme tokens (v1 forbade spinners and new colours). The skill is updated in the same change.
 - **Audio owner facts (found 2026-12-03):** `useSongPlayer` reads its deps once at mount (no song swap); `playing` does not flip at the end (use `clock.isPlaying()`); `onScoreMode` mutes the player, so a provider must reset it on navigation; `WorldCanvas` creates and disposes its WebGL context per mount.
+- **Play page layout (2026-12-04, owner report: buttons drawn over each other):** the full-screen play page has no
+  floating language / theme control any more; the transport bar holds Library (left), keyboard shortcuts with the
+  first-visit hint above it (lg and up), settings (theme, language, reduce effects) and the side panel (right). The view
+  row goes lower on phones, the View button, walk map, tour card and "Take the tour" follow the taller bar there.
+  Checked by an overlap scan of every visible control at 1920, 1280, 768 and 375 px, demo and a project page.
+

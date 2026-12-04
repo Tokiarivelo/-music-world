@@ -14,12 +14,14 @@ const readSeen = (): boolean => {
   }
 };
 
-/** First visit of a play page: "Press ? for the keyboard shortcuts", until dismissed (remembered in this browser). */
-export function ShortcutHint() {
+/**
+ * The keyboard button of the transport bar (opens the shortcut sheet) and, on the first visit, a bubble above it:
+ * "Press ? for every keyboard shortcut", until dismissed or used (remembered in this browser).
+ */
+export function ShortcutHint({ onOpen }: { onOpen(): void }) {
   const t = useT('player');
   const seen = useSyncExternalStore(noop, readSeen, () => true);
   const [closed, setClosed] = useState(false);
-  if (seen || closed) return null;
   const close = (): void => {
     setClosed(true);
     try {
@@ -29,13 +31,26 @@ export function ShortcutHint() {
     }
   };
   return (
-    <div data-cinema-fade role="note" className="absolute left-1/2 top-16 z-10 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--mw-border)] bg-[var(--mw-surface)]/90 py-1 pl-4 pr-1 text-sm shadow-[var(--mw-shadow-1)] md:flex">
-      <span>
-        {t('hint.before')} <Kbd>?</Kbd> {t('hint.after')}
-      </span>
-      <IconButton size="sm" label={t('hint.close')} onClick={close}>
-        <Icon name="close" size={14} />
+    <div className="relative max-md:hidden">
+      <IconButton
+        label={t('keys.open')}
+        onClick={() => {
+          close();
+          onOpen();
+        }}
+      >
+        <Icon name="keyboard" />
       </IconButton>
+      {!seen && !closed && (
+        <div role="note" className="absolute bottom-full right-0 mb-2 hidden lg:flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--mw-border)] bg-[var(--mw-surface)] py-1 pl-4 pr-1 text-sm shadow-[var(--mw-shadow-2)]">
+          <span>
+            {t('hint.before')} <Kbd>?</Kbd> {t('hint.after')}
+          </span>
+          <IconButton size="sm" label={t('hint.close')} onClick={close}>
+            <Icon name="close" size={14} />
+          </IconButton>
+        </div>
+      )}
     </div>
   );
 }

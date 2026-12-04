@@ -26,6 +26,7 @@ import { PlayerBar } from "./PlayerBar";
 import { BackToLibrary } from "./BackToLibrary";
 import { useCinemaIdle } from "../hooks/use-cinema-idle";
 import { PanelToggle } from "./PanelToggle";
+import { PlayerSettings } from "./PlayerSettings";
 import { PlayerDock } from "./PlayerDock";
 import { ShortcutSheet } from "./ShortcutSheet";
 import { ShortcutHint } from "./ShortcutHint";
@@ -69,6 +70,7 @@ function ProjectWorld({
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
   const [panel, setPanel] = useState(false);
+  const [keys, setKeys] = useState(false);
   const cinema = useCinemaIdle(player.playing && !panel && !picking);
   const controls = useWorldControls(player, credits.title, choice);
   const { clock } = player;
@@ -95,11 +97,7 @@ function ProjectWorld({
   return (
     <div className="relative h-dvh w-full" data-cinema={cinema}>
       {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} editsKey={analysis.audioHash} editsRemote={editsRemote} lyricsSearch={analysis.lyrics.length === 0 ? lyricsSearch : undefined} onScoreMode={player.setMuted} scene={scene} />}
-      <div data-cinema-fade>
-        <BackToLibrary />
-      </div>
-      <ShortcutSheet />
-      <ShortcutHint />
+      <ShortcutSheet open={keys} onClose={() => setKeys(false)} />
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
       {picking && <TemplatePickerDialog choice={choice} onReplay={player.restart} onClose={() => setPicking(false)} />}
@@ -107,7 +105,14 @@ function ProjectWorld({
         <PlayerBar
           player={player}
           queue={queue}
-          actions={<PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />}
+          start={<BackToLibrary />}
+          actions={
+            <>
+              <ShortcutHint onOpen={() => setKeys(true)} />
+              <PlayerSettings />
+              <PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />
+            </>
+          }
           analysis={analysis}
           info={{ title: credits.title, subtitle: [credits.artist, t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) })].filter(Boolean).join(" · "), cover: storeTemplateId ? undefined : MEDIA_ARTWORK.src }}
         />

@@ -27,6 +27,7 @@ import { PlayerBar } from "./PlayerBar";
 import { BackToLibrary } from "./BackToLibrary";
 import { useCinemaIdle } from "../hooks/use-cinema-idle";
 import { PanelToggle } from "./PanelToggle";
+import { PlayerSettings } from "./PlayerSettings";
 import { PlayerDock } from "./PlayerDock";
 import { ShortcutSheet } from "./ShortcutSheet";
 import { ShortcutHint } from "./ShortcutHint";
@@ -64,6 +65,7 @@ export function DemoPlayback({
   const choice = useAiTemplateChoice(director, { ...store, requestedPlan: planId });
   const [picking, setPicking] = useState(false);
   const [panel, setPanel] = useState(false);
+  const [keys, setKeys] = useState(false);
   const cinema = useCinemaIdle(player.playing && !panel && !picking);
   const controls = useWorldControls(player, DEMO_SONG.title, choice);
   const { clock } = player;
@@ -84,11 +86,7 @@ export function DemoPlayback({
   return (
     <div className="relative h-dvh w-full" data-cinema={cinema}>
       {choice.ready === false ? <div className="flex h-dvh w-full items-center justify-center bg-[var(--mw-bg)]" aria-busy="true"><StaffLoader label={t("loading")} /></div> : <WorldView controls={controls} editsKey={analysis.audioHash} onScoreMode={player.setMuted} scene={scene} />}
-      <div data-cinema-fade>
-        <BackToLibrary />
-      </div>
-      <ShortcutSheet />
-      <ShortcutHint />
+      <ShortcutSheet open={keys} onClose={() => setKeys(false)} />
       <PlayerDock player={player} analysis={analysis} template={template} onChangeWorld={() => setPicking(true)} open={panel} onOpenChange={setPanel} />
       <GuidedTour />
       {/* IWSDK sizes its canvas to the window, so the controls float above it. */}
@@ -97,7 +95,14 @@ export function DemoPlayback({
         <PlayerBar
           player={player}
           queue={queue}
-          actions={<PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />}
+          start={<BackToLibrary />}
+          actions={
+            <>
+              <ShortcutHint onOpen={() => setKeys(true)} />
+              <PlayerSettings />
+              <PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />
+            </>
+          }
           analysis={analysis}
           info={{ title: DEMO_SONG.title, subtitle: t("songMeta", { key: analysis.key, bpm: Math.round(analysis.tempoBpm) }), cover: MEDIA_ARTWORK.src }}
         />

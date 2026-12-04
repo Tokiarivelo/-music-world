@@ -3,9 +3,9 @@ import { DEMO_ANALYSIS as demo } from './__fixtures__/demo-analysis';
 import { cityOf, inLake, signalColor, signalPhase, SIGNAL_CYCLE, STREET_HALF } from './city';
 import { buildSpawnPlan } from './spawn-plan';
 import { streetTrafficOf } from './traffic';
-import { DEFAULT_TEMPLATE } from '@/templates/default';
+import { TEST_CITY } from '@/templates/default/test-city';
 
-const plan = buildSpawnPlan(demo, DEFAULT_TEMPLATE, 3);
+const plan = buildSpawnPlan(demo, TEST_CITY, 3);
 const traffic = streetTrafficOf(plan);
 const city = cityOf(plan.template, plan.seed);
 const lines = [...new Set(city.streets.map((s) => s.at))];

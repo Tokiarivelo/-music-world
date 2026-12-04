@@ -69,8 +69,13 @@ function kindsOf(template: Pick<WorldTemplate, 'mappings' | 'scenery' | 'recipes
   ];
 }
 
-/** A literal city: a rule makes `building`, so notes become towers, cars and traffic (Neon Nocturne, Living City). */
-export function templateIsCity(template: Pick<WorldTemplate, 'mappings'>): boolean {
+/**
+ * A literal city: a rule makes `building`, so notes become towers, cars and traffic (Living City). The default plate
+ * template is not one: its buildings and spikes stand in its own zones on the plate (city on the left of the reference
+ * image), not on a town grid that would cover the whole plate.
+ */
+export function templateIsCity(template: Pick<WorldTemplate, 'mappings'> & Partial<Pick<WorldTemplate, 'id'>>): boolean {
+  if (template.id !== undefined && templateKeepsPlate({ id: template.id })) return false;
   return (template.mappings ?? []).some((m) => m.spawn === 'building');
 }
 

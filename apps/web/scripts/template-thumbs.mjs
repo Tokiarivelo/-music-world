@@ -63,7 +63,8 @@ for (const [slug, storeId] of Object.entries(TEMPLATES)) {
   const url = `${base}/play/demo${storeId ? `?template=${storeId}` : ""}`;
   const click = (names) =>
     page.evaluate((names) => {
-      const b = [...document.querySelectorAll("button")].find((x) => names.some((n) => x.textContent.trim().includes(n)));
+      // Text buttons by their text, icon buttons (the transport play / pause) by their accessible name.
+      const b = [...document.querySelectorAll("button")].find((x) => names.some((n) => x.textContent.trim().includes(n) || x.getAttribute("aria-label") === n));
       b?.click();
     }, names);
   try {
