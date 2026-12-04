@@ -142,7 +142,7 @@ The owner sees no seats or objects on board. Model from `docs/reference/vehicles
 the docstring). The hull is invisible from inside (front faces only): build the inner walls as thin closed boxes with
 window gaps, so walls show from inside and the view goes out through the windows.
 
-- [ ] R7.1 Metro (`metro_head`, `metro_car`): floor, inner side walls with the window gaps, ceiling with light strips,
+- [x] R7.1 (done: `metro_interior` / `metro_cab_interior` in `build_transit.py`; seen forward from the cab in `/tmp/ride/m1-cab.png`, benches and poles not yet seen with a look-round shot, only the cream walls, floor and partition) Metro (`metro_head`, `metro_car`): floor, inner side walls with the window gaps, ceiling with light strips,
       longitudinal benches between the doors, vertical poles at the doors and ceiling grab rails, the driver's seat and a low
       glazed cab partition (`interior_metro`, `interior_metro_cab`).
 - [ ] R7.2 Cable car cabin: benches at both ends, a central pole, a handrail along the glass, floor (`interior_cable_cabin`).

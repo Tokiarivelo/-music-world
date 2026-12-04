@@ -23,7 +23,7 @@ import bmesh  # noqa: E402
 from build_models import Builder, bpy, shade  # noqa: E402
 from build_ocean import ell, lin  # noqa: E402
 
-BUDGET = {"metro_head": 2300, "metro_car": 1500, "cable_cabin": 1500}
+BUDGET = {"metro_head": 3900, "metro_car": 3300, "cable_cabin": 1500}
 
 STEEL = lin("#bcc1c7")  # brushed stainless body
 STEEL_LOW = lin("#a3a9b0")
@@ -101,10 +101,74 @@ def carbody(b: Builder, x0: float, x1: float, cab: bool = False) -> None:
         b.box((x, 0, 0.19), (0.016, 0.19, 0.15), RUBBER)  # the gangway between cars (none at the cab end: it would wall the driver's view)
 
 
+WALL = lin("#e4e0d4")  # cream interior panels
+CEIL = lin("#efece4")
+FLOOR = lin("#2c3541")  # dark blue-grey rubber floor
+SEAT = lin("#aeb3b9")  # stainless bench (the photo: brushed steel, no cushion)
+SEAT_BACK = lin("#c9cdd1")
+POLE = lin("#c4c8cc")
+LIGHT = lin("#fffbe8")
+
+
+def metro_interior(b: Builder, x0: float, x1: float) -> None:
+    """Inside of an R160-type car (photos docs/reference/vehicles/interior_metro): the shell is see-through from inside, so
+    the inner walls are thin cream panels with gaps for the windows and the doors, a dark floor, a cream ceiling with two
+    light strips, steel benches along the walls between the doors with a back rail, vertical poles at the doors and a
+    grab rail along the ceiling."""
+    L, cx, n = x1 - x0, (x0 + x1) / 2, 4
+    pitch = 1.0 / n  # the doors keep the spacing of the full 1.0 car, even on a shorter cab car
+    b.box((cx, 0, 0.113), (L - 0.012, 0.236, 0.008), FLOOR)
+    b.box((cx, 0, 0.275), (L - 0.012, 0.19, 0.006), CEIL)
+    for y in (-0.05, 0.05):
+        b.box((cx, y, 0.2715), (L - 0.05, 0.028, 0.003), LIGHT)  # light strips
+    for y in (-0.078, 0.078):
+        b.cylinder((x0 + 0.03, y, 0.255), (x1 - 0.03, y, 0.255), 0.0032, 0.0032, POLE, seg=6)  # ceiling grab rail
+    doors = [-0.5 + pitch * (k + 0.5) for k in range(n)]
+    doors = [u for u in doors if x0 + 0.06 < u < x1 - 0.06]
+    edges = [x0 + 0.004] + [e for u in doors for e in (u - 0.056, u + 0.056)] + [x1 - 0.004]
+    segs = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+    for s in (-1, 1):
+        b.box((cx, s * 0.1185, 0.2485), (L - 0.012, 0.004, 0.027), WALL)  # the band above the windows runs over the doors
+        for a, c in segs:
+            if c - a < 0.02:
+                continue
+            m = (a + c) / 2
+            b.box((m, s * 0.1185, 0.141), (c - a, 0.004, 0.058), WALL)  # under the windows
+            b.box((m, s * 0.095, 0.138), (c - a - 0.008, 0.044, 0.012), SEAT)  # the bench
+            b.box((m, s * 0.1125, 0.152), (c - a - 0.008, 0.006, 0.026), SEAT_BACK)  # its back
+            b.box((m, s * 0.099, 0.123), (c - a - 0.02, 0.03, 0.014), lin("#6d7278"))  # its base
+            if c - a > 0.1:  # a window pair, the piers between
+                glass = [(m - 0.062, m - 0.016), (m + 0.016, m + 0.062)]
+                piers = [(a, glass[0][0]), (glass[0][1], glass[1][0]), (glass[1][1], c)]
+            else:
+                piers = [(a, c)]
+            for pa, pc in piers:
+                if pc - pa > 0.004:
+                    b.box(((pa + pc) / 2, s * 0.1185, 0.2025), (pc - pa, 0.004, 0.065), WALL)
+        for u in doors:
+            b.box((u, s * 0.1185, 0.24), (0.115, 0.004, 0.02), CEIL)  # the door header
+            for e in (-0.056, 0.056):
+                b.box((u + e, s * 0.119, 0.19), (0.006, 0.006, 0.12), lin("#b9b6aa"))  # door jamb
+            b.cylinder((u + s * 0.04, s * 0.06, 0.113), (u + s * 0.04, s * 0.06, 0.27), 0.0035, 0.0035, POLE, seg=6)  # pole by the door
+
+
+def metro_cab_interior(b: Builder, x: float) -> None:
+    """The driver's cab behind the face (photos interior_metro_cab): a partition wall across the car at `x` with a door gap, a
+    glazed upper part drawn only by its frame, a driver's seat facing forward and a steel post."""
+    b.box((x, -0.075, 0.19), (0.008, 0.09, 0.15), WALL)
+    b.box((x, 0.085, 0.19), (0.008, 0.07, 0.15), WALL)
+    b.box((x, 0, 0.262), (0.008, 0.236, 0.02), WALL)  # the header over the door gap
+    b.box((x, 0.0, 0.113), (0.01, 0.06, 0.006), lin("#8a8f95"))  # threshold
+    b.box((x + 0.035, 0.045, 0.14), (0.04, 0.045, 0.018), lin("#2f343b"))  # driver seat cushion
+    b.box((x + 0.016, 0.045, 0.175), (0.008, 0.045, 0.06), lin("#2f343b"))  # seat back
+    b.cylinder((x + 0.035, 0.045, 0.113), (x + 0.035, 0.045, 0.132), 0.006, 0.006, lin("#6d7278"), seg=6)
+
+
 def metro_car() -> bpy.types.Object:
     """Middle car (1.0 x 0.24 x 0.33): the shell with doors and windows on two bogies."""
     b = Builder()
     carbody(b, -0.5, 0.5)
+    metro_interior(b, -0.5, 0.5)
     bogie(b, -0.33)
     bogie(b, 0.33)
     return b.finish("metro_car", BUDGET["metro_car"], 0.25)
@@ -116,6 +180,8 @@ def metro_head() -> bpy.types.Object:
     two white headlights and two red marker lamps low on the face, a red route bullet above, and a dark bumper."""
     b = Builder()
     carbody(b, -0.5, 0.44, cab=True)
+    metro_interior(b, -0.5, 0.35)
+    metro_cab_interior(b, 0.36)
     bogie(b, -0.33)
     bogie(b, 0.3)
     prof_a = [(-0.12, 0.108), (0.12, 0.108), (0.122, 0.22), (0.108, 0.265), (0.06, 0.285), (-0.06, 0.285), (-0.108, 0.265), (-0.122, 0.22)]

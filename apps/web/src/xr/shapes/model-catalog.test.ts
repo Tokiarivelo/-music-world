@@ -21,7 +21,7 @@ describe('model catalog (I21)', () => {
     const bytes = readdirSync(MODELS_DIR)
       .filter((f) => f.endsWith('.glb'))
       .reduce((n, f) => n + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(bytes).toBeLessThan(11_000_000); // raised knowingly for the four real cars (`build_cars.py`, about 200 KB each)
+    expect(bytes).toBeLessThan(11_500_000); // raised knowingly: the four real cars (`build_cars.py`, about 200 KB each) and the metro interiors (R7.1, +100 KB)
   });
 
   it('fits a model on the plate: base at 0, centred, length along +x, proportions kept', () => {
