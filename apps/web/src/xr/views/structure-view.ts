@@ -30,6 +30,8 @@ import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
 import { funfairLayout } from '@/engine/funfair';
 import { TransitView } from './transit-view';
+import { TourView } from './tour-view';
+import { tourOf } from '@/engine/tour';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -196,6 +198,8 @@ export class StructureView implements WorldView {
   private zooView: ZooView | null = null;
   private funfairView: ZooView | null = null;
   private transit: TransitView | null = null;
+  /** Tour line of a world without a town (V01 ride view). */
+  private tour: TourView | null = null;
   private readonly housed = new Set<number>();
   /** Scaffolding and cranes of the buildings under construction (city templates). */
   private site: { scaffold: InstancedMesh; crane: InstancedMesh } | null = null;
@@ -285,6 +289,13 @@ export class StructureView implements WorldView {
       this.object.add(this.roadMesh);
     }
     if (this.cityMode) this.addCity();
+    else {
+      const line = tourOf(this.plan.template);
+      if (line) {
+        this.tour = new TourView(line);
+        this.object.add(this.tour.object);
+      }
+    }
     if (polished) {
       for (const kind of this.litKinds) {
         if ((hasModel(kind) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
@@ -759,7 +770,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += list.length;
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -898,6 +909,7 @@ export class StructureView implements WorldView {
     this.zooView?.update(state.t);
     this.funfairView?.update(state.t);
     this.transit?.update(state.t);
+    this.tour?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
     if (this.shadows) {
@@ -935,6 +947,7 @@ export class StructureView implements WorldView {
     this.authoredMaterial?.dispose();
     this.authoredCurvedMaterial?.dispose();
     this.transit?.dispose();
+    this.tour?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
         mesh.geometry.dispose();

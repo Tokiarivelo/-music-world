@@ -37,9 +37,9 @@ export interface RidePose {
 }
 
 export interface RideRoute {
-  /** `metro-A`, `metro-B`, `loop`, `cable` or `car`. */
+  /** `metro-A`, `metro-B`, `loop`, `cable`, `car` or `tour` (`engine/tour.ts`). */
   readonly id: string;
-  readonly kind: 'line' | 'loop' | 'cable' | 'car';
+  readonly kind: 'line' | 'loop' | 'cable' | 'car' | 'tour';
   /** The pose of the seat at time `t`. */
   readonly at: (t: number) => RidePose;
 }

@@ -29,6 +29,7 @@ import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
 import { rideRoutes, type RideRoute } from "@/engine/ride";
 import { streetTrafficOf } from "@/engine/traffic";
+import { tourOf, tourRoute } from "@/engine/tour";
 import { templateIsCity } from "@/engine/town";
 import { bridgeBuilt } from "@/engine/bridges";
 import { groundHeightAt } from "@/engine/ground-height";
@@ -705,13 +706,17 @@ async function buildWorld(
   let routeCache: { plan: SpawnPlan; routes: RideRoute[]; scale: number } | null = null;
   let rideId: string | null = null;
   const routesOf = (): RideRoute[] => {
-    if (!basePlan || !templateHasCity(basePlan.template)) return [];
-    if (routeCache?.plan !== basePlan)
+    if (!basePlan) return [];
+    if (routeCache?.plan !== basePlan) {
+      const line = templateHasCity(basePlan.template) ? null : tourOf(basePlan.template);
       routeCache = {
         plan: basePlan,
-        routes: rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template), streetTrafficOf(basePlan)),
+        routes: templateHasCity(basePlan.template)
+          ? rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template), streetTrafficOf(basePlan))
+          : line ? [tourRoute(line)] : [],
         scale: rootScale("immersive", basePlan.template.terrain.size),
       };
+    }
     return routeCache.routes;
   };
   const currentRoute = (): RideRoute | null => {
