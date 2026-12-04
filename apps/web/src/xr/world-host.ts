@@ -29,7 +29,7 @@ import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
 import { rideRoutes, type RideRoute } from "@/engine/ride";
 import { streetTrafficOf } from "@/engine/traffic";
-import { tourOf, tourRoute } from "@/engine/tour";
+import { tourOf, tourRoutes } from "@/engine/tour";
 import { templateIsCity } from "@/engine/town";
 import { bridgeBuilt } from "@/engine/bridges";
 import { groundHeightAt } from "@/engine/ground-height";
@@ -713,7 +713,7 @@ async function buildWorld(
         plan: basePlan,
         routes: templateHasCity(basePlan.template)
           ? rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template), streetTrafficOf(basePlan))
-          : line ? [tourRoute(line)] : [],
+          : line ? tourRoutes(line) : [],
         scale: rootScale("immersive", basePlan.template.terrain.size),
       };
     }

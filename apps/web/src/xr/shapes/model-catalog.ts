@@ -104,6 +104,11 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:metro_head': { file: 'metro_head', forward: 'x', natural: true },
   'recipe:metro_car': { file: 'metro_car', forward: 'x', natural: true },
   'recipe:cable_cabin': { file: 'cable_cabin', forward: 'x', natural: true },
+  // Tour-line pods (`scripts/blender/build_tour.py`): the vehicles of a world without a town (V01 ride view).
+  'recipe:tour_sub': { file: 'tour_sub', forward: 'x', natural: true },
+  'recipe:tour_bathy': { file: 'tour_bathy', forward: 'x', natural: true },
+  'recipe:tour_zeppelin': { file: 'tour_zeppelin', forward: 'x', natural: true },
+  'recipe:tour_saucer': { file: 'tour_saucer', forward: 'x', natural: true },
   // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
   'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.24 },
   'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },

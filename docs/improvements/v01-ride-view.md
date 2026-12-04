@@ -14,9 +14,14 @@ a route and looks around freely while the song builds the world.
 - UI: a Ride button (key `T`) in the world dock, shown only when the world has a route; route buttons while riding.
 
 Seen in the browser: Living City, line A, the song playing (station canopy, viaduct, notes in the sky, free look).
-Cable car seen in the Living City (cabin floor and frame, buildings, notes). Not seen: the loop of a free plan, line B, a Quest. Car seen in the Living City (bonnet, lights, signals, avenue). - Worlds without a town (`engine/tour.ts`, `views/tour-view.ts`): a `tour` route. One closed ring round the world,
-  drawn as a glowing rail with a train of three pods (teal rail and yellow submarine pods in a sea world, violet rail
-  and silver gondola pods over a sky, air or space world). Sized from the world side, a lap takes at least 70 s. None
-  for a town (it has its metro) and none for the default plate, which keeps the reference image untouched.
-  Seen in Nemo Reef and Aurora Night.
-Next: a hand-modelled vehicle for these worlds; Quest check of every route.
+Cable car seen in the Living City (cabin floor and frame, buildings, notes). Not seen: the loop of a free plan, line B, a Quest. Car seen in the Living City (bonnet, lights, signals, avenue). - Worlds without a town (`engine/tour.ts`, `views/tour-view.ts`): a `tour` line of three pods, each one a route
+  (`tour-0` … `tour-2`, the buttons "Pod 1…3"). One closed ring round the world; the template decides the rest from a hash
+  of its id: the vehicle (sea: yellow submarine or glass bathysphere; sky, air, space: airship or flying saucer, four
+  authored Blender models, `scripts/blender/build_tour.py`, GLBs `tour_*.glb`), the rail (round tube, flat band of light
+  or string of beads, tinted by the template palette) and a ring radius and height of its own. The eye of the passenger
+  is in the cockpit of the model (`TOUR_VEHICLES` in `engine/tour.ts`: conning tower, sphere, gondola window, dome).
+  A lap takes at least 70 s. None for a town (it has its metro) and none for the default plate, which keeps the reference
+  image untouched. The models are from well-known shapes, not from reference photographs. Seen in the app from the
+  passenger seat: bathysphere over a band rail in Nemo Reef, saucer over a beads-free tube in Aurora Night. Not seen:
+  the submarine, the airship, the beads rail, the vehicles from outside (too small in Explore), a Quest.
+Next: Quest check of every route.
