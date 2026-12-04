@@ -4,7 +4,7 @@ import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
 import { worldStateAt } from '@/engine/world-state';
 import { DEFAULT_TEMPLATE } from '@/templates/default';
-import { environmentColors } from '../palette';
+import { environmentColors, plateNightColors } from '../palette';
 import { ENVIRONMENT_DRAW_CALLS, EnvironmentView } from './environment-view';
 
 const plan = buildSpawnPlan(demo, DEFAULT_TEMPLATE, 1);
@@ -52,7 +52,8 @@ describe('EnvironmentView (I2 requirement 5)', () => {
   });
 
   it('fog has the horizon color so land melts into the sky', () => {
-    expect(view.fog.color.getHex()).toBe(environmentColors(DEFAULT_TEMPLATE.palette).horizon.getHex());
+    // The default plate stands in its night (`plateNightColors`); the fog still takes the horizon of that sky.
+    expect(view.fog.color.getHex()).toBe(plateNightColors(DEFAULT_TEMPLATE.palette).horizon.getHex());
   });
 });
 

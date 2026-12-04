@@ -25,11 +25,12 @@ Read docs/handoff.md and continue with the next actions.
 - Play page layout: no floating language / theme any more; Library, keyboard shortcuts (hint bubble), settings and the
   side panel live in the transport bar; phone offsets for the view row, View, walk map, tour and panel. Overlap scan
   of every control at 1920, 1280, 768 and 375 px: none.
-- Not checked: IWER / Quest; the violet sky behind the plate is lighter than the reference's `#07051a` (see 3).
+- Night around the plate: `plateNightColors` (`xr/palette.ts`): zenith `#07051a`, faint horizon `#211a3e`, far ground and hills near-black blue (the camera looks down, so the ground is what surrounds the plate). Measured background pixel `#0e0b23`. Cover rendered again.
+- Not checked: IWER / Quest.
 
 ## 3. Next actions
 
-00000. **Agent** — default look: the sky around the plate is violet where the reference is near-black blue (`environment-view.ts` `environmentColors`); compare with `assets/reference-image-original.png` (`world-template` skill). Then `xr-verify` in IWER.
+00000. **Agent** — `xr-verify` in IWER (shared player, default world).
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.
 0a. **Agent** — New York Skyline (`/play/demo?template=00000000-0000-7000-8000-000000000009`): check by eye the 17 buildings, funfair, avenues, mountains, river and the drop tower ride; tune `URBAN_NORM` numbers from what is seen. Also: look at cars close up in a real browser (`/play/demo`, Walk) and the small black blobs near trees in the city view; Quest 3 check of the traffic cost.
