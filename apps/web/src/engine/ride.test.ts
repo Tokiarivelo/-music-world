@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCity, cityOf, townPool } from './city';
+import { BUILDING_VARIANT_FOOTPRINT, buildCity, cityOf, townPool } from './city';
 import { DEMO_ANALYSIS } from './__fixtures__/demo-analysis';
 import { buildSpawnPlan } from './spawn-plan';
 import { streetTrafficOf } from './traffic';
@@ -79,6 +79,29 @@ describe('car ride', () => {
       prev = p;
     }
     expect(moved).toBeGreaterThan(3);
+  });
+});
+
+describe('car ride clearance (R6.5)', () => {
+  it('the driver eye is never inside a building footprint nor on top of another car', () => {
+    const plan = buildSpawnPlan(DEMO_ANALYSIS, TEST_CITY, 3);
+    const city = cityOf(plan.template, plan.seed);
+    const traffic = streetTrafficOf(plan);
+    const route = rideRoutes(city, false, traffic).find((r) => r.id === 'car')!;
+    const lots = townPool(city, 'building') as ReadonlyArray<{ x: number; z: number; variant: number }>;
+    let worst = Infinity;
+    for (let t = 0; t < plan.durationSec; t += 0.5) {
+      const p = route.at(t);
+      for (const lot of lots) {
+        const half = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
+        expect(Math.abs(p.x - lot.x) < half && Math.abs(p.z - lot.z) < half).toBe(false);
+      }
+      for (let slot = 1; slot < traffic.caps.car; slot += 1) {
+        const o = traffic.poseAt('car', slot, t);
+        if (o) worst = Math.min(worst, Math.hypot(o.x - p.x, o.z - p.z));
+      }
+    }
+    expect(worst).toBeGreaterThan(0.04 * city.propScale); // closest another car came to the eye
   });
 });
 

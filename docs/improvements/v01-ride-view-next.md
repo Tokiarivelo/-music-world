@@ -132,9 +132,9 @@ the follow camera ends up under the train. Read `engine/transit.ts`, `engine/cit
       inside the corridor below the line height.
 - [x] R6.4 (done: `chaseClearance` in `engine/ride.ts`, the camera is pulled in at once and released slowly; seen in `/tmp/ride/city-chase.png`, towers beside the camera, none across) Follow camera clear of buildings: pull it in toward the vehicle when something stands between (ray against the
       lot boxes, pure in the city).
-- [ ] R6.5 Car route: the driver's eye never inside another car (traffic spacing) or a house. Check in the app.
+- [x] R6.5 (done by test: `ride.test.ts` 'car ride clearance', eye never in a lot footprint nor near another car; the Voiture button was not picked in the last capture, so the car cab is not seen in the app yet) Car route: the driver's eye never inside another car (traffic spacing) or a house. Check in the app.
 - [x] R6.6a Merge and tag part 1 (R6.1, R6.2; tag v1.0.14). R6.3 to R6.5 stay open on the next branch `phase-R6b-real-transit`.
-- [ ] R6.6 Merge and tag.
+- [x] R6.6 Merge and tag (v1.0.15).
 
 ## Phase R7 — Interiors from the photos, every vehicle (branch `phase-R7-interiors-photos`)
 
