@@ -154,7 +154,7 @@ window gaps, so walls show from inside and the view goes out through the windows
 - [x] R7.5 (done in `build_tour.py`, not seen in the app: the Nemo template rides the submarine) Bathysphere: steel inner shell with the three ports, a seat, instruments (`interior_bathysphere`, only one photo).
 - [x] R7.6 (done in `build_tour.py`, not seen in the app) Airship gondola: seats by the windows, a pilot desk at the bow (`interior_airship`, `interior_cockpit`).
 - [x] R7.7 (done in `build_tour.py`, not seen in the app) Saucer cockpit: two seats, a console ring under the glass (`interior_cockpit`).
-- [ ] R7.8 Shots of every cab in the app (`ride-shots.mjs` cab + look round), then merge and tag.
+- [x] R7.8 (done: seen in the app, cab and look 90/180/270 for the bathysphere (`nemo-reef-6`), the airship (`aurora-night-8`) and the saucer (`aurora-night-1`), `/tmp/ride/{bathy,zep,sau}-*.png`; the bathysphere shows its rim with the port frames, a seat slab and a console of three dials; the airship and the saucer show seats with dark backs, side pillars, console blocks and a pilot desk; the interiors are plain, boxy shapes: refine only if the owner asks) Shots of every cab in the app (`ride-shots.mjs` cab + look round), then merge and tag.
 
 ## Phase R8 — Choose any train, car or cabin (branch `phase-R8-choose-vehicle`)
 
