@@ -32,12 +32,14 @@ export function LyricsOverlay({ lyrics, now, hidden }: LyricsOverlayProps) {
   }, [lyrics, now, hidden]);
 
   if (hidden || lyrics.length === 0) return null;
-  const current = at.current >= 0 ? lyrics[at.current] : null;
+  // Between two verses the last one stays up (dimmed by the next one below) instead of leaving a blank line.
+  const last = at.next === -1 ? lyrics.length - 1 : at.next - 1;
+  const current = at.current >= 0 ? lyrics[at.current] : last >= 0 ? lyrics[last] : null;
   const next = at.next >= 0 ? lyrics[at.next] : null;
   return (
     <section
       aria-label={t("lyrics.label")}
-      className="pointer-events-none absolute inset-x-4 bottom-52 max-sm:bottom-64 z-10 flex flex-col items-center gap-1 text-center"
+      className="pointer-events-none absolute inset-x-4 bottom-32 max-sm:bottom-44 z-10 flex flex-col items-center gap-1 text-center"
     >
       <p className="max-w-3xl text-2xl font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">{current?.text ?? " "}</p>
       {next && <p className="max-w-3xl text-base text-white/60 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{next.text}</p>}

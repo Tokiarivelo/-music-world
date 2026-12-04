@@ -32,6 +32,13 @@ describe("LyricsOverlay (I5)", () => {
     expect(screen.getByText("second line").className).toContain("text-2xl");
   });
 
+  it("keeps the last verse up between two verses instead of a blank line", () => {
+    vi.useFakeTimers();
+    render(<LyricsOverlay hidden={false} lyrics={lyrics} now={() => 3.5} />);
+    expect(screen.getByText("first line").className).toContain("text-2xl");
+    expect(screen.getByText("second line").className).not.toContain("text-2xl");
+  });
+
   it("renders nothing when hidden or without lyrics", () => {
     const { container, rerender } = render(<LyricsOverlay hidden lyrics={lyrics} now={() => 2} />);
     expect(container.firstChild).toBeNull();
