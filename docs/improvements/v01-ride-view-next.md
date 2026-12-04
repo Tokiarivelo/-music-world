@@ -147,13 +147,13 @@ window gaps, so walls show from inside and the view goes out through the windows
       glazed cab partition (`interior_metro`, `interior_metro_cab`).
 - [x] R7.2 (done in `build_transit.py`; eye inside, bench and handrail seen in `/tmp/ride/c2-look90.png`) Cable car cabin: benches at both ends, a central pole, a handrail along the glass, floor (`interior_cable_cabin`).
       Check the ride eye is inside the cabin.
-- [x] R7.3 (done differently, owner agreed: a procedural cockpit `xr/views/ride-cockpit.ts` drawn only for the ridden car in the cab view, the car models stay at their budget; seen in `/tmp/ride/car4-cab.png` and the look-round `car2-look180.png`; also fewer cars in the street, no convoys: `traffic.ts` caps 28 and 22, test in `traffic.test.ts`) Cars (`build_cars.py`): dashboard, steering wheel, front seats, rear bench, mirror (`interior_car`). Check the
+- [x] R7.3 (done: the ridden car is an open roadster `ride_roadster.glb` (`scripts/blender/build_ride_car.py`, photos `docs/reference/vehicles/convertible`), with tub, dashboard, dials, wheel, bucket seats, gear lever, windscreen frame, roll hoops; drawn by `xr/views/ride-cockpit.ts` in place of the street car (`ride-car.ts` hides it); eye 1.1 m (`CAR_EYE` 0.044); seen: `/tmp/ride/rc4-*.png`; first a procedural box cockpit, replaced at the owner's request; seen in `/tmp/ride/car4-cab.png` and the look-round `car2-look180.png`; also fewer cars in the street, no convoys: `traffic.ts` caps 28 and 22, test in `traffic.test.ts`) Cars (`build_cars.py`): dashboard, steering wheel, front seats, rear bench, mirror (`interior_car`). Check the
       driver's eye (`CAR_EYE` in `engine/ride.ts`).
-- [ ] R7.4 Submarine: blue frames between the portholes, benches facing them, overhead lockers, ceiling lights, a bow window;
+- [x] R7.4 (done: frames, benches, lockers, lights, bow ring and console in `build_tour.py`; the eye moved from the tower into the hull, `eyeX` 0.05 `eyeZ` 0.21; seen from the cab only as the console ahead, look-round not judged) Submarine: blue frames between the portholes, benches facing them, overhead lockers, ceiling lights, a bow window;
       decide whether the eye moves from the tower to the cabin (`interior_submarine`).
-- [ ] R7.5 Bathysphere: steel inner shell with the three ports, a seat, instruments (`interior_bathysphere`, only one photo).
-- [ ] R7.6 Airship gondola: seats by the windows, a pilot desk at the bow (`interior_airship`, `interior_cockpit`).
-- [ ] R7.7 Saucer cockpit: two seats, a console ring under the glass (`interior_cockpit`).
+- [x] R7.5 (done in `build_tour.py`, not seen in the app: the Nemo template rides the submarine) Bathysphere: steel inner shell with the three ports, a seat, instruments (`interior_bathysphere`, only one photo).
+- [x] R7.6 (done in `build_tour.py`, not seen in the app) Airship gondola: seats by the windows, a pilot desk at the bow (`interior_airship`, `interior_cockpit`).
+- [x] R7.7 (done in `build_tour.py`, not seen in the app) Saucer cockpit: two seats, a console ring under the glass (`interior_cockpit`).
 - [ ] R7.8 Shots of every cab in the app (`ride-shots.mjs` cab + look round), then merge and tag.
 
 ## Phase R8 — Choose any train, car or cabin (branch `phase-R8-choose-vehicle`)

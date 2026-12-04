@@ -31,6 +31,7 @@ import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
 import type { Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
 import { RideCockpit } from "./views/ride-cockpit";
+import { setRiddenCar } from "./views/ride-car";
 import { streetTrafficOf } from "@/engine/traffic";
 import { tourOf, tourRoutes } from "@/engine/tour";
 import { templateIsCity } from "@/engine/town";
@@ -781,9 +782,11 @@ async function buildWorld(
   const rideCockpit = new RideCockpit();
   scene.addToRoot?.(rideCockpit.object);
   const updateRideCockpit = (t: number): void => {
-    const route = nav.mode === "ride" && !nav.chasing ? currentRoute() : null;
-    const seat = route && route.kind === "car" ? route.at(t) : null;
+    // "My car" is the roadster in every view once the car route is chosen: the street car it replaces is not drawn.
+    const route = currentRoute();
+    const seat = route && route.kind === "car" && (nav.mode === "ride" || rideId === "car") ? route.at(t) : null;
     rideCockpit.update(seat, route ? route.size / 4 : 0); // a car's `size` is four eye heights
+    setRiddenCar(seat && rideCockpit.ready && route ? route.at : null);
   };
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
@@ -1085,6 +1088,7 @@ async function buildWorld(
       for (const resolve of waiters.splice(0)) resolve();
       rideMarker.dispose();
       rideCockpit.dispose();
+      setRiddenCar(null);
       unbind();
       offTouch();
       resizeObserver?.disconnect();
