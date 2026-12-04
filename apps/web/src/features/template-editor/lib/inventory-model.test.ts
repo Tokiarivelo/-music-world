@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { TEST_CITY } from '@/templates/default/test-city';
 import type { Template } from '@/templates/generated';
 import { STOCK_RECIPES } from '@/xr/shapes/stock-recipes';
 import { engineObjects, templateObjects, totalUses } from './inventory-model';
 
-const base = NEON_NOCTURNE as Template;
+const base = TEST_CITY;
 
 describe('templateObjects', () => {
   it('lists every kind once, with the usage counted', () => {

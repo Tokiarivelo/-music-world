@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NEON_NOCTURNE } from '@/templates/default';
+import { TEST_CITY } from '@/templates/default/test-city';
 import type { Template } from '@/templates/generated';
 import { InventoryPanel } from './InventoryPanel';
 
@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe('InventoryPanel', () => {
   it('lists the objects and reports the selection', () => {
     const onSelect = vi.fn();
-    render(<InventoryPanel draft={NEON_NOCTURNE as Template} selected={null} onSelect={onSelect} update={vi.fn()} />);
+    render(<InventoryPanel draft={TEST_CITY} selected={null} onSelect={onSelect} update={vi.fn()} />);
     const buttons = screen.getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(0);
     fireEvent.click(buttons[0]!);
@@ -17,24 +17,24 @@ describe('InventoryPanel', () => {
   });
 
   it('marks the selected object', () => {
-    render(<InventoryPanel draft={NEON_NOCTURNE as Template} selected="building" onSelect={() => {}} update={vi.fn()} />);
+    render(<InventoryPanel draft={TEST_CITY} selected="building" onSelect={() => {}} update={vi.fn()} />);
     expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
   });
 
   it('turns a built-in city building into a recipe and opens it', () => {
     const onSelect = vi.fn();
     const update = vi.fn();
-    render(<InventoryPanel draft={NEON_NOCTURNE as Template} selected={null} onSelect={onSelect} update={update} />);
+    render(<InventoryPanel draft={TEST_CITY} selected={null} onSelect={onSelect} update={update} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit as a recipe' })[0]!);
     expect(update).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith('recipe:building_tower');
-    const next = update.mock.calls[0]![0](NEON_NOCTURNE as Template) as Template;
+    const next = update.mock.calls[0]![0](TEST_CITY) as Template;
     expect(next.recipes.some((r) => r.name === 'building_tower')).toBe(true);
   });
 
   it('only opens the recipe when it already exists', () => {
     const first = vi.fn();
-    render(<InventoryPanel draft={NEON_NOCTURNE as Template} selected={null} onSelect={first} update={(c) => first(c(NEON_NOCTURNE as Template))} />);
+    render(<InventoryPanel draft={TEST_CITY} selected={null} onSelect={first} update={(c) => first(c(TEST_CITY))} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit as a recipe' })[0]!);
     const withRecipe = first.mock.calls[0]![0] as Template;
     cleanup();
@@ -47,7 +47,7 @@ describe('InventoryPanel', () => {
   });
 
   it('shows an edit badge per object and filters the ones not editable yet', () => {
-    render(<InventoryPanel draft={NEON_NOCTURNE as Template} selected={null} onSelect={() => {}} update={vi.fn()} />);
+    render(<InventoryPanel draft={TEST_CITY} selected={null} onSelect={() => {}} update={vi.fn()} />);
     const before = screen.getAllByTestId('edit-badge').length;
     expect(before).toBeGreaterThan(0);
     fireEvent.click(screen.getByLabelText('Only objects not editable yet'));

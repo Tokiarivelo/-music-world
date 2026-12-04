@@ -1,8 +1,7 @@
 import { Box3 } from "three";
 import { describe, expect, it } from "vitest";
 import { cityOf } from "@/engine/city";
-import { NEON_NOCTURNE } from "@/templates/default";
-import type { Template } from "@/templates/generated";
+import { TEST_CITY } from "@/templates/default/test-city";
 import { TransitView } from "../views/transit-view";
 import { kindRecipe, buildShapeGeometry, kindRecipeName, triangleCount } from "./builtin-shapes";
 import { buildRecipeGeometry, type ShapeRecipe } from "./recipe-builder";
@@ -33,7 +32,7 @@ describe("train and cabin recipes", () => {
   });
 
   it("an edited recipe changes what the transit view draws", () => {
-    const template = NEON_NOCTURNE as Template;
+    const template = TEST_CITY;
     const city = cityOf(template, 1);
     const trains = (recipes: ShapeRecipe[]) => {
       const view = new TransitView(city, { metro: true, recipes, palette: template.palette });
@@ -69,7 +68,7 @@ describe("a kind_<kind> recipe replaces the built-in shape", () => {
 
 describe("rail_tie recipe (13-authored-models 8.5)", () => {
   const tie = { ...structuredClone(stock("house")), name: "rail_tie" } as ShapeRecipe;
-  const template = NEON_NOCTURNE as Template;
+  const template = TEST_CITY;
   const city = cityOf(template, 1);
   const view = (recipes: ShapeRecipe[]) => new TransitView(city, { metro: true, recipes, palette: template.palette });
 
