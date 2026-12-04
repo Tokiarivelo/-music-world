@@ -67,7 +67,7 @@ from music_world.shared.clock import utc_now
 from music_world.shared.db import create_engine, create_session_factory
 from music_world.shared.ids import uuid7
 from music_world.shared.object_store import ObjectStoreAdapter, build_object_store
-from music_world.shared.rate_limit import SlidingWindowLimiter
+from music_world.shared.rate_limit import RateLimiter, SlidingWindowLimiter, share_limiters
 from music_world.shared.settings import Settings
 from music_world.system.application.use_cases.check_health import CheckHealth
 from music_world.system.infrastructure.probes import PostgresProbe, RedisProbe, S3Probe
@@ -113,7 +113,7 @@ class DirectorServices:
     direct_demo_layout: DirectDemoLayout
     generate_demo_world: GenerateDemoWorld
     list_providers: ListProviders
-    limiter: SlidingWindowLimiter
+    limiter: RateLimiter
     providers: dict[ProviderId, LLMProvider] = field(default_factory=dict)
 
     async def close(self) -> None:
@@ -197,7 +197,7 @@ class AccountServices:
     sign_in_google: SignInWithGoogle
     resolve_session: ResolveSession
     sign_out: SignOut
-    verify_ip_limiter: SlidingWindowLimiter
+    verify_ip_limiter: RateLimiter
     moderators: ModeratorDirectory
 
 
@@ -245,7 +245,7 @@ class TemplateServices:
     list_hidden: ListHiddenTemplates
     restore: RestoreTemplate
     remove: RemoveTemplate
-    moderation_limiter: SlidingWindowLimiter
+    moderation_limiter: RateLimiter
     publish_limiter: SlidingWindowLimiter
 
 
@@ -309,7 +309,7 @@ class ModelServices:
     list_models: ListModels
     get_file: GetModelFile
     delete: DeleteModel
-    limiter: SlidingWindowLimiter
+    limiter: RateLimiter
 
 
 @dataclass
@@ -333,7 +333,7 @@ class Container:
     check_project_access: CheckProjectAccess
     get_project_edits: GetProjectEdits
     save_project_edits: SaveProjectEdits
-    upload_limiter: SlidingWindowLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
+    upload_limiter: RateLimiter = field(default_factory=lambda: SlidingWindowLimiter(20, 3600.0))
     engine: AsyncEngine | None = None
     redis: ArqRedis | None = None
     handlers: dict[str, JobHandler] = field(default_factory=dict)
@@ -425,7 +425,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
         handlers[ANALYZE_PROJECT_JOB_KIND] = _analysis_handler(settings, store, analyses, project_audio)
         handlers[SEARCH_LYRICS_JOB_KIND] = _lyrics_search_handler(settings, store, analyses, project_audio)
     get_project_analysis = GetProjectAnalysis(project_audio, analyses)
-    return Container(
+    container = Container(
         settings=settings,
         enqueue_job=enqueue_job,
         get_job=GetJob(repo),
@@ -460,3 +460,13 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
         redis=redis,
         handlers=handlers,
     )
+    # One count per user across every API worker and instance (the in-memory ones stay the Redis-down fallback).
+    for name, owner in (
+        ("director", container.director),
+        ("accounts", container.accounts),
+        ("templates", container.templates),
+        ("models", container.models),
+        ("projects", container),
+    ):
+        share_limiters(owner, redis, name)
+    return container

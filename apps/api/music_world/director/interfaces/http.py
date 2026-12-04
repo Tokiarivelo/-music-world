@@ -28,27 +28,27 @@ from music_world.schemas.director import (
 )
 from music_world.shared.auth import AccessibleProjectId, Caller, CurrentCaller
 from music_world.shared.http import ERROR_RESPONSES
-from music_world.shared.rate_limit import SlidingWindowLimiter
+from music_world.shared.rate_limit import RateLimiter
 
 router = APIRouter(prefix="/api", tags=["director"])
 
 _RESPONSES: dict[int | str, dict[str, Any]] = {422: ERROR_RESPONSES[422], 429: ERROR_RESPONSES[429]}
 
 
-def _rate_limit(request: Request, caller: Caller) -> None:
-    limiter: SlidingWindowLimiter = request.app.state.container.director.limiter
-    if not limiter.allow(caller.rate_key):  # per user when signed in, per client IP otherwise
+async def _rate_limit(request: Request, caller: Caller) -> None:
+    limiter: RateLimiter = request.app.state.container.director.limiter
+    if not await limiter.allow(caller.rate_key):  # per user when signed in, per client IP otherwise
         raise RateLimitedError("too many world generations, try again later")
 
 
-def _project_use_case(request: Request, caller: CurrentCaller, _: AccessibleProjectId) -> GenerateProjectWorld:
-    _rate_limit(request, caller)
+async def _project_use_case(request: Request, caller: CurrentCaller, _: AccessibleProjectId) -> GenerateProjectWorld:
+    await _rate_limit(request, caller)
     use_case: GenerateProjectWorld = request.app.state.container.director.generate_project_world
     return use_case
 
 
-def _demo_use_case(request: Request, caller: CurrentCaller) -> GenerateDemoWorld:
-    _rate_limit(request, caller)
+async def _demo_use_case(request: Request, caller: CurrentCaller) -> GenerateDemoWorld:
+    await _rate_limit(request, caller)
     use_case: GenerateDemoWorld = request.app.state.container.director.generate_demo_world
     return use_case
 
@@ -111,8 +111,8 @@ async def generate_for_demo(
     return _result(await use_case.execute(body.analysis, body.provider))
 
 
-def _layout_use_case(request: Request, caller: CurrentCaller, _: AccessibleProjectId) -> DirectLayout:
-    _rate_limit(request, caller)
+async def _layout_use_case(request: Request, caller: CurrentCaller, _: AccessibleProjectId) -> DirectLayout:
+    await _rate_limit(request, caller)
     use_case: DirectLayout = request.app.state.container.director.direct_layout
     return use_case
 
@@ -145,8 +145,8 @@ async def direct_layout(
     return _layout_result(await use_case.execute(project_id, template, body.provider))
 
 
-def _demo_layout_use_case(request: Request, caller: CurrentCaller) -> DirectDemoLayout:
-    _rate_limit(request, caller)
+async def _demo_layout_use_case(request: Request, caller: CurrentCaller) -> DirectDemoLayout:
+    await _rate_limit(request, caller)
     use_case: DirectDemoLayout = request.app.state.container.director.direct_demo_layout
     return use_case
 

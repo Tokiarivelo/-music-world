@@ -102,7 +102,7 @@ async def create_template(
     size = int(request.headers.get("content-length") or 0)
     if size > _MAX_BODY_BYTES:
         raise TemplateInvalidError("template is invalid", details=[{"loc": ["template"], "msg": "too large"}])
-    if not services.publish_limiter.allow(caller.rate_key):
+    if not await services.publish_limiter.allow(caller.rate_key):
         raise RateLimitedError("too many templates submitted, try again later")
     command = CreateTemplateCommand(
         owner_id=caller.user_id or "",
@@ -136,7 +136,7 @@ async def update_template(
     size = int(request.headers.get("content-length") or 0)
     if size > _MAX_BODY_BYTES:
         raise TemplateInvalidError("template is invalid", details=[{"loc": ["template"], "msg": "too large"}])
-    if not services.publish_limiter.allow(caller.rate_key):
+    if not await services.publish_limiter.allow(caller.rate_key):
         raise RateLimitedError("too many templates submitted, try again later")
     command = UpdateDraftCommand(template_id, caller.user_id or "", body.template, size)
     return _contract(await services.update.execute(command))

@@ -71,7 +71,7 @@ async def test_session_of_a_moderator_unlocks_the_queue_and_decisions_are_rate_l
         assert (await mod.get("/api/auth/session")).json()["moderator"] is True
         services = app.state.container.templates
         for _ in range(120):
-            services.moderation_limiter.allow(f"user:{(await mod.get('/api/auth/session')).json()['user']['id']}")
+            await services.moderation_limiter.allow(f"user:{(await mod.get('/api/auth/session')).json()['user']['id']}")
         blocked = await mod.post(
             "/api/moderation/templates/00000000-0000-7000-8000-000000000001/remove", headers=_h(csrf)
         )

@@ -96,7 +96,7 @@ async def import_model(
     license: Annotated[str, Form(max_length=16)],  # noqa: A002 - the wire name
     author: Annotated[str | None, Form(max_length=120)] = None,
 ) -> ImportedModelOut:
-    if not services.limiter.allow(caller.rate_key):
+    if not await services.limiter.allow(caller.rate_key):
         raise RateLimitedError("too many imports, try again later")
     data = await _read_limited(file)
     done = await services.import_model.execute(

@@ -62,8 +62,8 @@ async def list_hidden(
     return _queue(page)
 
 
-def _limit(services: TemplateServices, caller: ModeratorCaller) -> None:
-    if not services.moderation_limiter.allow(caller.rate_key):
+async def _limit(services: TemplateServices, caller: ModeratorCaller) -> None:
+    if not await services.moderation_limiter.allow(caller.rate_key):
         raise RateLimitedError("too many moderation actions, try again later")
 
 
@@ -75,7 +75,7 @@ def _limit(services: TemplateServices, caller: ModeratorCaller) -> None:
     responses=_DECISION,
 )
 async def restore(template_id: TemplateId, services: Services, caller: ModeratorCaller) -> Response:
-    _limit(services, caller)
+    await _limit(services, caller)
     await services.restore.execute(template_id, caller.user_id or "")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -88,6 +88,6 @@ async def restore(template_id: TemplateId, services: Services, caller: Moderator
     responses=_DECISION,
 )
 async def remove(template_id: TemplateId, services: Services, caller: ModeratorCaller) -> Response:
-    _limit(services, caller)
+    await _limit(services, caller)
     await services.remove.execute(template_id, caller.user_id or "")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
