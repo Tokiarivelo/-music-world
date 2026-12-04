@@ -230,7 +230,7 @@ export function NavigationControls({
             <div aria-label={t("nav.rideGroup")} className="flex flex-wrap justify-center gap-2" role="group">
               {routes.map((id) => (
                 <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
-                  {id === "loop" ? t("nav.route.loop") : id === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A")}
+                  {id === "cable" ? t("nav.route.cable") : id === "loop" ? t("nav.route.loop") : id === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A")}
                 </button>
               ))}
             </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCity } from './city';
 import { rideRoutes } from './ride';
-import { metroLines } from './transit';
+import { cableCar, metroLines } from './transit';
 
 const plan = (id: 'citadel' | 'wheel' | 'ring') => buildCity(7, 84, false, 2, false, 'city', undefined, undefined, undefined, id);
 
@@ -9,9 +9,9 @@ describe('ride routes', () => {
   it('a grid city offers metro A and B, a free plan offers its loop, a template without metro none', () => {
     const grid = buildCity(7, 84, false, 4);
     expect(metroLines(grid).length).toBeGreaterThan(0);
-    expect(rideRoutes(grid, true).map((r) => r.id)).toEqual(['metro-A', 'metro-B']);
+    expect(rideRoutes(grid, true).map((r) => r.id)).toEqual(expect.arrayContaining(['metro-A', 'metro-B']));
     expect(rideRoutes(plan('citadel'), true).map((r) => r.id)).toContain('loop');
-    expect(rideRoutes(grid, false)).toEqual([]);
+    expect(rideRoutes(grid, false).every((r) => r.kind === 'cable')).toBe(true); // no metro: at most the cable car
   });
 
   it('the seat moves with a unit heading, stays above the rails and is a pure function of the time', () => {
@@ -32,5 +32,26 @@ describe('ride routes', () => {
         expect(moved).toBeGreaterThan(5);
       }
     }
+  });
+});
+
+describe('cable car ride', () => {
+  it('hangs under the rope, faces the way it travels and turns round at the stations', () => {
+    const city = buildCity(7, 84, false, 4);
+    const route = rideRoutes(city, false).find((r) => r.id === 'cable');
+    expect(route).toBeDefined();
+    const car = cableCar(city)!;
+    let flips = 0;
+    let prev = route!.at(0);
+    for (let t = 0.2; t < 120; t += 0.2) {
+      const p = route!.at(t);
+      expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
+      expect(p.y).toBeLessThan(car.height); // below the cable
+      expect(p.y).toBeGreaterThan(0);
+      if (p.hx * prev.hx + p.hz * prev.hz < 0) flips += 1;
+      else expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThan(0.5);
+      prev = p;
+    }
+    expect(flips).toBeGreaterThanOrEqual(2);
   });
 });
