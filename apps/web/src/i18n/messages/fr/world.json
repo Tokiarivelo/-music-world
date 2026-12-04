@@ -48,6 +48,7 @@
   "nav.route.cable": "Téléphérique",
   "nav.route.car": "Voiture",
   "nav.route.tour": "Capsule",
+  "nav.getOff": "Descendre ici",
   "nav.route.loop": "Ligne circulaire",
   "nav.walkReset": "Retour au départ",
   "nav.walkHint": "Maintiens un bouton de la souris pour regarder partout (clic droit toujours, clic gauche pendant la lecture) · WASD / ZQSD pour marcher · flèches pour regarder · Maj pour courir · Q / E pour tourner · R retour au départ · G pour quitter",

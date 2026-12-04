@@ -195,6 +195,8 @@ export interface WorldHandle {
   setRideChase(on: boolean): void;
   /** Flies the Explore camera to the vehicle of the current route. */
   seeVehicle(): void;
+  /** Gets off at the stop the ridden vehicle waits at: the walk starts on the ground below it. */
+  getOff(): void;
   setViewPreset(id: ViewPresetId): void;
   resetView(): void;
   /**
@@ -777,6 +779,7 @@ async function buildWorld(
   const updateRideMarker = (t: number): void => {
     const route = nav.mode === "ride" && !nav.chasing ? null : currentRoute();
     rideMarker.update(route ? route.at(t) : null, route ? route.size : 0, t);
+    nav.setRideStop(nav.mode === "ride" && !!route?.stopAt(t));
   };
   // Inside of the car the cab view drives (R7.3).
   const rideCockpit = new RideCockpit();
@@ -788,6 +791,13 @@ async function buildWorld(
     rideCockpit.update(seat, route ? route.size / 4 : 0); // a car's `size` is four eye heights
     setRiddenCar(seat && rideCockpit.ready && route ? route.at : null);
   };
+  // Boarding (or choosing another vehicle) while paused: no frame runs, so read the stop from the last frame time.
+  const refreshRideStop = (): void => {
+    const route = currentRoute();
+    const t = frameT ?? baseClock?.now() ?? 0;
+    nav.setRideStop(nav.mode === "ride" && !!route?.stopAt(t));
+  };
+  const offRideStop = nav.subscribe(refreshRideStop);
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
     onTime: (t: number) => {
@@ -963,6 +973,14 @@ async function buildWorld(
     setRideChase(on) {
       if (!disposed) nav.setChase(on);
     },
+    getOff() {
+      const route = disposed ? null : currentRoute();
+      const stop = route && baseClock && routeCache ? route.stopAt(frameT ?? baseClock.now()) : null;
+      if (!stop || !routeCache) return;
+      const k = routeCache.scale;
+      nav.setRideStop(false);
+      nav.landAt(centre.x + stop.x * k, centre.z + stop.z * k);
+    },
     seeVehicle() {
       const route = disposed ? null : currentRoute();
       if (!route || !baseClock || !routeCache) return;
@@ -1094,6 +1112,7 @@ async function buildWorld(
       resizeObserver?.disconnect();
       offSession();
       offScale();
+      offRideStop();
       scene.disposeNavigation();
       if (world.session) world.exitXR();
       world.renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);

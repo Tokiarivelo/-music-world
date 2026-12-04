@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEON_NOCTURNE } from '@/templates/default';
 import type { Template } from '@/templates/generated';
 import { TEST_CITY } from '@/templates/default/test-city';
-import { podArc, tourFrame, tourOf, tourRoutes, tourRun, TOUR_EASE_SEC, TOUR_VEHICLES } from './tour';
+import { podArc, tourFrame, tourOf, tourRoutes, tourRun, tourDwelling, TOUR_DWELL_SEC, TOUR_STOPS, TOUR_VEHICLES } from './tour';
 
 const world = (environment: 'land' | 'underwater'): Template =>
   ({ ...(NEON_NOCTURNE as Template), id: `tour-${environment}`, mappings: [], fx: { ...(NEON_NOCTURNE as Template).fx, environment } }) as Template;
@@ -57,19 +57,35 @@ describe('tour variety and pods', () => {
   });
 });
 
-describe('soft start', () => {
-  it('starts at rest, never goes back, never jumps, and reaches the cruise speed', () => {
+describe('stops', () => {
+  it('starts at rest at a stop, never goes back, never jumps, never exceeds cruise speed and reaches it between stops', () => {
     const tour = tourOf(world('underwater'))!;
     expect(tourRun(tour, 0)).toBe(0);
     expect(tourRun(tour, -5)).toBe(0);
     let last = 0;
-    for (let t = 0.05; t < 40; t += 0.05) {
+    let fastest = 0;
+    for (let t = 0.05; t < 200; t += 0.05) {
       const run = tourRun(tour, t);
       expect(run).toBeGreaterThanOrEqual(last);
-      expect(run - last).toBeLessThanOrEqual(tour.speed * 0.05 + 1e-9); // never faster than cruise
+      expect(run - last).toBeLessThanOrEqual(tour.speed * 0.05 + 1e-9);
+      fastest = Math.max(fastest, run - last);
       last = run;
     }
-    const t = TOUR_EASE_SEC + 10;
-    expect(tourRun(tour, t + 1) - tourRun(tour, t)).toBeCloseTo(tour.speed, 9);
+    expect(fastest).toBeGreaterThan(tour.speed * 0.05 * 0.95);
+  });
+
+  it('waits at each third of the lap, the route offers the stop below the pod while it waits and none while it runs', () => {
+    const tour = tourOf(world('underwater'))!;
+    const spacing = tour.length / TOUR_STOPS;
+    const route = tourRoutes(tour)[0]!;
+    expect(tourDwelling(tour, 1)).toBe(true);
+    expect(tourRun(tour, TOUR_DWELL_SEC * 0.5)).toBe(0);
+    expect(route.stopAt(1)).toEqual({ x: route.at(1).x, z: route.at(1).z });
+    let t = 0;
+    while (tourDwelling(tour, t)) t += 0.5;
+    while (!tourDwelling(tour, t)) t += 0.5; // the next stop
+    expect(route.stopAt(t + 0.1)).not.toBeNull();
+    expect(route.stopAt(t - 4)).toBeNull();
+    expect(tourRun(tour, t + 0.1)).toBeCloseTo(spacing, 6);
   });
 });

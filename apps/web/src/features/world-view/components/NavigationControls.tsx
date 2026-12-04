@@ -248,6 +248,11 @@ export function NavigationControls({
                   {t("nav.seeVehicle")}
                 </button>
               )}
+              {state.atStop && (
+                <button className={`${BUTTON} ${ACTIVE}`} onClick={() => handle?.getOff()} type="button">
+                  {t("nav.getOff")}
+                </button>
+              )}
               <button
                 aria-pressed={state.chase === true}
                 className={`${BUTTON} ${state.chase ? ACTIVE : IDLE}`}

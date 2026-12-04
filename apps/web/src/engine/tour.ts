@@ -11,7 +11,7 @@ import { templateHasCity, worldSize } from './city';
 import { hashSeed } from './prng';
 import { templateKeepsPlate } from './town';
 import type { WorldTemplate } from './types';
-import type { RideRoute } from './ride';
+import { stopWhenStill, type RidePose, type RideRoute } from './ride';
 
 export type TourDomain = 'sea' | 'sky';
 export type TourVehicle = 'tour_sub' | 'tour_bathy' | 'tour_zeppelin' | 'tour_saucer';
@@ -98,13 +98,37 @@ export function tourFrame(tour: Tour, s: number): { x: number; z: number; angle:
   return { x: tour.radius * Math.cos(a), z: tour.radius * Math.sin(a), angle: a + Math.PI / 2 };
 }
 
-/** The pods pick up speed over this many seconds from the start of the song, so the ride never begins with a jolt. */
-export const TOUR_EASE_SEC = 6;
+/** Stops of the line per lap, and how long the pods wait at each (seconds). The song starts at a stop, so the ride never begins with a jolt. */
+export const TOUR_STOPS = 3;
+export const TOUR_DWELL_SEC = 6;
+/** A leg between two stops is run with a smoothstep, whose peak speed is 1.5 times its mean: the leg lasts 1.5x longer so the peak equals `tour.speed`. */
+const LEG_STRETCH = 1.5;
 
-/** Distance run by the lead of the line at time `t`: speed rises linearly over `TOUR_EASE_SEC`, then stays constant. Pure and continuous. */
+const legOf = (tour: Tour): { spacing: number; travel: number; total: number } => {
+  const spacing = tour.length / TOUR_STOPS;
+  const travel = (LEG_STRETCH * spacing) / tour.speed;
+  return { spacing, travel, total: travel + TOUR_DWELL_SEC };
+};
+
+/** True while the pods wait at a stop at time `t`. Pure. */
+export const tourDwelling = (tour: Tour, t: number): boolean => {
+  const { total } = legOf(tour);
+  return Math.max(0, t) % total < TOUR_DWELL_SEC;
+};
+
+/**
+ * Distance run by the lead of the line at time `t`: it waits `TOUR_DWELL_SEC` at every stop (a third of a lap), then eases
+ * out, runs and eases into the next one. Every pod shares this run, shifted by its place in the line, so the line stops
+ * and leaves as one. Pure and continuous, never faster than `tour.speed`.
+ */
 export const tourRun = (tour: Tour, t: number): number => {
+  const { spacing, travel, total } = legOf(tour);
   const u = Math.max(0, t);
-  return u < TOUR_EASE_SEC ? (tour.speed * u * u) / (2 * TOUR_EASE_SEC) : tour.speed * (u - TOUR_EASE_SEC / 2);
+  const leg = Math.floor(u / total);
+  const r = u - leg * total - TOUR_DWELL_SEC;
+  if (r <= 0) return leg * spacing;
+  const f = Math.min(1, r / travel);
+  return leg * spacing + spacing * f * f * (3 - 2 * f);
 };
 
 /** Arc of the middle of pod `pod` at time `t` (pod 0 leads). */
@@ -112,14 +136,16 @@ export const podArc = (tour: Tour, pod: number, t: number): number => tourRun(to
 
 /** The route of the ride view: the passenger sits in the eye seat of pod `pod`. */
 export function tourRoute(tour: Tour, pod = 0): RideRoute {
+  const at = (t: number): RidePose => {
+    const f = tourFrame(tour, podArc(tour, pod, t) + tour.eyeForward);
+    return { x: f.x, y: tour.height + tour.eyeUp, z: f.z, hx: Math.cos(f.angle), hz: Math.sin(f.angle), moving: !tourDwelling(tour, t) };
+  };
   return {
     id: `tour-${pod}`,
     kind: 'tour',
     size: tour.carLength,
-    at: (t) => {
-      const f = tourFrame(tour, podArc(tour, pod, t) + tour.eyeForward);
-      return { x: f.x, y: tour.height + tour.eyeUp, z: f.z, hx: Math.cos(f.angle), hz: Math.sin(f.angle), moving: true };
-    },
+    at,
+    stopAt: stopWhenStill(at),
   };
 }
 

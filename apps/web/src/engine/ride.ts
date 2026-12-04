@@ -51,9 +51,29 @@ export interface RideRoute {
   readonly size: number;
   /** The pose of the seat at time `t`. */
   readonly at: (t: number) => RidePose;
+  /** The stop the vehicle waits at at time `t` (the place on the ground below it, plate units), or null while it runs. Pure in `t`. */
+  readonly stopAt: (t: number) => RideStop | null;
 }
 
+/** A stop of a route: where a passenger can get off, on the ground below the vehicle (plate units). */
+export interface RideStop {
+  readonly x: number;
+  readonly z: number;
+}
+
+/** The stop of a vehicle that halts at stations: the ground below the seat while it is still. */
+export const stopWhenStill = (at: (t: number) => RidePose) => (t: number): RideStop | null => {
+  const p = at(t);
+  return p.moving ? null : { x: p.x, z: p.z };
+};
+
 /** The routes of a city: the metro when the template has one (`metro`) and the town is big enough, the cable car of any town that has one. Pure. */
+/** A route with its stops: a vehicle that halts (train, cabin, pod) can be left while it is still; a street car never stops. */
+const withStops = (route: Omit<RideRoute, 'stopAt'>): RideRoute => ({
+  ...route,
+  stopAt: route.kind === 'car' ? () => null : stopWhenStill(route.at),
+});
+
 export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | null = null): RideRoute[] {
   const k = city.transitScale;
   const routes: RideRoute[] = [];
@@ -62,7 +82,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
   for (const line of metro ? metroLines(city) : []) {
     if (line.id === 'C') continue; // the ring sides are short pieces of one ring: not a trip
     for (let index = 0; index < METRO_TRAINS; index += 1) {
-      routes.push({
+      routes.push(withStops({
         id: idOf(`metro-${line.id}`, index),
         kind: 'line',
         size: CAR_LENGTH * k,
@@ -80,13 +100,13 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
             moving: tr.moving,
           };
         },
-      });
+      }));
     }
   }
   const loop = metro ? metroLoop(city) : null;
   if (loop) {
     for (let index = 0; index < LOOP_TRAINS; index += 1) {
-      routes.push({
+      routes.push(withStops({
         id: idOf('loop', index),
         kind: 'loop',
         size: CAR_LENGTH * k,
@@ -101,13 +121,13 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
           const len = Math.hypot(dx, dz) || 1;
           return { x: here.x, y: (loop.height + RIDE_EYE) * k, z: here.z, hx: dx / len, hz: dz / len, moving: tr.moving };
         },
-      });
+      }));
     }
   }
   const car = cableCar(city);
   if (car) {
     for (const index of [0, 1] as const) {
-      routes.push({
+      routes.push(withStops({
         id: idOf('cable', index),
         kind: 'cable',
         size: CAR_LENGTH * k * 0.6,
@@ -126,7 +146,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
           const known = len > 1e-4; // a cabin that never moved (t = 0 of a still clock) faces east
           return { x: c.x, y: c.y - CABIN_EYE_DROP * k, z: c.z, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: c.moving };
         },
-      });
+      }));
     }
   }
   for (let slot = 0; traffic && slot < Math.min(traffic.caps.car, RIDE_CARS); slot += 1) {
@@ -145,7 +165,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
       return p ? { x: p.x, y: p.y + eye, z: p.z, moving: true } : null;
     };
     if (!pose(start())) continue;
-    routes.push({
+    routes.push(withStops({
       id: idOf('car', slot),
       kind: 'car',
       size: CAR_EYE * city.propScale * 4,
@@ -165,7 +185,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
         const known = len > 1e-4;
         return { ...here, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: known };
       },
-    });
+    }));
   }
   return routes;
 }

@@ -28,6 +28,24 @@ describe('ride routes', () => {
     expect(a[0]!.at(40)).not.toEqual(a[1]!.at(40)); // two trains are never in the same place
   });
 
+  it('a train offers a stop while it waits at a station and none while it runs; a street car never stops (R9)', () => {
+    const grid = buildCity(7, 84, false, 4);
+    const train = rideRoutes(grid, true).find((r) => r.id === 'metro-A')!;
+    let stopped = 0;
+    let running = 0;
+    for (let t = 0; t < 120; t += 0.25) {
+      const pose = train.at(t);
+      const stop = train.stopAt(t);
+      expect(stop === null).toBe(pose.moving);
+      if (stop) {
+        expect(stop).toEqual({ x: pose.x, z: pose.z });
+        stopped += 1;
+      } else running += 1;
+    }
+    expect(stopped).toBeGreaterThan(0);
+    expect(running).toBeGreaterThan(0);
+  });
+
   it('the seat moves with a unit heading, stays above the rails and is a pure function of the time', () => {
     for (const city of [buildCity(7, 84, false, 4), plan('wheel')]) {
       for (const route of rideRoutes(city, true)) {

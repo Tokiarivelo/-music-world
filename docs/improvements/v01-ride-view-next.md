@@ -164,11 +164,11 @@ window gaps, so walls show from inside and the view goes out through the windows
 
 ## Phase R9 — Route with stops: "Get off here" (branch `phase-R9-stations`)
 
-- [ ] R9.1 Engine: stops on each route (`RideRoute.stops`: arc, name key), pure function of the route.
-- [ ] R9.2 The train slows into a stop and leaves it (pure in `t`), the tour line gets a few stops too.
-- [ ] R9.3 Button "Get off here" at a stop: switch to Walk at the platform (`NavigationController`).
-- [ ] R9.4 Tests and doc.
-- [ ] R9.5 Merge and tag.
+- [x] R9.1 (done: `RideRoute.stopAt(t)` returns the ground below the vehicle while it waits; `stopWhenStill` in `engine/ride.ts`, none for street cars) Engine: stops on each route (`RideRoute.stops`: arc, name key), pure function of the route.
+- [x] R9.2 (trains and cabins already ease in and out of a station with a dwell; the tour now stops `TOUR_STOPS` 3 times a lap for `TOUR_DWELL_SEC` 6 s, `tourRun` in `engine/tour.ts`) The train slows into a stop and leaves it (pure in `t`), the tour line gets a few stops too.
+- [x] R9.3 (done: `NavigationState.atStop`, `getOff()` in `world-host.ts`, button `nav.getOff`; seen in the app on Nemo Reef: button shown at the first stop, click switches to walk) Button "Get off here" at a stop: switch to Walk at the platform (`NavigationController`).
+- [x] R9.4 Tests and doc. (also fixed: `NavigationController.emit` gives each listener the latest state after a nested emit)
+- [x] R9.5 Merge and tag.
 
 ## Phase R10 — Ambient sound (branch `phase-R10-ride-sound`)
 
