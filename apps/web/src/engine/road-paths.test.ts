@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_PLANS, PLAN_IDS } from './base-plan';
-import { buildCity } from './city';
+import { buildCity, GARDEN_ROAD_CLEAR, lampSpots, LOT_ROAD_CLEAR, MONUMENT_ROAD_CLEAR, onStreet, ROADSIDE_ROAD_CLEAR, walkStartZ } from './city';
 import { buildPaths, nearestPath, onPath } from './road-paths';
 
 const city = (id: (typeof PLAN_IDS)[number], seed = 7) => buildCity(seed, 84, false, 2, false, 'city', undefined, undefined, undefined, id);
@@ -93,5 +93,40 @@ describe('life on free roads (14-base-plans 7.3)', () => {
       }
     }
     expect(seen).toBeGreaterThan(0);
+  });
+});
+
+/** Nothing stands on a road (circular and every other plan): the shared test is `nearestPath(...).edge` ≥ the clearance of the class. */
+describe('objects beside the roads, never on them', () => {
+  it.each(PLAN_IDS)('plan %s: lots, gardens, monuments, roadside spots and lamps clear the roads', (id) => {
+    for (const seed of [3, 7, 21]) {
+      const c = city(id, seed);
+      if (c.paths.length === 0) continue;
+      for (const lot of c.lots) expect(nearestPath(c.paths, lot.x, lot.z).edge, `${id} lot`).toBeGreaterThanOrEqual(LOT_ROAD_CLEAR);
+      for (const g of c.gardens) expect(nearestPath(c.paths, g.x, g.z).edge, `${id} garden`).toBeGreaterThanOrEqual(GARDEN_ROAD_CLEAR);
+      for (const m of c.monuments) if (m.key >= 0) expect(nearestPath(c.paths, m.x, m.z).edge, `${id} monument`).toBeGreaterThanOrEqual(MONUMENT_ROAD_CLEAR);
+      for (const r of c.roadside) expect(nearestPath(c.paths, r.x, r.z).edge, `${id} roadside`).toBeGreaterThanOrEqual(ROADSIDE_ROAD_CLEAR);
+      for (const l of lampSpots(c)) expect(nearestPath(c.paths, l.x, l.z).edge, `${id} lamp`).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('a free plan has no lamp or signal on its invisible grid', () => {
+    for (const id of ['wheel', 'citadel', 'bastion', 'organic', 'spiral'] as const) {
+      const c = city(id);
+      for (const l of lampSpots(c)) {
+        const near = c.paths.some((p) => p.pts.some(([x, z]) => Math.hypot(x - l.x, z - l.z) < p.half + 0.4));
+        expect(near, `${id} lamp at ${l.x},${l.z}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('walk start', () => {
+  it.each(PLAN_IDS)('plan %s: the start is on a road when one crosses the axis, and is deterministic', (id) => {
+    const c = city(id);
+    const z = walkStartZ(c, c.keep > 0 ? c.keep + 0.35 : 1);
+    if (z === null) return;
+    expect(onStreet(c, 0, z, -0.06)).toBe(true);
+    expect(walkStartZ(c, c.keep > 0 ? c.keep + 0.35 : 1)).toBe(z);
   });
 });

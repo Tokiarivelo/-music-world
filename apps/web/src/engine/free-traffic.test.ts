@@ -3,6 +3,7 @@ import { DEMO_ANALYSIS as demo } from './__fixtures__/demo-analysis';
 import { withPlan } from './base-plan';
 import { cityOf, signalColor, signalPhase } from './city';
 import { pathCrossings } from './road-paths';
+import { rideRoutes } from './ride';
 import { buildSpawnPlan } from './spawn-plan';
 import { streetTrafficOf } from './traffic';
 import { TEST_CITY } from '@/templates/default/test-city';
@@ -55,5 +56,27 @@ describe.each(['wheel', 'citadel', 'bastion'] as const)('traffic on the free pla
     }
     expect(spokeCars).toBeGreaterThan(0);
     expect(stoppedAtCrossing).toBeGreaterThan(0);
+  });
+});
+
+/** The vehicle of "See my vehicle" is the one drawn: the route pose is the traffic pose of its slot, at every time. */
+describe.each(['wheel', 'citadel', 'bastion'] as const)('followed car on the free plan %s', (id) => {
+  const plan = buildSpawnPlan(demo, withPlan(TEST_CITY, id), 3);
+  const city = cityOf(plan.template, plan.seed);
+  const traffic = streetTrafficOf(plan);
+
+  it('the ride route of a car sits on the road where the street car is drawn', () => {
+    const cars = rideRoutes(city, false, traffic).filter((r) => r.kind === 'car');
+    expect(cars.length).toBeGreaterThan(0);
+    cars.forEach((route, slot) => {
+      for (let t = 0; t <= plan.durationSec; t += 7) {
+        const seat = route.at(t);
+        const drawn = traffic.poseAt('car', slot, t);
+        if (!drawn) continue; // not on the road yet: the roadster waits at its first place
+        expect(seat.x).toBeCloseTo(drawn.x, 6);
+        expect(seat.z).toBeCloseTo(drawn.z, 6);
+        expect(route.at(t)).toEqual(seat); // pure in t
+      }
+    });
   });
 });

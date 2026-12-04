@@ -62,3 +62,5 @@ Read the group of the area you touch. The few that bite every session stay in th
 - pnpm is v12 here: offline installs need `--offline --trust-lockfile`; `pnpm run` may auto-install first (verify-deps).
   Never interrupt a running `pnpm install` (it half-breaks `node_modules`).
 - Old `pgdata` volume + changed `POSTGRES_PASSWORD` → `make db-password`.
+
+- **Plans with roads (circular, free)**: any new placement (lot, garden, prop, lamp, signal) must pass `onStreet(city, x, z, radius)`; the old grid lines of a free plan are invisible, never place anything on them. Followed vehicle ≠ drawn vehicle when a street car only exists after its note lands: the roadster is drawn from the route pose.

@@ -33,6 +33,8 @@ import {
   townPool,
   templateHasCity,
   ZONED_CITIES,
+  settleOffStreets,
+  townFootprint,
 } from './city';
 import { noteStream, uniform } from './prng';
 import { TOWN_RECIPE_SCALE, gardenGrowOf, groundedKindsOf, templateIsCity } from './town';
@@ -182,6 +184,8 @@ function kindSize(kind: ShapeKind, template: WorldTemplate): { base: number; ext
  * its kind) with a random pitch column, so a new seed rearranges the whole scene. Pure, deterministic per seed.
  */
 /** Half footprint of a fixed object, to keep it clear of the roads (plate metres). */
+/** Space left between an object and the edge of a street (plate units). */
+const STREET_CLEAR_MARGIN = 0.04;
 const FIXED_RADIUS: Readonly<Record<string, number>> = { terrain_ridge: 0.45, building: 0.25, tree: 0.28, conifer: 0.26, bush: 0.2, spike: 0.35, crystal: 0.15, cluster: 0.2 };
 
 /** Where an object lands: the point, how it is turned, which building variant it is and a factor on its height. */
@@ -222,8 +226,17 @@ function placerFor(
   totals: { building: number; garden: number; monument: number; roadside: number },
   themeTotals: ReadonlyMap<string, number> = new Map(),
 ): Placer {
-  const settle = roadSettler(template, seed);
+  const settleRoads = roadSettler(template, seed);
   const town = templateHasCity(template);
+  const townCity = town ? planCity(template, seed) : null;
+  // In a town an object also stays off the streets of its plan (grid streets, ring roads, spokes, lanes), not only off the boulevards.
+  const settle = (kind: ShapeKind, at: Vec3): Vec3 => {
+    const p = settleRoads(kind, at);
+    if (!townCity || MOVING_KINDS.has(kind)) return p;
+    const radius = (kind.startsWith('recipe:') ? (townFootprint(kind, recipeScale(template, kind).footprint) ?? recipeScale(template, kind).footprint) / 2 : (FIXED_RADIUS[kind] ?? 0.25)) + STREET_CLEAR_MARGIN;
+    const q = settleOffStreets(townCity, p.x, p.z, radius);
+    return { x: q.x, y: p.y, z: q.z };
+  };
   const plain = (kind: ShapeKind, at: () => Vec3): Placed => ({
     target: settle(kind, at()),
     yaw: 0,
