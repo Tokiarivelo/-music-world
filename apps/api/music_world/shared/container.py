@@ -425,7 +425,8 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
     enqueue_job = EnqueueJob(
         repo, ArqJobQueue(redis), [*handlers.keys(), ANALYZE_PROJECT_JOB_KIND, SEARCH_LYRICS_JOB_KIND], uuid7, utc_now
     )
-    get_project = GetProject(projects, repo, analysis_cache)
+    load = SqlAlchemyAnalysisLoad(sessions)
+    get_project = GetProject(projects, repo, analysis_cache, load, utc_now)
     project_audio = ProjectsAudioSource(get_project)
     if with_analysis:
         handlers[ANALYZE_PROJECT_JOB_KIND] = _analysis_handler(settings, store, analyses, project_audio)
@@ -434,7 +435,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
     container = Container(
         settings=settings,
         enqueue_job=enqueue_job,
-        get_job=GetJob(repo),
+        get_job=GetJob(repo, load, utc_now),
         run_job=RunJob(repo, handlers, utc_now),
         check_health=CheckHealth(settings.app_version, PostgresProbe(engine), RedisProbe(redis), S3Probe(settings)),
         create_project=CreateProject(
@@ -445,7 +446,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
             enqueue_job,
             uuid7,
             utc_now,
-            load=SqlAlchemyAnalysisLoad(sessions),
+            load=load,
             max_active_per_user=settings.analysis_max_active_per_user,
         ),
         get_project=get_project,

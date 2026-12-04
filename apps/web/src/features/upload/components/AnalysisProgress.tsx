@@ -30,6 +30,7 @@ export function AnalysisProgress({ job }: { job: Job | null }) {
           style={{ width: `${value}%` }}
         />
       </div>
+      {job?.queuePosition != null && job.queuePosition > 0 && <p className="text-sm opacity-80">{t('queued', { count: job.queuePosition })}</p>}
       <ol className="space-y-1 text-left text-sm">
         {stages.map((s) => (
           <li key={s.id} data-state={s.state} className={STATE_CLASS[s.state]}>

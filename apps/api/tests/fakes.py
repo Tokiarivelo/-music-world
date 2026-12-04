@@ -302,5 +302,8 @@ class InMemoryAnalysisLoad:
         found = [j for p, j in self._unfinished(since) if p.audio_hash == audio_hash]
         return replace(min(found, key=lambda j: j.created_at)) if found else None
 
+    async def jobs_ahead(self, job: Job, since: datetime) -> int:
+        return len({j.id for _, j in self._unfinished(since) if j.created_at < job.created_at})
+
     async def active_for_owner(self, owner_id: str, since: datetime) -> int:
         return len({j.id for p, j in self._unfinished(since) if p.owner_id == owner_id})

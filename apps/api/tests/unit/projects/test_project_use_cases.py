@@ -165,3 +165,22 @@ async def test_the_cap_does_not_apply_to_anonymous_uploads_or_when_disabled(song
     other.write_bytes(wav_bytes(freq=660.0))
     await w.create.execute(song)
     assert (await w.create.execute(other)).job is not None
+
+
+async def test_a_queued_job_reports_how_many_analyses_are_ahead(tmp_path: Path) -> None:
+    w = World()
+    clock = FakeClock()
+    get = GetProject(w.projects, w.jobs, w.analyses, InMemoryAnalysisLoad(w.projects, w.jobs), clock)
+    created = []
+    for freq in (330.0, 440.0, 550.0):
+        path = tmp_path / f"s{int(freq)}"
+        path.write_bytes(wav_bytes(freq=freq))
+        created.append(await w.create.execute(path))
+    positions = [(await get.execute(c.project.id)).job for c in created]
+    assert [j.queue_position for j in positions if j] == [0, 1, 2]
+    job = await w.jobs.get(created[2].job.id) if created[2].job else None
+    assert job is not None
+    job.start(job.created_at)
+    await w.jobs.save(job)
+    running = (await get.execute(created[2].project.id)).job
+    assert running is not None and running.queue_position is None

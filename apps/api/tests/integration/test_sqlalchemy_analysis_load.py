@@ -65,3 +65,14 @@ async def test_counts_distinct_active_jobs_of_one_owner(world: tuple[SqlAlchemyA
     await fx.add("sha256:c", "u1", finish=True)
     await fx.add("sha256:d", "u2")
     assert (await load.active_for_owner("u1", SINCE), await load.active_for_owner("u2", SINCE)) == (2, 1)
+
+
+async def test_counts_the_unfinished_jobs_created_before_a_given_one(
+    world: tuple[SqlAlchemyAnalysisLoad, Fixture],
+) -> None:
+    load, fx = world
+    first = await fx.add("sha256:a", None, at=NOW)
+    await fx.add("sha256:done", None, at=NOW + timedelta(seconds=1), finish=True)
+    second = await fx.add("sha256:b", None, at=NOW + timedelta(seconds=2))
+    third = await fx.add("sha256:c", None, at=NOW + timedelta(seconds=3))
+    assert [await load.jobs_ahead(j, SINCE) for j in (first, second, third)] == [0, 1, 2]

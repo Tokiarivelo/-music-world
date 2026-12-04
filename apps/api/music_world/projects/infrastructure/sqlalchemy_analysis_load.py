@@ -32,6 +32,20 @@ class SqlAlchemyAnalysisLoad:
             row = (await session.execute(query)).scalar_one_or_none()
             return _to_domain(row) if row else None
 
+    async def jobs_ahead(self, job: Job, since: datetime) -> int:
+        query = (
+            select(func.count())
+            .select_from(JobRow)
+            .where(
+                JobRow.kind == ANALYZE_PROJECT_JOB_KIND,
+                JobRow.status.in_(_UNFINISHED),
+                JobRow.updated_at >= since,
+                JobRow.created_at < job.created_at,
+            )
+        )
+        async with self._sessions() as session:
+            return int((await session.execute(query)).scalar_one())
+
     async def active_for_owner(self, owner_id: str, since: datetime) -> int:
         query = (
             select(func.count(distinct(JobRow.id)))

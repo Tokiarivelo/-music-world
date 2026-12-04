@@ -10,6 +10,8 @@ export interface UploadStatus {
   progress: number;
   /** Server stage name while analysing (`decode`, `separate`, …). */
   stage: string | null;
+  /** Analyses ahead of this one while it waits in the server queue; `null` once it runs. */
+  queuePosition?: number | null;
   /** Message key of a failure. */
   errorKey: string | null;
 }

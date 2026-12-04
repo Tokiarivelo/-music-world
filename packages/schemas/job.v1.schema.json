@@ -69,6 +69,20 @@
       "description": "Error code when status is `failed`.",
       "title": "Error"
     },
+    "queuePosition": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Analyses running or waiting ahead of a queued job; `null` otherwise.",
+      "title": "Queueposition"
+    },
     "createdAt": {
       "format": "date-time",
       "title": "Createdat",
