@@ -29,6 +29,7 @@ import { PanelToggle } from "./PanelToggle";
 import { PlayerSettings } from "./PlayerSettings";
 import { PlayerDock } from "./PlayerDock";
 import { ShortcutSheet } from "./ShortcutSheet";
+import { CaptionsButton } from "./CaptionsButton";
 import { ShortcutHint } from "./ShortcutHint";
 import { useMediaSession } from "../hooks/use-media-session";
 import { useQueueNavigation } from "../hooks/use-queue-navigation";
@@ -109,6 +110,7 @@ function ProjectWorld({
           queue={queue}
           actions={
             <>
+              <CaptionsButton disabled={analysis.lyrics.length === 0} />
               <ShortcutHint onOpen={() => setKeys(true)} />
               <PlayerSettings />
               <PanelToggle open={panel} onToggle={() => setPanel((v) => !v)} />

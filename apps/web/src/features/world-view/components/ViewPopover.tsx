@@ -27,7 +27,7 @@ export function ViewPopover({ prefs, onChange }: ViewPopoverProps) {
       {open && (
         <section
           aria-label={t("view.title")}
-          className={`absolute left-full top-0 ml-2 max-h-[calc(100vh-8rem)] w-72 max-w-[calc(100vw-12rem)] space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
+          className={`absolute left-0 top-full mt-2 max-h-[calc(100vh-12rem)] w-72 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}

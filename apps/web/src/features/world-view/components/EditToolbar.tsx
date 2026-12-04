@@ -74,7 +74,7 @@ export function EditBar({ api, linesOpen, onLinesOpen }: { api: NoteEditsApi; li
   const t = useT("world");
   return (
     <div className="pointer-events-auto flex flex-col items-start gap-2">
-      <div className="flex flex-col items-start gap-2" role="toolbar" aria-label={t("edit.title")}>
+      <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t("edit.title")}>
         <button
           aria-pressed={api.enabled}
           className={`${BUTTON} ${api.enabled ? ACTIVE : ""}`}
@@ -125,7 +125,7 @@ export function EditPanels({ api, linesOpen }: { api: NoteEditsApi; linesOpen: b
   const { selected } = api;
   const open = linesOpen;
   return (
-    <div className="absolute left-52 top-20 z-10 flex max-w-[calc(100%-14rem)] flex-col items-start gap-2 max-sm:left-3 max-sm:top-14">
+    <div className="absolute left-3 top-40 z-10 flex max-w-[calc(100%-2rem)] flex-col items-start gap-2 max-sm:top-44">
       {api.enabled && open && (
         <section aria-label={t("edit.lines")} className={`max-h-[50vh] w-80 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-3 text-sm`}>
           <ul className="space-y-3">

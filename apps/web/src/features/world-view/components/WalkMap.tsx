@@ -112,7 +112,7 @@ export function WalkMap({ handle, dragging }: WalkMapProps) {
   return (
     <canvas
       aria-label={t("nav.mapLabel")}
-      className={`absolute bottom-28 max-sm:bottom-60 left-52 max-sm:left-3 z-10 cursor-crosshair border-2 border-white/30 shadow-lg ${
+      className={`absolute bottom-24 max-sm:bottom-60 left-4 z-10 cursor-crosshair border-2 border-white/30 shadow-lg ${
         handle.walkMap()?.round ? "rounded-full" : "rounded-lg"
       }`}
       height={SIZE * 2}

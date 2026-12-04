@@ -177,16 +177,16 @@ export function NavigationControls({
       )}
       <div
         aria-label={t("nav.group")}
-        className="pointer-events-none absolute bottom-28 left-3 top-20 z-10 flex w-max max-w-[11rem] flex-col items-start gap-2 overflow-y-auto overflow-x-visible py-1 [scrollbar-width:none] max-sm:bottom-44"
+        className="pointer-events-none absolute left-40 right-36 top-4 z-10 flex flex-col-reverse items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16"
         role="group"
       >
         {(exploring || walking || riding) && (
-          <p className="rounded-lg bg-black/40 px-3 py-1 text-left text-xs text-white/70 backdrop-blur max-lg:hidden">
+          <p className="rounded-lg bg-black/40 px-3 py-1 text-left text-xs text-white/70 backdrop-blur max-md:hidden">
             {riding ? t("nav.rideHint") : walking ? t("nav.walkHint") : t("nav.hint")}
           </p>
         )}
         {rows}
-        <div className="pointer-events-auto flex flex-col items-start gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <button
             aria-pressed={exploring}
             className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
@@ -227,7 +227,7 @@ export function NavigationControls({
             </button>
           )}
           {riding && routes.length > 1 && (
-            <div aria-label={t("nav.rideGroup")} className="flex flex-col items-start gap-2" role="group">
+            <div aria-label={t("nav.rideGroup")} className="flex flex-wrap gap-2" role="group">
               {routes.map((id) => (
                 <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
                   {id.startsWith("tour-") ? `${t("nav.route.tour")} ${Number(id.slice(5)) + 1}` : id === "car" ? t("nav.route.car") : id === "cable" ? t("nav.route.cable") : id === "loop" ? t("nav.route.loop") : id === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A")}
@@ -249,7 +249,7 @@ export function NavigationControls({
             <>
               <div
                 aria-label={t("nav.presetsLabel")}
-                className="flex flex-col items-start gap-2"
+                className="flex flex-wrap gap-2"
                 role="group"
               >
                 {VIEW_PRESET_IDS.map((id, i) => (
