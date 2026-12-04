@@ -46,6 +46,7 @@ export function NavigationControls({
   const lastLandingPoint = useRef<{ x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [swingAngle, setSwingAngle] = useState(0);
+  const [calm, setCalm] = useState(false);
 
   // The Walk button is also the pegman: a click toggles the mode, a press and move (> 6 px) starts a drag, and the
   // walk mode only starts at the drop, so a simple click is unchanged.
@@ -234,6 +235,19 @@ export function NavigationControls({
                 </button>
               ))}
             </div>
+          )}
+          {riding && (
+            <button
+              aria-pressed={calm}
+              className={`${BUTTON} ${calm ? ACTIVE : IDLE}`}
+              onClick={() => {
+                setCalm(!calm);
+                handle?.setRideCalm(!calm);
+              }}
+              type="button"
+            >
+              {t("nav.rideCalm")}
+            </button>
           )}
           {(walking || riding) && (
             <button
