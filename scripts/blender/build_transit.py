@@ -23,7 +23,7 @@ import bmesh  # noqa: E402
 from build_models import Builder, bpy, shade  # noqa: E402
 from build_ocean import ell, lin  # noqa: E402
 
-BUDGET = {"metro_head": 3900, "metro_car": 3300, "cable_cabin": 1500}
+BUDGET = {"metro_head": 3900, "metro_car": 3300, "cable_cabin": 2300}
 
 STEEL = lin("#bcc1c7")  # brushed stainless body
 STEEL_LOW = lin("#a3a9b0")
@@ -228,6 +228,17 @@ def cable_cabin() -> bpy.types.Object:
         flank(b, -0.005, 0.005, 0.30, 0.575, s, 0.3055, dark)  # the door seam
         flank(b, -0.19, 0.19, 0.57, 0.585, s, 0.3055, white)  # belt under the roof
     hull(b, [(-0.42, -0.32, 0.575), (0.42, -0.32, 0.575), (-0.42, 0.32, 0.575), (0.42, 0.32, 0.575), (-0.39, -0.29, 0.64), (0.39, -0.29, 0.64), (-0.39, 0.29, 0.64), (0.39, 0.29, 0.64), (-0.24, -0.16, 0.695), (0.24, -0.16, 0.695), (-0.24, 0.16, 0.695), (0.24, 0.16, 0.695)], white)  # domed roof
+    # Inside (photos interior_cable_cabin): a grey floor, a bench across each end with a back, a central pole from floor to
+    # roof, a handrail along the glass and a light ceiling. The shell is see-through from inside, so these are what shows.
+    b.box((0, 0, 0.268), (0.78, 0.58, 0.014), lin("#4d535b"))
+    b.box((0, 0, 0.585), (0.78, 0.58, 0.008), lin("#e3e5e8"))
+    for sx in (-1, 1):
+        b.box((sx * 0.335, 0, 0.318), (0.08, 0.5, 0.03), lin("#3b5876"))  # bench seat
+        b.box((sx * 0.335, 0, 0.292), (0.07, 0.46, 0.03), lin("#8b9096"))  # its base
+        b.box((sx * 0.375, 0, 0.385), (0.016, 0.5, 0.11), lin("#3b5876"))  # its back
+    b.cylinder((0, 0, 0.27), (0, 0, 0.585), 0.011, 0.011, lin("#c4c8cc"), seg=8)  # the pole
+    for sy in (-1, 1):
+        b.cylinder((-0.3, sy * 0.28, 0.45), (0.3, sy * 0.28, 0.45), 0.007, 0.007, lin("#c4c8cc"), seg=6)  # the handrail along the glass
     b.box((0, 0, 0.7), (0.4, 0.14, 0.014), lin("#cfd2d6"))  # roof hatch
     b.cylinder((0, 0, 0.69), (0, 0, 0.93), 0.034, 0.028, steel, seg=8)  # the hanger arm
     b.box((0, 0, 0.74), (0.12, 0.05, 0.03), steel)  # its foot on the roof

@@ -142,10 +142,10 @@ The owner sees no seats or objects on board. Model from `docs/reference/vehicles
 the docstring). The hull is invisible from inside (front faces only): build the inner walls as thin closed boxes with
 window gaps, so walls show from inside and the view goes out through the windows.
 
-- [x] R7.1 (done: `metro_interior` / `metro_cab_interior` in `build_transit.py`; seen forward from the cab in `/tmp/ride/m1-cab.png`, benches and poles not yet seen with a look-round shot, only the cream walls, floor and partition) Metro (`metro_head`, `metro_car`): floor, inner side walls with the window gaps, ceiling with light strips,
+- [x] R7.1 (done: `metro_interior` / `metro_cab_interior` in `build_transit.py`; seen forward from the cab in `/tmp/ride/m1-cab.png`, seen looking sideways: cream panels, window gaps, steel bench; `/tmp/ride/m2-look90.png`; shots with `ride-shots.mjs "route=Ligne A,cab,look=90:-8"`) Metro (`metro_head`, `metro_car`): floor, inner side walls with the window gaps, ceiling with light strips,
       longitudinal benches between the doors, vertical poles at the doors and ceiling grab rails, the driver's seat and a low
       glazed cab partition (`interior_metro`, `interior_metro_cab`).
-- [ ] R7.2 Cable car cabin: benches at both ends, a central pole, a handrail along the glass, floor (`interior_cable_cabin`).
+- [x] R7.2 (done in `build_transit.py`; eye inside, bench and handrail seen in `/tmp/ride/c2-look90.png`) Cable car cabin: benches at both ends, a central pole, a handrail along the glass, floor (`interior_cable_cabin`).
       Check the ride eye is inside the cabin.
 - [ ] R7.3 Cars (`build_cars.py`): dashboard, steering wheel, front seats, rear bench, mirror (`interior_car`). Check the
       driver's eye (`CAR_EYE` in `engine/ride.ts`).
