@@ -29,6 +29,18 @@ const ACTIVE = "bg-[var(--mw-accent)] text-black";
  * The world dock: every button of the 3D view (explore, walk, presets, reset, View, note editor) in one place above
  * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
  */
+/** The route buttons grouped by kind of vehicle, in the order of the routes: `metro-A`, `metro-A-1`, `cable`… share a group. */
+export function routeGroups(ids: readonly string[]): Array<{ base: string; ids: string[] }> {
+  const groups: Array<{ base: string; ids: string[] }> = [];
+  for (const id of ids) {
+    const base = id.replace(/-\d+$/, "").replace(/^tour-.*/, "tour");
+    const group = groups.find((g) => g.base === base);
+    if (group) group.ids.push(id);
+    else groups.push({ base, ids: [id] });
+  }
+  return groups;
+}
+
 export function NavigationControls({
   state,
   commands,
@@ -40,6 +52,8 @@ export function NavigationControls({
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
   const riding = state.mode === "ride";
+  const routeLabel = (base: string): string =>
+    base === "tour" ? t("nav.route.tour") : base === "car" ? t("nav.route.car") : base === "cable" ? t("nav.route.cable") : base === "loop" ? t("nav.route.loop") : base === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A");
   const routes = handle?.rideRoutes?.() ?? []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
@@ -245,11 +259,15 @@ export function NavigationControls({
             </>
           )}
           {routes.length > 1 && (
-            <div aria-label={t("nav.rideGroup")} className="flex flex-wrap gap-2" role="group">
-              {routes.map((id) => (
-                <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
-                  {id.startsWith("tour-") ? `${t("nav.route.tour")} ${Number(id.slice(5)) + 1}` : id === "car" ? t("nav.route.car") : id === "cable" ? t("nav.route.cable") : id === "loop" ? t("nav.route.loop") : id === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A")}
-                </button>
+            <div aria-label={t("nav.rideGroup")} className="flex flex-wrap gap-x-4 gap-y-2" role="group">
+              {routeGroups(routes).map((group) => (
+                <div aria-label={routeLabel(group.base)} className="flex flex-wrap gap-2" key={group.base} role="group">
+                  {group.ids.map((id, i) => (
+                    <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
+                      {group.ids.length > 1 ? `${routeLabel(group.base)} ${i + 1}` : routeLabel(group.base)}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
           )}

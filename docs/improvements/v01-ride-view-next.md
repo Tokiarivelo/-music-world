@@ -158,9 +158,9 @@ window gaps, so walls show from inside and the view goes out through the windows
 
 ## Phase R8 — Choose any train, car or cabin (branch `phase-R8-choose-vehicle`)
 
-- [ ] R8.1 Metro: ride any of the 2 trains of a line (`rideRoutes` returns one route per train).
-- [ ] R8.2 Several cars of the street traffic and both cabins of the cable car as routes.
-- [ ] R8.3 UI: route buttons grouped by kind, i18n. Tests and doc. Merge and tag.
+- [x] R8.1 (done in `rideRoutes`: ids `metro-A`, `metro-A-1`; loop `loop`, `loop-1`, `loop-2`) Metro: ride any of the 2 trains of a line (`rideRoutes` returns one route per train).
+- [x] R8.2 (done: `cable`, `cable-1`, `car`…`car-3`; `rideId === route.id` in `world-host.ts` for the roadster) Several cars of the street traffic and both cabins of the cable car as routes.
+- [x] R8.3 (done: `routeGroups` in `NavigationControls.tsx`, seen in the app: Ligne A 1/2, Téléphérique 1/2, Voiture 1–4 on Living City, `/tmp/ride/r8-cab.png`) UI: route buttons grouped by kind, i18n. Tests and doc. Merge and tag.
 
 ## Phase R9 — Route with stops: "Get off here" (branch `phase-R9-stations`)
 

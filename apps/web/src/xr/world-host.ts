@@ -784,7 +784,7 @@ async function buildWorld(
   const updateRideCockpit = (t: number): void => {
     // "My car" is the roadster in every view once the car route is chosen: the street car it replaces is not drawn.
     const route = currentRoute();
-    const seat = route && route.kind === "car" && (nav.mode === "ride" || rideId === "car") ? route.at(t) : null;
+    const seat = route && route.kind === "car" && (nav.mode === "ride" || rideId === route.id) ? route.at(t) : null;
     rideCockpit.update(seat, route ? route.size / 4 : 0); // a car's `size` is four eye heights
     setRiddenCar(seat && rideCockpit.ready && route ? route.at : null);
   };
