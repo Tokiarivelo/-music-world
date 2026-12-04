@@ -30,6 +30,7 @@ import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
 import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
 import type { Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
+import { RideCockpit } from "./views/ride-cockpit";
 import { streetTrafficOf } from "@/engine/traffic";
 import { tourOf, tourRoutes } from "@/engine/tour";
 import { templateIsCity } from "@/engine/town";
@@ -776,11 +777,20 @@ async function buildWorld(
     const route = nav.mode === "ride" && !nav.chasing ? null : currentRoute();
     rideMarker.update(route ? route.at(t) : null, route ? route.size : 0, t);
   };
+  // Inside of the car the cab view drives (R7.3).
+  const rideCockpit = new RideCockpit();
+  scene.addToRoot?.(rideCockpit.object);
+  const updateRideCockpit = (t: number): void => {
+    const route = nav.mode === "ride" && !nav.chasing ? currentRoute() : null;
+    const seat = route && route.kind === "car" ? route.at(t) : null;
+    rideCockpit.update(seat, route ? route.size / 4 : 0); // a car's `size` is four eye heights
+  };
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
     onTime: (t: number) => {
       frameT = t;
       updateRideMarker(t);
+      updateRideCockpit(t);
     },
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
     rate: c.rate ? () => c.rate!() : undefined,
@@ -1074,6 +1084,7 @@ async function buildWorld(
       disposed = true;
       for (const resolve of waiters.splice(0)) resolve();
       rideMarker.dispose();
+      rideCockpit.dispose();
       unbind();
       offTouch();
       resizeObserver?.disconnect();

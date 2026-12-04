@@ -147,7 +147,7 @@ window gaps, so walls show from inside and the view goes out through the windows
       glazed cab partition (`interior_metro`, `interior_metro_cab`).
 - [x] R7.2 (done in `build_transit.py`; eye inside, bench and handrail seen in `/tmp/ride/c2-look90.png`) Cable car cabin: benches at both ends, a central pole, a handrail along the glass, floor (`interior_cable_cabin`).
       Check the ride eye is inside the cabin.
-- [ ] R7.3 Cars (`build_cars.py`): dashboard, steering wheel, front seats, rear bench, mirror (`interior_car`). Check the
+- [x] R7.3 (done differently, owner agreed: a procedural cockpit `xr/views/ride-cockpit.ts` drawn only for the ridden car in the cab view, the car models stay at their budget; seen in `/tmp/ride/car4-cab.png` and the look-round `car2-look180.png`; also fewer cars in the street, no convoys: `traffic.ts` caps 28 and 22, test in `traffic.test.ts`) Cars (`build_cars.py`): dashboard, steering wheel, front seats, rear bench, mirror (`interior_car`). Check the
       driver's eye (`CAR_EYE` in `engine/ride.ts`).
 - [ ] R7.4 Submarine: blue frames between the portholes, benches facing them, overhead lockers, ceiling lights, a bow window;
       decide whether the eye moves from the tower to the cabin (`interior_submarine`).
