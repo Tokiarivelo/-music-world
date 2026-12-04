@@ -48,6 +48,7 @@
   "nav.route.cable": "Téléphérique",
   "nav.route.car": "Voiture",
   "nav.route.tour": "Capsule",
+  "nav.rideSound": "Son du trajet",
   "nav.getOff": "Descendre ici",
   "nav.route.loop": "Ligne circulaire",
   "nav.walkReset": "Retour au départ",

@@ -145,6 +145,7 @@ export function tourRoute(tour: Tour, pod = 0): RideRoute {
     kind: 'tour',
     size: tour.carLength,
     at,
+    sound: tour.domain === 'sea' ? 'water' : 'air',
     stopAt: stopWhenStill(at),
   };
 }

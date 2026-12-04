@@ -61,6 +61,8 @@ export function NavigationControls({
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [swingAngle, setSwingAngle] = useState(0);
   const [calm, setCalm] = useState(false);
+  // Ride sound is on unless the system asks for reduced motion (the host applies the same default).
+  const [rideSound, setRideSound] = useState(() => typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   // The Walk button is also the pegman: a click toggles the mode, a press and move (> 6 px) starts a drag, and the
   // walk mode only starts at the drop, so a simple click is unchanged.
@@ -275,6 +277,19 @@ export function NavigationControls({
                 </div>
               ))}
             </div>
+          )}
+          {riding && (
+            <button
+              aria-pressed={rideSound}
+              className={`${BUTTON} ${rideSound ? ACTIVE : IDLE}`}
+              onClick={() => {
+                setRideSound(!rideSound);
+                handle?.setRideSound(!rideSound);
+              }}
+              type="button"
+            >
+              {t("nav.rideSound")}
+            </button>
           )}
           {riding && (
             <button
