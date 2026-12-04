@@ -111,7 +111,7 @@ Goal: vehicles look like the real thing. Load the `blender-3d-models` skill firs
 - [x] R5.0d Reference photos, several per vehicle (`docs/reference/vehicles/interior_*`, `exterior_*`, 136 images, licence in each
       `sources.json`): metro saloon and cab, cable car cabin, car, submarine, bathysphere, airship, cockpits, rounded metro noses,
       cable car pylons, elevated viaducts.
-- [x] R5.0e Merge and tag.
+- [x] R5.0e Merge and tag (tag v1.0.13).
 
 The old R5 tasks (choose any train, car or cabin) moved to phase R8.
 
