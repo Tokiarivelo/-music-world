@@ -71,6 +71,14 @@ export interface RideSeat {
 
 /** Follow camera: how far behind (vehicle lengths) and how high above (vehicle lengths) the vehicle it hangs. */
 const CHASE_BACK = 4;
+/** Closest the follow camera may come to the vehicle (share of its distance) and how fast it backs out again (1/s). */
+const CHASE_MIN_SHARE = 0.12;
+const CHASE_RELEASE_RATE = 2.5;
+interface Vec3Like {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
 const CHASE_UP = 1.6;
 /** "See my vehicle": the explore camera ends this many vehicle lengths away, looking down at this angle. */
 const FLY_BACK = 6;
@@ -297,6 +305,13 @@ export class NavigationController {
   private chaseValue = false;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
+  private rideClearOf: (from: Vec3Like, to: Vec3Like) => number = () => 1;
+  private chaseK = 1;
+  /** Gives the share (0..1) of the way from the vehicle to the follow camera that is free of buildings (world metres). */
+  configureRideClear(clearOf: (from: Vec3Like, to: Vec3Like) => number): void {
+    this.rideClearOf = clearOf;
+  }
+
   configureRide(seatOf: () => RideSeat | null): void {
     this.rideSeatOf = seatOf;
     if (this.modeValue === "ride" && !seatOf()) this.setMode("cinematic");
@@ -325,6 +340,7 @@ export class NavigationController {
     if (on && this.modeValue !== "ride") this.setMode("ride");
     if (this.modeValue !== "ride" || this.chaseValue === on) return;
     this.chaseValue = on;
+    this.chaseK = 1;
     this.rideLookYaw = 0;
     this.rideLookPitch = 0;
     this.emit();
@@ -410,7 +426,12 @@ export class NavigationController {
         y: eye.y + size * CHASE_UP + lift,
         z: eye.z + Math.cos(yaw) * back,
       };
-      this.rideCam = { eye: cam, at: { ...eye } };
+      // Pulled in at once when a building stands between, released slowly once the way is free.
+      const free = Math.max(CHASE_MIN_SHARE, this.rideClearOf(eye, cam));
+      if (free < this.chaseK || this.reducedMotion) this.chaseK = free;
+      else this.chaseK += (free - this.chaseK) * (1 - Math.exp(-CHASE_RELEASE_RATE * dt));
+      const k = this.chaseK;
+      this.rideCam = { eye: { x: eye.x + (cam.x - eye.x) * k, y: eye.y + (cam.y - eye.y) * k, z: eye.z + (cam.z - eye.z) * k }, at: { ...eye } };
       return;
     }
     this.rideCam = {

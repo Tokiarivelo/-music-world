@@ -4,7 +4,7 @@
  * back and forth; and a cable car (téléphérique) on pylons across the roofs, two cabins passing in the middle.
  * Everything is a pure function of the city and the time, so a seek gives the same picture.
  */
-import { streetGrid, type City } from './city';
+import { BUILDING_VARIANT_FOOTPRINT, streetGrid, type City, type Lot } from './city';
 import type { Pt, RoadPath } from './road-paths';
 
 export interface RailLine {
@@ -330,4 +330,58 @@ export function cabinAt(car: CableCar, index: 0 | 1, t: number): { x: number; y:
   const s = index === 0 ? trip.u : car.length - trip.u;
   const p = cablePoint(car, s);
   return { ...p, sway: trip.moving ? 0.05 * Math.sin(t * 1.7 + index * 2) : 0, moving: trip.moving };
+}
+
+/** A straight stretch of line seen from above: its ends (plate metres) and half width, where no building may stand. */
+export interface Corridor {
+  readonly ax: number;
+  readonly az: number;
+  readonly bx: number;
+  readonly bz: number;
+  readonly half: number;
+}
+
+/** Room kept between a building wall and the vehicle gauge (plate metres). */
+const CORRIDOR_MARGIN = 0.03;
+
+/** The metro viaducts and the cable span of a city, as corridors. Pure in the city. */
+export function transitCorridors(city: City): Corridor[] {
+  const out: Corridor[] = [];
+  const metro = METRO_HALF_WIDTH * city.transitScale + CORRIDOR_MARGIN;
+  for (const l of metroLines(city)) {
+    out.push(l.axis === 'x' ? { ax: l.from, az: l.at, bx: l.to, bz: l.at, half: metro } : { ax: l.at, az: l.from, bx: l.at, bz: l.to, half: metro });
+  }
+  const car = cableCar(city);
+  if (car) {
+    const half = PYLON_SIDE * city.transitScale + CORRIDOR_MARGIN;
+    for (let i = 1; i < car.pylons.length; i += 1) {
+      out.push({ ax: car.pylons[i - 1]![0], az: car.pylons[i - 1]![1], bx: car.pylons[i]![0], bz: car.pylons[i]![1], half });
+    }
+  }
+  return out;
+}
+
+function distToSegment(c: Corridor, x: number, z: number): number {
+  const dx = c.bx - c.ax;
+  const dz = c.bz - c.az;
+  const len2 = dx * dx + dz * dz;
+  const f = len2 > 0 ? Math.min(1, Math.max(0, ((x - c.ax) * dx + (z - c.az) * dz) / len2)) : 0;
+  return Math.hypot(x - (c.ax + dx * f), z - (c.az + dz * f));
+}
+
+/** Whether the footprint of a lot reaches a corridor (a circle round the lot, in plan). */
+export function lotOnCorridor(lot: Pick<Lot, 'x' | 'z' | 'variant'>, corridors: readonly Corridor[]): boolean {
+  const radius = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5 * Math.SQRT2;
+  return corridors.some((c) => distToSegment(c, lot.x, lot.z) < c.half + radius);
+}
+
+const freeLotsCache = new WeakMap<City, readonly Lot[]>();
+/** The lots a town may build on: those the metro viaducts and the cable car do not cross (the line never goes through a building). */
+export function transitFreeLots(city: City): readonly Lot[] {
+  const cached = freeLotsCache.get(city);
+  if (cached) return cached;
+  const corridors = transitCorridors(city);
+  const free = corridors.length === 0 ? city.lots : city.lots.filter((lot) => !lotOnCorridor(lot, corridors));
+  freeLotsCache.set(city, free);
+  return free;
 }

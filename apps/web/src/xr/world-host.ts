@@ -27,7 +27,7 @@ import {
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
-import { rideRoutes, type RideRoute } from "@/engine/ride";
+import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
 import type { Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
 import { streetTrafficOf } from "@/engine/traffic";
@@ -754,6 +754,12 @@ async function buildWorld(
     const p = route.at(frameT ?? baseClock.now());
     const k = routeCache.scale;
     return { x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k, hx: p.hx, hz: p.hz, size: route.size * k };
+  });
+  nav.configureRideClear((from, to) => {
+    if (!basePlan || !routeCache || !templateHasCity(basePlan.template)) return 1;
+    const k = routeCache.scale;
+    const plate = (p: { x: number; y: number; z: number }) => ({ x: (p.x - centre.x) / k, y: p.y / k, z: (p.z - centre.z) / k });
+    return chaseClearance(cityOf(basePlan.template, basePlan.seed), plate(from), plate(to));
   });
   // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
   const walkStartDz = (): number | undefined => {

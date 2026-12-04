@@ -127,10 +127,10 @@ the follow camera ends up under the train. Read `engine/transit.ts`, `engine/cit
       the ride eye was at the cabin floor, now at the glazed band, `CABIN_EYE_DROP` 0.13; seen: `docs/screenshots/v01-cable-*.png`) Cable car pylons beside the rope: the rope runs over the top of each pylon, so the cabin passes through the pylon
       head. Offset the shaft sideways with a crossarm and a saddle (`docs/reference/vehicles/exterior_cable_car/`), and keep the
       cabin path clear of the shaft (test: distance cabin to every shaft > cabin half width).
-- [ ] R6.3 (seen: the cable cabin passes between tall towers near its lower station) No building on the metro and cable corridors: lots that overlap a viaduct or the cable span are kept low or
+- [x] R6.3 (done: `transitFreeLots` in `engine/transit.ts`, `townPool('building')` drops lots under a viaduct or the cable span; test in `ride.test.ts`; the capture of the cabin between towers was before this fix, not re-shot) No building on the metro and cable corridors: lots that overlap a viaduct or the cable span are kept low or
       moved (`engine/city.ts`), as real cities do (`docs/reference/vehicles/exterior_viaduct/`). Test: no lot footprint
       inside the corridor below the line height.
-- [ ] R6.4 Follow camera clear of buildings: pull it in toward the vehicle when something stands between (ray against the
+- [x] R6.4 (done: `chaseClearance` in `engine/ride.ts`, the camera is pulled in at once and released slowly; seen in `/tmp/ride/city-chase.png`, towers beside the camera, none across) Follow camera clear of buildings: pull it in toward the vehicle when something stands between (ray against the
       lot boxes, pure in the city).
 - [ ] R6.5 Car route: the driver's eye never inside another car (traffic spacing) or a house. Check in the app.
 - [x] R6.6a Merge and tag part 1 (R6.1, R6.2; tag v1.0.14). R6.3 to R6.5 stay open on the next branch `phase-R6b-real-transit`.

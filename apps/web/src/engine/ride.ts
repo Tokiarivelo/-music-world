@@ -3,7 +3,8 @@
  * seek or a pause gives the same seat. The route follows the transit of the town: the straight metro lines A and B of
  * a grid plan, the closed loop of a free plan (citadel, wheel, organic…). The seat is the front cab of the first train.
  */
-import type { City } from './city';
+import { BUILDING_VARIANT_FOOTPRINT, BUILDING_VARIANT_HEIGHT, townPool, type City, type Lot } from './city';
+import { RECIPE_HEIGHT } from './constants';
 import type { StreetTraffic } from './traffic';
 import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
 
@@ -154,4 +155,59 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
     });
   }
   return routes;
+}
+
+/** Gap kept between the follow camera and a wall (plate metres). */
+const CHASE_WALL_GAP = 0.05;
+
+export interface Vec3 {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/**
+ * How much of the way from the vehicle (`from`) to the follow camera (`to`) is free of buildings, from 0 to 1 (plate units).
+ * The ray is tested against the footprint box of every lot, as tall as its highest possible building. Pure in the city.
+ */
+export function chaseClearance(city: City, from: Vec3, to: Vec3): number {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dz = to.z - from.z;
+  const length = Math.hypot(dx, dy, dz);
+  if (length < 1e-6) return 1;
+  let nearest = 1;
+  for (const spot of townPool(city, 'building')) {
+    const lot = spot as Lot;
+    const half = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
+    const top = (RECIPE_HEIGHT.base + RECIPE_HEIGHT.extra) * (BUILDING_VARIANT_HEIGHT[lot.variant] ?? 1);
+    // slab test against the box [x ± half] × [0, top] × [z ± half]
+    let t0 = 0;
+    let t1 = nearest;
+    const slabs: ReadonlyArray<readonly [number, number, number, number]> = [
+      [from.x, dx, lot.x - half, lot.x + half],
+      [from.y, dy, 0, top],
+      [from.z, dz, lot.z - half, lot.z + half],
+    ];
+    let hit = true;
+    for (const [o, d, lo, hi] of slabs) {
+      if (Math.abs(d) < 1e-9) {
+        if (o < lo || o > hi) {
+          hit = false;
+          break;
+        }
+        continue;
+      }
+      const a = (lo - o) / d;
+      const b = (hi - o) / d;
+      t0 = Math.max(t0, Math.min(a, b));
+      t1 = Math.min(t1, Math.max(a, b));
+      if (t0 > t1) {
+        hit = false;
+        break;
+      }
+    }
+    if (hit) nearest = Math.min(nearest, t0);
+  }
+  return nearest >= 1 ? 1 : Math.max(0, nearest - CHASE_WALL_GAP / length);
 }
