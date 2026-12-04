@@ -25,6 +25,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
+0000000. **Agent** — branch `phase-M01-multi-user-scaling` (not pushed): M1–M3 done; continue with M4–M9 in `docs/improvements/multi-user-scaling.md` (M4 queue position in `GET /api/jobs/{id}` + upload page, then M5 light queue, M6 backpressure), then push and open the PR.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 00000. **Agent** — `xr-verify` in IWER (shared player, default world).
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
