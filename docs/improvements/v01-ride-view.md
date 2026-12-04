@@ -45,3 +45,9 @@ it, zooming out gets off). The route buttons now show outside the ride too (they
 
 Correction (R3): the double-sided hulls of R0 are reverted. The eye sits inside the hull, so a double-sided hull shows its own
 inside and blocks the view; front faces only let the eye see through it. Only the shared clock instant stays.
+
+Vehicles from photos (R3): `scripts/blender/build_tour.py` now follows the photos of `docs/reference/vehicles/`: the bathysphere is
+a round Rheem-style ball (white dome, yellow lower half, brass-ringed ports, pipe loop, three legs), the airship a slender
+Zeppelin NT (white envelope with a dark stripe, X tail, slim gondola with a long window band), the saucer has panel seams and
+a ribbed cockpit, the submarine three periscopes, a red waterline and bow dive planes. The numbers of `TOUR_VEHICLES` were
+re-measured (the script prints the bounds). Seen in Blender previews only; not yet seen in the app (phase R3b).

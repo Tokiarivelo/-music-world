@@ -24,7 +24,7 @@ from build_models import Builder, bpy  # noqa: E402
 from build_ocean import ell, lin  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-BUDGET = {"tour_sub": 1800, "tour_bathy": 1500, "tour_zeppelin": 1800, "tour_saucer": 1500}
+BUDGET = {"tour_sub": 1800, "tour_bathy": 1800, "tour_zeppelin": 1800, "tour_saucer": 1800}
 
 YELLOW = lin("#f2c230")
 YELLOW_LOW = lin("#d9a81c")
@@ -36,6 +36,13 @@ STEEL = lin("#aab2bd")
 STEEL_DARK = lin("#5d6570")
 DARK = lin("#23272e")
 LAMP = lin("#fff1b8")
+WHITE = lin("#eef0f2")
+BATH_YELLOW = lin("#f0b81c")
+BATH_YELLOW_LOW = lin("#d49a12")
+BRASS = lin("#c9a14a")
+AIR_WHITE = lin("#eceff3")
+AIR_GREY = lin("#b9c0c9")
+AIR_BLUE = lin("#1f3550")
 
 
 def hull(b: Builder, pts, color) -> None:
@@ -53,24 +60,31 @@ def flat_torus(b: Builder, c, major: float, minor: float, color, seg=24, ring=5)
 
 
 def tour_sub() -> bpy.types.Object:
-    """Yellow submarine (1.0 long, 0.26 wide, 0.5 high with the periscope): a fat cigar hull with a cream waist stripe, a
-    conning tower with a glazed band and a periscope, two rows of round portholes, a three-blade propeller between red stern
-    fins, a dark keel and a warm bow lamp. The guide ring runs through the middle of the hull (z = 0.17)."""
+    """Yellow submarine of the song (1.0 long, 0.26 wide, 0.5 high with the periscopes), after the photo of the Beatles Story
+    model: a fat yellow cigar hull with a blunt rounded bow, a red line along the waterline and a cream waist stripe, a
+    conning tower with a glazed band and three periscopes of different heights, two rows of round portholes, bow dive planes,
+    a three-blade propeller between red stern fins and a warm bow lamp. The guide ring runs through the middle of the hull
+    (z = 0.17)."""
     b = Builder()
     ell(b, (0, 0, 0.17), (0.5, 0.13, 0.13), YELLOW, seg=20, rings=10)  # the hull
     ell(b, (0, 0, 0.14), (0.47, 0.127, 0.085), YELLOW_LOW, seg=18, rings=6)  # the shaded belly
     ell(b, (0.0, 0, 0.17), (0.42, 0.1335, 0.02), CREAM, seg=20, rings=4)  # the waist stripe
+    ell(b, (0.0, 0, 0.115), (0.45, 0.1345, 0.011), RED, seg=20, rings=4)  # the red waterline
     b.box((0, 0, 0.045), (0.7, 0.03, 0.02), DARK)  # the keel
     b.cylinder((0.1, 0, 0.26), (0.1, 0, 0.38), 0.062, 0.055, YELLOW, seg=14)  # the conning tower
     b.cylinder((0.1, 0, 0.32), (0.1, 0, 0.36), 0.0645, 0.0645, GLASS, seg=14)  # its glazed band
+    b.cylinder((0.1, 0, 0.372), (0.1, 0, 0.385), 0.0625, 0.0625, RED, seg=14)  # the red rim of the tower
     ell(b, (0.1, 0, 0.385), (0.058, 0.058, 0.02), YELLOW_LOW, seg=12, rings=4)  # the cap
-    b.cylinder((0.07, 0, 0.385), (0.07, 0, 0.5), 0.008, 0.008, STEEL_DARK, seg=6)  # the periscope
-    b.box((0.07, 0.012, 0.5), (0.03, 0.03, 0.012), STEEL_DARK)  # its head
+    for x, y, h in ((0.07, 0.0, 0.5), (0.13, 0.025, 0.46), (0.13, -0.025, 0.43)):
+        b.cylinder((x, y, 0.385), (x, y, h), 0.008, 0.008, STEEL_DARK, seg=6)  # a periscope
+        b.box((x, y + 0.012, h), (0.03, 0.03, 0.012), STEEL_DARK)  # its head
     for x in (-0.24, -0.12, 0.0, 0.12, 0.24, 0.34):
         for s in (-1, 1):
             ell(b, (x, s * 0.118, 0.195), (0.026, 0.014, 0.026), CREAM, seg=10, rings=5)  # the porthole rim
             ell(b, (x, s * 0.126, 0.195), (0.019, 0.01, 0.019), GLASS_LIGHT, seg=10, rings=5)  # the glass
     ell(b, (0.49, 0, 0.17), (0.02, 0.05, 0.04), LAMP, seg=10, rings=5)  # the bow lamp
+    for dy in (-1, 1):
+        hull(b, [(0.36, dy * 0.12, 0.17), (0.4, dy * 0.12, 0.17), (0.38, dy * 0.2, 0.17), (0.34, dy * 0.2, 0.17), (0.36, dy * 0.12, 0.173), (0.4, dy * 0.12, 0.173), (0.38, dy * 0.2, 0.173), (0.34, dy * 0.2, 0.173)], RED)  # a bow dive plane
     # stern: the fins and the propeller
     for dy in (-1, 1):
         hull(b, [(-0.46, dy * 0.12, 0.17), (-0.34, dy * 0.12, 0.17), (-0.5, dy * 0.27, 0.17), (-0.42, dy * 0.27, 0.17), (-0.46, dy * 0.12, 0.172), (-0.34, dy * 0.12, 0.172), (-0.5, dy * 0.27, 0.172), (-0.42, dy * 0.27, 0.172)], RED)
@@ -84,69 +98,78 @@ def tour_sub() -> bpy.types.Object:
 
 
 def tour_bathy() -> bpy.types.Object:
-    """Bathysphere pod (1.0 long, 0.72 wide, 0.72 high): an oblong glass sphere wrapped in two steel hoops, a steel nose cap with
-    a search lamp, a hatch and a lifting eye on top, ballast skids underneath, a rear thruster. The guide ring runs through the
-    middle of the sphere (z = 0.36) and the passenger sits in it."""
+    """Bathysphere (1.0 across, 0.9 high), after the photo of the Rheem bathysphere: a round steel ball, yellow below the
+    waist and white above, a band with three round brass-ringed ports, a pipe loop on top with two valve blocks, three
+    legs with feet, a little skirt under the belly and a search lamp on the nose. The guide ring runs through the middle of the ball
+    (z = 0.5); the passenger sits at its centre and sees out through the hull (front faces only)."""
     b = Builder()
-    ell(b, (0, 0, 0.36), (0.5, 0.36, 0.36), GLASS, seg=22, rings=12)  # the glass shell
-    ell(b, (0.04, 0, 0.36), (0.46, 0.33, 0.33), GLASS_LIGHT, seg=18, rings=9)  # a lighter inner glow
-    b.torus((0.18, 0, 0.36), 0.345, 0.02, STEEL, axis="X", seg=22, ring=5)  # front hoop
-    b.torus((-0.2, 0, 0.36), 0.345, 0.02, STEEL, axis="X", seg=22, ring=5)  # rear hoop
-    ell(b, (0.48, 0, 0.2), (0.06, 0.1, 0.07), STEEL, seg=14, rings=7)  # the nose cap, low so the passenger looks over it
-    ell(b, (0.54, 0, 0.2), (0.03, 0.06, 0.045), LAMP, seg=12, rings=6)  # the search lamp
-    b.cylinder((0, 0, 0.7), (0, 0, 0.76), 0.1, 0.085, STEEL, seg=14)  # the hatch
-    b.torus((0, 0, 0.8), 0.04, 0.012, STEEL_DARK, axis="X", seg=10, ring=4)  # the lifting eye
+    ell(b, (0, 0, 0.5), (0.5, 0.45, 0.45), WHITE, seg=24, rings=14)  # the white upper dome
+    ell(b, (0, 0, 0.44), (0.502, 0.452, 0.38), BATH_YELLOW, seg=24, rings=12)  # the yellow lower ball, a hair wider
+    ell(b, (0, 0, 0.5), (0.505, 0.455, 0.035), BATH_YELLOW_LOW, seg=24, rings=4)  # the waist band
+    for k, a in enumerate((-0.5, 0.0, 0.5)):
+        x, y = 0.455 * math.cos(a), 0.455 * math.sin(a) * 0.9
+        ell(b, (x, y, 0.5), (0.05, 0.05, 0.05), BRASS, seg=12, rings=6)  # a port rim
+        ell(b, (x + 0.014 * math.cos(a), y + 0.014 * math.sin(a), 0.5), (0.036, 0.036, 0.036), GLASS, seg=10, rings=5)  # the glass
+    b.torus((0, 0, 0.95), 0.09, 0.025, WHITE, axis="X", seg=14, ring=6)  # the pipe loop on top
     for s in (-1, 1):
-        b.cylinder((0.3, s * 0.2, 0.08), (0.2, s * 0.2, 0.2), 0.02, 0.02, STEEL_DARK, seg=6)  # skid struts
-        b.cylinder((-0.3, s * 0.2, 0.08), (-0.2, s * 0.2, 0.2), 0.02, 0.02, STEEL_DARK, seg=6)
-        b.box((0, s * 0.2, 0.06), (0.7, 0.04, 0.035), DARK)  # a skid
-    b.box((0, 0, 0.1), (0.5, 0.2, 0.06), STEEL_DARK)  # the ballast tank
-    b.cylinder((-0.5, 0, 0.36), (-0.6, 0, 0.36), 0.07, 0.07, STEEL_DARK, seg=12)  # the thruster
-    for k in range(4):
-        a = k * math.pi / 2 + 0.4
-        b.box((-0.6, 0.05 * math.cos(a), 0.36 + 0.05 * math.sin(a)), (0.012, 0.09, 0.02), STEEL, rot_z=0.0)
+        b.box((0, s * 0.09, 0.93), (0.06, 0.06, 0.07), STEEL)  # a valve block
+    ell(b, (0.5, 0, 0.42), (0.05, 0.09, 0.06), STEEL, seg=12, rings=6)  # the nose cap, low so the passenger looks over it
+    ell(b, (0.545, 0, 0.42), (0.025, 0.055, 0.04), LAMP, seg=10, rings=5)  # the search lamp
+    b.cylinder((0, 0, 0.1), (0, 0, 0.12), 0.2, 0.2, BATH_YELLOW_LOW, seg=16)  # the skirt under the belly
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + 0.5
+        top = (0.27 * math.cos(a), 0.27 * math.sin(a), 0.2)
+        foot = (0.36 * math.cos(a), 0.36 * math.sin(a), 0.02)
+        b.cylinder(top, foot, 0.03, 0.035, BATH_YELLOW_LOW, seg=8)  # a leg
+        ell(b, (foot[0], foot[1], 0.012), (0.06, 0.06, 0.014), DARK, seg=10, rings=3)  # its foot
     return b.finish("tour_bathy", BUDGET["tour_bathy"], 0.25)
 
 
 def tour_zeppelin() -> bpy.types.Object:
-    """Airship (1.0 long, 0.34 wide, 0.62 high): a silver envelope with a red band, four tail fins, and under it a wooden
-    gondola with a glazed bow, two engine pods with propellers and the struts. The guide ring runs through the gondola
-    (z = 0.17) and the passenger sits at its front window."""
+    """Airship (1.0 long, 0.3 wide, 0.62 high), after the photos of the Zeppelin NT: a slender white envelope (length about
+    3.6 times its width) with a dark blue stripe along the top, four swept grey tail fins in an X, a slim white gondola under the
+    front third with a long glazed side band and a glazed bow, two engine pods with propellers on the flanks and the struts. The
+    guide ring runs through the gondola (z = 0.17) and the passenger sits at its front window."""
     b = Builder()
-    ell(b, (0, 0, 0.45), (0.5, 0.17, 0.17), lin("#dfe4ec"), seg=22, rings=10)  # the envelope
-    ell(b, (0.15, 0, 0.45), (0.1, 0.1735, 0.1735), RED, seg=10, rings=8)  # the red band
-    ell(b, (-0.3, 0, 0.45), (0.06, 0.1725, 0.1725), RED, seg=10, rings=8)  # a second band
-    for ang in (0, 90, 180, 270):
+    ell(b, (0, 0, 0.45), (0.5, 0.15, 0.15), AIR_WHITE, seg=24, rings=12)  # the envelope
+    ell(b, (0.0, 0, 0.5), (0.47, 0.03, 0.105), AIR_BLUE, seg=16, rings=6)  # the dark stripe along the top
+    for ang in (45, 135, 225, 315):
         a = math.radians(ang)
         c, s = math.cos(a), math.sin(a)
-        r0, r1 = 0.1, 0.24
-        hull(b, [(-0.5, c * r0, 0.45 + s * r0), (-0.3, c * r0, 0.45 + s * r0), (-0.5 - 0.03, c * r1, 0.45 + s * r1), (-0.42, c * r1, 0.45 + s * r1), (-0.5, c * r0 + 0.004, 0.45 + s * r0 + 0.004), (-0.3, c * r0 + 0.004, 0.45 + s * r0 + 0.004), (-0.53, c * r1 + 0.004, 0.45 + s * r1 + 0.004), (-0.42, c * r1 + 0.004, 0.45 + s * r1 + 0.004)], RED)  # a tail fin
-    hull(b, [(-0.17, -0.07, 0.1), (0.2, -0.07, 0.1), (-0.17, 0.07, 0.1), (0.2, 0.07, 0.1), (-0.19, -0.065, 0.25), (0.15, -0.065, 0.25), (-0.19, 0.065, 0.25), (0.15, 0.065, 0.25), (0.26, -0.04, 0.17), (0.26, 0.04, 0.17)], lin("#9a6a45"))  # the gondola
+        r0, r1 = 0.09, 0.22
+        hull(b, [(-0.5, c * r0, 0.45 + s * r0), (-0.3, c * r0, 0.45 + s * r0), (-0.5 - 0.03, c * r1, 0.45 + s * r1), (-0.42, c * r1, 0.45 + s * r1), (-0.5, c * r0 + 0.004, 0.45 + s * r0 + 0.004), (-0.3, c * r0 + 0.004, 0.45 + s * r0 + 0.004), (-0.53, c * r1 + 0.004, 0.45 + s * r1 + 0.004), (-0.42, c * r1 + 0.004, 0.45 + s * r1 + 0.004)], AIR_GREY)  # a tail fin
+    hull(b, [(-0.17, -0.07, 0.1), (0.2, -0.07, 0.1), (-0.17, 0.07, 0.1), (0.2, 0.07, 0.1), (-0.19, -0.065, 0.25), (0.15, -0.065, 0.25), (-0.19, 0.065, 0.25), (0.15, 0.065, 0.25), (0.26, -0.04, 0.17), (0.26, 0.04, 0.17)], AIR_WHITE)  # the gondola
     hull(b, [(0.15, -0.066, 0.15), (0.27, -0.045, 0.16), (0.15, 0.066, 0.15), (0.27, 0.045, 0.16), (0.15, -0.066, 0.24), (0.25, -0.04, 0.22), (0.15, 0.066, 0.24), (0.25, 0.04, 0.22)], GLASS)  # the glazed bow
-    for x in (-0.1, -0.02, 0.06):
-        for s in (-1, 1):
-            b.box((x, s * 0.0685, 0.18), (0.05, 0.004, 0.05), GLASS_LIGHT)  # a side window
-    b.box((0.0, 0, 0.255), (0.38, 0.1, 0.012), lin("#6c4a30"))  # the gondola roof
-    for x in (-0.12, 0.1):
-        b.cylinder((x, 0, 0.255), (x, 0, 0.3), 0.012, 0.012, STEEL_DARK, seg=6)  # struts up to the envelope
     for s in (-1, 1):
-        b.cylinder((-0.02, s * 0.075, 0.2), (-0.1, s * 0.2, 0.3), 0.01, 0.01, STEEL_DARK, seg=6)  # the engine struts
-        ell(b, (-0.12, s * 0.21, 0.3), (0.05, 0.03, 0.03), STEEL, seg=10, rings=5)  # an engine pod
-        b.cylinder((-0.17, s * 0.21, 0.3), (-0.18, s * 0.21, 0.3), 0.045, 0.045, STEEL_DARK, seg=12)  # the propeller disc
+        b.box((-0.02, s * 0.0685, 0.185), (0.3, 0.004, 0.045), GLASS_LIGHT)  # the long side window band
+    b.box((0.0, 0, 0.255), (0.38, 0.1, 0.012), AIR_GREY)  # the gondola roof
+    for x in (-0.12, 0.1):
+        b.cylinder((x, 0, 0.25), (x, 0, 0.34), 0.022, 0.022, AIR_GREY, seg=8)  # struts up into the envelope
+    for s in (-1, 1):
+        b.cylinder((-0.02, s * 0.075, 0.2), (-0.1, s * 0.17, 0.33), 0.01, 0.01, STEEL_DARK, seg=6)  # the engine struts
+        ell(b, (-0.12, s * 0.18, 0.33), (0.05, 0.03, 0.03), AIR_GREY, seg=10, rings=5)  # an engine pod
+        b.cylinder((-0.17, s * 0.18, 0.33), (-0.18, s * 0.18, 0.33), 0.045, 0.045, STEEL_DARK, seg=12)  # the propeller disc
     return b.finish("tour_zeppelin", BUDGET["tour_zeppelin"], 0.25)
 
 
 def tour_saucer() -> bpy.types.Object:
-    """Flying saucer (1.0 across, 0.3 high): a brushed hull with a glowing cyan rim, a glass dome with a pilot seat, a ring of
-    lights under the belly and three landing pads. The guide ring runs through the rim (z = 0.14) and the passenger sits in
-    the dome."""
+    """Flying saucer (1.0 across, 0.3 high), after the photo of the silver saucer of Bremerhaven: a brushed aluminium lens with a
+    sharp rim and radial panel seams, a glowing cyan rim light, a raised glazed cockpit with a frame of ribs, a ring of lights
+    under the belly and three landing pads. The guide ring runs through the rim (z = 0.14) and the passenger sits in the
+    cockpit and sees out through the glass (front faces only)."""
     b = Builder()
     ell(b, (0, 0, 0.14), (0.5, 0.5, 0.07), lin("#b6bfcc"), seg=28, rings=8)  # the disc
     ell(b, (0, 0, 0.12), (0.36, 0.36, 0.1), lin("#8b95a4"), seg=24, rings=8)  # the belly
     flat_torus(b, (0, 0, 0.14), 0.485, 0.022, lin("#7fe7ff"), seg=32, ring=5)  # the glowing rim
-    flat_torus(b, (0, 0, 0.19), 0.26, 0.014, STEEL_DARK, seg=26, ring=4)  # the dome collar
-    ell(b, (0, 0, 0.2), (0.24, 0.24, 0.15), lin("#3a6f9c"), seg=22, rings=9)  # the glass dome
+    flat_torus(b, (0, 0, 0.19), 0.26, 0.014, STEEL_DARK, seg=26, ring=4)  # the cockpit collar
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8
+        b.box((0.37 * math.cos(a), 0.37 * math.sin(a), 0.186), (0.2, 0.008, 0.008), lin("#7a8494"), rot_z=a)  # a radial panel seam
+    ell(b, (0, 0, 0.2), (0.24, 0.24, 0.15), lin("#3a6f9c"), seg=22, rings=9)  # the glass cockpit
     ell(b, (0, 0, 0.2), (0.21, 0.21, 0.13), lin("#6fb4dc"), seg=18, rings=8)  # a lighter inner glow
+    for k in range(6):
+        a = k * math.pi / 3
+        b.cylinder((0.235 * math.cos(a), 0.235 * math.sin(a), 0.2), (0.07 * math.cos(a), 0.07 * math.sin(a), 0.335), 0.008, 0.008, STEEL, seg=6)  # a canopy rib
     b.box((-0.06, 0, 0.2), (0.07, 0.07, 0.04), DARK)  # the pilot seat
     for k in range(12):
         a = k * 2 * math.pi / 12
@@ -177,6 +200,9 @@ def main() -> int:
         tris, size = bm.export(obj, args.out)
         flag = "ok" if tris <= BUDGET[name] * 1.05 else "OVER BUDGET"
         ok &= flag == "ok"
+        d = [list(v) for v in zip(*[tuple(obj.matrix_world @ __import__("mathutils").Vector(c)) for c in obj.bound_box])]
+        lo, hi = [min(a) for a in d], [max(a) for a in d]
+        print(f"{name} bounds x {lo[0]:.4f}..{hi[0]:.4f} y {lo[1]:.4f}..{hi[1]:.4f} z {lo[2]:.4f}..{hi[2]:.4f}")
         print(f"{name:14s} {tris:5d} triangles  {size / 1024:6.1f} KB  {flag}")
         bpy.data.objects.remove(obj)
     return 0 if ok else 1

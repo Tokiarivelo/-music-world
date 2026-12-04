@@ -65,17 +65,21 @@ Goal: the viewer sees which vehicle is followed and can fly to it.
 
 Goal: vehicles look like the real thing. Load the `blender-3d-models` skill first; judge from Walk-view screenshots.
 
-- [ ] R3.1 Review `docs/reference/vehicles/*` and drop bad photos (the submarine set shows the Beatles Story entrance in
+- [x] R3.1 (done: photos read; the submarine set shows the Beatles Story model, kept as the reference of the song's yellow submarine) Review `docs/reference/vehicles/*` and drop bad photos (the submarine set shows the Beatles Story entrance in
       Liverpool, the saucer set is mixed; fetch better ones if needed with the script in the previous session notes:
       Wikimedia Commons API, `iiurlwidth=1280`, keep licence in `sources.json`).
-- [ ] R3.2 Redo the submarine and the bathysphere in `scripts/blender/build_tour.py` from the photos (proportions, hatch,
+- [x] R3.2 Redo the submarine and the bathysphere in `scripts/blender/build_tour.py` from the photos (proportions, hatch,
       ports, ballast, propeller); re-export the GLBs; update `TOUR_VEHICLES` numbers (`side`, `cx`, `minZ`, `attach`, eye).
-- [ ] R3.3 Redo the airship (envelope, fins, gondola with rail) and the saucer.
-- [ ] R3.4 Metro cab, tram, bus and car: compare `metro_head`, `car*.glb` with `docs/reference/vehicles/{metro_train,tram_bus,cars}`
+- [x] R3.3 Redo the airship (envelope, fins, gondola with rail) and the saucer.
+- [x] R3.5 Natural colours, `LICENSE.md` entries (only CC0 or own work goes in the repo; photos stay local).
+- [x] R3.4 Merge and tag (tag v1.0.9). Metro, tram, bus, car and the in-app shots moved to phase R3b.
+
+## Phase R3b — Metro, car and in-app check of the vehicles (branch `phase-R3b-vehicle-check`, needs a GPU browser)
+
+- [ ] R3b.1 Metro cab, tram, bus and car: compare `metro_head`, `car*.glb` with `docs/reference/vehicles/{metro_train,tram_bus,cars}`
       and fix the biggest differences (`build_transit.py`).
-- [ ] R3.5 Natural colours, `LICENSE.md` entries (only CC0 or own work goes in the repo; photos stay local).
-- [ ] R3.6 Look at each vehicle from outside in Walk view and fix what looks wrong; record screenshots in `docs/screenshots`.
-- [ ] R3.7 Merge and tag.
+- [ ] R3b.2 Look at each vehicle from outside in Walk view and fix what looks wrong; record screenshots in `docs/screenshots`.
+- [ ] R3b.3 Merge and tag.
 
 ## Phase R4 — On board: windows and interiors (branch `phase-R4-interiors`)
 
