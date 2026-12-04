@@ -11,6 +11,7 @@ from music_world.projects.domain.errors import (
     AudioTooLongError,
     AudioUnreadableError,
     ProjectNotFoundError,
+    QueueFullError,
     TooManyActiveJobsError,
 )
 from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND
@@ -31,7 +32,9 @@ from tests.unit.test_analysis_schema import _base
 
 
 class World:
-    def __init__(self, probe: FakeAudioProbe | None = None, max_active_per_user: int = 0) -> None:
+    def __init__(
+        self, probe: FakeAudioProbe | None = None, max_active_per_user: int = 0, max_queue_depth: int = 0
+    ) -> None:
         self.jobs, self.queue, self.projects = InMemoryJobRepository(), RecordingQueue(), InMemoryProjectRepository()
         self.store, self.analyses, clock, ids = (
             InMemoryObjectStore(),
@@ -50,6 +53,7 @@ class World:
             clock,
             load=InMemoryAnalysisLoad(self.projects, self.jobs),
             max_active_per_user=max_active_per_user,
+            max_queue_depth=max_queue_depth,
         )
         self.get = GetProject(self.projects, self.jobs, self.analyses)
 
@@ -184,3 +188,18 @@ async def test_a_queued_job_reports_how_many_analyses_are_ahead(tmp_path: Path) 
     await w.jobs.save(job)
     running = (await get.execute(created[2].project.id)).job
     assert running is not None and running.queue_position is None
+
+
+async def test_a_full_queue_refuses_new_songs_but_not_cached_or_shared_ones(tmp_path: Path) -> None:
+    w = World(max_queue_depth=2)
+    paths = []
+    for freq in (330.0, 440.0, 550.0):
+        path = tmp_path / f"q{int(freq)}"
+        path.write_bytes(wav_bytes(freq=freq))
+        paths.append(path)
+    await w.create.execute(paths[0], owner_id="u1")
+    await w.create.execute(paths[1], owner_id="u2")
+    with pytest.raises(QueueFullError):
+        await w.create.execute(paths[2], owner_id="u3")
+    shared = await w.create.execute(paths[0], owner_id="u3")  # joins the running analysis: no extra load
+    assert shared.job is not None

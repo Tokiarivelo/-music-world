@@ -46,6 +46,15 @@ class SqlAlchemyAnalysisLoad:
         async with self._sessions() as session:
             return int((await session.execute(query)).scalar_one())
 
+    async def queue_depth(self, since: datetime) -> int:
+        query = (
+            select(func.count())
+            .select_from(JobRow)
+            .where(JobRow.kind == ANALYZE_PROJECT_JOB_KIND, JobRow.status.in_(_UNFINISHED), JobRow.updated_at >= since)
+        )
+        async with self._sessions() as session:
+            return int((await session.execute(query)).scalar_one())
+
     async def active_for_owner(self, owner_id: str, since: datetime) -> int:
         query = (
             select(func.count(distinct(JobRow.id)))

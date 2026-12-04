@@ -405,9 +405,10 @@ def _analysis_handler(
     return AnalyzeProjectJobHandler(projects, analyze)
 
 
-def build_container(settings: Settings, *, with_analysis: bool = False) -> Container:
+def build_container(settings: Settings, *, with_analysis: bool = False, light_only: bool = False) -> Container:
     """Builds adapters lazily: no connection is opened until first use, so the API starts even if a
-    dependency is down (and /api/health reports it). `with_analysis` (worker only) registers the analysis job."""
+    dependency is down (and /api/health reports it). `with_analysis` (worker only) registers the analysis job;
+    `light_only` (light worker) registers only the short jobs, so torch is never loaded there."""
     engine = create_engine(
         settings.database_url,
         pool_size=settings.db_pool_size,
@@ -423,13 +424,18 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
     analysis_cache = AnalysisCache(analyses)
     handlers: dict[str, JobHandler] = {DEMO_JOB_KIND: DemoJobHandler()}
     enqueue_job = EnqueueJob(
-        repo, ArqJobQueue(redis), [*handlers.keys(), ANALYZE_PROJECT_JOB_KIND, SEARCH_LYRICS_JOB_KIND], uuid7, utc_now
+        repo,
+        ArqJobQueue(redis, settings.light_queue_name),
+        [*handlers.keys(), ANALYZE_PROJECT_JOB_KIND, SEARCH_LYRICS_JOB_KIND],
+        uuid7,
+        utc_now,
     )
     load = SqlAlchemyAnalysisLoad(sessions)
     get_project = GetProject(projects, repo, analysis_cache, load, utc_now)
     project_audio = ProjectsAudioSource(get_project)
-    if with_analysis:
+    if with_analysis and not light_only:
         handlers[ANALYZE_PROJECT_JOB_KIND] = _analysis_handler(settings, store, analyses, project_audio)
+    if with_analysis:
         handlers[SEARCH_LYRICS_JOB_KIND] = _lyrics_search_handler(settings, store, analyses, project_audio)
     get_project_analysis = GetProjectAnalysis(project_audio, analyses)
     container = Container(
@@ -448,6 +454,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
             utc_now,
             load=load,
             max_active_per_user=settings.analysis_max_active_per_user,
+            max_queue_depth=settings.analysis_queue_max_depth,
         ),
         get_project=get_project,
         analysis_cache=analysis_cache,

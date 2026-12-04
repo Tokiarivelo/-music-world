@@ -73,9 +73,12 @@ _WRITE: dict[int | str, dict[str, Any]] = {c: ERROR_RESPONSES[c] for c in (401, 
 )
 async def list_templates(
     services: Services,
+    response: Response,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int | None, Query(ge=1, le=MAX_PAGE_SIZE)] = None,
 ) -> StoreTemplatePage:
+    # Same page for everyone: a short browser cache absorbs gallery reloads; a moderation removal shows within a minute.
+    response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=30"
     return _page(await services.list_published.execute(cursor, limit))
 
 

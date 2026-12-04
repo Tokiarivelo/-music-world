@@ -75,6 +75,11 @@ class Settings(BaseSettings):
     upload_rate_limit_per_hour: int = 20
     # Analysis jobs a signed-in user may have queued or running at once (0 = no cap); 429 TOO_MANY_JOBS above.
     analysis_max_active_per_user: int = 2
+    # Analyses queued or running across all users above which a new one is refused (0 = unbounded); 503 QUEUE_FULL.
+    analysis_queue_max_depth: int = 20
+    # arq queue of the short jobs (lyrics search) served by the `worker-light` service. Empty = they share the
+    # default queue with the analyses (one worker, development).
+    light_queue_name: str = ""
     # Connection pool of each API / worker process (SQLAlchemy defaults are 5 + 10). Keep
     # processes x (db_pool_size + db_max_overflow) below Postgres `max_connections` (100 by default).
     db_pool_size: int = 10

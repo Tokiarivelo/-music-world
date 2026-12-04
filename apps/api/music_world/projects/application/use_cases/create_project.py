@@ -16,7 +16,7 @@ from music_world.projects.application.ports import (
     ProjectRepository,
 )
 from music_world.projects.application.use_cases.enqueue_job import EnqueueJob
-from music_world.projects.domain.errors import TooManyActiveJobsError
+from music_world.projects.domain.errors import QueueFullError, TooManyActiveJobsError
 from music_world.projects.domain.job import Job
 from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND
 from music_world.projects.domain.project import (
@@ -66,10 +66,12 @@ class CreateProject:
         *,
         load: AnalysisLoad | None = None,
         max_active_per_user: int = 0,
+        max_queue_depth: int = 0,
     ) -> None:
         self._repo, self._store, self._probe, self._analyses = repo, store, probe, analyses
         self._enqueue_job, self._new_id, self._clock = enqueue_job, new_id, clock
         self._load, self._max_active_per_user = load, max_active_per_user  # 0 = no per-user cap
+        self._max_queue_depth = max_queue_depth  # 0 = unbounded queue
 
     async def execute(
         self, audio_path: Path, lrc: bytes | None = None, owner_id: str | None = None, file_name: str | None = None
@@ -107,17 +109,23 @@ class CreateProject:
             project = replace(project, job_id=shared.id)
             await self._repo.add(project)
             return CreatedProject(project, shared)
-        await self._check_user_load(owner_id, since)
+        await self._check_load(owner_id, since)
         await self._repo.add(project)  # persisted before the job is enqueued, so the worker always finds it
         job = await self._enqueue_job.execute(ANALYZE_PROJECT_JOB_KIND, subject_id=project.id)
         project = replace(project, job_id=job.id)
         await self._repo.save(project)
         return CreatedProject(project, job)
 
-    async def _check_user_load(self, owner_id: str | None, since: datetime) -> None:
-        if self._load is None or not self._max_active_per_user or owner_id is None:
+    async def _check_load(self, owner_id: str | None, since: datetime) -> None:
+        if self._load is None:
             return
-        if await self._load.active_for_owner(owner_id, since) >= self._max_active_per_user:
+        if self._max_queue_depth and await self._load.queue_depth(since) >= self._max_queue_depth:
+            raise QueueFullError("the analysis queue is full, try again in a few minutes")
+        if (
+            self._max_active_per_user
+            and owner_id is not None
+            and await self._load.active_for_owner(owner_id, since) >= self._max_active_per_user
+        ):
             raise TooManyActiveJobsError("too many songs are being analysed, wait for one to finish")
 
     async def _save_name_hint(self, audio_hash: str, file_name: str) -> None:

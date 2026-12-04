@@ -63,9 +63,12 @@ class InMemoryJobRepository:
 class RecordingQueue:
     def __init__(self) -> None:
         self.enqueued: list[str] = []
+        self.light: list[str] = []
 
-    async def enqueue(self, job_id: str) -> None:
+    async def enqueue(self, job_id: str, *, light: bool = False) -> None:
         self.enqueued.append(job_id)
+        if light:
+            self.light.append(job_id)
 
 
 class StaticProbe:
@@ -301,6 +304,9 @@ class InMemoryAnalysisLoad:
     async def in_flight_for_audio(self, audio_hash: str, since: datetime) -> Job | None:
         found = [j for p, j in self._unfinished(since) if p.audio_hash == audio_hash]
         return replace(min(found, key=lambda j: j.created_at)) if found else None
+
+    async def queue_depth(self, since: datetime) -> int:
+        return len({j.id for _, j in self._unfinished(since)})
 
     async def jobs_ahead(self, job: Job, since: datetime) -> int:
         return len({j.id for _, j in self._unfinished(since) if j.created_at < job.created_at})
