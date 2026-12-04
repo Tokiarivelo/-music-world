@@ -574,6 +574,7 @@ async function buildWorld(
     hidden: () => layerStore.hidden,
     project: (p) => (projector ? projector(p) : null),
     synth,
+    playOnly: true,
     emit: (event) => noteListeners.forEach((l) => l(event)),
   });
   const local = (e: PointerEvent) => {

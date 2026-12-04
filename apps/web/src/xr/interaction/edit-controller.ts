@@ -7,8 +7,9 @@ import { foldMidi, snapToStaff, stepPitch, stepsBetween } from '@/engine/edits';
 import type { HiddenLayers } from '@/engine/layers';
 import type { SpawnPlan } from '@/engine/spawn-plan';
 import { staffNotePosition } from '@/engine/staff';
-import type { Vec3 } from '@/engine/types';
+import type { Stem, Vec3 } from '@/engine/types';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
+import { stemSampler } from '../stem-sampler';
 import { editStore } from '../edit-store';
 import { skyStore } from '../sky-store';
 import { shownNotes } from '../shown-notes-store';
@@ -40,6 +41,8 @@ export interface EditDeps {
   project: Projector;
   synth: { playNote(midi: number, velocity?: number): boolean };
   emit(event: NoteEditEvent): void;
+  /** Click-to-play only: a press selects and plays the note, a drag never moves it (no edit is committed). */
+  playOnly?: boolean;
 }
 
 /** Pixels the pointer must travel before a press becomes a drag. */
@@ -94,8 +97,11 @@ export class EditController {
   }
 
   /** A press on a note, from the pointer or a ray: plays it, selects it, and arms a drag unless additive. */
-  private press(r: { noteId: string; midi: number; velocity: number }, additive: boolean): boolean {
-    this.deps.synth.playNote(r.midi, r.velocity);
+  private press(
+    r: { noteId: string; midi: number; velocity: number; stem?: Stem | null; onset?: number; duration?: number },
+    additive: boolean,
+  ): boolean {
+    this.sound(r);
     const current = editStore.state.selection;
     if (additive) {
       this.setSelection(current.includes(r.noteId) ? current.filter((id) => id !== r.noteId) : [...current, r.noteId]);
@@ -109,6 +115,13 @@ export class EditController {
     this.setSelection(current.includes(r.noteId) ? [...current.filter((id) => id !== r.noteId), r.noteId] : [r.noteId]);
     editStore.set({ hover: r.noteId });
     return true;
+  }
+
+  /** The note as the song plays it (a slice of its stem); the synthesizer when the stem is not there. */
+  private sound(r: { midi: number; velocity: number; stem?: Stem | null; onset?: number; duration?: number }): void {
+    const sampled =
+      r.stem != null && r.onset !== undefined && r.duration !== undefined && stemSampler.play(r.stem, r.onset, r.duration, r.velocity);
+    if (!sampled) this.deps.synth.playNote(r.midi, r.velocity);
   }
 
   private setHover(noteId: string | null): void {
@@ -174,6 +187,7 @@ export class EditController {
       }
       return;
     }
+    if (this.deps.playOnly) return; // click-to-play: the note stays where it is
     if (this.mode === 'pressed' && Math.hypot(p.x - this.down.x, p.y - this.down.y) < DRAG_THRESHOLD_PX) return;
     if (skyStore.enabled) return; // notes hang in the aurora: a click picks and plays them, the staff drag is for the staff
     this.mode = 'dragging';

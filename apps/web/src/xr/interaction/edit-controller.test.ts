@@ -4,6 +4,7 @@ import { buildSpawnPlan } from '@/engine/spawn-plan';
 import type { EngineAnalysis, NoteEvent } from '@/engine/types';
 import { worldStateAt } from '@/engine/world-state';
 import { editStore } from '../edit-store';
+import { stemSampler } from '../stem-sampler';
 import { DRAG_THRESHOLD_PX, EditController, type NoteEditEvent } from './edit-controller';
 
 const note = (id: string, time: number, midi: number): NoteEvent => ({
@@ -63,6 +64,36 @@ describe('edit controller (I9)', () => {
     expect(c.capturing).toBe(false);
     expect(events.some((e) => e.type === 'committed')).toBe(false);
     expect(editStore.state.selection).toEqual([plan.records[first]!.noteId]);
+  });
+
+  it('plays the stem of the note when the sampler has it, the synth otherwise', () => {
+    const { c, synth } = setup();
+    const play = vi.fn(() => true);
+    stemSampler.set({ prepare: () => undefined, play });
+    c.pointerDown(screenOf(first));
+    c.pointerUp();
+    const r = plan.records[first]!;
+    expect(play).toHaveBeenCalledWith(r.stem, r.onset, r.duration, r.velocity);
+    expect(synth.playNote).not.toHaveBeenCalled();
+    stemSampler.set({ prepare: () => undefined, play: () => false });
+    c.pointerDown(screenOf(first));
+    c.pointerUp();
+    expect(synth.playNote).toHaveBeenCalledOnce();
+    stemSampler.set(null);
+  });
+
+  it('play-only: a drag never moves the note', () => {
+    const events: NoteEditEvent[] = [];
+    const c = new EditController({
+      plan: () => plan, now: () => T, hidden: () => new Set(), project,
+      synth: { playNote: () => true }, playOnly: true, emit: (e) => events.push(e),
+    });
+    c.setEnabled(true);
+    const s = screenOf(first);
+    c.pointerDown(s);
+    c.pointerMove({ x: s.x, y: s.y - 200 });
+    c.pointerUp();
+    expect(events.some((e) => e.type === 'committed' || e.type === 'moved')).toBe(false);
   });
 
   it('a press on empty space is not captured (the camera keeps it)', () => {

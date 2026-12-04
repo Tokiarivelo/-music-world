@@ -20,9 +20,8 @@ import { usePaletteOverride, usePaletteStore } from "../hooks/use-palette-overri
 import { useHiddenLayers } from "../hooks/use-hidden-layers";
 import { useViewPrefs } from "../hooks/use-view-prefs";
 import { ViewPopover } from "./ViewPopover";
-import { useEditShortcuts } from "../hooks/use-edit-shortcuts";
 import { useNoteEdits } from "../hooks/use-note-edits";
-import { EditBar, EditPanels } from "./EditToolbar";
+import { PlayNotesButton, PlayNotesHint } from "./PlayNotes";
 import type { EditsRemote } from "../lib/edits-storage";
 import { ColorsPopover } from "./ColorsPopover";
 import type { LyricsSearch } from "../lib/lyrics-search";
@@ -96,7 +95,6 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
     [editsKey, editsRemote, onScoreMode],
   );
   const noteEdits = useNoteEdits(handle, scene, controls, persistence);
-  useEditShortcuts(handle, noteEdits);
   const lyrics = scene?.analysis.lyrics;
   const hasLyrics = !!lyrics && lyrics.length > 0;
 
@@ -110,7 +108,6 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
 
   // Camera navigation (08-navigation-mode): the buttons and the keys call the same commands.
   useEffect(() => handle?.onNavigationChange(setNavigation), [handle]);
-  const [linesOpen, setLinesOpen] = useState(false);
   const exploring = navigation.mode === "explore";
   const walking = navigation.mode === "walk";
   const riding = navigation.mode === "ride";
@@ -194,14 +191,14 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
         <NavigationControls
           commands={commands}
           handle={handle}
-          rows={scene && controls ? <EditBar api={noteEdits} linesOpen={linesOpen} onLinesOpen={setLinesOpen} /> : null}
+          rows={scene && controls ? <PlayNotesHint api={noteEdits} /> : null}
           state={navigation}
         >
+          {scene && controls && <PlayNotesButton api={noteEdits} />}
           {scene && <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />}
         </NavigationControls>
       )}
       {scene && !immersive && (slot ? createPortal(tools, slot) : docked ? null : tools)}
-      {scene && !immersive && controls && <EditPanels api={noteEdits} linesOpen={linesOpen} />}
       {scene && !immersive && (
         <>
           {hasLyrics && (
