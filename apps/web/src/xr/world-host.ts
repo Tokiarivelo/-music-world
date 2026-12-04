@@ -753,7 +753,7 @@ async function buildWorld(
     // The very instant the vehicles are drawn at (the frame's world state), so the eye never drifts against its own pod.
     const p = route.at(frameT ?? baseClock.now());
     const k = routeCache.scale;
-    return { x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k, hx: p.hx, hz: p.hz };
+    return { x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k, hx: p.hx, hz: p.hz, size: route.size * k };
   });
   // A plan with a keep starts the walk on the south side of its plinth, not on top of the empty plinth (the keep is a monument the music builds).
   const walkStartDz = (): number | undefined => {
