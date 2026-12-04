@@ -120,7 +120,7 @@ The old R5 tasks (choose any train, car or cabin) moved to phase R8.
 Reported by the owner: trains collide, the cable cabin goes through its pylon, the ride passes through buildings and houses,
 the follow camera ends up under the train. Read `engine/transit.ts`, `engine/city.ts` (lots), `shapes/transit-geometry.ts`.
 
-- [ ] R6.1 Two tracks per metro line: `trainAt` shuttles two trains on one track with a half-period offset, so they meet
+- [x] R6.1 (done: two tracks, `TRACK_OFFSET`, crossover leaving a terminus, side platforms; property test in `transit.test.ts`) Two tracks per metro line: `trainAt` shuttles two trains on one track with a half-period offset, so they meet
       head on. Give each direction its own track (lateral offset by `dir`, both tracks on the viaduct), or run both trains the
       same way round. Property test: two trains of a line never closer than a train length on the same track.
 - [ ] R6.2 Cable car pylons beside the rope: the rope runs over the top of each pylon, so the cabin passes through the pylon

@@ -105,3 +105,24 @@ describe('transit geometry', () => {
     expect(b!.height + height).toBeLessThan(a!.height - 0.035); // the lower line's trains pass under the upper deck
   });
 });
+
+describe('two tracks per metro line (R6.1)', () => {
+  it('the two trains of a line are never on the same track closer than a train length, and cross over only leaving a terminus', async () => {
+    const { metroLines, trainAt, CAR_LENGTH, TRAIN_CARS } = await import('./transit');
+    const { TEST_CITY } = await import('@/templates/default/test-city');
+    const { cityOf } = await import('./city');
+    const city = cityOf(TEST_CITY as never, 7);
+    const lines = metroLines(city).filter((l) => l.id !== 'C');
+    expect(lines.length).toBeGreaterThan(0);
+    const train = TRAIN_CARS * CAR_LENGTH * city.transitScale;
+    for (const line of lines) {
+      for (let t = 0; t < 400; t += 0.37) {
+        const a = trainAt(line, 0, t);
+        const b = trainAt(line, 1, t);
+        expect(Math.abs(a.side)).toBeLessThanOrEqual(1);
+        if (Math.abs(a.side - b.side) < 1) expect(Math.abs(a.u - b.u)).toBeGreaterThan(train);
+        if (a.moving && Math.abs(a.side) === 1) expect(a.side).toBe(a.dir); // on its own track, the right of its direction
+      }
+    }
+  });
+});

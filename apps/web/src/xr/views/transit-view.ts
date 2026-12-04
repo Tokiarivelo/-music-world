@@ -7,7 +7,7 @@
  */
 import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { City } from '@/engine/city';
-import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
+import { cabinAt, cableCar, CAR_LENGTH, TRACK_OFFSET, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
 import type { PartPalette } from '../shapes/node-builder';
 import type { ShapeRecipe } from '../shapes/recipe-builder';
@@ -173,6 +173,7 @@ export class TransitView {
       if (!line) return;
       const tr = trainAt(line, index, t);
       const along = line.axis === 'x';
+      const across = line.at + tr.side * TRACK_OFFSET * this.k; // each direction on its own track
       const yaw = along ? (tr.dir > 0 ? 0 : Math.PI) : tr.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
       if (this.heads && this.cars) {
         // cab car in front, middle car, cab car behind turned round; the cars touch end to end
@@ -181,13 +182,13 @@ export class TransitView {
         front.forEach((offset, part) => {
           const u = tr.u + tr.dir * offset;
           this.q.setFromAxisAngle(this.axis, yaw + (part === 2 ? Math.PI : 0));
-          this.m.compose(this.pos.set(along ? u : line.at, line.height * k, along ? line.at : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
+          this.m.compose(this.pos.set(along ? u : across, line.height * k, along ? across : u), this.q, this.scale.setScalar(CAR_LENGTH * k));
           if (part === 1) this.cars!.setMatrixAt(i, this.m);
           else this.heads!.setMatrixAt(i * 2 + (part === 0 ? 0 : 1), this.m);
         });
       } else if (this.placeholderTrains) {
         this.q.setFromAxisAngle(this.axis, yaw);
-        this.m.compose(this.pos.set(along ? tr.u : line.at, line.height * this.k, along ? line.at : tr.u), this.q, this.scale.setScalar(this.k));
+        this.m.compose(this.pos.set(along ? tr.u : across, line.height * this.k, along ? across : tr.u), this.q, this.scale.setScalar(this.k));
         this.placeholderTrains.setMatrixAt(i, this.m);
       }
     });

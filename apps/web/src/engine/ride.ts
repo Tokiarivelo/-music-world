@@ -5,7 +5,7 @@
  */
 import type { City } from './city';
 import type { StreetTraffic } from './traffic';
-import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, trainAt } from './transit';
+import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
 
 /** The eye above the rails, in transit units (the window band of the car). */
 export const RIDE_EYE = 0.062;
@@ -60,10 +60,11 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
         const tr = trainAt(line, 0, t);
         const along = line.axis === 'x';
         const u = tr.u + tr.dir * CAR_LENGTH * k * (1 + SEAT_FORWARD);
+        const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
         return {
-          x: along ? u : line.at,
+          x: along ? u : across,
           y: (line.height + RIDE_EYE) * k,
-          z: along ? line.at : u,
+          z: along ? across : u,
           hx: along ? tr.dir : 0,
           hz: along ? 0 : tr.dir,
           moving: tr.moving,

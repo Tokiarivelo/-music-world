@@ -4,7 +4,7 @@
  * and a gondola cabin. Trains and cabins are built around their own origin and moved by the view.
  */
 import { BufferGeometry, Color } from 'three';
-import { CABIN_DROP, CAR_LENGTH, METRO_HALF_WIDTH, STATION_LENGTH, TRAIN_CARS, cablePoint, loopFrame, loopVertex, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
+import { CABIN_DROP, CAR_LENGTH, LOOP_HALF_WIDTH, METRO_HALF_WIDTH, TRACK_OFFSET, STATION_LENGTH, TRAIN_CARS, cablePoint, loopFrame, loopVertex, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { DEFAULT_RAIL, type RailSpec } from '@/engine/city';
 import { Builder, pyramid, ribbon, slab } from './ground-builder';
 
@@ -137,7 +137,7 @@ export function loopTieMatrices(loop: LoopLine, rail: RailSpec, scale: number): 
 function buildLoop(b: Builder, loop: LoopLine, rail: RailSpec, ties: boolean): void {
   const h = loop.height;
   const all = loopSamples(loop, 0, loop.length);
-  const HALF = METRO_HALF_WIDTH;
+  const HALF = LOOP_HALF_WIDTH;
   loopBox(b, loop, 0, loop.length, -HALF, HALF, h - DECK_THICK, h, CONCRETE); // the deck
   for (const side of [-1, 1]) {
     loopSide(b, all, side * HALF, h, h + 0.03, CONCRETE_DARK); // outer parapet
@@ -180,32 +180,40 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
   for (const line of lines) {
     const h = line.height;
     box(b, line, line.from, line.to, -METRO_HALF_WIDTH, METRO_HALF_WIDTH, h - DECK_THICK, h, CONCRETE); // the deck
-    for (const side of [-1, 1]) {
-      box(b, line, line.from, line.to, side * (METRO_HALF_WIDTH - 0.006) - 0.006, side * (METRO_HALF_WIDTH - 0.006) + 0.006, h, h + 0.03, CONCRETE_DARK); // parapets
-      box(b, line, line.from, line.to, side * rail.gauge - 0.004, side * rail.gauge + 0.004, h, h + 0.008, RAIL); // the two rails
+    for (const side of [-1, 1]) box(b, line, line.from, line.to, side * (METRO_HALF_WIDTH - 0.006) - 0.006, side * (METRO_HALF_WIDTH - 0.006) + 0.006, h, h + 0.03, CONCRETE_DARK); // parapets
+    for (const c of [-TRACK_OFFSET, TRACK_OFFSET]) {
+      // two tracks, one per direction
+      for (const side of [-1, 1]) box(b, line, line.from, line.to, c + side * rail.gauge - 0.004, c + side * rail.gauge + 0.004, h, h + 0.008, RAIL); // the two rails
+      box(b, line, line.from, line.to, c - (rail.gauge + 0.02), c + rail.gauge + 0.02, h, h + 0.007, BALLAST); // the ballast bed
+      if (ties) for (let u = line.from + 0.03; u < line.to - 0.02; u += rail.tieSpacing) box(b, line, u - 0.009, u + 0.009, c - (rail.gauge + 0.015), c + rail.gauge + 0.015, h + 0.007, h + 0.011, SLEEPER); // sleepers
+      const live = c + Math.sign(c) * 0.056; // the live rail, on the outer side of each track
+      box(b, line, line.from, line.to, live - 0.004, live + 0.004, h + 0.004, h + 0.012, THIRD_RAIL);
     }
-    box(b, line, line.from, line.to, -(rail.gauge + 0.02), rail.gauge + 0.02, h, h + 0.007, BALLAST); // the ballast bed between the rails
-    if (ties) for (let u = line.from + 0.03; u < line.to - 0.02; u += rail.tieSpacing) box(b, line, u - 0.009, u + 0.009, -(rail.gauge + 0.015), rail.gauge + 0.015, h + 0.007, h + 0.011, SLEEPER); // sleepers
-    box(b, line, line.from, line.to, 0.056 - 0.004, 0.056 + 0.004, h + 0.004, h + 0.012, THIRD_RAIL); // the live rail
-    for (const off of [-0.035, 0.035]) box(b, line, line.from, line.to, off - 0.009, off + 0.009, h - DECK_THICK - 0.03, h - DECK_THICK, GIRDER); // girders under the deck
+    for (const off of [-0.105, -0.035, 0.035, 0.105]) box(b, line, line.from, line.to, off - 0.009, off + 0.009, h - DECK_THICK - 0.03, h - DECK_THICK, GIRDER); // girders under the deck
     for (let u = line.from + 0.15; u < line.to - 0.1; u += 0.3) {
       for (const side of [-1, 1]) box(b, line, u - 0.008, u + 0.008, side * (METRO_HALF_WIDTH + 0.002) - 0.004, side * (METRO_HALF_WIDTH + 0.002) + 0.004, h - DECK_THICK, h + 0.03, CONCRETE); // pilasters on the parapet
     }
     for (const u of line.pillars) {
-      for (const side of [-1, 1]) box(b, line, u - 0.025, u + 0.025, side * 0.1 - 0.022, side * 0.1 + 0.022, 0, h - DECK_THICK, CONCRETE_DARK);
-      box(b, line, u - 0.035, u + 0.035, -0.125, 0.125, h - DECK_THICK - 0.03, h - DECK_THICK, CONCRETE); // the cap beam
+      for (const side of [-1, 1]) box(b, line, u - 0.025, u + 0.025, side * 0.17 - 0.022, side * 0.17 + 0.022, 0, h - DECK_THICK, CONCRETE_DARK);
+      box(b, line, u - 0.035, u + 0.035, -0.195, 0.195, h - DECK_THICK - 0.03, h - DECK_THICK, CONCRETE); // the cap beam
     }
     for (const u of line.stations) {
+      // Side platforms outside the two tracks, at the floor height of the cars (as on a real elevated line).
       const half = (STATION_LENGTH * K) / 2;
-      for (const end of [-1, 1]) for (const side of [-1, 1]) box(b, line, u + end * (half - 0.05) - 0.025, u + end * (half - 0.05) + 0.025, side * 0.1 - 0.022, side * 0.1 + 0.022, 0, h - DECK_THICK, CONCRETE_DARK); // station supports
-      box(b, line, u - half, u + half, -0.13, 0.13, h - DECK_THICK, h, CONCRETE); // wider platform deck
-      box(b, line, u - half, u + half, -0.13, 0.13, h + 0.14, h + 0.16, LINE_COLOR[line.id]); // canopy in the colour of the line
-      for (const end of [-1, 1]) for (const side of [-1, 1]) box(b, line, u + end * (half - 0.03) - 0.006, u + end * (half - 0.03) + 0.006, side * 0.12 - 0.006, side * 0.12 + 0.006, h, h + 0.14, ROOF); // canopy posts
-      box(b, line, u - half, u + half, -0.13, 0.13, h, h + 0.004, PAVING); // paving
-      for (const side of [-1, 1]) box(b, line, u - half, u + half, side * 0.112 - 0.008, side * 0.112 + 0.008, h + 0.004, h + 0.0065, YELLOW); // the yellow safety line at both platform edges
-      box(b, line, u - 0.25, u + 0.25, -0.13, -0.122, h, h + 0.05, GLASS); // a screen along the platform edge
-      for (const dir of [-1, 1]) box(b, line, u + dir * 0.18 - 0.05, u + dir * 0.18 + 0.05, -0.1 - 0.016, -0.1 + 0.016, h + 0.004, h + 0.026, BENCH); // benches
-      box(b, line, u - 0.12, u + 0.12, 0.128 - 0.004, 0.128 + 0.004, h + 0.118, h + 0.14, shade(LINE_COLOR[line.id], 0.85)); // the station name board hanging from the canopy
+      const P0 = 0.115; // platform edge, just past the side of the train
+      const P1 = 0.215; // back of the platform
+      const top = h + 0.032;
+      for (const end of [-1, 1]) for (const side of [-1, 1]) box(b, line, u + end * (half - 0.05) - 0.025, u + end * (half - 0.05) + 0.025, side * 0.17 - 0.022, side * 0.17 + 0.022, 0, h - DECK_THICK, CONCRETE_DARK); // station supports
+      box(b, line, u - half, u + half, -P1, P1, h - DECK_THICK, h, CONCRETE); // wider station deck
+      box(b, line, u - half, u + half, -P1, P1, h + 0.17, h + 0.19, LINE_COLOR[line.id]); // canopy in the colour of the line
+      for (const side of [-1, 1]) {
+        box(b, line, u - half, u + half, side * P0, side * P1, h, top, PAVING); // the platform
+        box(b, line, u - half, u + half, side * (P0 + 0.004) - 0.008, side * (P0 + 0.004) + 0.008, top, top + 0.0025, YELLOW); // the yellow safety line at the edge
+        for (const end of [-1, 1]) box(b, line, u + end * (half - 0.03) - 0.006, u + end * (half - 0.03) + 0.006, side * 0.205 - 0.006, side * 0.205 + 0.006, top, h + 0.17, ROOF); // canopy posts
+        box(b, line, u - 0.25, u + 0.25, side * 0.213 - 0.004, side * 0.213 + 0.004, top, top + 0.05, GLASS); // a screen at the back of the platform
+        for (const dir of [-1, 1]) box(b, line, u + dir * 0.18 - 0.05, u + dir * 0.18 + 0.05, side * 0.19 - 0.016, side * 0.19 + 0.016, top, top + 0.022, BENCH); // benches
+        box(b, line, u - 0.12, u + 0.12, side * 0.2 - 0.004, side * 0.2 + 0.004, h + 0.148, h + 0.17, shade(LINE_COLOR[line.id], 0.85)); // the station name board
+      }
     }
   }
   if (car) {
