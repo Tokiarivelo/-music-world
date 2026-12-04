@@ -36,6 +36,9 @@ Copy only the scripts and the small SFX files; the 325 MB Kokoro model stays whe
 - Use, with credit: *Neon Nocturne* (self-made, the default world), and the three Free To Use tracks already in the
   library (`apps/api/seed/songs.json`: Luke Bergs *Aurora*, Zambolino *Machine*, Nebulite *Feel Alive*), plus *Passion*.
   The Eric Clapton entry is `is_public: false` — never on screen.
+- **Added to the library (vocals, public domain, Library of Congress National Jukebox):** *Take Me Out to the Ball
+  Game* (Harvey Hindermyer, 1908), *Everybody Loves My Baby* (Aileen Stanley, 1924), *When Alexander Takes His
+  Ragtime Band to France* (Marion Harris, 1918). Old 78 rpm sound: the notes are less clean than on a modern track.
 - **Open point (human):** the layer demo (voice off / on) needs a song **with a vocal**. Check on freetouse.com (filter
   "vocals") or a CC0 / CC-BY sung track, upload it once, and confirm that the vocal stem is separated. If none sounds
   good, the layer demo is shown with *Aurora*: drums off, bass off, melody only.
@@ -53,8 +56,8 @@ Copy only the scripts and the small SFX files; the 325 MB Kokoro model stays whe
 | 6 | 1:25–1:50 | **Switch the world.** From the library or the template picker: neon nocturne → living city → enchanted realm / nemo reef; then the same city on another ground plan (wheel, island, citadel). Fast cuts, 3 s each, always the same song. | Real capture | "Same song, another world. Pick a template, pick a ground plan." |
 | 7 | 1:50–2:10 | **Switch the mode.** Explore (orbit) → *Voir mon véhicule* → ride a car on the road (cab view) → Walk (street level) → back to Explore. | Real capture | "Fly over it, ride a car through it, or walk its streets." |
 | 8 | 2:10–2:30 | **Community.** `melodiscape.cloud` template store: browse the community templates (thumbnails, authors), apply one to the current song; then the editor: change the palette, **publish**; it appears in the store (moderation badge visible). | Real capture on the **deployed site** (the only live-site shot besides the upload) | "Templates are shared by the community. Build one in the editor, publish it, and anyone can play their songs in your world." |
-| 9 | 2:30–2:45 | **Upload + Quest.** Drop a royalty-free MP3 on `/upload`: stage progress, the world opens (cut at 4×); then Quest 3: Enter VR, the tabletop diorama, a pinch on the panel to change template. | Real capture + Quest recorder | "Upload your own song, and step into it on a Quest." |
-| 10 | 2:45–2:55 | **Outro.** Logo, URL `melodiscape.cloud`, repo, music and model credits, "Built with Kiro". | Canvas scene | "Music World. Hear a song. Walk inside it." |
+| 9 | 2:30–2:42 | **Upload + Quest.** Drop a royalty-free MP3 on `/upload`: stage progress, the world opens (cut at 4×); then Quest 3: Enter VR, the tabletop diorama, a pinch on the panel to change template. | Real capture + Quest recorder | "Upload your own song, and step into it on a Quest." |
+| 10 | 2:42–2:58 | **Outro and credits** (§ 4): the animated project icon, the title, the author, the URL and the repo, then the credits roll. The song fades out under it; the picture fades to black, never a hard cut. | Canvas scene + icon GIF frames | "Music World. Hear a song. Walk inside it." |
 
 ## 3. Generating the intro (scene 0)
 
@@ -69,11 +72,48 @@ Generated with the author's video model of choice; it must look like a real pers
 - Disclose in the YouTube description: "Opening sequence generated with AI; everything else is real footage." Do not
   use a real person's likeness.
 
-## 4. Pre-flight checklist
+## 4. Ending and credits (no abrupt cut)
+
+The video must never stop in the middle of a sound or a shot:
+
+- The last spoken line ends **at least 4 s before the end**. The music is not cut: it is **faded out over 3 s** (or
+  ends on its own last bar), starting under the credits.
+- Last 1.0 s: the picture **fades to black** (`fade=t=out`), the audio fades with it (`afade=t=out`); then **0.5 s of
+  black and silence** so players and YouTube do not clip the end.
+- Every scene ends on a **held frame of 0.3–0.5 s** and every cut or dissolve is at least 8 frames long; no scene
+  starts or ends mid-word. Check the exported file in full once, with sound, before uploading.
+- Total length is checked with `ffprobe` (video and audio streams within 0.05 s of each other, ≤ 2:58).
+
+### Credits screen (shown 8–10 s, readable at 1080p)
+
+```text
+MUSIC WORLD
+Turn any song into a living 3D world — in the browser and in VR
+
+Author    Tokiarivelo
+Repo      github.com/Tokiarivelo/-music-world
+Try it    melodiscape.cloud
+
+Music
+  "Neon Nocturne" — self-made (apps/api/scripts/synth_song.py)
+  "Take Me Out to the Ball Game" — Harvey Hindermyer, 1908 — public domain (Library of Congress National Jukebox)
+  "Everybody Loves My Baby" — Aileen Stanley, Nathaniel Shilkret, 1924 — public domain (Library of Congress National Jukebox)
+  "When Alexander Takes His Ragtime Band to France" — Marion Harris, 1918 — public domain (Library of Congress National Jukebox)
+  Free To Use Music (freetouse.com), credit required, only the tracks actually heard: "Aurora" — Luke Bergs,
+  "Feel Alive" — Nebulite, "Machine" — Zambolino
+Voice-over   Kokoro TTS (Apache-2.0)
+Built with Kiro · Immersive Web SDK · Three.js · Demucs · Basic Pitch · librosa
+Intro sequence generated with AI
+```
+
+Keep the list identical in the README (§ License) and in the YouTube description.
+
+## 5. Pre-flight checklist
 
 - [ ] Production build runs; API reachable; demo song loads; every scene rehearsed once.
 - [ ] Layer, weather and note-play panels all work on the chosen vocal song.
 - [ ] Ground-plan fixes merged (circular plans: ground height, "see my vehicle" camera, car clipping) — see `docs/open-questions.md`.
 - [ ] Voice-over rendered from `cues.json`, captions exported, total ≤ 2:58.
-- [ ] Credits (Free To Use Music tracks, models, fonts) in the README, the outro and the YouTube description.
+- [ ] Credits (songs, models, fonts, author, repo) in the README, the outro and the YouTube description.
+- [ ] Ending checked: fade-out, no cut mid-sound, audio and video lengths match.
 - [ ] Upload to YouTube as public, test the link logged out.
