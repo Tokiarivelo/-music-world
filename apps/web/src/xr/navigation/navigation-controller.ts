@@ -99,6 +99,8 @@ export interface NavigationState {
   preset: ViewPresetId | null;
   /** Ride mode seen from behind the vehicle instead of from its cab (free follow camera). */
   chase?: boolean;
+  /** Ride mode while the vehicle waits at a stop: "Get off here" is offered (R9). */
+  atStop?: boolean;
 }
 
 export interface WalkMapBase {
@@ -170,7 +172,10 @@ export class NavigationController {
   }
 
   get state(): NavigationState {
-    return this.chaseValue && this.modeValue === "ride" ? { mode: this.modeValue, preset: this.presetValue, chase: true } : { mode: this.modeValue, preset: this.presetValue };
+    const state: NavigationState = { mode: this.modeValue, preset: this.presetValue };
+    if (this.chaseValue && this.modeValue === "ride") state.chase = true;
+    if (this.atStopValue && this.modeValue === "ride") state.atStop = true;
+    return state;
   }
 
   /** Input is taken in the explore and walk modes, outside XR (the system tells the controller about XR). */
@@ -303,6 +308,7 @@ export class NavigationController {
   private rideCam: ReturnType<typeof walkCamera> | null = null;
   private rideY: number | null = null;
   private chaseValue = false;
+  private atStopValue = false;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
   /** Turns the head of the passenger (radians from the heading of the vehicle); the shot scripts use it to look round a cab. */
@@ -339,6 +345,13 @@ export class NavigationController {
   /** Boards the (new) vehicle again while riding: the view starts facing forward. */
   reboard(): void {
     if (this.modeValue === "ride") this.boardRide();
+  }
+
+  /** The host tells whether the ridden vehicle waits at a stop (emits only on a change). */
+  setRideStop(on: boolean): void {
+    if (this.atStopValue === on) return;
+    this.atStopValue = on;
+    if (this.modeValue === "ride") this.emit();
   }
 
   /** Free follow camera: the ride mode seen from behind the vehicle (drag orbits round it); off returns to the cab. */
@@ -686,7 +699,7 @@ export class NavigationController {
   }
 
   private emit(): void {
-    const state = this.state;
-    for (const listener of this.listeners) listener(state);
+    // The state is read for each listener: one of them may change it (a nested emit), and the others must see the latest.
+    for (const listener of [...this.listeners]) listener(this.state);
   }
 }

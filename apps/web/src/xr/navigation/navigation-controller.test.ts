@@ -268,6 +268,22 @@ describe("NavigationController ride mode (V01)", () => {
     expect(cam.at.z).toBeCloseTo(cam.eye.z, 6);
   });
 
+  it("offers 'get off here' only in the ride mode while the host reports a stop, and emits once per change (R9)", () => {
+    const c = new NavigationController();
+    const seen: Array<boolean | undefined> = [];
+    c.subscribe((state) => seen.push(state.atStop));
+    c.configureRide(() => seat);
+    c.setRideStop(true);
+    expect(c.state.atStop).toBeUndefined(); // not riding yet
+    c.setMode("ride");
+    expect(c.state.atStop).toBe(true);
+    const before = seen.length;
+    c.setRideStop(true);
+    expect(seen.length).toBe(before);
+    c.setRideStop(false);
+    expect(c.state.atStop).toBeUndefined();
+  });
+
   it("looks around with the drag, relative to the vehicle", () => {
     const c = new NavigationController();
     c.configureRide(() => seat);
