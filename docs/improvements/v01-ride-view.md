@@ -36,3 +36,10 @@ saucer, metro cab, tram, bus, cars; Wikimedia Commons, licence in each `sources.
 Comfort (R1): the tour pods pick up speed over the first 6 s of the song (`tourRun`), the eye height is low-passed in the
 controller (a seek snaps), and a "Reduce turns" button slows the heading follow and the look keys. Not seen on a Quest: in
 an immersive session the ride does not move the rig yet (phase RQ in `v01-ride-view-next.md`).
+
+Feedback (R2): `views/ride-marker.ts` draws a pulsing ring and an arrow round the vehicle of the current route in every view
+but the cab (a child of the scene root, plate units, seen through buildings; pulse from the song time). Buttons "See my
+vehicle" (`WorldHandle.seeVehicle`, `NavigationController.flyTo`: the Explore camera flies to it) and "Follow cam"
+(`setRideChase`, `NavigationController.setChase`: ride mode seen from behind and above the vehicle, the drag orbits round
+it, zooming out gets off). The route buttons now show outside the ride too (they pick the vehicle the halo follows).
+`RideRoute.size` (plate units) scales the halo, the follow distance and the fly-to distance. Not seen in the browser yet.

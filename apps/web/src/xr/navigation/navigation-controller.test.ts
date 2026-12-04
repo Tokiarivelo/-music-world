@@ -306,4 +306,32 @@ describe("NavigationController ride mode (V01)", () => {
     c.step(0.016, false, VIEWPORT, FOV);
     expect(c.consumeRideCamera()!.eye.y).toBe(seat.y + 50);
   });
+
+  it("follows from behind the vehicle (chase), looking at it, and a seek back to explore ends the chase", () => {
+    const c = new NavigationController();
+    c.configureRide(() => ({ ...seat, size: 2 }));
+    c.setChase(true);
+    expect(c.mode).toBe("ride");
+    expect(c.chasing).toBe(true);
+    expect(c.state.chase).toBe(true);
+    c.step(0.016, false, VIEWPORT, FOV);
+    const cam = c.consumeRideCamera()!;
+    expect(cam.eye.x).toBeLessThan(seat.x); // behind (heading +x)
+    expect(cam.eye.y).toBeGreaterThan(seat.y); // above
+    expect(cam.at).toEqual({ x: seat.x, y: seat.y, z: seat.z }); // looks at the vehicle
+    c.setChase(false);
+    expect(c.chasing).toBe(false);
+    c.setChase(true);
+    c.setMode("explore");
+    expect(c.chasing).toBe(false);
+  });
+
+  it("flies the explore camera to a vehicle", () => {
+    const c = new NavigationController();
+    c.reducedMotion = true;
+    c.flyTo({ x: 0.1, y: 0.95, z: -1.25 }, 0.05);
+    expect(c.mode).toBe("explore");
+    expect(c.pose.target.x).toBeCloseTo(0.1, 2);
+    expect(c.pose.target.z).toBeCloseTo(-1.25, 2);
+  });
 });

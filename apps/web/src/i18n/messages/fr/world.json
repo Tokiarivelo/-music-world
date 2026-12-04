@@ -41,6 +41,8 @@
   "nav.rideHint": "Tu es à bord : maintiens un bouton de la souris et glisse pour regarder tout autour · flèches ou Q / E pour tourner la tête · R regarder devant · T pour descendre · molette arrière pour quitter",
   "nav.rideGroup": "Ligne de train",
   "nav.rideCalm": "Virages doux",
+  "nav.seeVehicle": "Voir mon véhicule",
+  "nav.chase": "Caméra de suivi",
   "nav.route.metro-A": "Ligne A",
   "nav.route.metro-B": "Ligne B",
   "nav.route.cable": "Téléphérique",

@@ -114,6 +114,7 @@ export function tourRoute(tour: Tour, pod = 0): RideRoute {
   return {
     id: `tour-${pod}`,
     kind: 'tour',
+    size: tour.carLength,
     at: (t) => {
       const f = tourFrame(tour, podArc(tour, pod, t) + tour.eyeForward);
       return { x: f.x, y: tour.height + tour.eyeUp, z: f.z, hx: Math.cos(f.angle), hz: Math.sin(f.angle), moving: true };

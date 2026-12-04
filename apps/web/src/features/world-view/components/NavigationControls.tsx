@@ -227,7 +227,24 @@ export function NavigationControls({
               {t("nav.ride")}
             </button>
           )}
-          {riding && routes.length > 1 && (
+          {routes.length > 0 && (
+            <>
+              {!riding && (
+                <button className={`${BUTTON} ${IDLE}`} onClick={() => handle?.seeVehicle()} type="button">
+                  {t("nav.seeVehicle")}
+                </button>
+              )}
+              <button
+                aria-pressed={state.chase === true}
+                className={`${BUTTON} ${state.chase ? ACTIVE : IDLE}`}
+                onClick={() => handle?.setRideChase(!state.chase)}
+                type="button"
+              >
+                {t("nav.chase")}
+              </button>
+            </>
+          )}
+          {routes.length > 1 && (
             <div aria-label={t("nav.rideGroup")} className="flex flex-wrap gap-2" role="group">
               {routes.map((id) => (
                 <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">

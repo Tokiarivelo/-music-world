@@ -41,6 +41,8 @@
   "nav.rideHint": "You are on board: hold a mouse button and drag to look all around · arrows or Q / E to turn your head · R look ahead again · T to get off · wheel out to leave",
   "nav.rideGroup": "Train line",
   "nav.rideCalm": "Reduce turns",
+  "nav.seeVehicle": "See my vehicle",
+  "nav.chase": "Follow cam",
   "nav.route.metro-A": "Line A",
   "nav.route.metro-B": "Line B",
   "nav.route.cable": "Cable car",
