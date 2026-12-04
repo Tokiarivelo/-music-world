@@ -123,3 +123,39 @@ All images are 1800×1200 (3:2) PNG files, under 700 KB each, in `assets/gallery
 8. `apps/web/public/brand/icon-animated.gif` — animated icon
 
 Note: these are illustrations. Add 2–3 real screenshots of the running app (default world, Walk view, editor) before submitting.
+
+## Video — YouTube title and description
+
+**Title:** Music World: hear a song, walk inside it
+
+```text
+Music World turns any song into a living 3D world you can explore in the browser and in VR.
+Try it: https://melodiscape.cloud
+
+Algorithms find every note, chord and beat; an AI only reads the mood and never invents a note. The same song always builds the same world. Mute a layer (vocals, drums, bass), change the weather, play the notes yourself, fly over the city, ride a car, the metro or the cable car, or walk its streets. Anyone can build a template, publish it to the community store and let others play their songs in it.
+
+Chapters
+0:00 Music World
+0:04 Every song is a place
+0:20 Add a song: notes, chords and beats
+0:34 Layers: take the voice out
+0:49 Climate: rain, storm, sunset, night
+1:01 Play with the notes
+1:11 Every song opens in its own world
+1:25 Explore, ride a car, the metro, the cable car, walk
+1:42 Community store
+1:55 Built with Kiro: specs, steering, skills, agents, hooks
+2:13 Credits
+
+Music
+  "Everybody Loves My Baby" — Aileen Stanley, Nathaniel Shilkret, 1924 — public domain (Library of Congress National Jukebox)
+  "Take Me Out to the Ball Game" — Harvey Hindermyer, 1908 — public domain (Library of Congress National Jukebox)
+  "When Alexander Takes His Ragtime Band to France" — Marion Harris, 1918 — public domain (Library of Congress National Jukebox)
+  "Neon Nocturne" — self-made
+Voice-over: Kokoro TTS (Apache-2.0), a synthetic voice.
+Built with Kiro · Three.js · Immersive Web SDK · Demucs · Basic Pitch · librosa
+Everything shown is real footage of the app.
+
+Code: https://github.com/Tokiarivelo/-music-world
+Author: Tokiarivelo
+```
