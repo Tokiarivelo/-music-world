@@ -5,14 +5,16 @@
  */
 import type { City } from './city';
 import type { StreetTraffic } from './traffic';
-import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, trainAt } from './transit';
+import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
 
 /** The eye above the rails, in transit units (the window band of the car). */
 export const RIDE_EYE = 0.062;
 /** How far forward of the middle of the front car the passenger sits (share of a car length). */
 const SEAT_FORWARD = 0.3;
-/** Where the passenger's eye hangs below the rope (transit units): the middle of the cabin. */
-const CABIN_EYE_DROP = 0.16;
+/** Where the passenger's eye hangs below the rope (transit units): the middle of the glazed band of `cable_cabin` (its
+ * origin is the top of the carriage, on the rope; 0.43 of its 1.06 height, fitted 0.84 long to `CABIN_SIZE` 0.18 in
+ * `transit-view.ts`). At 0.16 the eye sat at the floor and saw the floor tilt with the sway. */
+const CABIN_EYE_DROP = 0.13;
 /** Time steps (s) used to read the heading of a cabin from its motion, the last one longer than a stop at a station. */
 const CABLE_PROBES = [0.2, 1, 3, 8, 16];
 
@@ -60,10 +62,11 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
         const tr = trainAt(line, 0, t);
         const along = line.axis === 'x';
         const u = tr.u + tr.dir * CAR_LENGTH * k * (1 + SEAT_FORWARD);
+        const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
         return {
-          x: along ? u : line.at,
+          x: along ? u : across,
           y: (line.height + RIDE_EYE) * k,
-          z: along ? line.at : u,
+          z: along ? across : u,
           hx: along ? tr.dir : 0,
           hz: along ? 0 : tr.dir,
           moving: tr.moving,

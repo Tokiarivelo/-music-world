@@ -24,7 +24,12 @@ export interface RailLine {
 }
 
 export const METRO_HEIGHT: Readonly<Record<'A' | 'B' | 'C', number>> = { A: 0.34, B: 0.16, C: 0.52 };
-export const METRO_HALF_WIDTH = 0.075;
+/** Half width of the viaduct: two tracks, one per direction (transit units). */
+export const METRO_HALF_WIDTH = 0.145;
+/** Distance of each track from the axis of the line (transit units): a train runs on the right of its direction. */
+export const TRACK_OFFSET = 0.07;
+/** Half width of the ring viaduct: one track, its trains all run the same way round. */
+export const LOOP_HALF_WIDTH = 0.075;
 export const CAR_LENGTH = 0.3;
 export const TRAIN_CARS = 3;
 export const STATION_LENGTH = TRAIN_CARS * CAR_LENGTH + 0.2;
@@ -83,8 +88,8 @@ export function metroLines(city: City): RailLine[] {
 }
 
 /** A trip back and forth between stops: where, which way, and whether it is moving. Eased at both ends of each leg. */
-export function shuttle(stops: readonly number[], speed: number, dwell: number, t: number, phase = 0): { u: number; dir: 1 | -1; moving: boolean } {
-  if (stops.length < 2) return { u: stops[0] ?? 0, dir: 1, moving: false };
+export function shuttle(stops: readonly number[], speed: number, dwell: number, t: number, phase = 0): { u: number; dir: 1 | -1; moving: boolean; side: number } {
+  if (stops.length < 2) return { u: stops[0] ?? 0, dir: 1, moving: false, side: 1 };
   const order = [...stops.keys(), ...[...stops.keys()].slice(1, -1).reverse()]; // 0 1 2 3 2 1
   const legs = order.map((from, i) => {
     const to = order[(i + 1) % order.length]!;
@@ -94,21 +99,27 @@ export function shuttle(stops: readonly number[], speed: number, dwell: number, 
   });
   const cycle = legs.reduce((sum, l) => sum + l.travel + dwell, 0);
   let clock = (((t + phase * cycle) % cycle) + cycle) % cycle;
-  for (const leg of legs) {
-    if (clock < dwell) return { u: leg.a, dir: leg.b >= leg.a ? 1 : -1, moving: false };
+  const last = stops.length - 1;
+  for (const [i, leg] of legs.entries()) {
+    const dir = leg.b >= leg.a ? 1 : -1;
+    // `side`: which track (+1 / -1, the right of the direction of travel). Leaving a terminus the train crosses over from the
+    // track it came in on, during the first half of the leg; it waits at the terminus on its arrival track.
+    const turns = order[i] === 0 || order[i] === last;
+    if (clock < dwell) return { u: leg.a, dir, moving: false, side: turns ? -dir : dir };
     clock -= dwell;
     if (clock < leg.travel) {
       const f = clock / leg.travel;
       const eased = f * f * (3 - 2 * f);
-      return { u: leg.a + (leg.b - leg.a) * eased, dir: leg.b >= leg.a ? 1 : -1, moving: true };
+      const g = turns ? Math.min(1, f / 0.5) : 1;
+      return { u: leg.a + (leg.b - leg.a) * eased, dir, moving: true, side: dir * (turns ? 2 * (g * g * (3 - 2 * g)) - 1 : 1) };
     }
     clock -= leg.travel;
   }
-  return { u: legs[0]!.a, dir: 1, moving: false };
+  return { u: legs[0]!.a, dir: 1, moving: false, side: 1 };
 }
 
 /** The train of a line at `t`: its head position along the line and its direction. Two trains per line, half a cycle apart. */
-export function trainAt(line: RailLine, index: number, t: number): { u: number; dir: 1 | -1; moving: boolean } {
+export function trainAt(line: RailLine, index: number, t: number): { u: number; dir: 1 | -1; moving: boolean; side: number } {
   return shuttle(line.stations, METRO_SPEED, METRO_DWELL, t, index * 0.5 + (line.id === 'B' ? 0.17 : line.id === 'C' ? 0.31 : 0));
 }
 
@@ -251,8 +262,11 @@ export function loopTrainAt(loop: LoopLine, index: number, t: number): { s: numb
 // ---- cable car -------------------------------------------------------------------------------------------------
 
 export interface CableCar {
-  /** Pylon feet (plate x, z), from the lower station to the upper one. */
+  /** Where the rope rests at each pylon (plate x, z), from the lower station to the upper one: the cabins run under these. */
   readonly pylons: readonly (readonly [number, number])[];
+  /** Feet of the pylon towers: beside the rope, so a cabin passes the tower instead of going through it (a cross arm reaches
+   * from the top of the tower out to the rope, as on a real aerial tramway). */
+  readonly feet: readonly (readonly [number, number])[];
   /** Height of the cable at a pylon, and how far it sags between two. */
   readonly height: number;
   readonly sag: number;
@@ -265,6 +279,8 @@ export const CABLE_HEIGHT = 1.05;
 const CABLE_SPEED = 0.9;
 const CABLE_DWELL = 5;
 export const CABIN_DROP = 0.16;
+/** How far the rope runs beside the tower axis (transit units): half a cabin, the tower half width at its foot and a margin. */
+export const PYLON_SIDE = 0.15;
 
 /** A cable car across the roofs: pylons on the corner sidewalks of crossings on a diagonal, or null when there is no room. Pure in the city. */
 export function cableCar(city: City): CableCar | null {
@@ -283,9 +299,17 @@ export function cableCar(city: City): CableCar | null {
     if (Math.hypot(x, z) < city.half * 0.88) pylons.push([x, z]);
   }
   if (pylons.length < 3) return null;
+  // The towers stand on the corner sidewalks; the rope runs beside them, over the street (never through a tower).
+  const [fx, fz] = pylons[0]!;
+  const [lx, lz] = pylons[pylons.length - 1]!;
+  const len = Math.hypot(lx - fx, lz - fz) || 1;
+  const side = PYLON_SIDE * city.transitScale;
+  const nx = (lz - fz) / len;
+  const nz = -(lx - fx) / len;
+  const rope = pylons.map(([x, z]) => [x - nx * side, z - nz * side] as const);
   const arc = [0];
-  for (let i = 1; i < pylons.length; i += 1) arc.push(arc[i - 1]! + Math.hypot(pylons[i]![0] - pylons[i - 1]![0], pylons[i]![1] - pylons[i - 1]![1]));
-  return { pylons, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
+  for (let i = 1; i < rope.length; i += 1) arc.push(arc[i - 1]! + Math.hypot(rope[i]![0] - rope[i - 1]![0], rope[i]![1] - rope[i - 1]![1]));
+  return { pylons: rope, feet: pylons, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
 }
 
 /** Where the cable is at arc length `s`: plate x, y, z (the cable sags between two pylons). */

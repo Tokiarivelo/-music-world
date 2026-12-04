@@ -5,7 +5,7 @@
  */
 import { Color } from 'three';
 import { onStreet, wallRadius, type City, type CityWall } from '@/engine/city';
-import { METRO_HALF_WIDTH, type LoopLine, type RailLine } from '@/engine/transit';
+import { LOOP_HALF_WIDTH, type LoopLine, type RailLine } from '@/engine/transit';
 import { pyramid, type Builder } from './ground-builder';
 
 const STONE = new Color('#a39e92');
@@ -121,7 +121,7 @@ function tunnels(b: Builder, city: City, wall: CityWall, lines: readonly RailLin
 export function loopTunnels(b: Builder, city: City, wall: CityWall, loop: LoopLine): number {
   const bottom = (loop.height + 0.3) * city.transitScale;
   if (bottom > wall.height - 0.1) return 0;
-  const gate = METRO_HALF_WIDTH * city.transitScale + 0.08;
+  const gate = LOOP_HALF_WIDTH * city.transitScale + 0.08;
   const along = wall.thick / 2 + 0.08;
   const over = (i: number): number => Math.hypot(loop.pts[i]![0], loop.pts[i]![1]) - wallRadius(wall, Math.atan2(loop.pts[i]![1], loop.pts[i]![0]));
   let count = 0;

@@ -120,18 +120,20 @@ The old R5 tasks (choose any train, car or cabin) moved to phase R8.
 Reported by the owner: trains collide, the cable cabin goes through its pylon, the ride passes through buildings and houses,
 the follow camera ends up under the train. Read `engine/transit.ts`, `engine/city.ts` (lots), `shapes/transit-geometry.ts`.
 
-- [ ] R6.1 Two tracks per metro line: `trainAt` shuttles two trains on one track with a half-period offset, so they meet
+- [x] R6.1 (done: two tracks, `TRACK_OFFSET`, crossover leaving a terminus, side platforms; property test in `transit.test.ts`) Two tracks per metro line: `trainAt` shuttles two trains on one track with a half-period offset, so they meet
       head on. Give each direction its own track (lateral offset by `dir`, both tracks on the viaduct), or run both trains the
       same way round. Property test: two trains of a line never closer than a train length on the same track.
-- [ ] R6.2 Cable car pylons beside the rope: the rope runs over the top of each pylon, so the cabin passes through the pylon
+- [x] R6.2 (done: towers on the corner sidewalks, the rope `PYLON_SIDE` beside them with a cross arm, strut and saddle; property test;
+      the ride eye was at the cabin floor, now at the glazed band, `CABIN_EYE_DROP` 0.13; seen: `docs/screenshots/v01-cable-*.png`) Cable car pylons beside the rope: the rope runs over the top of each pylon, so the cabin passes through the pylon
       head. Offset the shaft sideways with a crossarm and a saddle (`docs/reference/vehicles/exterior_cable_car/`), and keep the
       cabin path clear of the shaft (test: distance cabin to every shaft > cabin half width).
-- [ ] R6.3 No building on the metro and cable corridors: lots that overlap a viaduct or the cable span are kept low or
+- [ ] R6.3 (seen: the cable cabin passes between tall towers near its lower station) No building on the metro and cable corridors: lots that overlap a viaduct or the cable span are kept low or
       moved (`engine/city.ts`), as real cities do (`docs/reference/vehicles/exterior_viaduct/`). Test: no lot footprint
       inside the corridor below the line height.
 - [ ] R6.4 Follow camera clear of buildings: pull it in toward the vehicle when something stands between (ray against the
       lot boxes, pure in the city).
 - [ ] R6.5 Car route: the driver's eye never inside another car (traffic spacing) or a house. Check in the app.
+- [x] R6.6a Merge and tag part 1 (R6.1, R6.2; tag v1.0.14). R6.3 to R6.5 stay open on the next branch `phase-R6b-real-transit`.
 - [ ] R6.6 Merge and tag.
 
 ## Phase R7 — Interiors from the photos, every vehicle (branch `phase-R7-interiors-photos`)
