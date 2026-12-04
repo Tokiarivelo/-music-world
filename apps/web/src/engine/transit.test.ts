@@ -77,6 +77,7 @@ describe('cable car', () => {
     expect(car).not.toBeNull();
     expect(car.pylons.length).toBeGreaterThanOrEqual(3);
     for (const [x, z] of car.pylons) expect(Math.hypot(x, z)).toBeLessThan(city.half);
+    for (const [x, z] of car.feet) expect(Math.hypot(x, z)).toBeLessThan(city.half);
     // the cable hangs lower between two pylons than at one
     const mid = (car.arc[0]! + car.arc[1]!) / 2;
     expect(cablePoint(car, mid).y).toBeLessThan(cablePoint(car, car.arc[1]!).y);
@@ -122,6 +123,21 @@ describe('two tracks per metro line (R6.1)', () => {
         expect(Math.abs(a.side)).toBeLessThanOrEqual(1);
         if (Math.abs(a.side - b.side) < 1) expect(Math.abs(a.u - b.u)).toBeGreaterThan(train);
         if (a.moving && Math.abs(a.side) === 1) expect(a.side).toBe(a.dir); // on its own track, the right of its direction
+      }
+    }
+  });
+});
+
+describe('cable car clear of its towers (R6.2)', () => {
+  it('a cabin never comes closer to a tower axis than half a cabin plus the tower at its foot', async () => {
+    const { cabinAt, cableCar, PYLON_SIDE } = await import('./transit');
+    const city = buildCity(7, 84, false, 4);
+    const car = cableCar(city)!;
+    const clear = (PYLON_SIDE - 0.01) * city.transitScale;
+    for (let t = 0; t < 300; t += 0.21) {
+      for (const index of [0, 1] as const) {
+        const c = cabinAt(car, index, t);
+        for (const [x, z] of car.feet) expect(Math.hypot(c.x - x, c.z - z)).toBeGreaterThan(clear * 0.9);
       }
     }
   });

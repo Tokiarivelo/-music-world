@@ -218,8 +218,9 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
   }
   if (car) {
     const H = car.height; // already scaled by the city
-    car.pylons.forEach(([x, z], k) => {
-      const end = k === 0 || k === car.pylons.length - 1;
+    car.feet.forEach(([x, z], k) => {
+      const end = k === 0 || k === car.feet.length - 1;
+      const [rx, rz] = car.pylons[k]!; // where the rope rests, beside the tower
       for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) ribbon(b, [x + dx * 0.055 * K, 0, z + dz * 0.055 * K], [x + dx * 0.012 * K, H, z + dz * 0.012 * K], 0.012 * K, PYLON); // four slanted legs
       const radius = (f: number): number => (0.055 - 0.043 * f) * K;
       const levels = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -234,7 +235,9 @@ export function buildTransitGeometry(lines: readonly RailLine[], car: CableCar |
         ribbon(b, [x + radius(f0), H * f0, z - flip * radius(f0)], [x + radius(f1), H * f1, z + flip * radius(f1)], 0.006, PYLON);
       });
       for (let n = 0; n < 4; n += 1) slab(b, x, z, 0.02, 0.02, H - 0.05 + n * 0.012, H - 0.05 + n * 0.012 + 0.012, RED_WHITE[n % 2]!); // aviation-warning bands under the head
-      slab(b, x, z, 0.07, 0.014, H - 0.012, H + 0.004, ROPE); // the cross arm with the cable wheels
+      ribbon(b, [x, H + 0.01 * K, z], [rx + (rx - x) * 0.25, H + 0.01 * K, rz + (rz - z) * 0.25], 0.012 * K, PYLON); // the cross arm out over the rope
+      ribbon(b, [x, H - 0.06 * K, z], [rx, H + 0.005 * K, rz], 0.008 * K, PYLON); // its strut
+      slab(b, rx, rz, 0.03 * K, 0.03 * K, H - 0.004, H + 0.012 * K, ROPE); // the saddle with the cable wheels
       if (end) {
         slab(b, x + 0.2, z, 0.15, 0.12, 0, 0.12, STATION); // a station at each end of the line
         pyramid(b, x + 0.2, z, 0.17, 0.14, 0.12, 0.22, STATION_ROOF);

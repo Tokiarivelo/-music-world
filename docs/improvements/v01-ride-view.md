@@ -68,3 +68,8 @@ handrail; the bow window is open toward the passenger), saucer, metro, each seen
 metro cab (12 frames, the cab stays still). The sky ring flies at 0.27 of the world size so it clears the crystals and spires.
 The follow camera never goes below the vehicle. Known defects, planned in `v01-ride-view-next.md` phase R6: trains of a line
 meet on one track, the cable cabin passes through the pylon heads, lines and the follow camera can pass through buildings.
+
+Real transit (R6, part 1): each metro line has two tracks, one per direction (`TRACK_OFFSET`, a crossover leaving each
+terminus, side platforms at the car floor height), so its two trains no longer meet head on. The cable car towers stand
+beside the rope (`CableCar.feet`, `PYLON_SIDE`) with a cross arm and a saddle, so a cabin passes the tower; the cable ride eye
+is at the glazed band. Still open: buildings on the corridors, follow camera through buildings, the car route.

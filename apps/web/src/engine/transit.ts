@@ -262,8 +262,11 @@ export function loopTrainAt(loop: LoopLine, index: number, t: number): { s: numb
 // ---- cable car -------------------------------------------------------------------------------------------------
 
 export interface CableCar {
-  /** Pylon feet (plate x, z), from the lower station to the upper one. */
+  /** Where the rope rests at each pylon (plate x, z), from the lower station to the upper one: the cabins run under these. */
   readonly pylons: readonly (readonly [number, number])[];
+  /** Feet of the pylon towers: beside the rope, so a cabin passes the tower instead of going through it (a cross arm reaches
+   * from the top of the tower out to the rope, as on a real aerial tramway). */
+  readonly feet: readonly (readonly [number, number])[];
   /** Height of the cable at a pylon, and how far it sags between two. */
   readonly height: number;
   readonly sag: number;
@@ -276,6 +279,8 @@ export const CABLE_HEIGHT = 1.05;
 const CABLE_SPEED = 0.9;
 const CABLE_DWELL = 5;
 export const CABIN_DROP = 0.16;
+/** How far the rope runs beside the tower axis (transit units): half a cabin, the tower half width at its foot and a margin. */
+export const PYLON_SIDE = 0.15;
 
 /** A cable car across the roofs: pylons on the corner sidewalks of crossings on a diagonal, or null when there is no room. Pure in the city. */
 export function cableCar(city: City): CableCar | null {
@@ -294,9 +299,17 @@ export function cableCar(city: City): CableCar | null {
     if (Math.hypot(x, z) < city.half * 0.88) pylons.push([x, z]);
   }
   if (pylons.length < 3) return null;
+  // The towers stand on the corner sidewalks; the rope runs beside them, over the street (never through a tower).
+  const [fx, fz] = pylons[0]!;
+  const [lx, lz] = pylons[pylons.length - 1]!;
+  const len = Math.hypot(lx - fx, lz - fz) || 1;
+  const side = PYLON_SIDE * city.transitScale;
+  const nx = (lz - fz) / len;
+  const nz = -(lx - fx) / len;
+  const rope = pylons.map(([x, z]) => [x - nx * side, z - nz * side] as const);
   const arc = [0];
-  for (let i = 1; i < pylons.length; i += 1) arc.push(arc[i - 1]! + Math.hypot(pylons[i]![0] - pylons[i - 1]![0], pylons[i]![1] - pylons[i - 1]![1]));
-  return { pylons, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
+  for (let i = 1; i < rope.length; i += 1) arc.push(arc[i - 1]! + Math.hypot(rope[i]![0] - rope[i - 1]![0], rope[i]![1] - rope[i - 1]![1]));
+  return { pylons: rope, feet: pylons, height: CABLE_HEIGHT * city.transitScale, sag: 0.1, arc, length: arc[arc.length - 1]! };
 }
 
 /** Where the cable is at arc length `s`: plate x, y, z (the cable sags between two pylons). */

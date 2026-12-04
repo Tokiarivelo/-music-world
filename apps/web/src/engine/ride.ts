@@ -11,8 +11,10 @@ import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metr
 export const RIDE_EYE = 0.062;
 /** How far forward of the middle of the front car the passenger sits (share of a car length). */
 const SEAT_FORWARD = 0.3;
-/** Where the passenger's eye hangs below the rope (transit units): the middle of the cabin. */
-const CABIN_EYE_DROP = 0.16;
+/** Where the passenger's eye hangs below the rope (transit units): the middle of the glazed band of `cable_cabin` (its
+ * origin is the top of the carriage, on the rope; 0.43 of its 1.06 height, fitted 0.84 long to `CABIN_SIZE` 0.18 in
+ * `transit-view.ts`). At 0.16 the eye sat at the floor and saw the floor tilt with the sway. */
+const CABIN_EYE_DROP = 0.13;
 /** Time steps (s) used to read the heading of a cabin from its motion, the last one longer than a stop at a station. */
 const CABLE_PROBES = [0.2, 1, 3, 8, 16];
 

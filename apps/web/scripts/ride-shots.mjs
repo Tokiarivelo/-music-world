@@ -44,6 +44,12 @@ console.log("play:", await click(["Play", "Lecture"]));
 await page.waitForTimeout(Number(playArg) * 1000);
 await click(["Pause"]);
 for (const mode of modes.split(",")) {
+  if (mode.startsWith("route=")) {
+    // route=<button text>: picks a route by its button (e.g. route=Téléphérique, route=Voiture), then the next modes ride it
+    console.log("route:", await click([mode.slice(6)]));
+    await page.waitForTimeout(800);
+    continue;
+  }
   await page.evaluate((mode) => {
     const nav = globalThis.__mwNav;
     nav.setChase(false);
