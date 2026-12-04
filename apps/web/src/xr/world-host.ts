@@ -31,6 +31,7 @@ import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
 import type { Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
 import { RideCockpit } from "./views/ride-cockpit";
+import { RideSound, rideSoundAt } from "./ride-sound";
 import { setRiddenCar } from "./views/ride-car";
 import { streetTrafficOf } from "@/engine/traffic";
 import { tourOf, tourRoutes } from "@/engine/tour";
@@ -195,6 +196,8 @@ export interface WorldHandle {
   setRideChase(on: boolean): void;
   /** Flies the Explore camera to the vehicle of the current route. */
   seeVehicle(): void;
+  /** Ambient sound of the ride (wheels, wind, water, a chime at a stop); on unless the system asks for reduced motion. */
+  setRideSound(on: boolean): void;
   /** Gets off at the stop the ridden vehicle waits at: the walk starts on the ground below it. */
   getOff(): void;
   setViewPreset(id: ViewPresetId): void;
@@ -798,12 +801,21 @@ async function buildWorld(
     nav.setRideStop(nav.mode === "ride" && !!route?.stopAt(t));
   };
   const offRideStop = nav.subscribe(refreshRideStop);
+  // Ambient sound of the ride (R10): driven by the frame time of the world (the audio clock), silent in a pause.
+  const rideSound = new RideSound();
+  let rideSoundOn = !nav.reducedMotion;
+  const updateRideSound = (t: number): void => {
+    const route = nav.mode === "ride" ? currentRoute() : null;
+    const speed = route ? Math.hypot(route.at(t).x - route.at(t - 0.25).x, route.at(t).z - route.at(t - 0.25).z) / 0.25 / (route.size || 1) : 0;
+    rideSound.update(rideSoundAt(route?.sound ?? "rail", speed, !!route && rideSoundOn), baseClock?.isPlaying?.() ?? false, !!route?.stopAt(t));
+  };
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
     onTime: (t: number) => {
       frameT = t;
       updateRideMarker(t);
       updateRideCockpit(t);
+      updateRideSound(t);
     },
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
     rate: c.rate ? () => c.rate!() : undefined,
@@ -973,6 +985,9 @@ async function buildWorld(
     setRideChase(on) {
       if (!disposed) nav.setChase(on);
     },
+    setRideSound(on) {
+      rideSoundOn = on;
+    },
     getOff() {
       const route = disposed ? null : currentRoute();
       const stop = route && baseClock && routeCache ? route.stopAt(frameT ?? baseClock.now()) : null;
@@ -1113,6 +1128,7 @@ async function buildWorld(
       offSession();
       offScale();
       offRideStop();
+      rideSound.dispose();
       scene.disposeNavigation();
       if (world.session) world.exitXR();
       world.renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);

@@ -172,11 +172,11 @@ window gaps, so walls show from inside and the view goes out through the windows
 
 ## Phase R10 — Ambient sound (branch `phase-R10-ride-sound`)
 
-- [ ] R10.1 Rolling noise, station whistle, water and wind loops, very low under the music, gain by speed and domain
+- [x] R10.1 (done: `xr/ride-sound.ts`, pure `rideSoundAt` + Web Audio `RideSound`, driven from the frame time in `world-host.ts`, `RideRoute.sound` rail / road / water / air, a two-note chime when a vehicle halts; the audio itself was not heard: headless browser, button seen) Rolling noise, station whistle, water and wind loops, very low under the music, gain by speed and domain
       (sea: water, sky: wind). Driven by the audio clock, no `setTimeout`.
-- [ ] R10.2 Royalty-free or generated sounds only (record the source in `LICENSE.md`).
-- [ ] R10.3 Mute toggle and i18n; off in reduced-motion/quiet mode if such a setting exists.
-- [ ] R10.4 Merge and tag.
+- [x] R10.2 (every sound is generated in code from filtered noise and sine notes: no sample, so no licence to record) Royalty-free or generated sounds only (record the source in `LICENSE.md`).
+- [x] R10.3 (button `nav.rideSound` in the ride row, off by default under `prefers-reduced-motion`) Mute toggle and i18n; off in reduced-motion/quiet mode if such a setting exists.
+- [x] R10.4 Merge and tag.
 
 ## Phase RQ — Ride in VR on a Meta Quest (branch `phase-RQ-ride-vr`, needs a headset)
 

@@ -51,9 +51,13 @@ export interface RideRoute {
   readonly size: number;
   /** The pose of the seat at time `t`. */
   readonly at: (t: number) => RidePose;
+  /** What the ride sounds like (R10): wheels on rails, tyres on the road, water round a submarine, wind round a cabin or an airship. */
+  readonly sound: RideSoundKind;
   /** The stop the vehicle waits at at time `t` (the place on the ground below it, plate units), or null while it runs. Pure in `t`. */
   readonly stopAt: (t: number) => RideStop | null;
 }
+
+export type RideSoundKind = 'rail' | 'road' | 'water' | 'air';
 
 /** A stop of a route: where a passenger can get off, on the ground below the vehicle (plate units). */
 export interface RideStop {
@@ -69,8 +73,9 @@ export const stopWhenStill = (at: (t: number) => RidePose) => (t: number): RideS
 
 /** The routes of a city: the metro when the template has one (`metro`) and the town is big enough, the cable car of any town that has one. Pure. */
 /** A route with its stops: a vehicle that halts (train, cabin, pod) can be left while it is still; a street car never stops. */
-const withStops = (route: Omit<RideRoute, 'stopAt'>): RideRoute => ({
+const withStops = (route: Omit<RideRoute, 'stopAt' | 'sound'>): RideRoute => ({
   ...route,
+  sound: route.kind === 'car' ? 'road' : route.kind === 'cable' ? 'air' : 'rail',
   stopAt: route.kind === 'car' ? () => null : stopWhenStill(route.at),
 });
 
