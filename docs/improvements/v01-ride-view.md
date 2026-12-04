@@ -56,3 +56,9 @@ Seen in the app (R3b, Nemo Reef, real GPU, `scripts/ride-shots.mjs`): the bathys
 halo on the first pod, the Explore view with the halo and the "See my vehicle" / "Follow cam" buttons (`docs/screenshots/v01-nemo-*.png`),
 the cab view over the band of light. Fixed: the follow camera size (the seat carries the vehicle `size`). Living City: the cab
 and the follow camera on line A seen; the metro model is boxy compared with the photo (R4). Not seen: submarine, airship, saucer, beads rail, Quest.
+
+Interiors (R4): the metro cab is see-through from the front seat (no gangway at the cab end, open-backed cab face and
+windscreens) and has a dashboard, windscreen pillars, header and centre post; the eye sits at the window band. The airship
+gondola has a sill, handrail and window pillars, the submarine tower has posts, the saucer ribs leave the view ahead free.
+Seen in the app: metro line A cab, saucer cab and follow camera (Aurora Night). `scripts/ride-shots.mjs` takes these shots
+(`MW_PICK=1` lists the meshes around the eye, to find what blocks a view).

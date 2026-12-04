@@ -74,6 +74,9 @@ def tour_sub() -> bpy.types.Object:
     b.cylinder((0.1, 0, 0.26), (0.1, 0, 0.38), 0.062, 0.055, YELLOW, seg=14)  # the conning tower
     b.cylinder((0.1, 0, 0.32), (0.1, 0, 0.36), 0.0645, 0.0645, GLASS, seg=14)  # its glazed band
     b.cylinder((0.1, 0, 0.372), (0.1, 0, 0.385), 0.0625, 0.0625, RED, seg=14)  # the red rim of the tower
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        b.box((0.1 + 0.059 * math.cos(a), 0.059 * math.sin(a), 0.34), (0.008, 0.008, 0.05), STEEL_DARK)  # a post of the glazed band
     ell(b, (0.1, 0, 0.385), (0.058, 0.058, 0.02), YELLOW_LOW, seg=12, rings=4)  # the cap
     for x, y, h in ((0.07, 0.0, 0.5), (0.13, 0.025, 0.46), (0.13, -0.025, 0.43)):
         b.cylinder((x, y, 0.385), (x, y, h), 0.008, 0.008, STEEL_DARK, seg=6)  # a periscope
@@ -142,6 +145,11 @@ def tour_zeppelin() -> bpy.types.Object:
     hull(b, [(0.15, -0.066, 0.15), (0.27, -0.045, 0.16), (0.15, 0.066, 0.15), (0.27, 0.045, 0.16), (0.15, -0.066, 0.24), (0.25, -0.04, 0.22), (0.15, 0.066, 0.24), (0.25, 0.04, 0.22)], GLASS)  # the glazed bow
     for s in (-1, 1):
         b.box((-0.02, s * 0.0685, 0.185), (0.3, 0.004, 0.045), GLASS_LIGHT)  # the long side window band
+    b.box((0.205, 0, 0.14), (0.02, 0.125, 0.012), AIR_GREY)  # the sill under the bow window
+    b.box((0.24, 0, 0.165), (0.012, 0.125, 0.008), STEEL)  # the handrail across the bow window
+    for s in (-1, 1):
+        b.box((0.24, s * 0.062, 0.15), (0.012, 0.008, 0.04), STEEL)  # its posts
+        b.box((0.17, s * 0.064, 0.19), (0.008, 0.008, 0.09), AIR_GREY)  # a window pillar
     b.box((0.0, 0, 0.255), (0.38, 0.1, 0.012), AIR_GREY)  # the gondola roof
     for x in (-0.12, 0.1):
         b.cylinder((x, 0, 0.25), (x, 0, 0.34), 0.022, 0.022, AIR_GREY, seg=8)  # struts up into the envelope
@@ -168,7 +176,7 @@ def tour_saucer() -> bpy.types.Object:
     ell(b, (0, 0, 0.2), (0.24, 0.24, 0.15), lin("#3a6f9c"), seg=22, rings=9)  # the glass cockpit
     ell(b, (0, 0, 0.2), (0.21, 0.21, 0.13), lin("#6fb4dc"), seg=18, rings=8)  # a lighter inner glow
     for k in range(6):
-        a = k * math.pi / 3
+        a = k * math.pi / 3 + math.pi / 6  # no rib straight ahead (+x): the passenger looks forward between two
         b.cylinder((0.235 * math.cos(a), 0.235 * math.sin(a), 0.2), (0.07 * math.cos(a), 0.07 * math.sin(a), 0.335), 0.008, 0.008, STEEL, seg=6)  # a canopy rib
     b.box((-0.06, 0, 0.2), (0.07, 0.07, 0.04), DARK)  # the pilot seat
     for k in range(12):

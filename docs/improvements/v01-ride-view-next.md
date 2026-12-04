@@ -84,19 +84,24 @@ Goal: vehicles look like the real thing. Load the `blender-3d-models` skill firs
       photo `docs/reference/vehicles/metro_train/04.jpg` (rounded cab, big windscreen with wipers, headlamps, teal skirt):
       the model is boxy. Redoing `metro_head` and the tram, bus and car is moved to R4 (cab frame and windscreen), because it
       is the same model work.
-- [x] R3b.3 Merge and tag (tag v1.0.10).
+- [x] R3b.3 Merge and tag (tag v1.0.11; v1.0.10 was taken).
 
-## Phase R4 — On board: windows and interiors (branch `phase-R4-interiors`)
+## Phase R4 — On board: windows and interiors (branch `phase-R4-interiors`, done)
 
-- [ ] R4.0 Redo `metro_head` after `docs/reference/vehicles/metro_train/04.jpg` (rounded nose, windscreen, headlamps, skirt), then the tram, bus and car
-      (`build_transit.py`, `build_cars.py`), looking at each in Walk view.
-- [ ] R4.1 Train cab: frame, windscreen with glass (transparent, no sorting flicker: `depthWrite=false`, fixed `renderOrder`).
-- [ ] R4.2 Airship gondola with railing; submarine and bathysphere windows; saucer dome frame.
-- [ ] R4.3 Check the eye position in each (`TOUR_VEHICLES.eyeX/eyeZ`, metro `ride.ts`), nothing blocks the view.
-- [ ] R4.4 Merge and tag.
+- [x] R4.1 Metro cab (`build_transit.py` `metro_head`): what blocked the view from the front seat was the rubber gangway
+      box at the cab end of the shell (no gangway there now) and the back walls of the cab face, windscreens and door
+      (`hull(..., open_back=True)`). Added a dashboard, two windscreen pillars, a header and a centre post; the eye is lower
+      (`RIDE_EYE` 0.062, the window band). Seen in the app: pillars, header, track and viaduct ahead (`docs/screenshots/v01-metro-cab.png`).
+- [x] R4.2 Airship gondola: sill, handrail with posts and window pillars at the bow; submarine: posts of the glazed band of
+      the tower; saucer: canopy ribs turned so none stands straight ahead (seen: `docs/screenshots/v01-saucer-cab.png`).
+- [x] R4.3 Eye positions checked in the metro and the saucer. Not seen: submarine, airship, bathysphere cab views; the
+      rounded metro nose of the photo (`docs/reference/vehicles/metro_train/04.jpg`), the tram, bus and car models (moved to R5.0).
+- [x] R4.4 Merge and tag.
 
 ## Phase R5 — Several trains and cars to choose (branch `phase-R5-more-vehicles`)
 
+- [ ] R5.0 Redo the outside of `metro_head` after `docs/reference/vehicles/metro_train/04.jpg` (rounded nose, big windscreen,
+      headlamps, teal skirt) and compare the tram, bus and car with `docs/reference/vehicles/{tram_bus,cars}`.
 - [ ] R5.1 Metro: ride any of the 2 trains of a line (`rideRoutes` returns one route per train).
 - [ ] R5.2 Several cars of the street traffic and several cabins of the cable car as routes.
 - [ ] R5.3 UI: route buttons grouped by kind (line / train, car, cabin, pod), i18n.
