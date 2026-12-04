@@ -407,7 +407,12 @@ def _analysis_handler(
 def build_container(settings: Settings, *, with_analysis: bool = False) -> Container:
     """Builds adapters lazily: no connection is opened until first use, so the API starts even if a
     dependency is down (and /api/health reports it). `with_analysis` (worker only) registers the analysis job."""
-    engine = create_engine(settings.database_url)
+    engine = create_engine(
+        settings.database_url,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout_sec=settings.db_pool_timeout_sec,
+    )
     sessions = create_session_factory(engine)
     redis = ArqRedis.from_url(settings.redis_url)
     repo = SqlAlchemyJobRepository(sessions)

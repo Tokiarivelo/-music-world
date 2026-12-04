@@ -46,6 +46,9 @@ provider rules. Source of truth in code: `apps/api/music_world/shared/settings.p
 | `TEMPLATE_REPORT_HIDE_THRESHOLD` | `3` | Distinct reports that hide a store template |
 | `MODERATOR_EMAILS` | empty | Comma-separated e-mails (case-insensitive) that may use `/moderation`; empty disables the feature (404). Kept hashed in memory, never logged |
 | `UPLOAD_RATE_LIMIT_PER_HOUR` | `20` | Song uploads per user or client IP |
+| `DB_POOL_SIZE` | `10` | Postgres connections kept open per API / worker process |
+| `DB_MAX_OVERFLOW` | `10` | Extra connections a process may open under load; (2 uvicorn + 1 arq) x (size + overflow) must stay below Postgres `max_connections` |
+| `DB_POOL_TIMEOUT_SEC` | `30` | Wait for a free connection before the request fails |
 | `BLENDER_BIN` | empty | Path of headless Blender used to convert FBX / OBJ / USD imports to GLB (spec 13, 4.1). Empty = GLB only. Needs `bwrap`: without the sandbox nothing runs |
 | `BLENDER_TIMEOUT_SECONDS` | `60` | Kill a conversion after this long |
 
