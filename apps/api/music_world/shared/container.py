@@ -64,6 +64,7 @@ from music_world.projects.infrastructure.ffprobe_audio_probe import FfprobeAudio
 from music_world.projects.infrastructure.sqlalchemy_analysis_load import SqlAlchemyAnalysisLoad
 from music_world.projects.infrastructure.sqlalchemy_job_repository import SqlAlchemyJobRepository
 from music_world.projects.infrastructure.sqlalchemy_project_repository import SqlAlchemyProjectRepository
+from music_world.projects.infrastructure.sqlalchemy_song_repository import SqlAlchemySongRepository
 from music_world.shared.clock import utc_now
 from music_world.shared.db import create_engine, create_session_factory
 from music_world.shared.ids import uuid7
@@ -340,6 +341,7 @@ class Container:
     engine: AsyncEngine | None = None
     redis: ArqRedis | None = None
     handlers: dict[str, JobHandler] = field(default_factory=dict)
+    songs: SqlAlchemySongRepository | None = None  # the public catalog (`GET /api/songs`)
 
     async def close(self) -> None:
         await self.director.close()
@@ -459,6 +461,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
             max_queue_depth=settings.analysis_queue_max_depth,
         ),
         get_project=get_project,
+        songs=SqlAlchemySongRepository(sessions),
         analysis_cache=analysis_cache,
         get_project_analysis=get_project_analysis,
         get_project_audio=GetProjectAudio(projects, store),
