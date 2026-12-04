@@ -1,0 +1,114 @@
+# V01 ride view: next work (checklist, one session per phase)
+
+Context: `docs/improvements/v01-ride-view.md` (what exists), commit `e43c2d9` (authored tour vehicles, per-template rail,
+one route per pod), commit `b105129` (eye and vehicles read the same clock instant, double-sided pods).
+Files: `engine/ride.ts`, `engine/tour.ts`, `engine/transit.ts`, `xr/views/tour-view.ts`, `xr/views/transit-view.ts`,
+`xr/navigation/navigation-controller.ts`, `xr/world-host.ts`, `scripts/blender/build_tour.py`, `scripts/blender/build_transit.py`.
+Reference photos (git-ignored, look only): `docs/reference/vehicles/<name>/NN.jpg` + `sources.json`, `docs/reference/transit/`.
+
+## How to work (every phase)
+
+1. Start from a clean, up-to-date `main`: `git checkout main && git pull`, then `git checkout -b phase-<id>-<slug>`
+   (branch name given in each phase).
+2. One task = one commit, message `ride-view: <task id> <summary>`. Tick the box in this file **in the same commit**.
+   Unsigned if GPG fails: `git -c commit.gpgsign=false commit`.
+3. Tests of the touched area only (`pnpm exec vitest --run <paths>`), `pnpm exec tsc --noEmit`, lint, and
+   `bash scripts/agents/validate-architecture.sh` at the end of the phase.
+4. Last task of the phase = **Merge and tag**: push (`git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>`),
+   open a PR to `main`, merge it (merge commit), `git checkout main && git pull`, tag the next version
+   (`git tag -a vX.Y.Z -m "<phase title>" && git push origin vX.Y.Z`). Last tag at the time of writing: `v1.0.5`;
+   check with `git tag --sort=-creatordate | head -1` and take the next patch number.
+5. Update `docs/handoff.md` (Next actions, task ownership) and `docs/improvements/v01-ride-view.md` when behaviour changes.
+6. Rules that bite here: the audio clock is the only time source; the world is a pure function of time
+   (`podArc`, `trainAt` must stay pure, so a seek shows the same picture); no per-frame allocation in `update`.
+
+Write what you saw in the browser, and what you did not see (Quest, outside views), in `v01-ride-view.md`.
+
+---
+
+## Phase R0 — Land the smoothness fix (branch `ride-view-smooth`, already committed)
+
+Goal: the vehicle no longer shivers against the camera.
+
+- [ ] R0.1 Check by eye in the app (demo song, `T` to ride): tour pod in a sea world and a sky world, metro line A in the
+      Living City, cable car, street car. Note any remaining flicker (which vehicle, which view, where on the route).
+- [ ] R0.2 If the metro / cable / car still flicker: make `transit-view.ts` materials double sided where the eye sits
+      inside the cab, and check that each ride seat in `engine/ride.ts` uses the same arc as `transit-view.ts`
+      (`trainAt` / `cabinAt` at the same `t`). One commit per fix.
+- [ ] R0.3 Merge and tag: PR `ride-view-smooth` → `main`, tag `v1.0.6` (or next).
+
+## Phase R1 — Smooth, pleasant ride (branch `phase-R1-ride-comfort`)
+
+Goal: the ride is steady and comfortable in the browser and on a Quest.
+
+- [ ] R1.1 Soft start and stop: ease speed over the first seconds after play, resume or seek (a pure function of the
+      time since the last seek is not allowed; use only `t`, e.g. a smoothstep on `t` at song start).
+- [ ] R1.2 Steady horizon: no roll, keep the pitch limit, damp pitch changes on slopes (`navigation-controller.ts`, ride block).
+- [ ] R1.3 "Reduce turns" option: slower heading ease (`RIDE_TURN_RATE`) and snap-turn free look; reads the system
+      reduced-motion setting and a toggle in the ride buttons.
+- [ ] R1.4 Quest: no forced camera yaw in VR (the headset owns the view); move the rig only. Prepare, mark "not tested on a Quest".
+- [ ] R1.5 Tests (controller + `tour.test.ts`) and doc.
+- [ ] R1.6 Merge and tag.
+
+## Phase R2 — Feedback in Explore (branch `phase-R2-ride-feedback`)
+
+Goal: the viewer sees which vehicle is followed and can fly to it.
+
+- [ ] R2.1 Halo / marker on the followed vehicle in Explore (additive sprite or ring above the pod, size relative to the
+      vehicle, hidden when riding).
+- [ ] R2.2 Button "See my vehicle": the Explore camera flies to the vehicle (reuse the Walk take-off flight) and follows it.
+- [ ] R2.3 i18n keys in `en`, `fr`, `mg` (`world.json`).
+- [ ] R2.4 Free follow camera (third person behind the vehicle, not aboard): new camera sub-mode, key and button.
+- [ ] R2.5 Tests and doc.
+- [ ] R2.6 Merge and tag.
+
+## Phase R3 — Real vehicles from photos (branch `phase-R3-real-vehicles`)
+
+Goal: vehicles look like the real thing. Load the `blender-3d-models` skill first; judge from Walk-view screenshots.
+
+- [ ] R3.1 Review `docs/reference/vehicles/*` and drop bad photos (the submarine set shows the Beatles Story entrance in
+      Liverpool, the saucer set is mixed; fetch better ones if needed with the script in the previous session notes:
+      Wikimedia Commons API, `iiurlwidth=1280`, keep licence in `sources.json`).
+- [ ] R3.2 Redo the submarine and the bathysphere in `scripts/blender/build_tour.py` from the photos (proportions, hatch,
+      ports, ballast, propeller); re-export the GLBs; update `TOUR_VEHICLES` numbers (`side`, `cx`, `minZ`, `attach`, eye).
+- [ ] R3.3 Redo the airship (envelope, fins, gondola with rail) and the saucer.
+- [ ] R3.4 Metro cab, tram, bus and car: compare `metro_head`, `car*.glb` with `docs/reference/vehicles/{metro_train,tram_bus,cars}`
+      and fix the biggest differences (`build_transit.py`).
+- [ ] R3.5 Natural colours, `LICENSE.md` entries (only CC0 or own work goes in the repo; photos stay local).
+- [ ] R3.6 Look at each vehicle from outside in Walk view and fix what looks wrong; record screenshots in `docs/screenshots`.
+- [ ] R3.7 Merge and tag.
+
+## Phase R4 — On board: windows and interiors (branch `phase-R4-interiors`)
+
+- [ ] R4.1 Train cab: frame, windscreen with glass (transparent, no sorting flicker: `depthWrite=false`, fixed `renderOrder`).
+- [ ] R4.2 Airship gondola with railing; submarine and bathysphere windows; saucer dome frame.
+- [ ] R4.3 Check the eye position in each (`TOUR_VEHICLES.eyeX/eyeZ`, metro `ride.ts`), nothing blocks the view.
+- [ ] R4.4 Merge and tag.
+
+## Phase R5 — Several trains and cars to choose (branch `phase-R5-more-vehicles`)
+
+- [ ] R5.1 Metro: ride any of the 2 trains of a line (`rideRoutes` returns one route per train).
+- [ ] R5.2 Several cars of the street traffic and several cabins of the cable car as routes.
+- [ ] R5.3 UI: route buttons grouped by kind (line / train, car, cabin, pod), i18n.
+- [ ] R5.4 Tests (`ride.test.ts`) and doc.
+- [ ] R5.5 Merge and tag.
+
+## Phase R6 — Route with stops: "Get off here" (branch `phase-R6-stations`)
+
+- [ ] R6.1 Engine: stops on each route (`RideRoute.stops`: arc, name key), pure function of the route.
+- [ ] R6.2 The train slows into a stop and leaves it (pure in `t`), the tour line gets a few stops too.
+- [ ] R6.3 Button "Get off here" at a stop: switch to Walk at the platform (`NavigationController`).
+- [ ] R6.4 Tests and doc.
+- [ ] R6.5 Merge and tag.
+
+## Phase R7 — Ambient sound (branch `phase-R7-ride-sound`)
+
+- [ ] R7.1 Rolling noise, station whistle, water and wind loops, very low under the music, gain by speed and domain
+      (sea: water, sky: wind). Driven by the audio clock, no `setTimeout`.
+- [ ] R7.2 Royalty-free or generated sounds only (record the source in `LICENSE.md`).
+- [ ] R7.3 Mute toggle and i18n; off in reduced-motion/quiet mode if such a setting exists.
+- [ ] R7.4 Merge and tag.
+
+## Resume line for a new session
+
+`Read docs/improvements/v01-ride-view-next.md and take the first unticked task of the first unfinished phase.`
