@@ -706,6 +706,7 @@ async function buildWorld(
   // Ride mode (V01): a passenger of the first train of a route; the routes follow the transit of the town.
   let routeCache: { plan: SpawnPlan; routes: RideRoute[]; scale: number } | null = null;
   let rideId: string | null = null;
+  let frameT: number | null = null;
   const routesOf = (): RideRoute[] => {
     if (!basePlan) return [];
     if (routeCache?.plan !== basePlan) {
@@ -727,7 +728,8 @@ async function buildWorld(
   nav.configureRide(() => {
     const route = currentRoute();
     if (!route || !baseClock || !routeCache) return null;
-    const p = route.at(baseClock.now());
+    // The very instant the vehicles are drawn at (the frame's world state), so the eye never drifts against its own pod.
+    const p = route.at(frameT ?? baseClock.now());
     const k = routeCache.scale;
     return { x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k, hx: p.hx, hz: p.hz };
   });
@@ -741,6 +743,9 @@ async function buildWorld(
   let landingMarkerActive = false;
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
+    onTime: (t: number) => {
+      frameT = t;
+    },
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
     rate: c.rate ? () => c.rate!() : undefined,
     onFrame: () => {

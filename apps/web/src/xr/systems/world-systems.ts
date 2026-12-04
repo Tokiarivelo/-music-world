@@ -37,6 +37,8 @@ export interface WorldClock {
   rate?(): number;
   /** Called once per frame (the score player schedules its notes from it). */
   onFrame?(): void;
+  /** Called once per frame with the time the shared world state is built from, so a camera can follow the very same instant. */
+  onTime?(t: number): void;
 }
 
 export const ClockComponent = cachedComponent('mw-clock', () =>
@@ -73,6 +75,7 @@ export class ClockSystem extends createSystem({ clocks: { required: [ClockCompon
       if (!clock || !plan) continue;
       clock.onFrame?.();
       const t = clock.now();
+      clock.onTime?.(t);
       const state = read<WorldState>(entity, 'state');
       // Paused: same plan and t give the same state (worldStateAt is pure), so keep it and allocate nothing.
       if (state && state.t === t && this.lastPlan === plan) continue;

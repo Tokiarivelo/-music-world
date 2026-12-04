@@ -25,3 +25,10 @@ Cable car seen in the Living City (cabin floor and frame, buildings, notes). Not
   passenger seat: bathysphere over a band rail in Nemo Reef, saucer over a beads-free tube in Aurora Night. Not seen:
   the submarine, the airship, the beads rail, the vehicles from outside (too small in Explore), a Quest.
 Next: Quest check of every route.
+
+Smoothness fix: the passenger's eye used to read the audio clock on its own, a few milliseconds away from the clock the
+vehicles are drawn at, so the pod shivered against the camera. The `ClockSystem` now hands the instant it builds the world
+state from to the host (`WorldClock.onTime`) and the ride seat reads that same instant. The tour pods are double sided,
+so the inside of the hull stays solid from the cockpit. Reference photos of vehicles (submarine, bathysphere, airship,
+saucer, metro cab, tram, bus, cars; Wikimedia Commons, licence in each `sources.json`) are in `docs/reference/vehicles/`
+(git-ignored, look only).

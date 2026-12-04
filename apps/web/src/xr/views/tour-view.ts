@@ -31,7 +31,7 @@ export class TourView {
     this.object.name = 'tour';
     const colour = new Color(BASE_RAIL[tour.domain]).lerp(new Color(tour.tint), 0.4);
     this.addRail(colour);
-    this.podMaterial = new MeshStandardMaterial({ color: new Color('#e8eefc'), roughness: 0.4, metalness: 0.2 });
+    this.podMaterial = new MeshStandardMaterial({ color: new Color('#e8eefc'), roughness: 0.4, metalness: 0.2, side: DoubleSide }); // double sided: from the cockpit the inside of the hull stays solid, no hull face pops in and out at the near plane
     this.pods = new InstancedMesh(this.placeholder(), this.podMaterial, tour.pods);
     this.pods.name = 'tour:pods';
     this.pods.frustumCulled = false;
