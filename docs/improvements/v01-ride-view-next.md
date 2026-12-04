@@ -59,7 +59,7 @@ Goal: the viewer sees which vehicle is followed and can fly to it.
 - [x] R2.3 i18n keys in `en`, `fr`, `mg` (`world.json`).
 - [x] R2.4 Free follow camera (third person behind the vehicle, not aboard): new camera sub-mode, key and button.
 - [x] R2.5 Tests and doc.
-- [ ] R2.6 Merge and tag.
+- [x] R2.6 Merge and tag (tag v1.0.8).
 
 ## Phase R3 — Real vehicles from photos (branch `phase-R3-real-vehicles`)
 
