@@ -24,7 +24,7 @@ from build_models import Builder, bpy  # noqa: E402
 from build_ocean import ell, lin  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 
-BUDGET = {"tour_sub": 1800, "tour_bathy": 1800, "tour_zeppelin": 1800, "tour_saucer": 1800}
+BUDGET = {"tour_sub": 4200, "tour_bathy": 4000, "tour_zeppelin": 3000, "tour_saucer": 4000}
 
 YELLOW = lin("#f2c230")
 YELLOW_LOW = lin("#d9a81c")
@@ -43,6 +43,14 @@ BRASS = lin("#c9a14a")
 AIR_WHITE = lin("#eceff3")
 AIR_GREY = lin("#b9c0c9")
 AIR_BLUE = lin("#1f3550")
+SUB_BLUE = lin("#2f6fb0")  # the painted frames between the portholes
+WOOD = lin("#8a5a35")
+PANEL = lin("#4a515b")
+SEAT_DARK = lin("#2b2f37")
+SEAT_BLUE = lin("#3b5876")
+GAUGE = lin("#e9e3cf")
+BUTTON_CYAN = lin("#7fe7ff")
+BUTTON_AMBER = lin("#ffb43a")
 
 
 def hull(b: Builder, pts, color, open_back: bool = False) -> None:
@@ -100,6 +108,28 @@ def tour_sub() -> bpy.types.Object:
         a = k * 2 * math.pi / 3 + 0.4
         tip = (-0.54, 0.1 * math.cos(a), 0.17 + 0.1 * math.sin(a))
         b.cylinder((-0.535, 0, 0.17), tip, 0.022, 0.012, STEEL, seg=6)  # a blade
+    # Inside (the eye is now in the hull, not the tower; the hull is see-through from inside): a floor, blue frames between the
+    # portholes, a bench along each side with its back to the middle, overhead lockers, ceiling lights, a ring round the bow
+    # window and a small console under it.
+    b.box((0, 0, 0.12), (0.84, 0.2, 0.008), WOOD)
+    for x in (-0.18, -0.06, 0.06, 0.18, 0.29):
+        for sgn in (-1, 1):
+            b.box((x, sgn * 0.112, 0.2), (0.014, 0.01, 0.2), SUB_BLUE)  # a frame between two portholes
+    for sgn in (-1, 1):
+        b.box((0.05, sgn * 0.116, 0.285), (0.7, 0.01, 0.014), SUB_BLUE)  # the frame above the portholes
+        b.box((0.05, sgn * 0.116, 0.115), (0.7, 0.01, 0.014), SUB_BLUE)  # and below
+        b.box((0.0, sgn * 0.085, 0.14), (0.62, 0.045, 0.014), SEAT_BLUE)  # a bench facing the portholes
+        b.box((0.0, sgn * 0.06, 0.13), (0.6, 0.012, 0.02), STEEL_DARK)  # its base
+        b.box((0.0, sgn * 0.058, 0.172), (0.62, 0.008, 0.06), SEAT_BLUE)  # its back, to the middle
+        b.box((0.0, sgn * 0.075, 0.26), (0.56, 0.04, 0.03), CREAM)  # an overhead locker
+    for x in (-0.2, -0.1, 0.0, 0.1, 0.2, 0.3):
+        b.box((x, 0, 0.285), (0.04, 0.025, 0.006), LAMP)  # ceiling lights
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        b.box((0.44, 0.075 * math.cos(a), 0.17 + 0.075 * math.sin(a)), (0.012, 0.014, 0.014), SUB_BLUE)  # the ring of the bow window
+    b.box((0.38, 0, 0.14), (0.07, 0.14, 0.05), PANEL)  # the console under the bow window
+    for y in (-0.04, 0.0, 0.04):
+        b.cylinder((0.346, y, 0.158), (0.352, y, 0.158), 0.013, 0.013, GAUGE, seg=10)  # a gauge
     return b.finish("tour_sub", BUDGET["tour_sub"], 0.25)
 
 
@@ -128,6 +158,23 @@ def tour_bathy() -> bpy.types.Object:
         foot = (0.36 * math.cos(a), 0.36 * math.sin(a), 0.02)
         b.cylinder(top, foot, 0.03, 0.035, BATH_YELLOW_LOW, seg=8)  # a leg
         ell(b, (foot[0], foot[1], 0.012), (0.06, 0.06, 0.014), DARK, seg=10, rings=3)  # its foot
+    # Inside (one photo only): a steel flange ring with bolts round the equator, a grating floor, a seat, a front instrument
+    # panel with gauges and a valve wheel, and a brass rim round each port seen from inside.
+    flat_torus(b, (0, 0, 0.5), 0.425, 0.022, STEEL, seg=32, ring=5)
+    for k in range(24):
+        a = k * 2 * math.pi / 24
+        b.cylinder((0.425 * math.cos(a), 0.425 * math.sin(a), 0.5), (0.425 * math.cos(a), 0.425 * math.sin(a), 0.525), 0.012, 0.012, STEEL_DARK, seg=6)  # a bolt
+    b.cylinder((0, 0, 0.335), (0, 0, 0.345), 0.3, 0.3, STEEL_DARK, seg=20)  # the grating floor
+    b.cylinder((-0.12, 0, 0.345), (-0.12, 0, 0.4), 0.03, 0.03, STEEL, seg=8)  # seat post
+    b.box((-0.12, 0, 0.42), (0.2, 0.22, 0.04), lin("#3b3f46"))  # the seat
+    b.box((-0.23, 0, 0.51), (0.04, 0.22, 0.2), lin("#3b3f46"))  # its back
+    b.box((0.3, 0, 0.45), (0.12, 0.3, 0.2), STEEL_DARK)  # the instrument panel
+    for y in (-0.09, 0.0, 0.09):
+        b.cylinder((0.236, y, 0.5), (0.245, y, 0.5), 0.032, 0.032, GAUGE, seg=12)  # a gauge
+        b.cylinder((0.244, y, 0.5), (0.248, y, 0.5), 0.004, 0.004, DARK, seg=6)
+    b.cylinder((0.236, 0.0, 0.4), (0.25, 0.0, 0.4), 0.04, 0.04, BRASS, seg=12)  # the valve wheel
+    for a in (-0.5, 0.0, 0.5):
+        ell(b, (0.43 * math.cos(a), 0.43 * math.sin(a) * 0.9, 0.5), (0.05, 0.05, 0.05), BRASS, seg=12, rings=4)  # a port rim, inside
     return b.finish("tour_bathy", BUDGET["tour_bathy"], 0.25)
 
 
@@ -160,6 +207,20 @@ def tour_zeppelin() -> bpy.types.Object:
         b.cylinder((-0.02, s * 0.075, 0.2), (-0.1, s * 0.17, 0.33), 0.01, 0.01, STEEL_DARK, seg=6)  # the engine struts
         ell(b, (-0.12, s * 0.18, 0.33), (0.05, 0.03, 0.03), AIR_GREY, seg=10, rings=5)  # an engine pod
         b.cylinder((-0.17, s * 0.18, 0.33), (-0.18, s * 0.18, 0.33), 0.045, 0.045, STEEL_DARK, seg=12)  # the propeller disc
+    # Inside the gondola: a floor, two rows of seats facing forward by the windows, a pilot's desk with its wheel and gauges
+    # under the bow window, a light ceiling.
+    b.box((0.04, 0, 0.108), (0.4, 0.125, 0.008), lin("#5c6670"))
+    b.box((0.04, 0, 0.248), (0.4, 0.11, 0.006), WHITE)
+    for x in (-0.12, -0.04, 0.04):
+        for sgn in (-1, 1):
+            b.box((x, sgn * 0.036, 0.13), (0.045, 0.05, 0.016), SEAT_BLUE)  # a seat
+            b.box((x - 0.026, sgn * 0.036, 0.162), (0.01, 0.05, 0.05), SEAT_BLUE)  # its back
+    for x in (-0.1, 0.05):
+        b.box((x, 0, 0.245), (0.05, 0.03, 0.005), LAMP)  # ceiling lights
+    b.box((0.2, 0, 0.145), (0.05, 0.1, 0.04), PANEL)  # the pilot's desk
+    for y in (-0.03, 0.0, 0.03):
+        b.cylinder((0.173, y, 0.158), (0.178, y, 0.158), 0.01, 0.01, GAUGE, seg=8)  # a gauge
+    b.cylinder((0.15, 0.0, 0.18), (0.16, 0.0, 0.18), 0.022, 0.022, STEEL, seg=10)  # the wheel
     return b.finish("tour_zeppelin", BUDGET["tour_zeppelin"], 0.25)
 
 
@@ -181,7 +242,17 @@ def tour_saucer() -> bpy.types.Object:
     for k in range(6):
         a = k * math.pi / 3 + math.pi / 6  # no rib straight ahead (+x): the passenger looks forward between two
         b.cylinder((0.235 * math.cos(a), 0.235 * math.sin(a), 0.2), (0.07 * math.cos(a), 0.07 * math.sin(a), 0.335), 0.008, 0.008, STEEL, seg=6)  # a canopy rib
-    b.box((-0.06, 0, 0.2), (0.07, 0.07, 0.04), DARK)  # the pilot seat
+    # Inside the cockpit: a floor, two seats with backs and headrests either side of the middle, and a console ring under
+    # the glass with lit buttons on its front half.
+    b.cylinder((0, 0, 0.19), (0, 0, 0.195), 0.23, 0.23, STEEL_DARK, seg=24)
+    for sgn in (-1, 1):
+        b.box((-0.07, sgn * 0.09, 0.215), (0.07, 0.07, 0.03), SEAT_DARK)  # a seat
+        b.box((-0.11, sgn * 0.09, 0.265), (0.02, 0.07, 0.09), SEAT_DARK)  # its back
+        b.box((-0.115, sgn * 0.09, 0.325), (0.03, 0.045, 0.03), SEAT_DARK)  # its headrest
+    flat_torus(b, (0, 0, 0.225), 0.17, 0.02, DARK, seg=26, ring=5)  # the console ring
+    for k in range(14):
+        a = -math.pi / 2 + (k + 0.5) * math.pi / 14  # the front half only
+        b.box((0.17 * math.cos(a), 0.17 * math.sin(a), 0.246), (0.014, 0.014, 0.008), BUTTON_CYAN if k % 3 else BUTTON_AMBER)
     for k in range(12):
         a = k * 2 * math.pi / 12
         ell(b, (0.4 * math.cos(a), 0.4 * math.sin(a), 0.085), (0.028, 0.028, 0.02), LAMP, seg=8, rings=4)  # belly lights

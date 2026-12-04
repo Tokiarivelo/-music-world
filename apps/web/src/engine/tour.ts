@@ -23,7 +23,7 @@ export type RailStyle = 'tube' | 'band' | 'beads';
  * guide ring through the model, and where the passenger's eye is (`eyeX` along the nose, `eyeZ` up).
  */
 export const TOUR_VEHICLES: Readonly<Record<TourVehicle, { domain: TourDomain; side: number; cx: number; minZ: number; attach: number; eyeX: number; eyeZ: number }>> = {
-  tour_sub: { domain: 'sea', side: 1.067, cx: -0.0235, minZ: 0.035, attach: 0.17, eyeX: 0.1, eyeZ: 0.36 },
+  tour_sub: { domain: 'sea', side: 1.067, cx: -0.0235, minZ: 0.035, attach: 0.17, eyeX: 0.05, eyeZ: 0.21 },
   tour_bathy: { domain: 'sea', side: 1.083, cx: 0.0283, minZ: -0.002, attach: 0.5, eyeX: 0, eyeZ: 0.6 },
   tour_zeppelin: { domain: 'sky', side: 1.03, cx: -0.015, minZ: 0.1, attach: 0.17, eyeX: 0.1, eyeZ: 0.2 },
   tour_saucer: { domain: 'sky', side: 1.014, cx: 0, minZ: -0.008, attach: 0.14, eyeX: 0, eyeZ: 0.32 },

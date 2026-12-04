@@ -22,6 +22,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { isRecordShown } from '@/engine/layers';
+import { isRiddenCar, riddenCarVersion } from './ride-car';
 import { crowdItemsOf, crowdPosesAt, type CrowdItem } from '@/engine/crowd';
 import { buildRoads, templateHasRoads } from '@/engine/roads';
 import { gardenGrowOf, templateIsCity, townClassOf, TOWN_RECIPE_SCALE } from '@/engine/town';
@@ -184,6 +185,7 @@ export class StructureView implements WorldView {
   private shadows: InstancedMesh | null = null;
   private shadowMap: DataTexture | null = null;
   private lastT = Number.NaN;
+  private riddenSeen = 0;
   /** Per mesh: next free instance this frame, and the instance of each slot (see `instanceOf`). */
   private readonly cursor = new Map<InstancedMesh, number>();
   private readonly slotIndex = new Map<InstancedMesh, Int32Array>();
@@ -793,8 +795,9 @@ export class StructureView implements WorldView {
   }
 
   update(state: WorldState): void {
-    if (state.t === this.lastT) return; // paused: nothing changed, skip the GPU upload
+    if (state.t === this.lastT && riddenCarVersion() === this.riddenSeen) return; // paused: nothing changed, skip the GPU upload
     this.lastT = state.t;
+    this.riddenSeen = riddenCarVersion();
     const all = [...this.meshes.values(), ...[...this.variantMeshes.values()].flat()];
     for (const mesh of all) {
       this.cursor.set(mesh, 0);
@@ -849,6 +852,7 @@ export class StructureView implements WorldView {
       this.scale.set(footprint * wk, Math.max(MIN_SCALE, built) * unit * hk, footprint * wk);
       const pose = poses?.get(s.index) ?? null;
       if (pose?.hidden) continue; // this animal, plane or car has left: its kind shows only its most recent ones
+      if (pose && s.kind === 'car' && isRiddenCar(pose.x, pose.z, state.t)) continue; // the ride view drives this one: the roadster stands in its place
       if (pose) this.q.setFromEuler(this.euler.set(pose.roll ?? 0, -pose.yaw, pose.pitch ?? 0, 'YZX')); // yaw, then nose pitch, then bank
       else this.q.setFromAxisAngle(Y_UP, s.yaw);
       this.m.compose(

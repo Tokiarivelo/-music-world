@@ -28,7 +28,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-000000. **Agent** — ride view R6.3–R6.5 (branch `phase-R6b-real-transit`) then R7 of `docs/improvements/v01-ride-view-next.md`; R6.1–R6.2 merged (v1.0.14) (read only that phase; `engine/transit.ts`, `engine/city.ts`, `scripts/blender/build_transit.py`, `build_tour.py`). Verify with `node apps/web/scripts/ride-shots.mjs` (needs `next dev` on 3001 and the API).
+000000. **Agent** — ride view R7.3–R7.8 (branch `phase-R7-interiors-photos`, R6 merged v1.0.15, R7.1 metro and R7.2 cable cabin done and seen) of `docs/improvements/v01-ride-view-next.md`. R7.3 cars: the four cars are at 4300–4400 triangles (asset cap 4500), so the interior needs a lower body budget or a separate driver-view model. Shots: `node apps/web/scripts/ride-shots.mjs <url> /tmp/ride/x 40 "route=Ligne A,cab,look=90:-8"` (needs `next dev` on 3001 and the API).
 00000. **Agent** — `xr-verify` in IWER (shared player, default world).
 0000. **Agent/Human** — branch `phase-L16-city-night-towers` (not pushed): Living City now uses 6 new lit glass towers and sky-driven glass reflections (`docs/improvements/i44-living-city-night-towers.md`). Look at it on a real GPU (`/play/demo?template=00000000-0000-7000-8000-000000000004`, Explore + Walk, day / sunset / night, rain), tune `authoredBuildingMaterial`, then push and open the PR.
 000. **Agent** — spec 14 phase 8 is done but 8.9 (Quest, human) (`docs/plans-next-steps.md`); L15 added cars on spokes with signals, lanes on hamlet/island, authored houses on plans; the spiral and organic plans were not looked at closely in the walk view. Then New York Skyline (0a) or `docs/backlog-agent.md`.

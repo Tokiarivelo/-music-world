@@ -305,6 +305,12 @@ export class NavigationController {
   private chaseValue = false;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
+  /** Turns the head of the passenger (radians from the heading of the vehicle); the shot scripts use it to look round a cab. */
+  setRideLook(yaw: number, pitch = 0): void {
+    this.rideLookYaw = yaw;
+    this.rideLookPitch = pitch;
+  }
+
   private rideClearOf: (from: Vec3Like, to: Vec3Like) => number = () => 1;
   private chaseK = 1;
   /** Gives the share (0..1) of the way from the vehicle to the follow camera that is free of buildings (world metres). */

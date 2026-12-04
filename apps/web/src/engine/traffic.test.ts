@@ -79,4 +79,16 @@ describe('street traffic (I41)', () => {
     expect(stopped).toBeGreaterThan(20);
     expect(SIGNAL_CYCLE).toBeGreaterThan(10);
   }, 240_000); // 1 200 steps of every vehicle against every crossing: about 30 s alone, more when the suite runs in parallel
+
+  it('spreads the cars out: few of them ride in a convoy (a same-way neighbour within 0.35 m)', () => {
+    let total = 0;
+    let samples = 0;
+    for (let t = 5; t < plan.durationSec; t += 2) {
+      const cars = poses(t).filter((p) => p.kind === 'car');
+      total += cars.filter((p, i) => cars.some((q, j) => j !== i && Math.hypot(p.x - q.x, p.z - q.z) < 0.35 && Math.cos(p.yaw - q.yaw) > 0.5)).length;
+      samples += 1;
+    }
+    expect(traffic.caps.car).toBeLessThanOrEqual(28);
+    expect(total / samples).toBeLessThan(6); // it was 13.5 of 44 cars before the cap and the start spacing
+  });
 });

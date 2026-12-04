@@ -30,6 +30,13 @@ const BRAKE = 1.1; // comfortable deceleration, plate m/s²
 const ACCEL = 0.7;
 const MIN_GAP = 0.05;
 const LOOK_AHEAD = 0.9;
+/** Most cars of a town: fewer, spread out, so the street flows instead of forming convoys behind a slow leader or a red light. */
+const TRAFFIC_MAX_GRID = 28;
+const TRAFFIC_MAX_FREE = 22;
+/** Cruise speed of every car is within this share of the same value, so a faster car does not catch up with a slower one. */
+const SPEED_SPREAD = 0.1;
+/** A start spot keeps this far (plate metres) from the others. */
+const START_SPACING = 0.9;
 
 const SPEED: Readonly<Record<VehicleKind, number>> = { car: 0.62, bicycle: 0.3 };
 const LENGTH: Readonly<Record<VehicleKind, number>> = { car: CITY_FOOTPRINT.car!, bicycle: CITY_FOOTPRINT.bicycle! };
@@ -320,8 +327,8 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
   const loops = city.free ? freeRoutes(city) : [];
   const loopLength = loops.reduce((sum, r) => sum + r.length, 0);
   const caps: Record<VehicleKind, number> = city.free
-    ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(36, Math.round(loopLength / 3))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
-    : { car: Math.max(6, Math.min(44, Math.round(blocks / 3))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
+    ? loops.length === 0 ? { car: 0, bicycle: 0 } : { car: Math.max(4, Math.min(TRAFFIC_MAX_FREE, Math.round(loopLength / 5))), bicycle: Math.max(1, Math.min(8, Math.round(loopLength / 14))) }
+    : { car: Math.max(6, Math.min(TRAFFIC_MAX_GRID, Math.round(blocks / 5))), bicycle: Math.max(2, Math.min(10, Math.round(blocks / 14))) };
   const rng = mulberry32(hashSeed(seed, 'traffic'));
   const total = caps.car + caps.bicycle;
   const kinds: VehicleKind[] = [...Array(caps.car).fill('car'), ...Array(caps.bicycle).fill('bicycle')];
@@ -364,7 +371,7 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
       const f = rng();
       const p = rectPoint(lines, spec, f);
       best = { spec, f };
-      if (spots.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > 0.45)) break;
+      if (spots.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > START_SPACING * Math.max(0.5, 1 - attempt / 40))) break; // relax the spacing only if the map is full
     }
     const chosen = best!;
     const route = build(chosen.spec, lane);
@@ -381,8 +388,8 @@ function simulate(city: City, seed: number, durationSec: number): { traffic: Tab
     yaw: Array.from({ length: total }, () => new Float32Array(steps + 1)),
   };
   const s = offsets.slice();
-  const v = kinds.map((k) => SPEED[k] * uniform(rng, 0.8, 1));
-  const vmax = kinds.map((k) => SPEED[k] * uniform(rng, 0.9, 1));
+  const v = kinds.map((k) => SPEED[k] * uniform(rng, 1 - SPEED_SPREAD, 1));
+  const vmax = kinds.map((k) => SPEED[k] * uniform(rng, 1 - SPEED_SPREAD, 1));
   const px = new Float64Array(total);
   const pz = new Float64Array(total);
   const pyaw = new Float64Array(total);

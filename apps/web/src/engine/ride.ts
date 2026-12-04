@@ -20,7 +20,7 @@ const CABIN_EYE_DROP = 0.13;
 const CABLE_PROBES = [0.2, 1, 3, 8, 16];
 
 /** The eye of a driver above the road, in plate units for a car of `propScale` 1. */
-const CAR_EYE = 0.055;
+const CAR_EYE = 0.044; // 1.1 m on a 4.26 m car of 0.17 plate units: the eye of a roadster driver (`build_ride_car.py`)
 /** Ride the first car from the song start: the search for the first instant it is on the road, step (s) and horizon (s). */
 const CAR_SCAN_STEP = 0.5;
 const CAR_SCAN_END = 600;

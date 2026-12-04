@@ -26,7 +26,7 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 
 | `whale.glb` | `recipe:whale` (ocean life, humpback whale, long pectoral flippers, ventral pleats; `build_ocean.py`, helpers `ocean_helpers.py`) | 2600 |
 | `shark.glb` | `recipe:shark` (ocean life, great white shark, countershaded, gill slits; `build_ocean.py`, helpers `ocean_helpers.py`) | 2200 |
-| `dolphin.glb` | `recipe:dolphin` (ocean life, bottlenose dolphin, beak, falcate dorsal; `build_ocean.py`, helpers `ocean_helpers.py`) | 2000 |
+| `dolphin.glb` | `recipe:dolphin` (ocean life, bottlenose dolphin, beak, falcate dorsal; `build_ocean.py`, helpers `ocean_helpers.py`) | 1990 |
 | `manta_ray.glb` | `recipe:manta_ray` (ocean life, giant oceanic manta, cephalic lobes, whip tail; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
 | `sea_turtle.glb` | `recipe:sea_turtle` (ocean life, green sea turtle, scute carapace, paddle flippers; `build_ocean.py`, helpers `ocean_helpers.py`) | 2400 |
 | `jellyfish.glb` | `recipe:jellyfish` (ocean life, moon jellyfish bell, oral arms, tentacles; `build_ocean.py`, helpers `ocean_helpers.py`) | 1800 |
@@ -103,7 +103,7 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `metro_head.glb` | `recipe:metro_head` (stainless R160-type cab car) | 2000 |
 | `metro_car.glb` | `recipe:metro_car` (stainless middle car) | 1500 |
 | `cable_cabin.glb` | `recipe:cable_cabin` (white and tinted glass gondola with hanger) | 1500 |
-| `tour_sub.glb` | `recipe:tour_sub` (yellow submarine) | 1800 |
+| `tour_sub.glb` | `recipe:tour_sub` (yellow submarine, with its cabin) | 3960 |
 | `tour_bathy.glb` | `recipe:tour_bathy` (Rheem-style bathysphere: white dome, yellow ball, brass ports, legs) | 1800 |
 | `tour_zeppelin.glb` | `recipe:tour_zeppelin` (Zeppelin NT style airship with gondola) | 1800 |
 | `tour_saucer.glb` | `recipe:tour_saucer` (silver flying saucer with ribbed cockpit) | 1800 |
@@ -157,3 +157,4 @@ MIT, modelled from primitives; reference photographs were only read for proporti
 | `city_crown_tower.glb` | Living City building variant 8 (limestone tower, floodlit gold crown) | 3800 |
 | `city_prism_tower.glb` | Living City building variant 4 (faceted glass tower, cyan crown) | 3600 |
 | `fair_gate.glb`, `fair_ferris_frame.glb`, `fair_ferris_wheel.glb`, `fair_ferris_gondola.glb`, `fair_carousel.glb`, `fair_coaster.glb`, `fair_drop_tower.glb`, `fair_big_top.glb` | Funfair block of New York Skyline (`build_funfair.py`) | 1800-3800 each |
+| `ride_roadster.glb` | car of the ride view (open roadster with its full cockpit, `build_ride_car.py`) | 7950 |

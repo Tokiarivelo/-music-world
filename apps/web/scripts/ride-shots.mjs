@@ -50,6 +50,15 @@ for (const mode of modes.split(",")) {
     await page.waitForTimeout(800);
     continue;
   }
+  if (mode.startsWith("look=")) {
+    // look=<yaw degrees>[,<pitch degrees>] is written look=90:-10 here: turns the passenger's head (the ride keeps going)
+    const [yaw, pitch = "0"] = mode.slice(5).split(":");
+    await page.evaluate(([y, p]) => globalThis.__mwNav.setRideLook((y * Math.PI) / 180, (p * Math.PI) / 180), [Number(yaw), Number(pitch)]);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${prefix}-look${yaw}.png`, timeout: 120000 });
+    console.log("shot look", yaw);
+    continue;
+  }
   await page.evaluate((mode) => {
     const nav = globalThis.__mwNav;
     nav.setChase(false);
