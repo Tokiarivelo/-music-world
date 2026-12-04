@@ -1,0 +1,125 @@
+# Music World — submission text
+
+## Elevator pitch (max 200 characters)
+
+> Turn any song into a 3D world you can walk through in VR. Algorithms detect the notes, AI interprets the mood, and the world dances to the music.
+
+Alternatives:
+
+> Music World turns any song into a living 3D world you can walk through in VR: notes become landscapes, and AI interprets the mood.
+
+> Walk inside your music: any song becomes a 3D world, built from its real notes and shaped by AI, in your browser and in VR.
+
+Thumbnail: `assets/thumbnail.png` (1280×720, generator: `assets/thumbnail-gen.py`).
+
+Animated GIF: [`apps/web/public/brand/icon-animated.gif`](../apps/web/public/brand/icon-animated.gif)
+(public link once merged to `main`:
+<https://github.com/Tokiarivelo/-music-world/raw/main/apps/web/public/brand/icon-animated.gif>).
+
+![Music World animated icon](../apps/web/public/brand/icon-animated.gif)
+
+---
+
+## Project Story
+
+### Inspiration
+
+Music is the most immersive art we have, yet we mostly experience it as a flat waveform or a spinning visualizer
+that reacts to volume and forgets everything else. We wanted to see a song the way a composer reads it: every note
+placed, every chord a colour, every section a different place.
+
+The seed was a single image: a glowing musical staff curving across a dark, cracked plate, with notes dropping onto
+the terrain and a neon city growing from them. We asked ourselves what it would take to make that image *real*: for
+any song, walkable, in a browser or on a Meta Quest headset, and shaped by whoever wants to publish their own
+look as a template.
+
+### What it does
+
+1. You upload a song (MP3, WAV or FLAC).
+2. The backend analyses it: notes, chords, tempo, key, energy, sections and lyrics.
+3. An LLM reads a *text summary* of that analysis and proposes a world template. You can also pick a community
+   template or the default `neon-nocturne` look.
+4. While the song plays, notes slide along a glowing staff, drop onto the terrain and build the world piece by piece.
+5. You explore with the mouse, or step inside with a Meta Quest through WebXR.
+
+### How we built it
+
+**Algorithms find the notes; the LLM only interprets.** Detecting pitch, chords, tempo and key is a signal-processing
+problem, so it is never delegated to a language model. The Python API separates stems with Demucs, transcribes notes
+with Spotify Basic Pitch, and extracts rhythm and harmony with librosa. A MIDI pitch $p$ maps to a frequency
+
+$$ f(p) = 440 \cdot 2^{\frac{p-69}{12}} $$
+
+and that same pitch drives the height, colour and position of what the note builds. The LLM (Meta Muse Spark, or
+Claude on Amazon Bedrock, switchable per request) only sees a short textual summary and answers with JSON.
+That JSON is **data**: it is validated against a schema, never executed, and replaced by the default template
+if it is invalid.
+
+**The world is a pure function of time.** The renderer never keeps hidden state between frames:
+
+$$ \text{world}(t) = \texttt{worldStateAt}(\text{plan},\, t), \qquad t = \text{audio clock} $$
+
+Every animation is derived from $t - t_{\text{spawn}}$, and all randomness comes from one seeded PRNG. The result is
+that the same audio, template and seed always produce the same world, and seeking anywhere in the song shows exactly
+the world at that moment. No LLM is ever called during playback.
+
+**Stack.** Next.js and TypeScript for the web app; the Immersive Web SDK (IWSDK) on Three.js for 3D and WebXR; FastAPI,
+Redis/arq workers and PostgreSQL for analysis jobs; everything deployed with Docker Compose and Caddy (HTTPS) on a
+single OVHcloud instance. Templates are closed, validated recipes (a fixed list of shape operations or validated
+GLB models), so a community template can restyle the world but can never run code. Authored 3D models (animals,
+plants, buildings) are modelled with headless Blender and budgeted for VR.
+
+### Challenges we ran into
+
+- **Time is the only truth.** Browsers drift; audio does not. We had to forbid `setTimeout` for anything visual and
+  derive every event from the audio clock, which also made seeking and replays exact.
+- **Determinism with a creative system.** Letting an LLM design worlds while keeping the output reproducible and safe
+  meant treating its answer as untrusted data, caching it per (audio hash, prompt version), and always having a
+  deterministic mock to fall back on, so a missing key or a failing model never breaks the demo.
+- **A world that looks like a world.** Early results were scattered objects on a flat slab at inconsistent scales.
+  We built one shared base (land, sea, air, sky) that every template stands on, with a single scale and timing.
+- **Staying inside a headset's budget.** A Quest has a tight triangle and draw-call budget, so shapes are instanced,
+  models are budgeted, and each XR change is checked on desktop XR emulation and on a real device.
+- **Licences.** The repository is MIT, so every dependency was checked (no GPL/AGPL); Blender is used only as an
+  external tool and never linked or shipped.
+
+### What we learned
+
+- Separating *detection* (deterministic algorithms) from *interpretation* (an LLM) makes an AI-driven product
+  trustworthy: the model can be creative without being able to break anything.
+- A pure function of time is a superpower: seeking, replays, tests (including property-based ones) and
+  multi-device consistency all come for free.
+- Constraints such as a performance budget, a closed template format and a fallback for every external service
+  shape a better product, not a smaller one.
+
+### What's next
+
+Walking at full scale in VR, more community templates, live microphone input and video export.
+
+---
+
+## Built with (max 25 tags)
+
+`typescript`, `python`, `nextjs`, `react`, `threejs`, `webxr`, `iwsdk`, `meta-quest`, `fastapi`, `pydantic`,
+`postgresql`, `redis`, `docker`, `caddy`, `ovhcloud`, `blender`, `demucs`, `basic-pitch`, `librosa`, `meta-muse`,
+`amazon-bedrock`, `zod`, `zustand`, `vitest`, `pytest`
+
+Copy-paste (comma separated): typescript, python, nextjs, react, threejs, webxr, iwsdk, meta-quest, fastapi, pydantic, postgresql, redis, docker, caddy, ovhcloud, blender, demucs, basic-pitch, librosa, meta-muse, amazon-bedrock, zod, zustand, vitest, pytest
+
+---
+
+## Project Media — image gallery (JPG/PNG/GIF, 5 MB max, 3:2 recommended, up to 15)
+
+All images are 1800×1200 (3:2) PNG files, under 700 KB each, in `assets/gallery/`
+(generator: `assets/gallery/gallery-gen.py`). Suggested upload order:
+
+1. `assets/gallery/01-hero.png` — title scene: notes turning into a 3D city
+2. `assets/gallery/02-pipeline.png` — from song to world, in five steps
+3. `assets/gallery/03-notes-to-city.png` — notes → crystals → towers → city
+4. `assets/gallery/04-time-function.png` — the world as a pure function of time (seek anywhere)
+5. `assets/gallery/05-templates.png` — one song, any look (templates)
+6. `assets/gallery/06-browser-vr.png` — browser or Meta Quest
+7. `assets/gallery/07-tech.png` — detect, interpret, render, deploy
+8. `apps/web/public/brand/icon-animated.gif` — animated icon
+
+Note: these are illustrations. Add 2–3 real screenshots of the running app (default world, Walk view, editor) before submitting.
