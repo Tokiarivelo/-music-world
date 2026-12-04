@@ -5,7 +5,7 @@
  * model has loaded (or when it cannot) a simple procedural body stands in. Everything moves from the pure functions of
  * `engine/transit.ts`, so a seek or a pause shows the same picture.
  */
-import { Color, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { Color, DoubleSide, Euler, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { City } from '@/engine/city';
 import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, trainAt, type CableCar, type LoopLine, type RailLine } from '@/engine/transit';
 import { fitModel, loadModelGeometry, MODELS } from '../shapes/model-catalog';
@@ -32,7 +32,7 @@ export class TransitView {
   private readonly lines: readonly RailLine[];
   private readonly loops: readonly LoopLine[];
   private readonly car: CableCar | null;
-  private readonly material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
+  private readonly material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1, side: DoubleSide }); // double sided: the passenger's eye sits inside a cab, its hull must stay solid there
   private readonly meshes: Array<Mesh | InstancedMesh> = [];
   private readonly trains: Array<{ id: RailLine['id']; line?: RailLine; loop?: LoopLine; index: number }> = [];
   private placeholderTrains: InstancedMesh | null = null;

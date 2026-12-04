@@ -32,7 +32,7 @@ Goal: the vehicle no longer shivers against the camera.
 
 - [ ] R0.1 Check by eye in the app (demo song, `T` to ride): tour pod in a sea world and a sky world, metro line A in the
       Living City, cable car, street car. Note any remaining flicker (which vehicle, which view, where on the route).
-- [ ] R0.2 If the metro / cable / car still flicker: make `transit-view.ts` materials double sided where the eye sits
+- [x] R0.2 (done: transit material double sided; seats use the same `trainAt` / `cabinAt` arcs as the view) If the metro / cable / car still flicker: make `transit-view.ts` materials double sided where the eye sits
       inside the cab, and check that each ride seat in `engine/ride.ts` uses the same arc as `transit-view.ts`
       (`trainAt` / `cabinAt` at the same `t`). One commit per fix.
 - [ ] R0.3 Merge and tag: PR `ride-view-smooth` → `main`, tag `v1.0.6` (or next).
