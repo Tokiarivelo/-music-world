@@ -36,7 +36,7 @@ import {
   IMMERSIVE_PLATE_M,
 } from '../constants';
 import { environmentScale, fogRange, plateWidthM, scaleStore, type ScaleMode } from '../scale';
-import { environmentColors, underwaterColors, type EnvironmentColors } from '../palette';
+import { environmentColors, plateNightColors, underwaterColors, type EnvironmentColors } from '../palette';
 import type { WorldState } from '@/engine/world-state';
 import { LANDSCAPES, type LandscapeId } from '@/engine/landscapes';
 import { domeStore } from '../dome-store';
@@ -338,7 +338,7 @@ export class EnvironmentView implements WorldView {
     this.plate = templateKeepsPlate(plan.template);
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const water = underwaterColors(plan.template.palette);
-    const base = environmentColors(plan.template.palette);
+    const base = this.plate ? plateNightColors(plan.template.palette) : environmentColors(plan.template.palette);
     const colors: EnvironmentColors = this.underwater
       ? { zenith: water.surface, mid: water.mid, horizon: water.deep, ground: water.seabed, hillsNear: water.duneNear, hillsFar: water.duneFar, star: water.ray }
       : templateKeepsPlate(plan.template)

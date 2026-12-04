@@ -68,6 +68,31 @@ export function environmentColors(palette: Palette): EnvironmentColors {
   };
 }
 
+/**
+ * The night around the default plate (reference image): the zenith is the template background itself (`#07051a`),
+ * the horizon only a faint violet-cyan glow and the far ground near-black, so the plate floats in dark blue, not violet.
+ */
+export function plateNightColors(palette: Palette): EnvironmentColors {
+  const base = environmentColors(palette);
+  const background = new Color(palette.background);
+  const primary = new Color(palette.primary);
+  const secondary = new Color(palette.secondary);
+  // three.js mixes in linear light: 3 % of the primary already reads as a violet halo (#211a3e for Neon Nocturne).
+  const horizon = background.clone().lerp(primary, 0.03).lerp(secondary, 0.01);
+  // The camera looks down on the plate: what surrounds it is this far ground, so it stays near-black blue too
+  // (no primary in it: in linear light even 6 % turns it violet).
+  const terrain = new Color(palette.terrain);
+  return {
+    ...base,
+    zenith: background.clone(),
+    mid: background.clone().lerp(primary, 0.012),
+    horizon,
+    ground: background.clone().lerp(terrain, 0.25),
+    hillsNear: background.clone().lerp(terrain, 0.5),
+    hillsFar: horizon.clone().lerp(background, 0.45),
+  };
+}
+
 /** Colors of the water column of an `underwater` template: bright surface light above, deep blue at the horizon, sand below. */
 export interface UnderwaterColors {
   readonly surface: Color;
