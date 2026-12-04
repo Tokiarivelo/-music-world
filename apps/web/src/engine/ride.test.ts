@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildCity, cityOf } from './city';
+import { BUILDING_VARIANT_FOOTPRINT, buildCity, cityOf, townPool } from './city';
 import { DEMO_ANALYSIS } from './__fixtures__/demo-analysis';
 import { buildSpawnPlan } from './spawn-plan';
 import { streetTrafficOf } from './traffic';
 import { TEST_CITY } from '@/templates/default/test-city';
-import { rideRoutes } from './ride';
-import { cableCar, metroLines } from './transit';
+import { chaseClearance, rideRoutes } from './ride';
+import { cableCar, lotOnCorridor, metroLines, transitCorridors } from './transit';
 
 const plan = (id: 'citadel' | 'wheel' | 'ring') => buildCity(7, 84, false, 2, false, 'city', undefined, undefined, undefined, id);
 
@@ -79,5 +79,46 @@ describe('car ride', () => {
       prev = p;
     }
     expect(moved).toBeGreaterThan(3);
+  });
+});
+
+describe('car ride clearance (R6.5)', () => {
+  it('the driver eye is never inside a building footprint nor on top of another car', () => {
+    const plan = buildSpawnPlan(DEMO_ANALYSIS, TEST_CITY, 3);
+    const city = cityOf(plan.template, plan.seed);
+    const traffic = streetTrafficOf(plan);
+    const route = rideRoutes(city, false, traffic).find((r) => r.id === 'car')!;
+    const lots = townPool(city, 'building') as ReadonlyArray<{ x: number; z: number; variant: number }>;
+    let worst = Infinity;
+    for (let t = 0; t < plan.durationSec; t += 0.5) {
+      const p = route.at(t);
+      for (const lot of lots) {
+        const half = (BUILDING_VARIANT_FOOTPRINT[lot.variant] ?? 0.4) * 0.5;
+        expect(Math.abs(p.x - lot.x) < half && Math.abs(p.z - lot.z) < half).toBe(false);
+      }
+      for (let slot = 1; slot < traffic.caps.car; slot += 1) {
+        const o = traffic.poseAt('car', slot, t);
+        if (o) worst = Math.min(worst, Math.hypot(o.x - p.x, o.z - p.z));
+      }
+    }
+    expect(worst).toBeGreaterThan(0.04 * city.propScale); // closest another car came to the eye
+  });
+});
+
+describe('buildings clear of the transit and the follow camera', () => {
+  it('no building of the town stands on a metro viaduct or under the cable span', () => {
+    for (const city of [buildCity(7, 84, false, 4), buildCity(11, 84, false, 2)]) {
+      const corridors = transitCorridors(city);
+      for (const lot of townPool(city, 'building')) expect(lotOnCorridor(lot as never, corridors)).toBe(false);
+    }
+  });
+
+  it('the follow camera is pulled in when a building stands between it and the vehicle, and left alone in the open', () => {
+    const city = buildCity(7, 84, false, 4);
+    const lot = townPool(city, 'building')[0] as { x: number; z: number };
+    const from = { x: lot.x - 2, y: 0.1, z: lot.z };
+    expect(chaseClearance(city, { x: 0, y: 30, z: 0 }, { x: 0, y: 40, z: 0 })).toBe(1);
+    expect(chaseClearance(city, from, { x: lot.x + 2, y: 0.1, z: lot.z })).toBeLessThan(0.5);
+    expect(chaseClearance(city, from, from)).toBe(1);
   });
 });

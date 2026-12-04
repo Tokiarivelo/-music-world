@@ -14,6 +14,7 @@ import { planOf, type BasePlan, type PlanId } from './base-plan';
 import { TOWN_CELLS, TOWN_MAX_FOOTPRINT, TOWN_RECIPE_SCALE, groundedKindsOf, templateHasTown, templateIsCity, townClassOf } from './town';
 import { hashSeed, mulberry32, uniform } from './prng';
 import { buildPaths, nearestPath, pathCrossings, type RoadPath } from './road-paths';
+import { transitFreeLots } from './transit';
 import { buildRoads, nearestRoad, ROAD_HALF_WIDTH, type RoadNetwork } from './roads';
 import type { ShapeKind, WorldTemplate } from './types';
 
@@ -1131,7 +1132,7 @@ function sparse<T extends { readonly x: number; readonly z: number }>(pool: read
 
 /** The spots a town really uses for a class (a share of `poolOf`): the notes, the companions and the sites all index this pool. */
 export function townPool(city: City, cls: 'building' | 'garden' | 'monument' | 'roadside'): readonly { readonly x: number; readonly z: number }[] {
-  return sparse(poolOf(city, cls), cls);
+  return sparse(cls === 'building' ? transitFreeLots(city) : poolOf(city, cls), cls);
 }
 
 
