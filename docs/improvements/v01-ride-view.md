@@ -28,8 +28,7 @@ Next: Quest check of every route.
 
 Smoothness fix: the passenger's eye used to read the audio clock on its own, a few milliseconds away from the clock the
 vehicles are drawn at, so the pod shivered against the camera. The `ClockSystem` now hands the instant it builds the world
-state from to the host (`WorldClock.onTime`) and the ride seat reads that same instant. The tour pods are double sided,
-so the inside of the hull stays solid from the cockpit. Reference photos of vehicles (submarine, bathysphere, airship,
+state from to the host (`WorldClock.onTime`) and the ride seat reads that same instant. Reference photos of vehicles (submarine, bathysphere, airship,
 saucer, metro cab, tram, bus, cars; Wikimedia Commons, licence in each `sources.json`) are in `docs/reference/vehicles/`
 (git-ignored, look only).
 
@@ -43,3 +42,6 @@ vehicle" (`WorldHandle.seeVehicle`, `NavigationController.flyTo`: the Explore ca
 (`setRideChase`, `NavigationController.setChase`: ride mode seen from behind and above the vehicle, the drag orbits round
 it, zooming out gets off). The route buttons now show outside the ride too (they pick the vehicle the halo follows).
 `RideRoute.size` (plate units) scales the halo, the follow distance and the fly-to distance. Not seen in the browser yet.
+
+Correction (R3): the double-sided hulls of R0 are reverted. The eye sits inside the hull, so a double-sided hull shows its own
+inside and blocks the view; front faces only let the eye see through it. Only the shared clock instant stays.
