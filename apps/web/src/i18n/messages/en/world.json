@@ -43,6 +43,7 @@
   "nav.route.metro-A": "Line A",
   "nav.route.metro-B": "Line B",
   "nav.route.cable": "Cable car",
+  "nav.route.car": "Car",
   "nav.route.loop": "Ring line",
   "nav.walkReset": "Back to start",
   "nav.walkHint": "Hold a mouse button to look all around (right button anytime, left button while the song plays) · WASD to walk · arrows to look · Shift to run · Q / E to turn · R back to start · G to leave",

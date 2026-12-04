@@ -28,6 +28,7 @@ import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
 import { rideRoutes, type RideRoute } from "@/engine/ride";
+import { streetTrafficOf } from "@/engine/traffic";
 import { templateIsCity } from "@/engine/town";
 import { bridgeBuilt } from "@/engine/bridges";
 import { groundHeightAt } from "@/engine/ground-height";
@@ -708,7 +709,7 @@ async function buildWorld(
     if (routeCache?.plan !== basePlan)
       routeCache = {
         plan: basePlan,
-        routes: rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template)),
+        routes: rideRoutes(cityOf(basePlan.template, basePlan.seed), templateIsCity(basePlan.template), streetTrafficOf(basePlan)),
         scale: rootScale("immersive", basePlan.template.terrain.size),
       };
     return routeCache.routes;

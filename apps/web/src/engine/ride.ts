@@ -4,6 +4,7 @@
  * a grid plan, the closed loop of a free plan (citadel, wheel, organic…). The seat is the front cab of the first train.
  */
 import type { City } from './city';
+import type { StreetTraffic } from './traffic';
 import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, trainAt } from './transit';
 
 /** The eye above the rails, in transit units (the window band of the car). */
@@ -14,6 +15,12 @@ const SEAT_FORWARD = 0.3;
 const CABIN_EYE_DROP = 0.16;
 /** Time steps (s) used to read the heading of a cabin from its motion, the last one longer than a stop at a station. */
 const CABLE_PROBES = [0.2, 1, 3, 8, 16];
+
+/** The eye of a driver above the road, in plate units for a car of `propScale` 1. */
+const CAR_EYE = 0.055;
+/** Ride the first car from the song start: the search for the first instant it is on the road, step (s) and horizon (s). */
+const CAR_SCAN_STEP = 0.5;
+const CAR_SCAN_END = 600;
 
 /** Half the distance over which the loop heading is measured (plate metres), so a polyline corner is not a jolt. */
 const LOOP_LOOK = 0.2;
@@ -30,15 +37,15 @@ export interface RidePose {
 }
 
 export interface RideRoute {
-  /** `metro-A`, `metro-B`, `loop` or `cable`. */
+  /** `metro-A`, `metro-B`, `loop`, `cable` or `car`. */
   readonly id: string;
-  readonly kind: 'line' | 'loop' | 'cable';
+  readonly kind: 'line' | 'loop' | 'cable' | 'car';
   /** The pose of the seat at time `t`. */
   readonly at: (t: number) => RidePose;
 }
 
 /** The routes of a city: the metro when the template has one (`metro`) and the town is big enough, the cable car of any town that has one. Pure. */
-export function rideRoutes(city: City, metro: boolean): RideRoute[] {
+export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | null = null): RideRoute[] {
   const k = city.transitScale;
   const routes: RideRoute[] = [];
   for (const line of metro ? metroLines(city) : []) {
@@ -98,6 +105,42 @@ export function rideRoutes(city: City, metro: boolean): RideRoute[] {
         const len = Math.hypot(dx, dz);
         const known = len > 1e-4; // a cabin that never moved (t = 0 of a still clock) faces east
         return { x: c.x, y: c.y - CABIN_EYE_DROP * k, z: c.z, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: c.moving };
+      },
+    });
+  }
+  if (traffic && traffic.caps.car > 0) {
+    // The first car of the street traffic. It joins the road once the city has reached its route: until then it waits at its first place.
+    let first: number | null = null;
+    const start = (): number => {
+      if (first === null) {
+        first = CAR_SCAN_END;
+        for (let s = 0; s < CAR_SCAN_END; s += CAR_SCAN_STEP) if (traffic.poseAt('car', 0, s)) { first = s; break; }
+      }
+      return first;
+    };
+    const eye = CAR_EYE * city.propScale;
+    const pose = (t: number): { x: number; y: number; z: number; moving: boolean } | null => {
+      const p = traffic.poseAt('car', 0, Math.max(t, start()));
+      return p ? { x: p.x, y: p.y + eye, z: p.z, moving: true } : null;
+    };
+    if (pose(start())) routes.push({
+      id: 'car',
+      kind: 'car',
+      at: (t) => {
+        const here = pose(t)!;
+        // The heading is the way the car last moved (at a red light it keeps facing the road ahead).
+        let dx = 0;
+        let dz = 0;
+        for (const dt of CABLE_PROBES) {
+          const before = pose(t - dt);
+          if (!before) continue;
+          dx = here.x - before.x;
+          dz = here.z - before.z;
+          if (Math.hypot(dx, dz) > 1e-4) break;
+        }
+        const len = Math.hypot(dx, dz);
+        const known = len > 1e-4;
+        return { ...here, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: known };
       },
     });
   }

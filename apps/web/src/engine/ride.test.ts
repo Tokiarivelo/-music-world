@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildCity } from './city';
+import { buildCity, cityOf } from './city';
+import { DEMO_ANALYSIS } from './__fixtures__/demo-analysis';
+import { buildSpawnPlan } from './spawn-plan';
+import { streetTrafficOf } from './traffic';
+import { TEST_CITY } from '@/templates/default/test-city';
 import { rideRoutes } from './ride';
 import { cableCar, metroLines } from './transit';
 
@@ -53,5 +57,27 @@ describe('cable car ride', () => {
       prev = p;
     }
     expect(flips).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('car ride', () => {
+  it('rides the first car of the street traffic: on a street, facing the way it drives, waiting until the city reaches it', () => {
+    const plan = buildSpawnPlan(DEMO_ANALYSIS, TEST_CITY, 3);
+    const city = cityOf(plan.template, plan.seed);
+    const traffic = streetTrafficOf(plan);
+    const route = rideRoutes(city, false, traffic).find((r) => r.id === 'car');
+    expect(route).toBeDefined();
+    expect(rideRoutes(city, false, null).some((r) => r.id === 'car')).toBe(false);
+    let prev = route!.at(0);
+    let moved = 0;
+    for (let t = 0.2; t < plan.durationSec; t += 0.2) {
+      const p = route!.at(t);
+      expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
+      expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThan(0.3); // a car does not jump
+      expect(route!.at(t)).toEqual(p);
+      moved += Math.hypot(p.x - prev.x, p.z - prev.z);
+      prev = p;
+    }
+    expect(moved).toBeGreaterThan(3);
   });
 });
