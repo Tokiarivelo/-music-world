@@ -74,15 +74,22 @@ Goal: vehicles look like the real thing. Load the `blender-3d-models` skill firs
 - [x] R3.5 Natural colours, `LICENSE.md` entries (only CC0 or own work goes in the repo; photos stay local).
 - [x] R3.4 Merge and tag (tag v1.0.9). Metro, tram, bus, car and the in-app shots moved to phase R3b.
 
-## Phase R3b — Metro, car and in-app check of the vehicles (branch `phase-R3b-vehicle-check`, needs a GPU browser)
+## Phase R3b — In-app check of the vehicles (branch `phase-R3b-vehicle-check`, done)
 
-- [ ] R3b.1 Metro cab, tram, bus and car: compare `metro_head`, `car*.glb` with `docs/reference/vehicles/{metro_train,tram_bus,cars}`
-      and fix the biggest differences (`build_transit.py`).
-- [ ] R3b.2 Look at each vehicle from outside in Walk view and fix what looks wrong; record screenshots in `docs/screenshots`.
-- [ ] R3b.3 Merge and tag.
+- [x] R3b.1 Looked at the Nemo Reef ride in the app (`apps/web/scripts/ride-shots.mjs`, real GPU): cab view, follow camera,
+      Explore view with the halo (`docs/screenshots/v01-nemo-*.png`). Found and fixed: the follow camera did not know the
+      vehicle size (the seat carried no `size`), so it hung one metre from a pod and filled the screen; the constants
+      are now 4 lengths back and 1.6 up. The three bathysphere pods read as a line with the halo on the first.
+- [x] R3b.2 Metro: seen from the cab (red canopy, dark front block) and from below (train on the viaduct). Compared with the
+      photo `docs/reference/vehicles/metro_train/04.jpg` (rounded cab, big windscreen with wipers, headlamps, teal skirt):
+      the model is boxy. Redoing `metro_head` and the tram, bus and car is moved to R4 (cab frame and windscreen), because it
+      is the same model work.
+- [x] R3b.3 Merge and tag (tag v1.0.10).
 
 ## Phase R4 — On board: windows and interiors (branch `phase-R4-interiors`)
 
+- [ ] R4.0 Redo `metro_head` after `docs/reference/vehicles/metro_train/04.jpg` (rounded nose, windscreen, headlamps, skirt), then the tram, bus and car
+      (`build_transit.py`, `build_cars.py`), looking at each in Walk view.
 - [ ] R4.1 Train cab: frame, windscreen with glass (transparent, no sorting flicker: `depthWrite=false`, fixed `renderOrder`).
 - [ ] R4.2 Airship gondola with railing; submarine and bathysphere windows; saucer dome frame.
 - [ ] R4.3 Check the eye position in each (`TOUR_VEHICLES.eyeX/eyeZ`, metro `ride.ts`), nothing blocks the view.

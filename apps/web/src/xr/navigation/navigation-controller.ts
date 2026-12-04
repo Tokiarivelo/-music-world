@@ -70,8 +70,8 @@ export interface RideSeat {
 }
 
 /** Follow camera: how far behind (vehicle lengths) and how high above (vehicle lengths) the vehicle it hangs. */
-const CHASE_BACK = 3.4;
-const CHASE_UP = 1.1;
+const CHASE_BACK = 4;
+const CHASE_UP = 1.6;
 /** "See my vehicle": the explore camera ends this many vehicle lengths away, looking down at this angle. */
 const FLY_BACK = 6;
 const FLY_PITCH_DEG = 32;

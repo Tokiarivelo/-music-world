@@ -51,3 +51,8 @@ a round Rheem-style ball (white dome, yellow lower half, brass-ringed ports, pip
 Zeppelin NT (white envelope with a dark stripe, X tail, slim gondola with a long window band), the saucer has panel seams and
 a ribbed cockpit, the submarine three periscopes, a red waterline and bow dive planes. The numbers of `TOUR_VEHICLES` were
 re-measured (the script prints the bounds). Seen in Blender previews only; not yet seen in the app (phase R3b).
+
+Seen in the app (R3b, Nemo Reef, real GPU, `scripts/ride-shots.mjs`): the bathysphere train from the follow camera with the
+halo on the first pod, the Explore view with the halo and the "See my vehicle" / "Follow cam" buttons (`docs/screenshots/v01-nemo-*.png`),
+the cab view over the band of light. Fixed: the follow camera size (the seat carries the vehicle `size`). Living City: the cab
+and the follow camera on line A seen; the metro model is boxy compared with the photo (R4). Not seen: submarine, airship, saucer, beads rail, Quest.
