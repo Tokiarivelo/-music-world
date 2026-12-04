@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Button, buttonClassName, Icon } from '@/components/ui';
 import { useAddSong } from '@/features/upload';
 import { useT } from '@/i18n';
-import { DEMO_COVER, DEMO_PATH, STORE_PATH } from '../consts/library.consts';
+import { CATALOG_ANCHOR, DEMO_COVER, STORE_PATH } from '../consts/library.consts';
 
 /** First row of the library: the pinned demo with its world as cover, and the two ways in (demo, own song). */
 export function DemoHero() {
@@ -25,7 +25,7 @@ export function DemoHero() {
           <p className="text-sm text-[var(--mw-text-muted)]">{t('demo.hint')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={DEMO_PATH} className={buttonClassName({ variant: 'primary' })}>
+          <Link href={CATALOG_ANCHOR} className={buttonClassName({ variant: 'primary' })}>
             <Icon name="play" size={18} />
             {t('demo.play')}
           </Link>

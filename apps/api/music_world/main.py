@@ -12,7 +12,7 @@ from music_world.models.domain.limits import MAX_FILE_BYTES
 from music_world.models.interfaces import http as models_http
 from music_world.projects.domain.project import MAX_AUDIO_BYTES, MAX_LRC_BYTES
 from music_world.projects.interfaces import http as jobs_http
-from music_world.projects.interfaces import projects_http
+from music_world.projects.interfaces import projects_http, songs_http
 from music_world.shared.body_limit import BodySizeLimitMiddleware
 from music_world.shared.container import Container, build_container
 from music_world.shared.http import install_error_handlers
@@ -63,6 +63,7 @@ def create_app(
     app.include_router(system_http.router)
     app.include_router(jobs_http.router)
     app.include_router(projects_http.router)
+    app.include_router(songs_http.router)
     app.include_router(analysis_http.router)
     app.include_router(director_http.router)
     app.include_router(accounts_http.router)

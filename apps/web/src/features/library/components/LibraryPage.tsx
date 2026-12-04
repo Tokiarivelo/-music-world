@@ -5,6 +5,7 @@ import { GhostGuide } from "@/features/onboarding";
 import { useAddSong } from "@/features/upload";
 import { usePlaylist } from "@/features/playlist";
 import { useT } from "@/i18n";
+import { CatalogSongs } from "./CatalogSongs";
 import { ContinueListening } from "./ContinueListening";
 import { AnalysingRow } from "./AnalysingRow";
 import { DemoHero } from "./DemoHero";
@@ -25,6 +26,7 @@ export function LibraryPage() {
           <h1 className="text-2xl font-semibold">{t("title")}</h1>
         </header>
         <DemoHero />
+        <CatalogSongs />
         <AnalysingRow />
         <ContinueListening entries={songs} onRemove={remove} />
         {!ready && (
