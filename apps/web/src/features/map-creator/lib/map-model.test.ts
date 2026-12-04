@@ -119,3 +119,13 @@ describe('helpers', () => {
     expect(m.slugify('Été sur la Plage!')).toBe('ete-sur-la-plage');
   });
 });
+
+describe('appear mode', () => {
+  it('new objects appear at the start unless the notes are chosen', () => {
+    const base = m.createMap({ name: 'm', from: null, environment: 'meadow', plateSize: 16, seed: 1 });
+    const a = m.placeObject(base, 'tree', 0, 0);
+    const b = m.placeObject(a.template, 'bush', 1, 1, { appear: 'notes' });
+    expect(m.placedOf(b.template).map((o) => o.appear)).toEqual(['start', 'notes']);
+    expect(m.placedOf(m.updatePlaced(b.template, a.id!, { appear: 'notes' }))[0]!.appear).toBe('notes');
+  });
+});

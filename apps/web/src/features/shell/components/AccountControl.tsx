@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button, Drawer, Icon, Popover } from '@/components/ui';
 import { SignInForm, useSession } from '@/features/auth';
 import { ReduceEffectsSwitch, ThemeSwitcher } from '@/features/theme';
-import { LanguageSwitch, useT } from '@/i18n';
+import { useT } from '@/i18n';
 
 /**
  * The account menu of the top bar, for guests and signed-in users: name, theme, language, reduce effects, and
@@ -36,7 +36,6 @@ export function AccountControl() {
               <p className="px-2 pb-1 text-xs text-[var(--mw-text-muted)]">{t('settings')}</p>
               <div className="flex flex-col gap-2 px-2">
                 <ThemeSwitcher />
-                <LanguageSwitch />
               </div>
               <ReduceEffectsSwitch />
             </div>

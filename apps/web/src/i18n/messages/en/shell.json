@@ -5,6 +5,7 @@
   "create": "Create",
   "studio": "Studio",
   "addSong": "Add song",
-  "maps": "Maps",
-  "prefs": "Language and theme"
+  "prefs": "Language and theme",
+  "rail.show": "Show the navigation menu",
+  "rail.hide": "Hide the navigation menu"
 }

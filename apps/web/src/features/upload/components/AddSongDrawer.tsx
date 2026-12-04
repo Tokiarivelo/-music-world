@@ -20,6 +20,7 @@ export function AddSongDrawer() {
   const dropped = useAddSong((s) => s.dropped);
   const closeDrawer = useAddSong((s) => s.closeDrawer);
   const report = useAddSong((s) => s.report);
+  const setAnalysedId = useAddSong((s) => s.setAnalysed);
   const [analysed, setAnalysed] = useState<string | null>(null);
   const finish = (): void => {
     setAnalysed(null);
@@ -29,7 +30,10 @@ export function AddSongDrawer() {
     <Drawer open={open} onClose={closeDrawer} title={t('drawerTitle')} closeLabel={t('drawerClose')}>
       <div hidden={analysed !== null}>
         <p className="mb-4 text-sm text-[var(--mw-text-muted)]">{t('intro')}</p>
-        <UploadPanel initialAudio={dropped} onStatus={report} onAnalysed={(id) => setAnalysed(id)} />
+        <UploadPanel initialAudio={dropped} onStatus={report} onAnalysed={(id) => {
+            setAnalysed(id);
+            setAnalysedId(id);
+          }} />
       </div>
       {analysed !== null && open && <TemplateChoicePage projectId={analysed} compact onPlay={finish} />}
     </Drawer>

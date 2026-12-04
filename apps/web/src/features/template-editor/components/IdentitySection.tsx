@@ -11,7 +11,7 @@ import { TextInput } from './fields/TextInput';
 export function IdentitySection({ draft, errors, update }: SectionProps) {
   const t = useT('editor');
   return (
-    <Section title={t('section.identity')}>
+    <Section title={t('section.identity')} help={t('help.identity')}>
       <TextInput
         label={t('name')}
         value={draft.name}

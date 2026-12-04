@@ -22,12 +22,12 @@ export function NumberInput({ label, field, value, hint, error, onChange }: Numb
   const { min, max, step } = NUMBER_BOUNDS[field];
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="text-xs font-medium">
         {label}
       </label>
       <div className="flex items-center gap-2">
         {/* Slider for quick coarse changes; the number box next to it gives the exact value. */}
-        <input type="range" aria-label={`${label} (slider)`} className="min-w-0 flex-1 accent-[var(--mw-accent)]" min={min} max={max} step={step} value={Math.min(max, Math.max(min, value))} onChange={(e) => onChange(e.target.valueAsNumber)} />
+        <input type="range" aria-label={`${label} (slider)`} className="min-w-0 flex-1 accent-[var(--mw-primary)]" min={min} max={max} step={step} value={Math.min(max, Math.max(min, value))} onChange={(e) => onChange(e.target.valueAsNumber)} />
         <input
           id={id}
           type="number"

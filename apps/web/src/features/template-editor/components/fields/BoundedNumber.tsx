@@ -22,7 +22,7 @@ export function BoundedNumber({ label, value, min, max, step, hint, error, onCha
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="text-xs font-medium">
         {label}
       </label>
       <input

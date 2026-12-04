@@ -7,6 +7,7 @@ export { IconButton, type IconButtonProps } from './IconButton';
 export { Kbd } from './Kbd';
 export { Popover } from './Popover';
 export { Panel } from './Panel';
+export { PanelHeader } from './PanelHeader';
 export { Segmented, type SegmentedOption } from './Segmented';
 export { StaffLoader } from './StaffLoader';
 export { Slider, type SliderProps } from './Slider';

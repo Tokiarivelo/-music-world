@@ -206,7 +206,7 @@
     },
     "PlacedObject": {
       "additionalProperties": false,
-      "description": "An object a creator put on the map by hand (map creator): it stands from the first frame, fully grown.\n\n`x`, `z` are metres from the centre of the plate (the world of a city or a reef is wider than the plate), `yaw`\ndegrees about the vertical axis, `scale` multiplies the height of the kind. Notes still spawn their own objects.",
+      "description": "An object a creator put on the map by hand (map creator): it stands from the first frame, fully grown, or\n(`appear=\"notes\"`) is built by the music: it takes the onset of a note and falls and grows like a note object.\n\n`x`, `z` are metres from the centre of the plate (the world of a city or a reef is wider than the plate), `yaw`\ndegrees about the vertical axis, `scale` multiplies the height of the kind. Notes still spawn their own objects.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9_]{1,24}$",
@@ -295,6 +295,16 @@
           "default": null,
           "description": "Override of the colour of this object.",
           "title": "Color"
+        },
+        "appear": {
+          "default": "start",
+          "description": "start: stands from the first frame; notes: built by the music (takes the onset of a note).",
+          "enum": [
+            "start",
+            "notes"
+          ],
+          "title": "Appear",
+          "type": "string"
         }
       },
       "required": [

@@ -26,10 +26,11 @@ import {
 } from "./constants";
 import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
-import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
+import { cityOf, templateHasCity, worldSize, worldSpan, type City } from "@/engine/city";
 import { chaseClearance, rideRoutes, type RideRoute } from "@/engine/ride";
 import type { Object3D } from "three";
 import { RideMarker } from "./views/ride-marker";
+import { zoneToPlateRect, type ZoneHighlight } from "./zone-highlight";
 import { RideCockpit } from "./views/ride-cockpit";
 import { RideSound, rideSoundAt } from "./ride-sound";
 import { setRiddenCar } from "./views/ride-car";
@@ -117,6 +118,16 @@ export interface InstalledScene extends Pick<
   ): { x: number; z: number } | null;
   /** Translucent disc on the ground at a world point (where the pegman would land); `null` hides it. */
   setLandingMarker?(at: { x: number; y: number; z: number; radius: number } | null): void;
+  /**
+   * The point of the plate under a client pixel: in plan units (metres from the centre of the plate, the space of
+   * `layout.placed`), in world metres on the plate top, and the plan unit in world metres. Null above the horizon.
+   */
+  planAt?(
+    clientX: number,
+    clientY: number,
+  ): { plan: { x: number; z: number }; world: { x: number; y: number; z: number }; unit: number } | null;
+  /** Translucent rectangle on the plate (plan units, centred on `cx`, `cz`); `null` removes it. */
+  setZoneRect?(rect: { cx: number; cz: number; w: number; d: number; color: string } | null): void;
   /** Adds an object to the plan's space (the scene root, plate units), e.g. the halo of the followed vehicle. */
   addToRoot?(object: Object3D): void;
   /** Desktop camera navigation (08-navigation-mode); the host binds its input to the canvas. */
@@ -209,6 +220,18 @@ export interface WorldHandle {
   landAt(clientX: number, clientY: number): boolean;
   /** Shows the landing circle under a client pixel while the pegman is dragged; `null` hides it. */
   showLanding(point: { x: number; y: number } | null): void;
+  /**
+   * Plan point (metres from the centre of the plate: the space of `layout.placed`) under a client pixel, or null above
+   * the horizon. Pure read: never touches the world state.
+   */
+  planPointAt(clientX: number, clientY: number): { x: number; z: number } | null;
+  /** Shows the drop marker under a client pixel while an object is dragged over the world; `null` hides it. */
+  showDropMarker(point: { x: number; y: number } | null): void;
+  /**
+   * Draws a normalized template zone (-1 left/far .. 1 right/near) on the plate as a translucent rectangle; `null`
+   * removes it. View-only, survives scene changes.
+   */
+  setZoneHighlight(zone: ZoneHighlight | null): void;
   /** Map of the walk area (streets, roads, lakes, structures, walker); null before a world is loaded. */
   walkMap(): WalkMapView | null;
   /** Pegman dropped on the map: lands at this world position and starts the walk mode. */
@@ -298,6 +321,23 @@ const defaultDeps: WorldHostDeps = {
       new URLSearchParams(location.search).get("perf") === "1";
     const { Vector3 } = await import("three");
     const tmp = new Vector3();
+    const tmp2 = new Vector3();
+    const groundPoint = (clientX: number, clientY: number, groundY: number): { x: number; z: number } | null => {
+      const cam = (world as IWSDK.World).camera;
+      const el = world.renderer.domElement;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return null;
+      cam.updateMatrixWorld();
+      tmp
+        .set(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2, 0.5)
+        .unproject(cam);
+      const dy = tmp.y - cam.position.y;
+      if (dy > -1e-6) return null;
+      const k = (groundY - cam.position.y) / dy;
+      return k > 0
+        ? { x: cam.position.x + (tmp.x - cam.position.x) * k, z: cam.position.z + (tmp.z - cam.position.z) * k }
+        : null;
+    };
     // Landing marker: a flat translucent disc with a brighter rim, drawn over the ground.
     const { Mesh, Group, CircleGeometry, RingGeometry, MeshBasicMaterial, DoubleSide } = await import("three");
     const marker = new Group();
@@ -327,6 +367,30 @@ const defaultDeps: WorldHostDeps = {
     marker.visible = false;
     (world as IWSDK.World).scene.add(marker);
     const scene = installMusicSystems(world as IWSDK.World, { perfLog });
+    // Zone highlight: one flat translucent rectangle with a brighter outline, in the plan's space (the scene root).
+    const { PlaneGeometry, BufferGeometry, Float32BufferAttribute, LineLoop, LineBasicMaterial } = await import("three");
+    const zoneFillGeometry = new PlaneGeometry(1, 1);
+    zoneFillGeometry.rotateX(-Math.PI / 2);
+    const zoneEdgeGeometry = new BufferGeometry();
+    zoneEdgeGeometry.setAttribute(
+      "position",
+      new Float32BufferAttribute([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5], 3),
+    );
+    const zoneFillMaterial = new MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      side: DoubleSide,
+    });
+    const zoneEdgeMaterial = new LineBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false });
+    const zoneMesh = new Mesh(zoneFillGeometry, zoneFillMaterial);
+    zoneMesh.add(new LineLoop(zoneEdgeGeometry, zoneEdgeMaterial));
+    zoneMesh.renderOrder = 20;
+    zoneMesh.visible = false;
+    scene.root.add(zoneMesh);
     const rig = installXRSystems(
       world as IWSDK.World,
       scene.anchorEntity,
@@ -343,6 +407,11 @@ const defaultDeps: WorldHostDeps = {
       disposeNavigation: () => {
         disposeNavigation(navigation);
         (world as IWSDK.World).scene.remove(marker);
+        scene.root.remove(zoneMesh);
+        zoneFillGeometry.dispose();
+        zoneEdgeGeometry.dispose();
+        zoneFillMaterial.dispose();
+        zoneEdgeMaterial.dispose();
         for (const m of [disc, rim]) {
           m.geometry.dispose();
           (m.material as { dispose(): void }).dispose();
@@ -397,28 +466,30 @@ const defaultDeps: WorldHostDeps = {
         marker.scale.setScalar(at.radius);
         marker.visible = true;
       },
-      groundAt: (clientX, clientY, groundY) => {
-        const cam = (world as IWSDK.World).camera;
-        const el = world.renderer.domElement;
-        const r = el.getBoundingClientRect();
-        if (r.width < 1 || r.height < 1) return null;
-        cam.updateMatrixWorld();
-        tmp
-          .set(
-            ((clientX - r.left) / r.width) * 2 - 1,
-            1 - ((clientY - r.top) / r.height) * 2,
-            0.5,
-          )
-          .unproject(cam);
-        const dy = tmp.y - cam.position.y;
-        if (dy > -1e-6) return null;
-        const k = (groundY - cam.position.y) / dy;
-        return k > 0
-          ? {
-              x: cam.position.x + (tmp.x - cam.position.x) * k,
-              z: cam.position.z + (tmp.z - cam.position.z) * k,
-            }
-          : null;
+      groundAt: (clientX, clientY, groundY) => groundPoint(clientX, clientY, groundY),
+      planAt: (clientX, clientY) => {
+        const root = scene.root;
+        root.updateWorldMatrix(true, false);
+        const y = tmp2.setFromMatrixPosition(root.matrixWorld).y;
+        const ground = groundPoint(clientX, clientY, y);
+        if (!ground) return null;
+        const local = root.worldToLocal(tmp2.set(ground.x, y, ground.z));
+        return {
+          plan: { x: local.x, z: local.z },
+          world: { x: ground.x, y, z: ground.z },
+          unit: root.scale.x,
+        };
+      },
+      setZoneRect: (rect) => {
+        if (!rect) {
+          zoneMesh.visible = false;
+          return;
+        }
+        zoneMesh.position.set(rect.cx, ZONE_LIFT, rect.cz);
+        zoneMesh.scale.set(Math.max(rect.w, 1e-3), 1, Math.max(rect.d, 1e-3));
+        zoneFillMaterial.color.set(rect.color);
+        zoneEdgeMaterial.color.set(rect.color).offsetHSL(0, 0, 0.25);
+        zoneMesh.visible = true;
       },
       project: (p) => {
         const root = scene.root;
@@ -446,6 +517,10 @@ function devHooks(): { __mwWorld?: unknown; __mwXRDevice?: unknown; __mwNav?: un
 
 /** `VisibilityState.NonImmersive` of IWSDK (kept as a literal so this module does not load IWSDK eagerly). */
 const NON_IMMERSIVE = "non-immersive";
+/** Height of the zone rectangle above the plate top (plan units): no z-fighting with the ground. */
+const ZONE_LIFT = 0.06;
+/** Radius of the drop marker, in plan units (metres from the centre of the plate). */
+const DROP_MARKER_RADIUS = 2;
 
 /** Device pixel ratio cap (I2 requirement 1): beyond 2 the fill cost grows with no visible gain. */
 export const MAX_PIXEL_RATIO = 2;
@@ -844,7 +919,15 @@ async function buildWorld(
   // Frames still to draw before the last scene change counts as ready (views are built by the systems after `show`).
   let settleFrames = 0;
   let waiters: Array<() => void> = [];
+  // The zone drawn on the plate (view-only): redrawn after each scene change, the plate size comes from the template.
+  let requestedZone: ZoneHighlight | null = null;
+  const applyZone = (): void => {
+    if (disposed) return;
+    const template = basePlan?.template;
+    scene.setZoneRect?.(requestedZone && template ? zoneToPlateRect(requestedZone, worldSize(template)) : null);
+  };
   const show = (): void => {
+    applyZone();
     settleFrames = SETTLE_FRAMES;
     if (basePlan && baseClock)
       scene.setScene(
@@ -1012,6 +1095,27 @@ async function buildWorld(
     },
     resetView() {
       if (!disposed) nav.reset();
+    },
+    planPointAt(clientX, clientY) {
+      if (disposed || world.session) return null;
+      return scene.planAt?.(clientX, clientY)?.plan ?? null;
+    },
+    showDropMarker(point) {
+      if (disposed || world.session || !point) {
+        if (!landingMarkerActive) scene.setLandingMarker?.(null);
+        return;
+      }
+      const hit = scene.planAt?.(point.x, point.y);
+      if (!hit) {
+        if (!landingMarkerActive) scene.setLandingMarker?.(null);
+        return;
+      }
+      landingMarkerActive = false;
+      scene.setLandingMarker?.({ ...hit.world, radius: DROP_MARKER_RADIUS * hit.unit });
+    },
+    setZoneHighlight(zone) {
+      requestedZone = zone;
+      applyZone();
     },
     walkMap() {
       const base = disposed ? null : nav.walkMapBase();

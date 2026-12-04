@@ -1,11 +1,12 @@
 import shutil
 import struct
+from pathlib import Path
 
 import pytest
 
 from music_world.models.application.use_cases import ImportCommand, ImportModel
 from music_world.models.domain.errors import ModelError, ModelUnsupportedError
-from music_world.models.domain.formats import ModelFormat, detect_format
+from music_world.models.domain.formats import CONVERTED, ModelFormat, detect_format
 from music_world.models.domain.glb_writer import write_glb
 from music_world.models.infrastructure.blender_converter import BlenderConverter
 from tests.fakes import InMemoryModelRepository, InMemoryObjectStore
@@ -21,6 +22,20 @@ def test_detect_format_uses_the_bytes_then_the_extension() -> None:
     assert detect_format(OBJ, "Tree.OBJ") is ModelFormat.OBJ
     assert detect_format(b"PXR-USDC" + b"\0" * 20, "a.usdc") is ModelFormat.USD
     assert detect_format(b"#usda 1.0\n", "a.usda") is ModelFormat.USD
+
+
+def test_blend_and_script_formats_are_detected() -> None:
+    assert detect_format(b"BLENDER-v405REND" + b"\0" * 20, "x.blend") is ModelFormat.BLEND
+    assert detect_format(b"BLENDER17-01v0305", "noext") is ModelFormat.BLEND
+    assert detect_format(b"\x28\xb5\x2f\xfd" + b"\0" * 20, "Scene.BLEND") is ModelFormat.BLEND  # zstd
+    assert detect_format(b"\x1f\x8b\x08" + b"\0" * 20, "old.blend") is ModelFormat.BLEND  # gzip
+    assert detect_format(b"\x1f\x8b\x08" + b"\0" * 20, "old.zip") is None  # compressed, not a .blend
+    assert detect_format(b"import bpy\nbpy.ops.mesh.primitive_cube_add()\n", "make.py") is ModelFormat.PY
+    assert detect_format("# é\nimport bpy\n".encode(), "make.py") is ModelFormat.PY
+    assert detect_format(b"import bpy\n", "make.txt") is None
+    assert detect_format(b"\xff\xfe\x00bad", "make.py") is None
+    assert detect_format(b"x = 1\n" + b" " * (256 * 1024), "big.py") is None
+    assert {ModelFormat.BLEND, ModelFormat.PY} <= CONVERTED
 
 
 @pytest.mark.parametrize(
@@ -99,3 +114,40 @@ async def test_without_the_sandbox_nothing_runs() -> None:
     assert not converter.available
     with pytest.raises(ModelUnsupportedError):
         await converter.convert(OBJ, ModelFormat.OBJ)
+
+
+def test_the_jail_command_never_runs_embedded_scripts() -> None:
+    converter = BlenderConverter("/opt/blender/blender", 5, bwrap_bin="/usr/bin/bwrap")
+    for name in ("input.blend", "input.py"):
+        command = converter._command(Path("/tmp/work"), name)
+        assert "--disable-autoexec" in command
+        assert command.index("--disable-autoexec") < command.index("--python")
+        assert "--unshare-all" in command and f"/work/{name}" in command
+
+
+async def test_scripts_run_only_when_the_server_allows_them() -> None:
+    from datetime import UTC, datetime
+
+    script = b"import bpy\nbpy.ops.mesh.primitive_cube_add()\n"
+    converter = _FakeConverter(write_glb(cube()))
+
+    def use_case(allow: bool) -> ImportModel:
+        return ImportModel(
+            InMemoryModelRepository(),
+            InMemoryObjectStore(),
+            lambda: "0" * 32,
+            lambda: datetime.now(UTC),
+            converter,
+            allow_scripts=allow,
+        )
+
+    with pytest.raises(ModelUnsupportedError, match="disabled"):
+        await use_case(False).execute(_command(script, "make.py"))
+    assert converter.calls == []  # the script never reached Blender
+    done = await use_case(True).execute(_command(script, "make.py"))
+    assert converter.calls == [ModelFormat.PY] and done.asset.triangles == 12  # output validated like any upload
+    blend = b"BLENDER-v405" + b"\0" * 32
+    await use_case(False).execute(_command(blend, "scene.blend"))  # a .blend needs no opt-in
+    assert converter.calls[-1] is ModelFormat.BLEND
+    with pytest.raises(ModelUnsupportedError, match=r"\.blend"):
+        await use_case(True).execute(_command(b"nope", "x.txt"))

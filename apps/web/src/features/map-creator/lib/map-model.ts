@@ -5,6 +5,8 @@ import type { Template } from '@/templates/generated';
 
 export type PlacedObject = NonNullable<Template['layout']>['placed'][number];
 export type Layout = NonNullable<Template['layout']>;
+/** When a placed object shows up: in the world from the start, or when the notes reach it. */
+export type PlacedAppear = PlacedObject['appear'];
 export type MapEnvironment = 'city' | 'meadow' | 'underwater';
 type Kind = PlacedObject['kind'];
 
@@ -81,8 +83,9 @@ export function placedOf(template: Template): readonly PlacedObject[] {
   return template.layout?.placed ?? [];
 }
 
-function withPlaced(template: Template, placed: PlacedObject[]): Template {
-  return { ...template, layout: { ...(template.layout ?? emptyLayout()), placed } };
+/** The template with exactly these placed objects (undo / redo restore a previous list). */
+export function withPlaced(template: Template, placed: readonly PlacedObject[]): Template {
+  return { ...template, layout: { ...(template.layout ?? emptyLayout()), placed: [...placed] } };
 }
 
 function freshId(taken: ReadonlySet<string>): string {
@@ -98,6 +101,8 @@ export interface PlaceOptions {
   readonly scale?: number;
   readonly variant?: number;
   readonly color?: string | null;
+  /** `start` (default): standing in the world before the first note; `notes`: appears with the notes. */
+  readonly appear?: PlacedAppear;
   /** Grid size in metres to snap x and z to (cities: the street grid); 0 or absent: no snapping. */
   readonly snap?: number;
 }
@@ -131,6 +136,7 @@ export function placeObject(template: Template, kind: Kind, x: number, z: number
     scale: options.scale ?? 1,
     variant: options.variant ?? 0,
     color: options.color ?? null,
+    appear: options.appear ?? 'start',
   });
   return { template: withPlaced(template, [...placed, object]), id };
 }

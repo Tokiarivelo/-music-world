@@ -2,7 +2,9 @@
 
 Never imported by the API.
 
-Reads the file by its extension, bakes modifiers and writes a GLB without cameras, lights or animations.
+Reads the file by its extension (a .blend is opened without its UI and, with `--disable-autoexec` on the command line,
+without running its embedded scripts; a .py is the user's script building the scene, run only inside the bwrap jail
+and only when the API allows it), bakes modifiers and writes a GLB without cameras, lights or animations.
 The result is only a candidate: the API validates and rebuilds it like any uploaded GLB.
 """
 
@@ -24,6 +26,12 @@ def main() -> None:
             bpy.ops.import_scene.obj(filepath=src)
     elif ext in ("usd", "usda", "usdc"):
         bpy.ops.wm.usd_import(filepath=src)
+    elif ext == "blend":
+        bpy.ops.wm.open_mainfile(filepath=src, load_ui=False)
+    elif ext == "py":
+        with open(src, encoding="utf-8") as handle:
+            source = handle.read()
+        exec(compile(source, "user_script.py", "exec"), {"__name__": "__main__", "bpy": bpy})  # noqa: S102 - jailed
     else:
         raise SystemExit(f"unsupported extension: {ext}")
     for obj in list(bpy.data.objects):

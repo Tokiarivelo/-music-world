@@ -419,41 +419,78 @@ function sceneryRecords(
   return records;
 }
 
-/** Objects a creator placed by hand (map creator): fixed scenery with their own position, yaw, scale and variant. */
-function placedRecords(template: WorldTemplate, fallDuration: number): Omit<SpawnRecord, 'index' | 'slot'>[] {
-  return (template.layout?.placed ?? []).map((o) => {
-    const size = kindSize(o.kind, template);
-    const look = variantLook(template, o.kind, o.variant);
-    const unit = noteStream(template.layout?.seed ?? 0, `jitter:${o.id}`)() * 2 - 1;
-    return {
-      noteId: `scenery:placed:${o.id}`,
-      stem: null,
-      line: MAIN_LINE_ID,
-      lineY: 0,
-      colorHex: o.color === null ? null : jitterHex(o.color, look.jitter, unit),
-      kind: o.kind,
-      onset: SCENERY_LANDED_AT - fallDuration,
-      duration: 0,
-      velocity: 0.5,
-      midi: Math.floor((PIANO_LOW_MIDI + PIANO_HIGH_MIDI) / 2),
-      staffU: STAFF_U_MIN,
-      glyph: 'quarter',
-      landAt: SCENERY_LANDED_AT,
-      growSec: MIN_GROW_SEC,
-      target: { x: o.x, y: o.y, z: o.z },
-      yaw: (o.yaw * Math.PI) / 180,
-      variant: o.variant,
-      siteFrom: 0,
-      siteTo: 0,
-      rainbow: false,
-      height: (size.base + size.extra * 0.5) * o.scale * look.height,
-      emissive: EMISSIVE_BASE + EMISSIVE_VELOCITY_SCALE * 0.5,
-      colorRole: null,
-      structureHex: null,
-      colorT: 0.5,
-      groupId: null,
-    } satisfies Omit<SpawnRecord, 'index' | 'slot'>;
-  });
+type PlacedObject = NonNullable<WorldTemplate['layout']>['placed'][number];
+
+/** The note each music-built placed object (`appear: "notes"`) takes: spread evenly over the `noteCount` sorted onsets. */
+export function placedNoteIndices(placedCount: number, noteCount: number): number[] {
+  if (noteCount <= 0) return [];
+  return Array.from({ length: placedCount }, (_, k) => Math.min(noteCount - 1, Math.round(((k + 1) * noteCount) / (placedCount + 1))));
+}
+
+/** A hand-placed object as a record; `note` (its host note) makes it fall and grow like the objects of notes. */
+function placedRecord(template: WorldTemplate, fallDuration: number, o: PlacedObject, note: NoteEvent | null): Omit<SpawnRecord, 'index' | 'slot'> {
+  const size = kindSize(o.kind, template);
+  const look = variantLook(template, o.kind, o.variant);
+  const unit = noteStream(template.layout?.seed ?? 0, `jitter:${o.id}`)() * 2 - 1;
+  const velocity = note ? clamp(note.velocity, 0, 1) : 0.5;
+  const midi = note ? note.midi : Math.floor((PIANO_LOW_MIDI + PIANO_HIGH_MIDI) / 2);
+  return {
+    noteId: `scenery:placed:${o.id}`,
+    stem: null,
+    line: MAIN_LINE_ID,
+    lineY: 0,
+    colorHex: o.color === null ? null : jitterHex(o.color, look.jitter, unit),
+    kind: o.kind,
+    onset: note ? note.time : SCENERY_LANDED_AT - fallDuration,
+    duration: 0,
+    velocity,
+    midi,
+    staffU: note ? staffUOf(note.midi) : STAFF_U_MIN,
+    glyph: 'quarter',
+    landAt: note ? note.time + fallDuration : SCENERY_LANDED_AT,
+    growSec: note ? Math.max(MIN_GROW_SEC, note.duration) : MIN_GROW_SEC,
+    target: { x: o.x, y: o.y, z: o.z },
+    yaw: (o.yaw * Math.PI) / 180,
+    variant: o.variant,
+    siteFrom: 0,
+    siteTo: 0,
+    rainbow: false,
+    height: (size.base + size.extra * 0.5) * o.scale * look.height,
+    emissive: EMISSIVE_BASE + EMISSIVE_VELOCITY_SCALE * velocity,
+    colorRole: null,
+    structureHex: null,
+    colorT: 0.5,
+    groupId: null,
+  } satisfies Omit<SpawnRecord, 'index' | 'slot'>;
+}
+
+/**
+ * Objects a creator placed by hand (map creator). `appear: "start"` ones stand from the first frame, fully grown;
+ * `appear: "notes"` ones are built by the music (see `placedNoteIndices`) and come back in `byNote`, keyed by the
+ * index of the note whose onset they take. Without any note they stand from the start.
+ */
+function placedRecords(
+  template: WorldTemplate,
+  fallDuration: number,
+  notes: readonly NoteEvent[],
+): { start: Omit<SpawnRecord, 'index' | 'slot'>[]; byNote: Map<number, Omit<SpawnRecord, 'index' | 'slot'>[]> } {
+  const placed = template.layout?.placed ?? [];
+  const music = placed.filter((o) => o.appear === 'notes');
+  const hosts = placedNoteIndices(music.length, notes.length);
+  const byNote = new Map<number, Omit<SpawnRecord, 'index' | 'slot'>[]>();
+  const hostOf = new Map(music.map((o, k) => [o.id, hosts[k]] as const));
+  const start: Omit<SpawnRecord, 'index' | 'slot'>[] = [];
+  for (const o of placed) {
+    const host = hostOf.get(o.id);
+    if (host === undefined) {
+      start.push(placedRecord(template, fallDuration, o, null));
+      continue;
+    }
+    const list = byNote.get(host) ?? [];
+    list.push(placedRecord(template, fallDuration, o, notes[host]!));
+    byNote.set(host, list);
+  }
+  return { start, byNote };
 }
 
 export function buildSpawnPlan(
@@ -539,13 +576,15 @@ export function buildSpawnPlan(
   const place = placerFor(template, seed, totals, themeTotals);
   /** A city object takes the slot of its first spot (spots are unique, so are slots); the others the next free slot. */
   const slotOf = (r: { siteFrom: number; siteTo: number }, claimed: number): number => (r.siteTo > r.siteFrom ? r.siteFrom : claimed);
-  const scenery = [...sceneryRecords(template, seed, fallDuration, zonesOf, layout, place), ...placedRecords(template, fallDuration)].map(
+  const placed0 = placedRecords(template, fallDuration, notes);
+  const scenery = [...sceneryRecords(template, seed, fallDuration, zonesOf, layout, place), ...placed0.start].map(
     (r, index): SpawnRecord => ({ ...r, index, slot: slotOf(r, claimSlot(r.kind, index)) }),
   );
   const first = scenery.length;
 
-  const noteRecords = notes.map((note, i): SpawnRecord => {
-    const index = first + i;
+  let nextIndex = first;
+  const noteRecords = notes.flatMap((note, i): SpawnRecord[] => {
+    const index = nextIndex++;
     const line = edited?.lineOf.get(note.id) ?? MAIN_LINE_ID;
     const mapped0 = mapNote(note, template, line);
     const mapped: MappedNote = { ...mapped0, kind: kindOf(note, mapped0.kind, i) };
@@ -554,7 +593,7 @@ export function buildSpawnPlan(
     const velocity = clamp(note.velocity, 0, 1);
     const placed = place(mapped.kind, () => placeNote(seed, note.id, note.midi, mapped.pitchRange, zones, layout));
     const slot = slotOf(placed, claimSlot(mapped.kind, index));
-    return {
+    const record: SpawnRecord = {
       index,
       noteId: note.id,
       stem: note.stem,
@@ -584,6 +623,12 @@ export function buildSpawnPlan(
       colorT: pitchFraction(note.midi, mapped.pitchRange),
       groupId: note.chordId !== null && chordIds.has(note.chordId) ? note.chordId : null,
     };
+    // Objects the music builds follow their note, so the onsets stay sorted and every kind lands in order.
+    const built = (placed0.byNote.get(i) ?? []).map((r): SpawnRecord => {
+      const at = nextIndex++;
+      return { ...r, index: at, slot: slotOf(r, claimSlot(r.kind, at)) };
+    });
+    return [record, ...built];
   });
   const records = [...scenery, ...noteRecords];
 

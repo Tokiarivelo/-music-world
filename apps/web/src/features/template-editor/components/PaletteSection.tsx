@@ -11,7 +11,7 @@ import { Section } from './fields/Section';
 export function PaletteSection({ draft, errors, update }: SectionProps) {
   const t = useT('editor');
   return (
-    <Section title={t('section.palette')}>
+    <Section title={t('section.palette')} help={t('help.palette')}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {PALETTE_ROLES.map((role) => (
           <ColorInput

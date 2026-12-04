@@ -17,7 +17,15 @@ interface NavigationControlsProps {
   children?: ReactNode;
   /** Rows shown above the buttons (the note editor bar). */
   rows?: ReactNode;
+  /**
+   * The navigation modes offered; set, the dock has only those buttons: no ride, vehicle, follow camera, route or ride
+   * sound controls. Unset: everything the world has (the player).
+   */
+  navModes?: readonly NavMode[];
 }
+
+/** A navigation mode a host may restrict the dock to. */
+export type NavMode = "explore" | "walk";
 
 const BUTTON =
   "rounded-full border border-white/20 px-4 py-2 text-sm backdrop-blur " +
@@ -30,7 +38,9 @@ const ACTIVE = "bg-[var(--mw-accent)] text-black";
  * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
  */
 /** The route buttons grouped by kind of vehicle, in the order of the routes: `metro-A`, `metro-A-1`, `cable`… share a group. */
-export function routeGroups(ids: readonly string[]): Array<{ base: string; ids: string[] }> {
+export function routeGroups(
+  ids: readonly string[],
+): Array<{ base: string; ids: string[] }> {
   const groups: Array<{ base: string; ids: string[] }> = [];
   for (const id of ids) {
     const base = id.replace(/-\d+$/, "").replace(/^tour-.*/, "tour");
@@ -47,14 +57,28 @@ export function NavigationControls({
   handle,
   children,
   rows,
+  navModes,
 }: NavigationControlsProps) {
   const t = useT("world");
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
   const riding = state.mode === "ride";
   const routeLabel = (base: string): string =>
-    base === "tour" ? t("nav.route.tour") : base === "car" ? t("nav.route.car") : base === "cable" ? t("nav.route.cable") : base === "loop" ? t("nav.route.loop") : base === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A");
-  const routes = handle?.rideRoutes?.() ?? []; // the trains of this world (none in a world without a metro)
+    base === "tour"
+      ? t("nav.route.tour")
+      : base === "car"
+        ? t("nav.route.car")
+        : base === "cable"
+          ? t("nav.route.cable")
+          : base === "loop"
+            ? t("nav.route.loop")
+            : base === "metro-B"
+              ? t("nav.route.metro-B")
+              : t("nav.route.metro-A");
+  const offers = (mode: NavMode): boolean =>
+    !navModes || navModes.includes(mode);
+  const full = !navModes; // vehicles and rides only exist in the unrestricted dock
+  const routes = full ? (handle?.rideRoutes?.() ?? []) : []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const lastLandingPoint = useRef<{ x: number; y: number } | null>(null);
@@ -62,7 +86,11 @@ export function NavigationControls({
   const [swingAngle, setSwingAngle] = useState(0);
   const [calm, setCalm] = useState(false);
   // Ride sound is on unless the system asks for reduced motion (the host applies the same default).
-  const [rideSound, setRideSound] = useState(() => typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [rideSound, setRideSound] = useState(
+    () =>
+      typeof matchMedia !== "function" ||
+      !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 
   // The Walk button is also the pegman: a click toggles the mode, a press and move (> 6 px) starts a drag, and the
   // walk mode only starts at the drop, so a simple click is unchanged.
@@ -75,7 +103,8 @@ export function NavigationControls({
       setDrag({ x: e.clientX, y: e.clientY });
       if (handle) {
         const over = document.elementFromPoint(e.clientX, e.clientY);
-        const on3d = over instanceof HTMLCanvasElement && over.id !== WALK_MAP_ID;
+        const on3d =
+          over instanceof HTMLCanvasElement && over.id !== WALK_MAP_ID;
         if (on3d) lastLandingPoint.current = { x: e.clientX, y: e.clientY };
         handle.showLanding(on3d ? { x: e.clientX, y: e.clientY } : null);
       }
@@ -121,7 +150,10 @@ export function NavigationControls({
 
     let prevFrame = performance.now();
     const updatePhysics = (frameTime: number): void => {
-      const dt = Math.min(0.04, Math.max(0.001, (frameTime - prevFrame) / 1000));
+      const dt = Math.min(
+        0.04,
+        Math.max(0.001, (frameTime - prevFrame) / 1000),
+      );
       prevFrame = frameTime;
 
       // Friction on velocity if pointer is stationary
@@ -130,7 +162,8 @@ export function NavigationControls({
       // Target tilt: moving right swings legs to the left (negative angle)
       const targetTilt = -Math.max(-28, Math.min(28, vx * 0.055));
       // Subtle idle dangle sway while suspended
-      const sway = Math.sin(frameTime * 0.008) * (Math.min(8, Math.abs(vx) * 0.01 + 3.5));
+      const sway =
+        Math.sin(frameTime * 0.008) * Math.min(8, Math.abs(vx) * 0.01 + 3.5);
       const target = targetTilt + sway;
 
       // Damped harmonic oscillator (pendulum)
@@ -197,41 +230,49 @@ export function NavigationControls({
         className="pointer-events-none absolute left-40 right-36 top-4 z-10 flex flex-col-reverse items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16"
         role="group"
       >
-        {(exploring || walking || riding) && (
+        {(exploring || walking || (full && riding)) && (
           <p className="rounded-lg bg-black/40 px-3 py-1 text-left text-xs text-white/70 backdrop-blur max-md:hidden">
-            {riding ? t("nav.rideHint") : walking ? t("nav.walkHint") : t("nav.hint")}
+            {riding
+              ? t("nav.rideHint")
+              : walking
+                ? t("nav.walkHint")
+                : t("nav.hint")}
           </p>
         )}
         {rows}
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-          <button
-            aria-pressed={exploring}
-            className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
-            onClick={commands.toggleExplore}
-            type="button"
-          >
-            <ExploreIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-            {t("nav.explore")}
-          </button>
-          <button
-            aria-pressed={walking}
-            className={`${BUTTON} ${walking ? ACTIVE : IDLE}`}
-            onClick={() => {
-              if (suppressClick.current) suppressClick.current = false;
-              else commands.toggleWalk();
-            }}
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              suppressClick.current = false;
-              pressed.current = { x: e.clientX, y: e.clientY };
-            }}
-            title={t("nav.pegmanHint")}
-            type="button"
-          >
-            <PegmanIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
-            {t("nav.walk")}
-          </button>
-          {(routes.length > 0 || riding) && (
+          {offers("explore") && (
+            <button
+              aria-pressed={exploring}
+              className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
+              onClick={commands.toggleExplore}
+              type="button"
+            >
+              <ExploreIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t("nav.explore")}
+            </button>
+          )}
+          {offers("walk") && (
+            <button
+              aria-pressed={walking}
+              className={`${BUTTON} ${walking ? ACTIVE : IDLE}`}
+              onClick={() => {
+                if (suppressClick.current) suppressClick.current = false;
+                else commands.toggleWalk();
+              }}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                suppressClick.current = false;
+                pressed.current = { x: e.clientX, y: e.clientY };
+              }}
+              title={t("nav.pegmanHint")}
+              type="button"
+            >
+              <PegmanIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t("nav.walk")}
+            </button>
+          )}
+          {full && (routes.length > 0 || riding) && (
             <button
               aria-pressed={riding}
               className={`${BUTTON} ${riding ? ACTIVE : IDLE}`}
@@ -246,12 +287,20 @@ export function NavigationControls({
           {routes.length > 0 && (
             <>
               {!riding && (
-                <button className={`${BUTTON} ${IDLE}`} onClick={() => handle?.seeVehicle()} type="button">
+                <button
+                  className={`${BUTTON} ${IDLE}`}
+                  onClick={() => handle?.seeVehicle()}
+                  type="button"
+                >
                   {t("nav.seeVehicle")}
                 </button>
               )}
               {state.atStop && (
-                <button className={`${BUTTON} ${ACTIVE}`} onClick={() => handle?.getOff()} type="button">
+                <button
+                  className={`${BUTTON} ${ACTIVE}`}
+                  onClick={() => handle?.getOff()}
+                  type="button"
+                >
                   {t("nav.getOff")}
                 </button>
               )}
@@ -266,19 +315,35 @@ export function NavigationControls({
             </>
           )}
           {routes.length > 1 && (
-            <div aria-label={t("nav.rideGroup")} className="flex flex-wrap gap-x-4 gap-y-2" role="group">
+            <div
+              aria-label={t("nav.rideGroup")}
+              className="flex flex-wrap gap-x-4 gap-y-2"
+              role="group"
+            >
               {routeGroups(routes).map((group) => (
-                <div aria-label={routeLabel(group.base)} className="flex flex-wrap gap-2" key={group.base} role="group">
+                <div
+                  aria-label={routeLabel(group.base)}
+                  className="flex flex-wrap gap-2"
+                  key={group.base}
+                  role="group"
+                >
                   {group.ids.map((id, i) => (
-                    <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
-                      {group.ids.length > 1 ? `${routeLabel(group.base)} ${i + 1}` : routeLabel(group.base)}
+                    <button
+                      className={`${BUTTON} ${IDLE}`}
+                      key={id}
+                      onClick={() => handle?.setRideRoute(id)}
+                      type="button"
+                    >
+                      {group.ids.length > 1
+                        ? `${routeLabel(group.base)} ${i + 1}`
+                        : routeLabel(group.base)}
                     </button>
                   ))}
                 </div>
               ))}
             </div>
           )}
-          {riding && (
+          {full && riding && (
             <button
               aria-pressed={rideSound}
               className={`${BUTTON} ${rideSound ? ACTIVE : IDLE}`}
@@ -291,7 +356,7 @@ export function NavigationControls({
               {t("nav.rideSound")}
             </button>
           )}
-          {riding && (
+          {full && riding && (
             <button
               aria-pressed={calm}
               className={`${BUTTON} ${calm ? ACTIVE : IDLE}`}

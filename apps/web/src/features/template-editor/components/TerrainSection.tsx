@@ -12,7 +12,7 @@ export function TerrainSection({ draft, errors, update }: SectionProps) {
   const t = useT('editor');
   const { style, mountains, size } = draft.terrain;
   return (
-    <Section title={t('section.terrain')}>
+    <Section title={t('section.terrain')} help={t('help.terrain')}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SelectInput
           label={t('terrain.style')}

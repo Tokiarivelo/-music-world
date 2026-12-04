@@ -6,6 +6,7 @@ import { Icon, IconButton } from '@/components/ui';
 import { playPath, songCredits } from '@/features/playlist';
 import type { QueueItem } from '@/features/queue';
 import { useT } from '@/i18n';
+import { useRailOpen } from '@/lib/shell-rail';
 import { MEDIA_ARTWORK } from '../consts/player.consts';
 import { useEndOfRun } from '../hooks/use-end-of-run';
 import { useMediaSession } from '../hooks/use-media-session';
@@ -37,6 +38,7 @@ export function MiniPlayer() {
 
 function MiniPlayerBar({ player, source }: { player: SongPlayer; source: QueueItem }) {
   const t = useT('player');
+  const [railOpen] = useRailOpen();
   const common = useT('common');
   const time = usePlaybackTime(player.clock);
   const queue = useQueueNavigation(source, player.restart);
@@ -47,7 +49,7 @@ function MiniPlayerBar({ player, source }: { player: SongPlayer; source: QueueIt
   return (
     <section
       aria-label={t('mini.label')}
-      className="fixed inset-x-0 bottom-14 z-[var(--mw-z-dock)] border-t border-[var(--mw-border)] bg-[var(--mw-surface)] md:bottom-0 md:left-16 xl:left-56"
+      className={`fixed inset-x-0 bottom-14 z-[var(--mw-z-dock)] border-t border-[var(--mw-border)] bg-[var(--mw-surface)] md:bottom-0 ${railOpen ? 'md:left-16 xl:left-56' : 'md:left-0'}`}
     >
       <div className="h-0.5 bg-[var(--mw-border)]" aria-hidden="true">
         <div className="h-full bg-[var(--mw-primary)]" style={{ width: `${progress * 100}%` }} />

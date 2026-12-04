@@ -80,7 +80,7 @@ and a `title` attribute; never wrap in rows.
 
 | Area | Content | Size |
 |---|---|---|
-| Top bar | logo, search, "Add song" (primary), language, theme, account | 56 px |
+| Top bar | rail toggle (hamburger, persisted `mw.shell.rail`), logo, search, "Add song" (primary), language (always visible), account (theme, reduce effects) | 56 px |
 | Left rail | Library, Store, Create (+ Studio for moderators), icon + label | 232 px; icons only at < 1280 px; hidden < 768 px |
 | Content | the page (grid, list, 3D stage) | flexible |
 | Right dock | tabs Up next / Lyrics / World / Analysis (player) or inspector (store, create) | 340 px, resizable 280–480, collapsible, size persisted |
@@ -102,7 +102,7 @@ and the mini preview in the dock (a single WebGL context); overlays use `env(saf
 | Transport play | 48 px round, `--mw-primary` fill (the only filled button in the dock) |
 | `Slider` | 4 px track `--mw-border-strong`, fill `--mw-primary`, 12 px thumb visible on hover/focus, 24 px hit area; used for seek, volume, panel resize |
 | `Tabs` | underline style, `role=tablist`, arrow keys, active `--mw-text` + 2 px `--mw-primary` bar |
-| `Panel` / `PanelHeader` | `bg-[var(--mw-surface)] border border-[var(--mw-border)] rounded-[var(--mw-r-md)]`, header 36 px with title, actions right |
+| `Panel` / `PanelHeader` | `bg-[var(--mw-surface)] border border-[var(--mw-border)] rounded-[var(--mw-r-md)]`, header 36 px with title, actions right, optional one-line `description` (muted 12 px); editor field groups use the same look on a `fieldset` (`template-editor/components/fields/Section.tsx`) |
 | `SongRow` | 56 px row: cover 40 px · title/artist · key · BPM · duration (mono); play button replaces the index on hover/focus |
 | `SongCard` | square world thumbnail, title, meta, play button bottom-right on hover/focus |
 | `Badge` / tag | `rounded-full bg-[var(--mw-surface-2)] px-2 py-0.5 text-xs`; tinted: primary, secondary, danger |

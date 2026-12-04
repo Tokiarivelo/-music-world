@@ -6,6 +6,9 @@ import { StaffLoader } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { EditsRemote } from "../lib/edits-storage";
 import type { LyricsSearch } from "../lib/lyrics-search";
+import type { ObjectDrop } from "../lib/object-drop";
+import type { ZoneHighlight } from "@/xr/zone-highlight";
+import type { NavMode } from "./NavigationControls";
 
 // The IWSDK world touches window/WebGL/WebXR: never render it on the server.
 const WorldCanvas = dynamic(() => import("./WorldCanvas"), {
@@ -37,16 +40,25 @@ interface WorldViewProps {
   lyricsSearch?: LyricsSearch;
   /** The scene is built and drawn: the page may start the song (called again after each new scene). */
   onLoaded?(): void;
+  /** Navigation modes offered in the dock (`explore`, `walk`); unset = all of them, vehicles included. */
+  navModes?: readonly NavMode[];
+  /** Set, the world accepts objects dragged onto it (`application/x-mw-object`, JSON `{kind}`). */
+  onObjectDrop?(drop: ObjectDrop): void;
+  /** A template zone drawn on the ground of the world; null removes it. */
+  highlightZone?: ZoneHighlight | null;
 }
 
-export function WorldView({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch, onLoaded }: WorldViewProps) {
+export function WorldView({ scene, controls, editsKey, editsRemote, onScoreMode, lyricsSearch, onLoaded, navModes, onObjectDrop, highlightZone }: WorldViewProps) {
   return (
     <WorldCanvas
       controls={controls}
       editsKey={editsKey}
       editsRemote={editsRemote}
       lyricsSearch={lyricsSearch}
+      highlightZone={highlightZone}
+      navModes={navModes}
       onLoaded={onLoaded}
+      onObjectDrop={onObjectDrop}
       onScoreMode={onScoreMode}
       scene={scene}
     />

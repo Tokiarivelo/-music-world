@@ -10,7 +10,7 @@ export function ToggleInput({ label, checked, hint, onChange }: { label: string;
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <input id={id} type="checkbox" className={FOCUS} checked={checked} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(e) => onChange(e.target.checked)} />
-        <label htmlFor={id} className="text-sm">
+        <label htmlFor={id} className="text-xs font-medium">
           {label}
         </label>
       </div>

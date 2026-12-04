@@ -30,7 +30,7 @@ export function GeneratorsSection({ draft, update }: SectionProps) {
   ];
   return (
     <>
-      <Section title={t('generators.planTitle')}>
+      <Section title={t('generators.planTitle')} help={t('help.plan')}>
         <MiniatureCarousel
           items={planItems}
           index={browse}

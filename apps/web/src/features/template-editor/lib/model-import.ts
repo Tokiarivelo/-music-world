@@ -6,6 +6,8 @@ import { addRecipe, freshRecipeName, sanitizeRecipeName } from './recipe-model';
 /** Import of a GLB (spec 13, 3.5; docs/decisions/003-model-import.md). Limits mirror `apps/api/music_world/models/domain/limits.py`. */
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+/** A Blender Python script (`.py`) is code the server runs in Blender's sandbox: it stays small (server limit 256 KB). */
+export const MAX_IMPORT_SCRIPT_BYTES = 256 * 1024;
 export const IMPORT_LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'MIT', 'own'] as const;
 export type ImportLicense = (typeof IMPORT_LICENSES)[number];
 const NO_AUTHOR_NEEDED: readonly ImportLicense[] = ['CC0-1.0', 'own'];
@@ -19,15 +21,20 @@ export interface ImportForm {
   readonly file: { readonly name: string; readonly size: number } | null;
 }
 
-export const IMPORT_EXTENSIONS = ['.glb', '.fbx', '.obj', '.usd', '.usda', '.usdc'] as const;
-export type ImportProblem = 'file' | 'extension' | 'size' | 'name' | 'author';
+export const IMPORT_EXTENSIONS = ['.glb', '.fbx', '.obj', '.usd', '.usda', '.usdc', '.blend', '.py'] as const;
+export type ImportProblem = 'file' | 'extension' | 'size' | 'scriptSize' | 'name' | 'author';
+
+/** True for a Blender Python script, the one format the server may refuse for being disabled. */
+export const isScriptFile = (name: string): boolean => name.toLowerCase().endsWith('.py');
 
 /** What is wrong with the form before anything is sent (the server checks again). Empty when it can be sent. */
 export function importProblems(form: ImportForm): ImportProblem[] {
   const problems: ImportProblem[] = [];
   if (!form.file) problems.push('file');
   else if (!IMPORT_EXTENSIONS.some((e) => form.file!.name.toLowerCase().endsWith(e))) problems.push('extension');
-  else if (form.file.size > MAX_IMPORT_BYTES) problems.push('size');
+  else if (isScriptFile(form.file.name)) {
+    if (form.file.size > MAX_IMPORT_SCRIPT_BYTES) problems.push('scriptSize');
+  } else if (form.file.size > MAX_IMPORT_BYTES) problems.push('size');
   const name = form.name.trim();
   if (name.length < 1 || name.length > MAX_IMPORT_NAME) problems.push('name');
   if (form.author.trim().length > MAX_IMPORT_AUTHOR || (form.author.trim() === '' && !NO_AUTHOR_NEEDED.includes(form.license))) problems.push('author');

@@ -294,9 +294,11 @@ def build_templates(
     )
 
 
-def build_models(repo: ModelRepository, store: ModelStore, converter: ModelConverter | None = None) -> "ModelServices":
+def build_models(
+    repo: ModelRepository, store: ModelStore, converter: ModelConverter | None = None, allow_scripts: bool = False
+) -> "ModelServices":
     return ModelServices(
-        import_model=ImportModel(repo, store, new_object_key, utc_now, converter),
+        import_model=ImportModel(repo, store, new_object_key, utc_now, converter, allow_scripts),
         list_models=ListModels(repo),
         get_file=GetModelFile(repo, store),
         delete=DeleteModel(repo),
@@ -475,7 +477,9 @@ def build_container(settings: Settings, *, with_analysis: bool = False, light_on
             SqlAlchemyReportRepository(sessions),
             SqlAlchemyModerationAudit(sessions),
         ),
-        models=build_models(SqlAlchemyModelRepository(sessions), store, blender_converter(settings)),
+        models=build_models(
+            SqlAlchemyModelRepository(sessions), store, blender_converter(settings), settings.blender_allow_scripts
+        ),
         upload_limiter=SlidingWindowLimiter(settings.upload_rate_limit_per_hour, 3600.0),
         check_project_access=CheckProjectAccess(projects),
         get_project_edits=GetProjectEdits(projects),

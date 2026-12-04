@@ -37,7 +37,7 @@ describe('ImportModelDialog (13-authored-models 3.5)', () => {
     const send = screen.getByRole('button', { name: 'Import' });
     expect((send as HTMLButtonElement).disabled).toBe(true);
     pick('crate.stl');
-    expect(screen.getByText('This format cannot be imported: use .glb, .fbx, .obj or .usd.')).toBeTruthy();
+    expect(screen.getByText('This format cannot be imported: use .glb, .fbx, .obj, .usd, .blend or .py.')).toBeTruthy();
     pick('crate.glb');
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('crate');
     expect((send as HTMLButtonElement).disabled).toBe(false);
