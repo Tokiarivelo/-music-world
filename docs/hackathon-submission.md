@@ -189,3 +189,77 @@ Without the public URL: clone the repo, run `pnpm install` then `pnpm -C apps/we
 http://localhost:3000/play/demo. That runs the demo song without a backend.
 Full setup: README.md, "Run locally".
 ```
+
+## How the project meets the main technology requirement (Kiro)
+
+Source of facts: `KIRO_USAGE.md` (summary and dated session log) and the `.kiro/` folder.
+
+```text
+Music World was built spec-first on Kiro. The .kiro/ folder runs the project: every requirement, rule, workflow and
+agent role is written there, and every coding session loaded it.
+
+Specs (.kiro/specs/, 14 specs)
+Each feature has requirements.md (EARS), design.md and tasks.md. Tasks cite requirement ids. The features range from
+foundation, music analysis, world engine, default template, AI world director, template store and XR mode through
+editor, moderation, editable notes, object editor, authored 3D models and base plans.
+236 tasks are ticked and 15 are open. The open ones are mostly human checks: a real Quest headset, live credentials and
+the server. Each task got exactly one commit ("<spec>: <task> <summary>"), so the git history maps 1:1 to tasks.md.
+When the code departed from the design, an "As built" section recorded it in the same commit.
+
+Steering (.kiro/steering/, 15 files)
+rules.md is the single source of truth. Always-included files cover product vision, stack and non-negotiable rules,
+structure, coding standards, handoff and documentation. File-match files load only for the area being edited
+(backend architecture, API routes, frontend, IWSDK/WebXR, LLM director, tests, infrastructure, environment).
+We also made steering executable: scripts/agents/validate-architecture.sh checks the rules on every `make check`
+(Clean Architecture boundaries, a pure world engine, no secrets in the web app).
+
+Custom agents (.kiro/agents/, 4)
+- world-builder owns the 3D engine and the XR mode.
+- audio-analyst owns the Python analysis pipeline.
+- ai-director owns the LLM providers, prompts and output validation.
+- reviewer is read-only and did the whole-app security review.
+Who owns each task is recorded in docs/handoff.md, so two agents never work on the same task.
+
+Skills (.kiro/skills/, 16)
+Reusable step-by-step workflows:
+- start / handoff open and close every session.
+- new-api-module and new-web-feature add a backend context or a web feature.
+- analysis-stage, llm-provider, shape-kind, world-base, world-template and blender-3d-models build the music, AI and 3D parts.
+- xr-verify checks XR in the emulator and on a Quest.
+- design-system, motion-design and video-scriptwriter cover UI, animation and the demo video.
+- review-change and deploy-ovh review a change and deploy it.
+Every agent invokes them automatically when a task matches.
+
+Hooks (.kiro/hooks/, 9)
+- On save: run the architecture validator; run the engine property tests when the engine changes; regenerate the
+  JSON schemas when a pydantic schema changes; review director code for data-only LLM output and spend caps; check
+  that pages stay thin.
+- After each task (postTaskExecution): update the docs and the handoff.
+- Manual: start a session, write the handoff, update the Kiro usage log.
+Honest note: most sessions ran in a terminal agent that loads the same .kiro/ files, and file-save hooks do not fire
+there. The same checks ran on every task through `make check` instead.
+
+Property-based testing
+- fast-check guards the web engine, player clock and XR helpers.
+- Hypothesis guards analysis, upload, director and template store.
+Key properties:
+- worldStateAt(plan, t) is deterministic and pure; seeking equals playing frame by frame.
+- Any LLM JSON is either rejected or renderable.
+- The analysis invariants always hold.
+Hand-made mutants proved the properties actually catch bugs. They found 3 real data-loss bugs (for example, a
+floating-point rounding error that silently dropped the last note of a song) and 6 weak or vacuous properties.
+
+MCP
+world-builder is set to load the workspace MCP config and to check IWSDK API names against Meta's docs. In practice,
+IWSDK and IWER APIs were checked against the installed typings and sources. No MCP call is recorded.
+
+Powers
+Not used.
+
+Shared rules across agents
+CLAUDE.md and AGENTS.md only point to .kiro/steering/rules.md, and .claude/skills is a link to .kiro/skills. Kiro and
+any other agent therefore follow one set of specs, steering and skills. Any session resumes from one line:
+"Read docs/handoff.md and continue."
+
+Full write-up with numbers and the session log: KIRO_USAGE.md in the repository.
+```
