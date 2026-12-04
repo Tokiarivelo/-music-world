@@ -18,6 +18,16 @@ describe('ride routes', () => {
     expect(rideRoutes(grid, false).every((r) => r.kind === 'cable')).toBe(true); // no metro: at most the cable car
   });
 
+  it('every train, ring train, cabin and (up to four) street car of a world is a route of its own (R8)', () => {
+    const grid = buildCity(7, 84, false, 4);
+    const ids = rideRoutes(grid, true).map((r) => r.id);
+    expect(ids).toEqual(expect.arrayContaining(['metro-A', 'metro-A-1', 'metro-B', 'metro-B-1']));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(rideRoutes(plan('citadel'), true).map((r) => r.id)).toEqual(expect.arrayContaining(['loop', 'loop-1', 'loop-2']));
+    const a = rideRoutes(grid, true).filter((r) => r.id.startsWith('metro-A'));
+    expect(a[0]!.at(40)).not.toEqual(a[1]!.at(40)); // two trains are never in the same place
+  });
+
   it('the seat moves with a unit heading, stays above the rails and is a pure function of the time', () => {
     for (const city of [buildCity(7, 84, false, 4), plan('wheel')]) {
       for (const route of rideRoutes(city, true)) {
@@ -79,6 +89,16 @@ describe('car ride', () => {
       prev = p;
     }
     expect(moved).toBeGreaterThan(3);
+  });
+
+  it('offers several cars, each on the road at its own place', () => {
+    const plan = buildSpawnPlan(DEMO_ANALYSIS, TEST_CITY, 3);
+    const cars = rideRoutes(cityOf(plan.template, plan.seed), false, streetTrafficOf(plan)).filter((r) => r.kind === 'car');
+    expect(cars.length).toBeGreaterThan(1);
+    expect(cars.length).toBeLessThanOrEqual(4);
+    expect(cars.map((r) => r.id)[1]).toBe('car-1');
+    const t = plan.durationSec / 2;
+    expect(cars[0]!.at(t)).not.toEqual(cars[1]!.at(t));
   });
 });
 

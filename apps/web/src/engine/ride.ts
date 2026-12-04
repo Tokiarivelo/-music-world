@@ -6,7 +6,7 @@
 import { BUILDING_VARIANT_FOOTPRINT, BUILDING_VARIANT_HEIGHT, townPool, type City, type Lot } from './city';
 import { RECIPE_HEIGHT } from './constants';
 import type { StreetTraffic } from './traffic';
-import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
+import { cabinAt, cableCar, CAR_LENGTH, loopFrame, loopTrainAt, LOOP_TRAINS, metroLines, metroLoop, TRACK_OFFSET, trainAt } from './transit';
 
 /** The eye above the rails, in transit units (the window band of the car). */
 export const RIDE_EYE = 0.062;
@@ -24,6 +24,10 @@ const CAR_EYE = 0.044; // 1.1 m on a 4.26 m car of 0.17 plate units: the eye of 
 /** Ride the first car from the song start: the search for the first instant it is on the road, step (s) and horizon (s). */
 const CAR_SCAN_STEP = 0.5;
 const CAR_SCAN_END = 600;
+
+/** Trains of a metro line (`transit-view.ts` draws two, half a cycle apart) and street cars offered as routes. */
+const METRO_TRAINS = 2;
+const RIDE_CARS = 4;
 
 /** Half the distance over which the loop heading is measured (plate metres), so a polyline corner is not a jolt. */
 const LOOP_LOOK = 0.2;
@@ -53,87 +57,96 @@ export interface RideRoute {
 export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | null = null): RideRoute[] {
   const k = city.transitScale;
   const routes: RideRoute[] = [];
+  // The first vehicle of a kind keeps its plain id (`metro-A`, `loop`, `cable`, `car`); the next ones get `-1`, `-2`…
+  const idOf = (base: string, index: number): string => (index === 0 ? base : `${base}-${index}`);
   for (const line of metro ? metroLines(city) : []) {
     if (line.id === 'C') continue; // the ring sides are short pieces of one ring: not a trip
-    routes.push({
-      id: `metro-${line.id}`,
-      kind: 'line',
-      size: CAR_LENGTH * k,
-      at: (t) => {
-        const tr = trainAt(line, 0, t);
-        const along = line.axis === 'x';
-        const u = tr.u + tr.dir * CAR_LENGTH * k * (1 + SEAT_FORWARD);
-        const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
-        return {
-          x: along ? u : across,
-          y: (line.height + RIDE_EYE) * k,
-          z: along ? across : u,
-          hx: along ? tr.dir : 0,
-          hz: along ? 0 : tr.dir,
-          moving: tr.moving,
-        };
-      },
-    });
+    for (let index = 0; index < METRO_TRAINS; index += 1) {
+      routes.push({
+        id: idOf(`metro-${line.id}`, index),
+        kind: 'line',
+        size: CAR_LENGTH * k,
+        at: (t) => {
+          const tr = trainAt(line, index, t);
+          const along = line.axis === 'x';
+          const u = tr.u + tr.dir * CAR_LENGTH * k * (1 + SEAT_FORWARD);
+          const across = line.at + tr.side * TRACK_OFFSET * k; // its own track, on the right of the direction of travel
+          return {
+            x: along ? u : across,
+            y: (line.height + RIDE_EYE) * k,
+            z: along ? across : u,
+            hx: along ? tr.dir : 0,
+            hz: along ? 0 : tr.dir,
+            moving: tr.moving,
+          };
+        },
+      });
+    }
   }
   const loop = metro ? metroLoop(city) : null;
   if (loop) {
-    routes.push({
-      id: 'loop',
-      kind: 'loop',
-      size: CAR_LENGTH * k,
-      at: (t) => {
-        const tr = loopTrainAt(loop, 0, t);
-        const s = tr.s + CAR_LENGTH * k * (1 + SEAT_FORWARD);
-        const here = loopFrame(loop, s);
-        const back = loopFrame(loop, s - LOOP_LOOK);
-        const ahead = loopFrame(loop, s + LOOP_LOOK);
-        const dx = ahead.x - back.x;
-        const dz = ahead.z - back.z;
-        const len = Math.hypot(dx, dz) || 1;
-        return { x: here.x, y: (loop.height + RIDE_EYE) * k, z: here.z, hx: dx / len, hz: dz / len, moving: tr.moving };
-      },
-    });
+    for (let index = 0; index < LOOP_TRAINS; index += 1) {
+      routes.push({
+        id: idOf('loop', index),
+        kind: 'loop',
+        size: CAR_LENGTH * k,
+        at: (t) => {
+          const tr = loopTrainAt(loop, index, t);
+          const s = tr.s + CAR_LENGTH * k * (1 + SEAT_FORWARD);
+          const here = loopFrame(loop, s);
+          const back = loopFrame(loop, s - LOOP_LOOK);
+          const ahead = loopFrame(loop, s + LOOP_LOOK);
+          const dx = ahead.x - back.x;
+          const dz = ahead.z - back.z;
+          const len = Math.hypot(dx, dz) || 1;
+          return { x: here.x, y: (loop.height + RIDE_EYE) * k, z: here.z, hx: dx / len, hz: dz / len, moving: tr.moving };
+        },
+      });
+    }
   }
   const car = cableCar(city);
   if (car) {
-    routes.push({
-      id: 'cable',
-      kind: 'cable',
-      size: CAR_LENGTH * k * 0.6,
-      at: (t) => {
-        const c = cabinAt(car, 0, t);
-        // The heading is the way the cabin last moved: read it from the position a moment before (a moment after at the start).
-        let dx = 0;
-        let dz = 0;
-        for (const dt of CABLE_PROBES) {
-          const before = cabinAt(car, 0, t - dt);
-          dx = c.x - before.x;
-          dz = c.z - before.z;
-          if (Math.hypot(dx, dz) > 1e-4) break;
-        }
-        const len = Math.hypot(dx, dz);
-        const known = len > 1e-4; // a cabin that never moved (t = 0 of a still clock) faces east
-        return { x: c.x, y: c.y - CABIN_EYE_DROP * k, z: c.z, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: c.moving };
-      },
-    });
+    for (const index of [0, 1] as const) {
+      routes.push({
+        id: idOf('cable', index),
+        kind: 'cable',
+        size: CAR_LENGTH * k * 0.6,
+        at: (t) => {
+          const c = cabinAt(car, index, t);
+          // The heading is the way the cabin last moved: read it from the position a moment before (a moment after at the start).
+          let dx = 0;
+          let dz = 0;
+          for (const dt of CABLE_PROBES) {
+            const before = cabinAt(car, index, t - dt);
+            dx = c.x - before.x;
+            dz = c.z - before.z;
+            if (Math.hypot(dx, dz) > 1e-4) break;
+          }
+          const len = Math.hypot(dx, dz);
+          const known = len > 1e-4; // a cabin that never moved (t = 0 of a still clock) faces east
+          return { x: c.x, y: c.y - CABIN_EYE_DROP * k, z: c.z, hx: known ? dx / len : 1, hz: known ? dz / len : 0, moving: c.moving };
+        },
+      });
+    }
   }
-  if (traffic && traffic.caps.car > 0) {
-    // The first car of the street traffic. It joins the road once the city has reached its route: until then it waits at its first place.
+  for (let slot = 0; traffic && slot < Math.min(traffic.caps.car, RIDE_CARS); slot += 1) {
+    // A car of the street traffic. It joins the road once the city has reached its route: until then it waits at its first place.
     let first: number | null = null;
     const start = (): number => {
       if (first === null) {
         first = CAR_SCAN_END;
-        for (let s = 0; s < CAR_SCAN_END; s += CAR_SCAN_STEP) if (traffic.poseAt('car', 0, s)) { first = s; break; }
+        for (let s = 0; s < CAR_SCAN_END; s += CAR_SCAN_STEP) if (traffic.poseAt('car', slot, s)) { first = s; break; }
       }
       return first;
     };
     const eye = CAR_EYE * city.propScale;
     const pose = (t: number): { x: number; y: number; z: number; moving: boolean } | null => {
-      const p = traffic.poseAt('car', 0, Math.max(t, start()));
+      const p = traffic.poseAt('car', slot, Math.max(t, start()));
       return p ? { x: p.x, y: p.y + eye, z: p.z, moving: true } : null;
     };
-    if (pose(start())) routes.push({
-      id: 'car',
+    if (!pose(start())) continue;
+    routes.push({
+      id: idOf('car', slot),
       kind: 'car',
       size: CAR_EYE * city.propScale * 4,
       at: (t) => {

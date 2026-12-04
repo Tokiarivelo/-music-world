@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NavigationControls } from "./NavigationControls";
+import { NavigationControls, routeGroups } from "./NavigationControls";
 import { useNavigationShortcuts } from "../hooks/use-navigation-shortcuts";
 
 afterEach(cleanup);
@@ -139,5 +139,17 @@ describe("useNavigationShortcuts", () => {
     expect(screen.queryByRole("button", { name: "Top" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back to start" }));
     expect(c.reset).toHaveBeenCalledOnce();
+  });
+});
+
+describe("routeGroups (R8.3)", () => {
+  it("groups the trains of a line, the cabins and the cars by kind, in route order", () => {
+    expect(routeGroups(["metro-A", "metro-A-1", "metro-B", "cable", "cable-1", "car", "car-1", "tour-0", "tour-1"])).toEqual([
+      { base: "metro-A", ids: ["metro-A", "metro-A-1"] },
+      { base: "metro-B", ids: ["metro-B"] },
+      { base: "cable", ids: ["cable", "cable-1"] },
+      { base: "car", ids: ["car", "car-1"] },
+      { base: "tour", ids: ["tour-0", "tour-1"] },
+    ]);
   });
 });
