@@ -80,7 +80,7 @@ const TOWN_PARK_CLEAR = 0.55;
 /** Share of the cells of a district that hold a building. */
 /** Share of the unbuilt lots of the outer ring that keep a garden (the parks are always planted). */
 const GARDEN_SHARE = 0.3;
-const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0.7, mid: 0.4, edge: 0.2 };
+const BUILT_SHARE: Readonly<Record<'core' | 'mid' | 'edge', number>> = { core: 0.9, mid: 0.7, edge: 0.5 };
 /**
  * Templates whose city is zoned like a real one: a downtown of towers, commercial avenues of stores, banks, hotels and
  * shopping centres (a mall takes a whole block with its car park), residential districts with yards, and many parks.
@@ -871,7 +871,7 @@ export function buildCity(seed: number, size: number, rings = true, cells = CELL
           const band = planned && plan.bands ? (plan.bands.find((b) => Math.hypot(x, z) / built <= b.upTo) ?? plan.bands[plan.bands.length - 1]!) : null;
           const district: District = band ? band.district : r < 0.26 ? 'core' : r < 0.58 ? 'mid' : 'edge';
           const cellRng = mulberry32(hashSeed(seed, `cell:${i}:${j}:${a}:${b}`));
-          const ragged = r * reach * (0.8 + 0.4 * cellRng());
+          const ragged = r * reach * (0.55 + 0.9 * cellRng()); // a wide ragged edge: the music builds towers all over the disc, denser in the middle
           // Not every cell is built: dense in the core, scattered at the edge; the rest is garden or open yard.
           const isBuilt = !park && cellRng() < (zoned ? ZONE_BUILT[zone] : band ? band.built : BUILT_SHARE[district]);
           // Trees stand in the parks and in the gardens of outlying houses only: never between the towers of the core or the middle ring.
@@ -1099,7 +1099,7 @@ export function poolOf(city: City, cls: 'building' | 'garden' | 'monument' | 'ro
 }
 
 /** Share of the lots, monument and garden spots a town really uses: the rest stays open (a square, a lawn), so houses never stand wall to wall. */
-const USED_SHARE: Readonly<Record<'building' | 'garden' | 'monument' | 'roadside', number>> = { building: 0.55, garden: 0.8, monument: 0.5, roadside: 1 };
+const USED_SHARE: Readonly<Record<'building' | 'garden' | 'monument' | 'roadside', number>> = { building: 0.78, garden: 0.85, monument: 0.7, roadside: 1 };
 const sparseCache = new WeakMap<object, unknown[]>();
 /** The spots a town uses, in their original order: a fixed, well-spread share (no two spots in a row are both dropped). */
 function sparse<T extends { readonly x: number; readonly z: number }>(pool: readonly T[], cls: keyof typeof USED_SHARE): readonly T[] {

@@ -88,9 +88,9 @@ export function templateHasTown(template: Pick<WorldTemplate, 'mappings' | 'scen
  * Footprint and height of a recipe in the town: a recipe is drawn for a 14 m plate (a cottage is 1.15 m wide); a lot of a
  * town (`TOWN_CELLS` per block) is 0.8 m, so recipes shrink to fit it and keep their proportions.
  */
-export const TOWN_RECIPE_SCALE = 0.85;
+export const TOWN_RECIPE_SCALE = 0.98;
 /** Widest a recipe can be in the town, per class (a lot, a garden spot, a park); a recipe with no class (a ghost, a dragon) is capped like a garden piece. */
-export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.58, garden: 0.7, monument: 0.8, roadside: 0.5, free: 0.6 };
+export const TOWN_MAX_FOOTPRINT: Readonly<Record<TownClass | 'free', number>> = { building: 0.64, garden: 0.8, monument: 0.92, roadside: 0.56, free: 0.68 };
 
 /** Kinds that move or fly by themselves (clouds, traffic, dragons, ghosts): they keep their own motion and zone, not a patch. */
 const NOT_GROUNDED: ReadonlySet<string> = new Set(['cloud', 'car', 'bicycle', 'airplane', 'recipe:dragon', 'recipe:halloween_ghost']);
@@ -121,7 +121,7 @@ export function templateKeepsPlate(template: Pick<WorldTemplate, 'id'>): boolean
 /** Lots per block side: a literal city packs 4 small lots per side (`city.ts`), a town 2 lots twice as wide. */
 export const TOWN_CELLS = 2;
 /** How much bigger the built-in trees and bushes are in a town than in a literal city, to stand next to its houses. */
-export const TOWN_GARDEN_GROW = 1.2;
+export const TOWN_GARDEN_GROW = 1.35;
 
 /** Size factor of the built-in garden pieces (trees, bushes) of a template: 1 in a literal city, `TOWN_GARDEN_GROW` in a town. */
 export function gardenGrowOf(template: Pick<WorldTemplate, 'mappings'>): number {
