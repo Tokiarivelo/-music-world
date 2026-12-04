@@ -794,7 +794,7 @@ async function buildWorld(
   });
   // Walk mode follows the ground: the deck of a bridge lifts the eye (plate units to metres through the plate scale).
   let groundCache: { plan: SpawnPlan; city: City | null; noteTimes: number[] } | null = null;
-  nav.setGroundHeight((x, z) => {
+  const groundY = (x: number, z: number): number => {
     if (!basePlan) return 0;
     if (groundCache?.plan !== basePlan) {
       groundCache = {
@@ -809,7 +809,8 @@ async function buildWorld(
     const k = rootScale("immersive", basePlan.template.terrain.size);
     const built = bridgeBuilt(groundCache.noteTimes, baseClock?.now() ?? 0);
     return groundHeightAt(groundCache.city, (x - centre.x) / k, (z - centre.z) / k, built) * k;
-  });
+  };
+  nav.setGroundHeight(groundY);
   // Ride mode (V01): a passenger of the first train of a route; the routes follow the transit of the town.
   let routeCache: { plan: SpawnPlan; routes: RideRoute[]; scale: number } | null = null;
   let rideId: string | null = null;
@@ -1145,7 +1146,7 @@ async function buildWorld(
         nav.landAt(x, z);
         const pose = nav.walkPose;
         if (pose) {
-          scene.setLandingMarker?.({ x: pose.x, y: 0, z: pose.z, radius: 1.6 });
+          scene.setLandingMarker?.({ x: pose.x, y: groundY(pose.x, pose.z), z: pose.z, radius: 1.6 }); // on a plinth or a deck, not under it
           landingMarkerActive = true;
         }
       }
@@ -1172,7 +1173,7 @@ async function buildWorld(
         : worldToView({ x: target.x, y: 0, z: target.z }, "immersive");
       scene.setLandingMarker?.({
         x: markerPos.x,
-        y: big ? 0 : DIORAMA_POSITION.y,
+        y: big ? groundY(target.x, target.z) : DIORAMA_POSITION.y,
         z: markerPos.z,
         radius: big ? 1.6 : 0.07,
       });
