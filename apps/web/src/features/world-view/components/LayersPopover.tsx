@@ -88,6 +88,7 @@ export function LayersPopover({ hidden, onChange, hasLyrics, palette, activity, 
               </button>
             ))}
           </div>
+          <p className="px-1 text-xs text-white/80">{t("layers.soundHint")}</p>
           <ul className="space-y-2">
             {LAYER_IDS.map((id) => {
               const disabled = id === "lyrics" && !hasLyrics;

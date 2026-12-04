@@ -20,9 +20,8 @@ import { usePaletteOverride, usePaletteStore } from "../hooks/use-palette-overri
 import { useHiddenLayers } from "../hooks/use-hidden-layers";
 import { useViewPrefs } from "../hooks/use-view-prefs";
 import { ViewPopover } from "./ViewPopover";
-import { useEditShortcuts } from "../hooks/use-edit-shortcuts";
 import { useNoteEdits } from "../hooks/use-note-edits";
-import { EditToolbar } from "./EditToolbar";
+import { PlayNotesButton, PlayNotesHint } from "./PlayNotes";
 import type { EditsRemote } from "../lib/edits-storage";
 import { ColorsPopover } from "./ColorsPopover";
 import type { LyricsSearch } from "../lib/lyrics-search";
@@ -96,7 +95,6 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
     [editsKey, editsRemote, onScoreMode],
   );
   const noteEdits = useNoteEdits(handle, scene, controls, persistence);
-  useEditShortcuts(handle, noteEdits);
   const lyrics = scene?.analysis.lyrics;
   const hasLyrics = !!lyrics && lyrics.length > 0;
 
@@ -112,16 +110,18 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
   useEffect(() => handle?.onNavigationChange(setNavigation), [handle]);
   const exploring = navigation.mode === "explore";
   const walking = navigation.mode === "walk";
+  const riding = navigation.mode === "ride";
   const commands = useMemo<NavigationCommands | null>(
     () =>
       handle && {
         toggleExplore: () =>
           handle.setCameraMode(exploring ? "cinematic" : "explore"),
         toggleWalk: () => handle.setCameraMode(walking ? "cinematic" : "walk"),
+        toggleRide: () => handle.setCameraMode(riding ? "cinematic" : "ride"),
         selectPreset: (id: ViewPresetId) => handle.setViewPreset(id),
         reset: () => handle.resetView(),
       },
-    [handle, exploring, walking],
+    [handle, exploring, walking, riding],
   );
   useNavigationShortcuts(commands, !immersive);
 
@@ -188,13 +188,19 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
         </div>
       )}
       {commands && !immersive && (
-        <NavigationControls commands={commands} handle={handle} state={navigation} />
+        <NavigationControls
+          commands={commands}
+          handle={handle}
+          rows={scene && controls ? <PlayNotesHint api={noteEdits} /> : null}
+          state={navigation}
+        >
+          {scene && controls && <PlayNotesButton api={noteEdits} />}
+          {scene && <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />}
+        </NavigationControls>
       )}
       {scene && !immersive && (slot ? createPortal(tools, slot) : docked ? null : tools)}
-      {scene && !immersive && controls && <EditToolbar api={noteEdits} />}
       {scene && !immersive && (
         <>
-          <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />
           {hasLyrics && (
             <LyricsOverlay hidden={hiddenLayers.has("lyrics")} lyrics={lyrics} now={() => scene.clock.now()} />
           )}

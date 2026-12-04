@@ -5,6 +5,11 @@ import type {
   AudioContextLike,
 } from '../interfaces/audio.interfaces';
 
+/** The separated parts of a song, as the analysis names them. */
+export const STEM_NAMES = ['drums', 'bass', 'vocals', 'other'] as const;
+export type StemName = (typeof STEM_NAMES)[number];
+export type StemBuffers = Partial<Record<StemName, AudioBufferLike>>;
+
 export const MIN_RATE = 0.25;
 export const MAX_RATE = 4;
 
@@ -15,7 +20,9 @@ export const MAX_RATE = 4;
  * `AudioBufferSourceNode`s are one-shot, so a new one is created on every play / seek / rate change while playing.
  */
 export class AudioPlayer implements AudioClock {
-  private source: AudioBufferSourceNodeLike | null = null;
+  private sources: AudioBufferSourceNodeLike[] = [];
+  private stems: StemBuffers = {};
+  private silenced: ReadonlySet<StemName> = new Set();
   private startedAtCtx = 0;
   private offsetSec = 0;
   private currentRate = 1;
@@ -75,7 +82,7 @@ export class AudioPlayer implements AudioClock {
     if (this.playing) {
       this.offsetSec = this.now();
       this.startedAtCtx = this.ctx.currentTime;
-      if (this.source) this.source.playbackRate.value = rate;
+      for (const source of this.sources) source.playbackRate.value = rate;
     }
     this.currentRate = rate;
   }
@@ -93,6 +100,26 @@ export class AudioPlayer implements AudioClock {
     if (this.gainNode) this.gainNode.gain.value = this.gain();
   }
 
+  /** The separated stems of the song (kept for the life of the player: switching a part back on never reloads it). */
+  setStems(stems: StemBuffers): void {
+    this.stems = stems;
+    if (this.silenced.size > 0 && this.playing) this.startAt(this.now());
+  }
+
+  /**
+   * Parts of the song that are not played. With nothing silenced the original mix plays; otherwise the stems that are
+   * kept are played together (needs `setStems`; until the stems are loaded the mix goes on).
+   */
+  setSilencedStems(silenced: ReadonlySet<StemName>): void {
+    const same = silenced.size === this.silenced.size && [...silenced].every((s) => this.silenced.has(s));
+    this.silenced = silenced;
+    if (!same && this.playing) this.startAt(this.now());
+  }
+
+  private stemMode(): boolean {
+    return this.silenced.size > 0 && STEM_NAMES.some((name) => this.stems[name] !== undefined);
+  }
+
   volume(): number {
     return this.volumeLevel;
   }
@@ -106,20 +133,25 @@ export class AudioPlayer implements AudioClock {
 
   private startAt(offset: number): void {
     this.releaseSource();
-    const source = this.ctx.createBufferSource();
-    source.buffer = this.buffer;
-    source.playbackRate.value = this.currentRate;
+    let out: unknown = this.ctx.destination;
     if (this.ctx.createGain) {
       this.gainNode?.disconnect();
       this.gainNode = this.ctx.createGain();
       this.gainNode.gain.value = this.gain();
       this.gainNode.connect(this.ctx.destination);
-      source.connect(this.gainNode);
-    } else {
-      source.connect(this.ctx.destination);
+      out = this.gainNode;
     }
-    source.start(0, offset);
-    this.source = source;
+    const buffers: AudioBufferLike[] = this.stemMode()
+      ? STEM_NAMES.flatMap((name) => (this.silenced.has(name) || !this.stems[name] ? [] : [this.stems[name]]))
+      : [this.buffer];
+    for (const buffer of buffers) {
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = this.currentRate;
+      source.connect(out);
+      source.start(0, offset);
+      this.sources.push(source);
+    }
     this.offsetSec = offset;
     this.startedAtCtx = this.ctx.currentTime;
     this.playing = true;
@@ -130,15 +162,16 @@ export class AudioPlayer implements AudioClock {
   }
 
   private releaseSource(): void {
-    if (!this.source) return;
-    this.source.onended = null;
-    try {
-      this.source.stop();
-    } catch {
-      // already ended: nothing to stop
+    for (const source of this.sources) {
+      source.onended = null;
+      try {
+        source.stop();
+      } catch {
+        // already ended: nothing to stop
+      }
+      source.disconnect();
     }
-    this.source.disconnect();
-    this.source = null;
+    this.sources = [];
   }
 }
 

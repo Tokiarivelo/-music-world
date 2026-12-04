@@ -1,5 +1,6 @@
 import {
   Activity,
+  Captions,
   Check,
   Ellipsis,
   Glasses,
@@ -56,6 +57,7 @@ const ICONS = {
   settings: Settings,
   layers: Layers,
   keyboard: Keyboard,
+  captions: Captions,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

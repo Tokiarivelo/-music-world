@@ -10,7 +10,11 @@ import {
   NAV_AUTO_WALK_DISTANCE_M,
   NAV_DISTANCE_MIN_M,
   NAV_EASE_MAX_SEC,
+  NAV_MAX_STEP_SEC,
+  WALK_KEY_LOOK_RAD_PER_SEC,
+  WALK_LOOK_RAD_PER_PX,
   WALK_MARGIN_M,
+  WALK_PITCH_LIMIT_RAD,
 } from "../constants";
 import {
   startPose,
@@ -51,7 +55,20 @@ import {
 import { NAV_TARGET_RADIUS_M } from "../constants";
 import { viewToWorld, worldToView } from "../scale";
 
-export type CameraMode = "cinematic" | "explore" | "walk";
+export type CameraMode = "cinematic" | "explore" | "walk" | "ride";
+
+/** Where a passenger sits at this instant, in world metres: eye and unit heading of the vehicle (V01 ride view). */
+export interface RideSeat {
+  x: number;
+  y: number;
+  z: number;
+  hx: number;
+  hz: number;
+}
+
+/** How fast the view turns toward the heading of the vehicle (1/s), and how long the passenger takes to cross to the other cab. */
+const RIDE_TURN_RATE = 4;
+const RIDE_SLIDE_SEC = 1;
 
 export interface NavigationState {
   mode: CameraMode;
@@ -246,6 +263,98 @@ export class NavigationController {
       : walkCamera(this.walkPoseValue, this.lift);
   }
 
+  // Ride mode (V01): the camera sits in a vehicle and the head turns freely relative to it.
+  private rideSeatOf: () => RideSeat | null = () => null;
+  private rideLookYaw = 0;
+  private rideLookPitch = 0;
+  private rideHeading: number | null = null;
+  private rideRaw: { hx: number; hz: number } | null = null;
+  private rideEye: { x: number; y: number; z: number } | null = null;
+  private rideSlide: { from: { x: number; y: number; z: number }; t: number } | null = null;
+  private rideCam: ReturnType<typeof walkCamera> | null = null;
+
+  /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
+  configureRide(seatOf: () => RideSeat | null): void {
+    this.rideSeatOf = seatOf;
+    if (this.modeValue === "ride" && !seatOf()) this.setMode("cinematic");
+  }
+
+  private boardRide(): void {
+    this.input.clear();
+    this.presetValue = null;
+    this.rideLookYaw = 0;
+    this.rideLookPitch = 0;
+    this.rideHeading = null;
+    this.rideRaw = null;
+    this.rideEye = null;
+    this.rideSlide = null;
+    this.rideCam = null;
+  }
+
+  /** Boards the (new) vehicle again while riding: the view starts facing forward. */
+  reboard(): void {
+    if (this.modeValue === "ride") this.boardRide();
+  }
+
+  /** True when a vehicle can be boarded now. */
+  get canRide(): boolean {
+    return this.rideSeatOf() !== null;
+  }
+
+  /** Camera of the ride mode: changes every frame (null when not riding). */
+  consumeRideCamera(): ReturnType<typeof walkCamera> | null {
+    return this.modeValue === "ride" ? this.rideCam : null;
+  }
+
+  private stepRide(d: NavigationDelta, dtSec: number): void {
+    const seat = this.rideSeatOf();
+    if (!seat) {
+      this.setMode("cinematic");
+      return;
+    }
+    const dt = Math.min(Math.max(dtSec, 0), NAV_MAX_STEP_SEC);
+    // Look around: drag, arrows and Q / E turn the head; the heading of the vehicle carries it.
+    this.rideLookYaw -= d.orbitX * WALK_LOOK_RAD_PER_PX + d.keys.turn * 1.4 * dt;
+    this.rideLookPitch = Math.max(
+      -WALK_PITCH_LIMIT_RAD,
+      Math.min(
+        WALK_PITCH_LIMIT_RAD,
+        this.rideLookPitch - d.orbitY * WALK_LOOK_RAD_PER_PX + (d.keys.tilt ?? 0) * WALK_KEY_LOOK_RAD_PER_SEC * dt,
+      ),
+    );
+    // A train that reverses at the end of its line swaps cab: the seat slides across and the view turns round.
+    if (this.rideRaw && this.rideRaw.hx * seat.hx + this.rideRaw.hz * seat.hz < -0.5 && this.rideEye) {
+      this.rideSlide = { from: { ...this.rideEye }, t: 0 };
+    }
+    this.rideRaw = { hx: seat.hx, hz: seat.hz };
+    let eye = { x: seat.x, y: seat.y, z: seat.z };
+    if (this.rideSlide) {
+      this.rideSlide.t += dt / RIDE_SLIDE_SEC;
+      const f = Math.min(1, this.rideSlide.t);
+      const e = f * f * (3 - 2 * f);
+      const from = this.rideSlide.from;
+      eye = { x: from.x + (seat.x - from.x) * e, y: from.y + (seat.y - from.y) * e, z: from.z + (seat.z - from.z) * e };
+      if (f >= 1) this.rideSlide = null;
+    }
+    this.rideEye = eye;
+    const target = Math.atan2(-seat.hx, -seat.hz);
+    if (this.rideHeading === null) this.rideHeading = target;
+    else {
+      const diff = Math.atan2(Math.sin(target - this.rideHeading), Math.cos(target - this.rideHeading));
+      this.rideHeading += diff * (this.reducedMotion ? 1 : 1 - Math.exp(-RIDE_TURN_RATE * dt));
+    }
+    const yaw = this.rideHeading + this.rideLookYaw;
+    const cosP = Math.cos(this.rideLookPitch);
+    this.rideCam = {
+      eye,
+      at: {
+        x: eye.x - Math.sin(yaw) * cosP,
+        y: eye.y + Math.sin(this.rideLookPitch),
+        z: eye.z - Math.cos(yaw) * cosP,
+      },
+    };
+  }
+
   private immersive = false;
   private aspect = DESKTOP_REFERENCE_ASPECT;
 
@@ -265,6 +374,15 @@ export class NavigationController {
 
   setMode(mode: CameraMode): void {
     if (mode === this.modeValue) return;
+    if (mode === "ride") {
+      if (!this.rideSeatOf()) return; // nothing to board in this world
+      if (this.modeValue === "walk" && this.walkPoseValue) this.lastWalkPose = this.walkPoseValue;
+      this.modeValue = "ride";
+      this.boardRide();
+      this.emit();
+      return;
+    }
+    if (this.modeValue === "ride") this.rideCam = null;
     if (this.modeValue === "walk") {
       const walkPose = this.walkPoseValue;
       if (walkPose) this.lastWalkPose = walkPose;
@@ -334,7 +452,10 @@ export class NavigationController {
 
   /** Back to the overview pose (requirement 4.3), in the current mode; in the walk mode, back to the start. */
   reset(): void {
-    if (this.modeValue === "walk") {
+    if (this.modeValue === "ride") {
+      this.rideLookYaw = 0;
+      this.rideLookPitch = 0;
+    } else if (this.modeValue === "walk") {
       this.walkPoseValue = this.walkBounds ? startPose(this.walkBounds) : null;
       this.walkDirty = true;
     } else if (this.modeValue === "explore") this.setPreset("overview");
@@ -365,6 +486,11 @@ export class NavigationController {
       return null;
     }
     const d = this.input.drain(this.delta);
+    if (this.modeValue === "ride") {
+      if (d.zoom > 1 || d.keys.zoom < 0) this.setMode("explore"); // zooming out gets off
+      else this.stepRide(d, dtSec);
+      return this.modeValue === "ride" ? null : this.poseValue;
+    }
     if (this.modeValue === "walk") {
       const bounds = this.walkBounds;
       let w = this.walkPoseValue;

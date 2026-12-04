@@ -228,3 +228,54 @@ describe("walk memory", () => {
     expect(landed.z).toBeCloseTo(-150);
   });
 });
+
+describe("NavigationController ride mode (V01)", () => {
+  const seat = { x: 10, y: 2, z: 5, hx: 1, hz: 0 };
+
+  it("cannot board without a vehicle, and rides the seat with the view along the heading", () => {
+    const c = new NavigationController();
+    c.setMode("ride");
+    expect(c.mode).toBe("cinematic");
+    c.configureRide(() => seat);
+    c.setMode("ride");
+    expect(c.mode).toBe("ride");
+    expect(c.acceptsInput).toBe(true);
+    expect(c.step(0.016, false, VIEWPORT, FOV)).toBeNull(); // the system reads the ride camera
+    const cam = c.consumeRideCamera()!;
+    expect(cam.eye).toEqual({ x: 10, y: 2, z: 5 });
+    expect(cam.at.x).toBeGreaterThan(cam.eye.x); // heading +x
+    expect(cam.at.z).toBeCloseTo(cam.eye.z, 6);
+  });
+
+  it("looks around with the drag, relative to the vehicle", () => {
+    const c = new NavigationController();
+    c.configureRide(() => seat);
+    c.setMode("ride");
+    c.step(0.016, false, VIEWPORT, FOV);
+    c.input.pointerDown(1, 0, 0, 0, false);
+    c.input.pointerMove(1, 300, 0);
+    c.step(0.016, false, VIEWPORT, FOV);
+    const cam = c.consumeRideCamera()!;
+    expect(Math.abs(cam.at.z - cam.eye.z)).toBeGreaterThan(0.5); // turned toward the side
+  });
+
+  it("slides across and turns round when the train reverses; leaves by zooming out", () => {
+    const c = new NavigationController();
+    let current = seat;
+    c.configureRide(() => current);
+    c.setMode("ride");
+    c.step(0.016, false, VIEWPORT, FOV);
+    current = { x: 4, y: 2, z: 5, hx: -1, hz: 0 };
+    c.step(0.1, false, VIEWPORT, FOV);
+    const early = c.consumeRideCamera()!;
+    expect(early.eye.x).toBeGreaterThan(4); // still on its way across
+    for (let i = 0; i < 20; i += 1) c.step(0.1, false, VIEWPORT, FOV);
+    const late = c.consumeRideCamera()!;
+    expect(late.eye.x).toBeCloseTo(4, 3);
+    expect(late.at.x).toBeLessThan(late.eye.x); // now faces -x
+    c.input.wheel(2);
+    c.step(0.016, false, VIEWPORT, FOV);
+    expect(c.mode).toBe("explore");
+    expect(c.consumeRideCamera()).toBeNull();
+  });
+});

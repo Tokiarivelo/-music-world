@@ -23,11 +23,11 @@ export function ViewPopover({ prefs, onChange }: ViewPopoverProps) {
   const t = useT("world");
   const [open, setOpen] = useState(false);
   return (
-    <div className="absolute bottom-28 max-sm:bottom-48 left-[14rem] max-sm:left-4 z-10 flex max-w-[calc(100%-15rem)] flex-col items-start gap-2">
+    <div className="relative">
       {open && (
         <section
           aria-label={t("view.title")}
-          className={`max-h-[calc(100vh-13rem)] w-72 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
+          className={`absolute left-0 top-full mt-2 max-h-[calc(100vh-12rem)] w-72 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto ${GLASS_PANEL} p-4 text-sm`}
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}

@@ -6,7 +6,7 @@ import { useNavigationShortcuts } from "../hooks/use-navigation-shortcuts";
 afterEach(cleanup);
 
 function commands() {
-  return { toggleExplore: vi.fn(), toggleWalk: vi.fn(), selectPreset: vi.fn(), reset: vi.fn() };
+  return { toggleExplore: vi.fn(), toggleWalk: vi.fn(), toggleRide: vi.fn(), selectPreset: vi.fn(), reset: vi.fn() };
 }
 
 describe("NavigationControls", () => {

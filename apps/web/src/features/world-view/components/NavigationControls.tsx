@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
-import { ExploreIcon, PegmanIcon, ResetIcon } from "./NavIcons";
+import { ExploreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import { VIEW_PRESET_IDS } from "@/xr/navigation/orbit-camera";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
@@ -13,6 +13,10 @@ interface NavigationControlsProps {
   state: NavigationState;
   commands: NavigationCommands;
   handle?: WorldHandle | null;
+  /** More buttons for the same dock (the View popover), after the navigation ones. */
+  children?: ReactNode;
+  /** Rows shown above the buttons (the note editor bar). */
+  rows?: ReactNode;
 }
 
 const BUTTON =
@@ -21,15 +25,22 @@ const BUTTON =
 const IDLE = "bg-black/50 text-white";
 const ACTIVE = "bg-[var(--mw-accent)] text-black";
 
-/** Explore toggle, presets, reset and hint, floating above the canvas (siblings: they never move the camera). */
+/**
+ * The world dock: every button of the 3D view (explore, walk, presets, reset, View, note editor) in one place above
+ * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
+ */
 export function NavigationControls({
   state,
   commands,
   handle,
+  children,
+  rows,
 }: NavigationControlsProps) {
   const t = useT("world");
   const exploring = state.mode === "explore";
   const walking = state.mode === "walk";
+  const riding = state.mode === "ride";
+  const routes = handle?.rideRoutes?.() ?? []; // the trains of this world (none in a world without a metro)
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const lastLandingPoint = useRef<{ x: number; y: number } | null>(null);
@@ -166,10 +177,16 @@ export function NavigationControls({
       )}
       <div
         aria-label={t("nav.group")}
-        className="absolute right-4 top-20 z-10 max-sm:top-32 flex max-w-[calc(100%-2rem)] flex-col items-end gap-2"
+        className="pointer-events-none absolute left-40 right-36 top-4 z-10 flex flex-col-reverse items-start gap-2 max-sm:left-3 max-sm:right-3 max-sm:top-16"
         role="group"
       >
-        <div className="flex flex-wrap justify-end gap-2">
+        {(exploring || walking || riding) && (
+          <p className="rounded-lg bg-black/40 px-3 py-1 text-left text-xs text-white/70 backdrop-blur max-md:hidden">
+            {riding ? t("nav.rideHint") : walking ? t("nav.walkHint") : t("nav.hint")}
+          </p>
+        )}
+        {rows}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <button
             aria-pressed={exploring}
             className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
@@ -197,7 +214,28 @@ export function NavigationControls({
             <PegmanIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
             {t("nav.walk")}
           </button>
-          {walking && (
+          {(routes.length > 0 || riding) && (
+            <button
+              aria-pressed={riding}
+              className={`${BUTTON} ${riding ? ACTIVE : IDLE}`}
+              onClick={commands.toggleRide}
+              title="T"
+              type="button"
+            >
+              <TrainIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+              {t("nav.ride")}
+            </button>
+          )}
+          {riding && routes.length > 1 && (
+            <div aria-label={t("nav.rideGroup")} className="flex flex-wrap gap-2" role="group">
+              {routes.map((id) => (
+                <button className={`${BUTTON} ${IDLE}`} key={id} onClick={() => handle?.setRideRoute(id)} type="button">
+                  {id.startsWith("tour-") ? `${t("nav.route.tour")} ${Number(id.slice(5)) + 1}` : id === "car" ? t("nav.route.car") : id === "cable" ? t("nav.route.cable") : id === "loop" ? t("nav.route.loop") : id === "metro-B" ? t("nav.route.metro-B") : t("nav.route.metro-A")}
+                </button>
+              ))}
+            </div>
+          )}
+          {(walking || riding) && (
             <button
               className={`${BUTTON} ${IDLE}`}
               onClick={commands.reset}
@@ -211,7 +249,7 @@ export function NavigationControls({
             <>
               <div
                 aria-label={t("nav.presetsLabel")}
-                className="flex flex-wrap justify-end gap-2"
+                className="flex flex-wrap gap-2"
                 role="group"
               >
                 {VIEW_PRESET_IDS.map((id, i) => (
@@ -237,12 +275,8 @@ export function NavigationControls({
               </button>
             </>
           )}
+          {children}
         </div>
-        {(exploring || walking) && (
-          <p className="max-w-xs text-right text-xs text-white/70">
-            {walking ? t("nav.walkHint") : t("nav.hint")}
-          </p>
-        )}
       </div>
     </>
   );

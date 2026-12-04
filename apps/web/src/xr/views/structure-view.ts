@@ -14,6 +14,7 @@ import {
   PlaneGeometry,
   Euler,
   Float32BufferAttribute,
+  type BufferGeometry,
   Quaternion,
   Vector3,
   type DataTexture,
@@ -29,6 +30,8 @@ import { LotFences } from './lot-fences';
 import { ZooView } from './zoo-view';
 import { funfairLayout } from '@/engine/funfair';
 import { TransitView } from './transit-view';
+import { TourView } from './tour-view';
+import { tourOf } from '@/engine/tour';
 import { buildRoadGeometry } from '../shapes/road-geometry';
 import { resolveBuildingGeometries } from '../shapes/building-recipes';
 import { resolveCraneGeometry, resolveScaffoldGeometry } from '../shapes/site-recipes';
@@ -50,7 +53,7 @@ import { recipeRoughness } from '../shapes/recipe-builder';
 import { addPartTextures, TEXTURE_ATTRIBUTE } from '../shapes/part-textures';
 import { bakeModel, modelSpecOf, morphPresets, type ModelBlock } from '../shapes/model-bake';
 import { loadModelParts } from '../shapes/model-parts';
-import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, variantOf } from '../shapes/model-catalog';
+import { AUTHORED_BUILDING_SIZE, buildingModelsOf, CURVED_BUILDING_MODELS, fitBuildingModel, fitModel, hasModel, isNaturalModel, loadModelFile, loadModelGeometry, MODEL_VARIANTS, MODELS, peekModelFile, variantOf } from '../shapes/model-catalog';
 import { withLitAttributes } from '../shapes/lit-geometry';
 import {
   applyDetailMaps,
@@ -195,6 +198,8 @@ export class StructureView implements WorldView {
   private zooView: ZooView | null = null;
   private funfairView: ZooView | null = null;
   private transit: TransitView | null = null;
+  /** Tour line of a world without a town (V01 ride view). */
+  private tour: TourView | null = null;
   private readonly housed = new Set<number>();
   /** Scaffolding and cranes of the buildings under construction (city templates). */
   private site: { scaffold: InstancedMesh; crane: InstancedMesh } | null = null;
@@ -284,6 +289,13 @@ export class StructureView implements WorldView {
       this.object.add(this.roadMesh);
     }
     if (this.cityMode) this.addCity();
+    else {
+      const line = tourOf(this.plan.template);
+      if (line) {
+        this.tour = new TourView(line);
+        this.object.add(this.tour.object);
+      }
+    }
     if (polished) {
       for (const kind of this.litKinds) {
         if ((hasModel(kind) && !kindRecipe(this.plan.template.recipes, kind)) || this.recipeModel(kind)) this.useModel(kind); // an edited builtin (kind_<kind>) beats its authored model
@@ -438,8 +450,7 @@ export class StructureView implements WorldView {
       const variant = Number(index);
       const mesh = variant === 0 ? base : others[variant - 1];
       if (!mesh) continue;
-      void loadModelFile(file).then((raw) => {
-        if (!raw || this.disposed) return;
+      const apply = (raw: BufferGeometry): void => {
         const fitted = fitBuildingModel(raw);
         const old = mesh.geometry;
         for (const name of Object.keys(old.attributes)) {
@@ -456,7 +467,22 @@ export class StructureView implements WorldView {
         else this.authoredMaterial ??= authoredBuildingMaterial();
         mesh.material = curved ? this.authoredCurvedMaterial! : this.authoredMaterial!; // its own material: the model's colours, a fixed sun and a fine window grid
         this.authoredVariants.set(variant, file);
-        this.lastT = Number.NaN;
+    this.lastT = Number.NaN;
+        mesh.visible = true;
+      };
+      // Built again (a colour change): the file is already here, so the authored tower is in place at once and the
+      // procedural one never shows. Otherwise it stays hidden until the file has loaded (or failed).
+      const ready = peekModelFile(file);
+      if (ready) {
+        apply(ready);
+        continue;
+      }
+      const wasVisible = mesh.visible;
+      if (ready === undefined) mesh.visible = false;
+      void loadModelFile(file).then((raw) => {
+        if (this.disposed) return;
+        if (raw) apply(raw);
+        else mesh.visible = wasVisible;
       });
     }
   }
@@ -744,7 +770,7 @@ export class StructureView implements WorldView {
   drawCalls(): number {
     let variants = 0;
     for (const list of this.variantMeshes.values()) variants += list.length;
-    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.site ? 2 : 0);
+    return this.meshes.size + variants + (this.shadows ? 1 : 0) + (this.roadMesh ? 1 : 0) + (this.cityView ? this.cityView.drawCalls() : 0) + (this.lotFences ? this.lotFences.drawCalls() : 0) + (this.zooView ? this.zooView.drawCalls() : 0) + (this.funfairView ? this.funfairView.drawCalls() : 0) + (this.transit ? this.transit.drawCalls() : 0) + (this.tour ? this.tour.drawCalls() : 0) + (this.site ? 2 : 0);
   }
 
   mesh(kind: ShapeKind): InstancedMesh | undefined {
@@ -883,6 +909,7 @@ export class StructureView implements WorldView {
     this.zooView?.update(state.t);
     this.funfairView?.update(state.t);
     this.transit?.update(state.t);
+    this.tour?.update(state.t);
     if (this.cityView) this.cityView.update(state);
     if (this.roadMesh && this.cityView) setReveal(this.roadMesh.material as MeshBasicMaterial, cityFront(this.cityView.city, state.t, this.plan.durationSec));
     if (this.shadows) {
@@ -920,6 +947,7 @@ export class StructureView implements WorldView {
     this.authoredMaterial?.dispose();
     this.authoredCurvedMaterial?.dispose();
     this.transit?.dispose();
+    this.tour?.dispose();
     if (this.site) {
       for (const mesh of [this.site.scaffold, this.site.crane]) {
         mesh.geometry.dispose();

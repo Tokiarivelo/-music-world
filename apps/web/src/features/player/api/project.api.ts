@@ -2,6 +2,7 @@ import { AnalysisSchema, JobSchema, ProjectCreatedSchema, type Analysis, type Jo
 import { apiFetch, apiJson } from '@/lib/api-client';
 import { ApiError, apiErrorFrom } from '@/lib/api-error';
 import type { EditsRemote } from '@/features/world-view';
+import { STEM_NAMES, type StemBuffers } from '../lib/audio-player';
 
 export const projectAudioUrl = (projectId: string): string => `/api/projects/${encodeURIComponent(projectId)}/audio`;
 
@@ -24,6 +25,20 @@ export async function loadAudioUrl(url: string): Promise<AudioBuffer> {
 
 /** The uploaded song of a project. */
 export const loadProjectAudio = (projectId: string): Promise<AudioBuffer> => loadAudioUrl(projectAudioUrl(projectId));
+
+/** Decoded stems of a project (drums, bass, vocals, other); a stem the analysis did not keep is simply absent. */
+export async function loadProjectStems(projectId: string): Promise<StemBuffers> {
+  const found = await Promise.all(
+    STEM_NAMES.map(async (name) => {
+      try {
+        return [name, await loadAudioUrl(`/api/projects/${encodeURIComponent(projectId)}/stems/${name}`)] as const;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return Object.fromEntries(found.filter((entry) => entry !== null));
+}
 
 /**
  * The signed-in owner's note edits of a project (`GET` / `PUT /api/projects/{id}/edits`). A 401 or 404 (signed out, or

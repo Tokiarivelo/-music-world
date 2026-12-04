@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { buildCity, cityOf } from './city';
+import { DEMO_ANALYSIS } from './__fixtures__/demo-analysis';
+import { buildSpawnPlan } from './spawn-plan';
+import { streetTrafficOf } from './traffic';
+import { TEST_CITY } from '@/templates/default/test-city';
+import { rideRoutes } from './ride';
+import { cableCar, metroLines } from './transit';
+
+const plan = (id: 'citadel' | 'wheel' | 'ring') => buildCity(7, 84, false, 2, false, 'city', undefined, undefined, undefined, id);
+
+describe('ride routes', () => {
+  it('a grid city offers metro A and B, a free plan offers its loop, a template without metro none', () => {
+    const grid = buildCity(7, 84, false, 4);
+    expect(metroLines(grid).length).toBeGreaterThan(0);
+    expect(rideRoutes(grid, true).map((r) => r.id)).toEqual(expect.arrayContaining(['metro-A', 'metro-B']));
+    expect(rideRoutes(plan('citadel'), true).map((r) => r.id)).toContain('loop');
+    expect(rideRoutes(grid, false).every((r) => r.kind === 'cable')).toBe(true); // no metro: at most the cable car
+  });
+
+  it('the seat moves with a unit heading, stays above the rails and is a pure function of the time', () => {
+    for (const city of [buildCity(7, 84, false, 4), plan('wheel')]) {
+      for (const route of rideRoutes(city, true)) {
+        let moved = 0;
+        let prev = route.at(0);
+        for (let t = 0.2; t < 90; t += 0.2) {
+          const p = route.at(t);
+          expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
+          expect(p.y).toBeGreaterThan(0);
+          expect(route.at(t)).toEqual(p);
+          moved += Math.hypot(p.x - prev.x, p.z - prev.z);
+          // no teleport between two frames, except at a terminus where the train reverses and the seat changes end
+          if (p.hx * prev.hx + p.hz * prev.hz > 0) expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThan(0.5);
+          prev = p;
+        }
+        expect(moved).toBeGreaterThan(5);
+      }
+    }
+  });
+});
+
+describe('cable car ride', () => {
+  it('hangs under the rope, faces the way it travels and turns round at the stations', () => {
+    const city = buildCity(7, 84, false, 4);
+    const route = rideRoutes(city, false).find((r) => r.id === 'cable');
+    expect(route).toBeDefined();
+    const car = cableCar(city)!;
+    let flips = 0;
+    let prev = route!.at(0);
+    for (let t = 0.2; t < 120; t += 0.2) {
+      const p = route!.at(t);
+      expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
+      expect(p.y).toBeLessThan(car.height); // below the cable
+      expect(p.y).toBeGreaterThan(0);
+      if (p.hx * prev.hx + p.hz * prev.hz < 0) flips += 1;
+      else expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThan(0.5);
+      prev = p;
+    }
+    expect(flips).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('car ride', () => {
+  it('rides the first car of the street traffic: on a street, facing the way it drives, waiting until the city reaches it', () => {
+    const plan = buildSpawnPlan(DEMO_ANALYSIS, TEST_CITY, 3);
+    const city = cityOf(plan.template, plan.seed);
+    const traffic = streetTrafficOf(plan);
+    const route = rideRoutes(city, false, traffic).find((r) => r.id === 'car');
+    expect(route).toBeDefined();
+    expect(rideRoutes(city, false, null).some((r) => r.id === 'car')).toBe(false);
+    let prev = route!.at(0);
+    let moved = 0;
+    for (let t = 0.2; t < plan.durationSec; t += 0.2) {
+      const p = route!.at(t);
+      expect(Math.hypot(p.hx, p.hz)).toBeCloseTo(1, 6);
+      expect(Math.hypot(p.x - prev.x, p.z - prev.z)).toBeLessThan(0.3); // a car does not jump
+      expect(route!.at(t)).toEqual(p);
+      moved += Math.hypot(p.x - prev.x, p.z - prev.z);
+      prev = p;
+    }
+    expect(moved).toBeGreaterThan(3);
+  });
+});

@@ -104,6 +104,11 @@ export const MODELS: Readonly<Record<string, ModelSpec>> = {
   'recipe:metro_head': { file: 'metro_head', forward: 'x', natural: true },
   'recipe:metro_car': { file: 'metro_car', forward: 'x', natural: true },
   'recipe:cable_cabin': { file: 'cable_cabin', forward: 'x', natural: true },
+  // Tour-line pods (`scripts/blender/build_tour.py`): the vehicles of a world without a town (V01 ride view).
+  'recipe:tour_sub': { file: 'tour_sub', forward: 'x', natural: true },
+  'recipe:tour_bathy': { file: 'tour_bathy', forward: 'x', natural: true },
+  'recipe:tour_zeppelin': { file: 'tour_zeppelin', forward: 'x', natural: true },
+  'recipe:tour_saucer': { file: 'tour_saucer', forward: 'x', natural: true },
   // Town props (`scripts/blender/build_town_props.py`): street and garden furniture of every polished town.
   'recipe:park_bench': { file: 'park_bench', forward: 'x', natural: true, scale: 0.24 },
   'recipe:stone_fountain': { file: 'stone_fountain', forward: 'x', natural: true },
@@ -334,6 +339,13 @@ export function fitBuildingModel(geometry: BufferGeometry): BufferGeometry {
 }
 
 const cache = new Map<string, Promise<BufferGeometry | null>>();
+/** Files whose load has finished, so a view that is built again (a colour change) can use them in the same frame. */
+const settled = new Map<string, BufferGeometry | null>();
+
+/** The geometry of a file already loaded by `loadModelFile` (`null`: it could not load); `undefined` while it is not known yet. */
+export function peekModelFile(file: string): BufferGeometry | null | undefined {
+  return settled.get(file);
+}
 
 /** The raw merged geometry of a kind's model, loaded once; `null` when there is none or it cannot load. */
 export function loadModelGeometry(kind: string, base = '/models'): Promise<BufferGeometry | null> {
@@ -351,7 +363,11 @@ export function loadModelFile(file: string, base = '/models'): Promise<BufferGeo
         if (!model) return null;
         return mergeGeometries(model.parts.map((p) => p.geometry));
       })
-      .catch(() => null);
+      .catch(() => null)
+      .then((geometry) => {
+        settled.set(file, geometry);
+        return geometry;
+      });
     cache.set(file, promise);
   }
   return promise;
