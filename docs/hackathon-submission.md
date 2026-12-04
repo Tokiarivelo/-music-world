@@ -313,10 +313,14 @@ Made by us during the hackathon:
 
 ## Bonus prizes entered
 
-The repository only knows two bonus prizes (roadmap 9.5, `docs/submission.md`). Tick each one only after its post is
-published, and put the link in the form. If the form lists other bonus prizes, enter every one the project fits
-(entering costs nothing).
+| Bonus prize | Enter? | What the form needs |
+|---|---|---|
+| Social Blitz | **Yes**, once posted | URL of a public post that **starts with** `#KiroweenHackathon26`. Link: `TODO(social)` |
+| Bonus Blog | **Yes**, once published | URL of a public blog post **about Kiro**, published during the submission period. Link: `TODO(blog)` |
+| Best Kiro Crew | No | Needs a separate "Kiro Crew" app repo; Music World is not one |
+| Startup | Only if true | You are a founder; LinkedIn profile and startup website. Nothing in the repo says Music World is a startup |
+| Best Student Project | Only if true | Every team member is enrolled: LinkedIn, student e-mail, year, degree, school |
 
-- **Blog post:** a public post about building Music World with Kiro that mentions Kiroween 2026. Link: `TODO(blog)`.
-- **Social post:** a public post that starts with `#KiroweenHackathon26` and links the video or the repo.
-  Link: `TODO(social)`.
+Personal details (LinkedIn, student e-mail) go straight into the private form, never into this repository.
+
+Drafts: `docs/submission.md` § 3 (social post) and § 4 (blog post outline).
