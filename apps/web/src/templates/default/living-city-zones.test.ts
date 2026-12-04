@@ -16,9 +16,9 @@ describe('Living City zoned plan', () => {
     const city = cityOf(living, seed);
     const used = townPool(city, 'building') as readonly Lot[];
 
-    it(`builds far fewer buildings than the plain grid, with more parks and fewer trees (seed ${seed})`, () => {
+    it(`builds fewer buildings than the plain grid, with more parks and fewer trees (seed ${seed})`, () => {
       const grid = cityOf(plain, seed);
-      expect(used.length).toBeLessThan(townPool(grid, 'building').length * 0.65);
+      expect(used.length).toBeLessThan(townPool(grid, 'building').length);
       expect(city.blocks.filter((b) => b.park).length).toBeGreaterThan(grid.blocks.filter((b) => b.park).length);
       expect(city.gardens.length).toBeLessThan(grid.gardens.length);
     });

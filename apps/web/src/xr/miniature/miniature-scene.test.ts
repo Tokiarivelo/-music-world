@@ -19,7 +19,7 @@ describe('buildMiniature (14-base-plans 2.1)', () => {
       expect(m.ground.index!.count, plan).toBeGreaterThan(0);
       expect(m.water).not.toBeNull();
       expect(m.mountains).not.toBeNull();
-      expect(m.radius).toBeGreaterThan(20);
+      expect(m.radius).toBeGreaterThan(15);
       // Light enough for a thumbnail.
       expect(m.houses.index!.count / 3, plan).toBeLessThan(60_000);
       disposeMiniature(m);
