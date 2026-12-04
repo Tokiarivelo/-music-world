@@ -28,6 +28,8 @@ import { applyPaletteOverride, type PaletteOverride } from "./palette-override";
 import { cinematicDistance, setNavTargetRadius } from "./navigation/orbit-camera";
 import { cityOf, templateHasCity, worldSpan, type City } from "@/engine/city";
 import { rideRoutes, type RideRoute } from "@/engine/ride";
+import type { Object3D } from "three";
+import { RideMarker } from "./views/ride-marker";
 import { streetTrafficOf } from "@/engine/traffic";
 import { tourOf, tourRoutes } from "@/engine/tour";
 import { templateIsCity } from "@/engine/town";
@@ -57,6 +59,7 @@ import {
   targetRadiusM,
   viewToWorld,
   worldToView,
+  viewDistanceScale,
   worldWidthM,
 } from "./scale";
 import { setWaterTime, setWaterWalker } from "./water-store";
@@ -111,6 +114,8 @@ export interface InstalledScene extends Pick<
   ): { x: number; z: number } | null;
   /** Translucent disc on the ground at a world point (where the pegman would land); `null` hides it. */
   setLandingMarker?(at: { x: number; y: number; z: number; radius: number } | null): void;
+  /** Adds an object to the plan's space (the scene root, plate units), e.g. the halo of the followed vehicle. */
+  addToRoot?(object: Object3D): void;
   /** Desktop camera navigation (08-navigation-mode); the host binds its input to the canvas. */
   navigation: NavigationController;
   /** Called on dispose, after the input is unbound. */
@@ -178,6 +183,10 @@ export interface WorldHandle {
   setRideRoute(id: string): void;
   /** Ride mode: follow bends and head turns more slowly (reduce turns). */
   setRideCalm(on: boolean): void;
+  /** Ride mode seen from behind the vehicle (free follow camera) or from its cab. */
+  setRideChase(on: boolean): void;
+  /** Flies the Explore camera to the vehicle of the current route. */
+  seeVehicle(): void;
   setViewPreset(id: ViewPresetId): void;
   resetView(): void;
   /**
@@ -362,6 +371,9 @@ const defaultDeps: WorldHostDeps = {
       },
       setControls: (controls) => {
         rig.controls = controls;
+      },
+      addToRoot: (object) => {
+        scene.root.add(object);
       },
       setLandingMarker: (at) => {
         if (!at) {
@@ -743,10 +755,18 @@ async function buildWorld(
     return (keep + 0.35) * rootScale("immersive", basePlan.template.terrain.size);
   };
   let landingMarkerActive = false;
+  // Halo of the followed vehicle, seen from every view but the cab (V01).
+  const rideMarker = new RideMarker();
+  scene.addToRoot?.(rideMarker.object);
+  const updateRideMarker = (t: number): void => {
+    const route = nav.mode === "ride" && !nav.chasing ? null : currentRoute();
+    rideMarker.update(route ? route.at(t) : null, route ? route.size : 0, t);
+  };
   const withFrameHook = (c: WorldClock): WorldClock => ({
     now: () => c.now(),
     onTime: (t: number) => {
       frameT = t;
+      updateRideMarker(t);
     },
     isPlaying: c.isPlaying ? () => c.isPlaying!() : undefined,
     rate: c.rate ? () => c.rate!() : undefined,
@@ -898,6 +918,17 @@ async function buildWorld(
       rideId = id;
       nav.reboard();
     },
+    setRideChase(on) {
+      if (!disposed) nav.setChase(on);
+    },
+    seeVehicle() {
+      const route = disposed ? null : currentRoute();
+      if (!route || !baseClock || !routeCache) return;
+      const k = routeCache.scale;
+      const p = route.at(frameT ?? baseClock.now());
+      const view = worldToView({ x: centre.x + p.x * k, y: p.y * k, z: centre.z + p.z * k }, "immersive");
+      nav.flyTo(view, (route.size * k) / viewDistanceScale("immersive"));
+    },
     setRideCalm(on) {
       if (!disposed) nav.calmTurns = on;
     },
@@ -1012,6 +1043,7 @@ async function buildWorld(
     dispose() {
       if (disposed) return;
       disposed = true;
+      rideMarker.dispose();
       unbind();
       offTouch();
       resizeObserver?.disconnect();

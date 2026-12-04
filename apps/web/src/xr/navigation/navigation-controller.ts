@@ -64,7 +64,16 @@ export interface RideSeat {
   z: number;
   hx: number;
   hz: number;
+  /** Length of the vehicle in world metres (the follow camera and the fly-to distance are scaled from it). */
+  size?: number;
 }
+
+/** Follow camera: how far behind (vehicle lengths) and how high above (vehicle lengths) the vehicle it hangs. */
+const CHASE_BACK = 3.4;
+const CHASE_UP = 1.1;
+/** "See my vehicle": the explore camera ends this many vehicle lengths away, looking down at this angle. */
+const FLY_BACK = 6;
+const FLY_PITCH_DEG = 32;
 
 /** How fast the view turns toward the heading of the vehicle (1/s), and how long the passenger takes to cross to the other cab. */
 const RIDE_TURN_RATE = 4;
@@ -79,6 +88,8 @@ export interface NavigationState {
   mode: CameraMode;
   /** Preset the camera is on (or moving to); null once the user moves the camera by hand. */
   preset: ViewPresetId | null;
+  /** Ride mode seen from behind the vehicle instead of from its cab (free follow camera). */
+  chase?: boolean;
 }
 
 export interface WalkMapBase {
@@ -148,7 +159,7 @@ export class NavigationController {
   }
 
   get state(): NavigationState {
-    return { mode: this.modeValue, preset: this.presetValue };
+    return this.chaseValue && this.modeValue === "ride" ? { mode: this.modeValue, preset: this.presetValue, chase: true } : { mode: this.modeValue, preset: this.presetValue };
   }
 
   /** Input is taken in the explore and walk modes, outside XR (the system tells the controller about XR). */
@@ -280,6 +291,7 @@ export class NavigationController {
   private rideSlide: { from: { x: number; y: number; z: number }; t: number } | null = null;
   private rideCam: ReturnType<typeof walkCamera> | null = null;
   private rideY: number | null = null;
+  private chaseValue = false;
 
   /** The seat of the ride mode (set by the host, which knows the clock and the plate scale); null when the world has no route. */
   configureRide(seatOf: () => RideSeat | null): void {
@@ -303,6 +315,30 @@ export class NavigationController {
   /** Boards the (new) vehicle again while riding: the view starts facing forward. */
   reboard(): void {
     if (this.modeValue === "ride") this.boardRide();
+  }
+
+  /** Free follow camera: the ride mode seen from behind the vehicle (drag orbits round it); off returns to the cab. */
+  setChase(on: boolean): void {
+    if (on && this.modeValue !== "ride") this.setMode("ride");
+    if (this.modeValue !== "ride" || this.chaseValue === on) return;
+    this.chaseValue = on;
+    this.rideLookYaw = 0;
+    this.rideLookPitch = 0;
+    this.emit();
+  }
+
+  /** "See my vehicle": the explore camera flies to the vehicle (the view-space `target`, `size` in view metres) and looks down at it. */
+  flyTo(target: { x: number; y: number; z: number }, size: number): void {
+    if (this.modeValue !== "explore") this.setMode("explore");
+    this.presetValue = null;
+    const distance = Math.max(NAV_DISTANCE_MIN_M * 2, size * FLY_BACK);
+    this.moveTo(clampPose({ target, yaw: this.poseValue.yaw, pitch: FLY_PITCH_DEG * DEG, distance }, this.targetRadiusValue));
+    this.emit();
+  }
+
+  /** True while the ride mode is seen from behind the vehicle. */
+  get chasing(): boolean {
+    return this.modeValue === "ride" && this.chaseValue;
   }
 
   /** True when a vehicle can be boarded now. */
@@ -358,6 +394,18 @@ export class NavigationController {
     }
     const yaw = this.rideHeading + this.rideLookYaw;
     const cosP = Math.cos(this.rideLookPitch);
+    if (this.chaseValue) {
+      // Third person: behind and above the vehicle, looking at it; the drag orbits round it.
+      const size = seat.size ?? 1;
+      const back = size * CHASE_BACK;
+      const cam = {
+        x: eye.x + Math.sin(yaw) * back,
+        y: eye.y + size * CHASE_UP + Math.sin(this.rideLookPitch) * back,
+        z: eye.z + Math.cos(yaw) * back,
+      };
+      this.rideCam = { eye: cam, at: { ...eye } };
+      return;
+    }
     this.rideCam = {
       eye,
       at: {
@@ -391,11 +439,15 @@ export class NavigationController {
       if (!this.rideSeatOf()) return; // nothing to board in this world
       if (this.modeValue === "walk" && this.walkPoseValue) this.lastWalkPose = this.walkPoseValue;
       this.modeValue = "ride";
+      this.chaseValue = false;
       this.boardRide();
       this.emit();
       return;
     }
-    if (this.modeValue === "ride") this.rideCam = null;
+    if (this.modeValue === "ride") {
+      this.rideCam = null;
+      this.chaseValue = false;
+    }
     if (this.modeValue === "walk") {
       const walkPose = this.walkPoseValue;
       if (walkPose) this.lastWalkPose = walkPose;

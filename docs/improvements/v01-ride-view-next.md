@@ -53,13 +53,13 @@ Goal: the ride is steady and comfortable in the browser and on a Quest.
 
 Goal: the viewer sees which vehicle is followed and can fly to it.
 
-- [ ] R2.1 Halo / marker on the followed vehicle in Explore (additive sprite or ring above the pod, size relative to the
+- [x] R2.1 Halo / marker on the followed vehicle in Explore (additive sprite or ring above the pod, size relative to the
       vehicle, hidden when riding).
-- [ ] R2.2 Button "See my vehicle": the Explore camera flies to the vehicle (reuse the Walk take-off flight) and follows it.
-- [ ] R2.3 i18n keys in `en`, `fr`, `mg` (`world.json`).
-- [ ] R2.4 Free follow camera (third person behind the vehicle, not aboard): new camera sub-mode, key and button.
-- [ ] R2.5 Tests and doc.
-- [ ] R2.6 Merge and tag.
+- [x] R2.2 Button "See my vehicle": the Explore camera flies to the vehicle (reuse the Walk take-off flight) and follows it.
+- [x] R2.3 i18n keys in `en`, `fr`, `mg` (`world.json`).
+- [x] R2.4 Free follow camera (third person behind the vehicle, not aboard): new camera sub-mode, key and button.
+- [x] R2.5 Tests and doc.
+- [x] R2.6 Merge and tag (tag v1.0.8).
 
 ## Phase R3 — Real vehicles from photos (branch `phase-R3-real-vehicles`)
 

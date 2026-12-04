@@ -40,6 +40,8 @@ export interface RideRoute {
   /** `metro-A`, `metro-B`, `loop`, `cable`, `car` or `tour` (`engine/tour.ts`). */
   readonly id: string;
   readonly kind: 'line' | 'loop' | 'cable' | 'car' | 'tour';
+  /** Length of the vehicle in plate units (the halo and the follow camera are scaled from it). */
+  readonly size: number;
   /** The pose of the seat at time `t`. */
   readonly at: (t: number) => RidePose;
 }
@@ -53,6 +55,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
     routes.push({
       id: `metro-${line.id}`,
       kind: 'line',
+      size: CAR_LENGTH * k,
       at: (t) => {
         const tr = trainAt(line, 0, t);
         const along = line.axis === 'x';
@@ -73,6 +76,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
     routes.push({
       id: 'loop',
       kind: 'loop',
+      size: CAR_LENGTH * k,
       at: (t) => {
         const tr = loopTrainAt(loop, 0, t);
         const s = tr.s + CAR_LENGTH * k * (1 + SEAT_FORWARD);
@@ -91,6 +95,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
     routes.push({
       id: 'cable',
       kind: 'cable',
+      size: CAR_LENGTH * k * 0.6,
       at: (t) => {
         const c = cabinAt(car, 0, t);
         // The heading is the way the cabin last moved: read it from the position a moment before (a moment after at the start).
@@ -126,6 +131,7 @@ export function rideRoutes(city: City, metro: boolean, traffic: StreetTraffic | 
     if (pose(start())) routes.push({
       id: 'car',
       kind: 'car',
+      size: CAR_EYE * city.propScale * 4,
       at: (t) => {
         const here = pose(t)!;
         // The heading is the way the car last moved (at a red light it keeps facing the road ahead).

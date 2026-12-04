@@ -153,6 +153,36 @@ function fallPosition(plan: SpawnPlan, r: SpawnRecord, progress: number): Vec3 {
   };
 }
 
+interface SitedScan {
+  landed: number;
+  first: Map<number, number>;
+  bumped: Map<number, number>;
+}
+
+/**
+ * Per-track memo of the sited scan (first note of each spot, bump times). The scan only depends on how many notes have
+ * landed, so playing forward extends it by the new notes instead of replaying every landed note each frame (the cost
+ * of a frame no longer grows with the playback time); a seek backwards rebuilds it. The maps are read, never kept.
+ */
+const sitedScans = new WeakMap<object, SitedScan>();
+
+function sitedScan(track: object & { recordIndices: readonly number[] }, records: readonly SpawnRecord[], landed: number): SitedScan {
+  let scan = sitedScans.get(track);
+  if (!scan || landed < scan.landed) {
+    scan = { landed: 0, first: new Map(), bumped: new Map() };
+    sitedScans.set(track, scan);
+  }
+  for (let k = scan.landed; k < landed; k++) {
+    const r = records[track.recordIndices[k]!]!;
+    if (scan.first.has(r.slot)) {
+      // The note lights the object of its spot, then its neighbours one after another (spots are ranked by place).
+      for (let j = 0; j < BUMP_NEIGHBOURS; j++) scan.bumped.set(r.slot + j, Math.max(scan.bumped.get(r.slot + j) ?? -Infinity, r.landAt + j * BUMP_STAGGER_SEC));
+    } else scan.first.set(r.slot, k);
+  }
+  scan.landed = landed;
+  return scan;
+}
+
 export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
   if (!Number.isFinite(t)) throw new RangeError(`worldStateAt: not a finite time: ${t}`);
   const { records, onsets, staff, lookahead, fallDuration } = plan;
@@ -189,16 +219,9 @@ export function worldStateAt(plan: SpawnPlan, t: number): WorldState {
     let bumped: Map<number, number> | null = null;
     if (track.sited) {
       start = 0;
-      first = new Map();
-      bumped = new Map();
-      for (let k = 0; k < landed; k++) {
-        const r = records[track.recordIndices[k]!]!;
-        if (first.has(r.slot)) {
-          // The note lights the object of its spot, then its neighbours one after another (spots are ranked by place).
-          for (let j = 0; j < BUMP_NEIGHBOURS; j++) bumped.set(r.slot + j, Math.max(bumped.get(r.slot + j) ?? -Infinity, r.landAt + j * BUMP_STAGGER_SEC));
-        }
-        else first.set(r.slot, k);
-      }
+      const scan = sitedScan(track, records, landed);
+      first = scan.first;
+      bumped = scan.bumped;
     }
     for (let k = start; k < landed; k++) {
       const r = records[track.recordIndices[k]!]!;
