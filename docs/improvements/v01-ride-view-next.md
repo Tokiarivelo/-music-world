@@ -98,31 +98,83 @@ Goal: vehicles look like the real thing. Load the `blender-3d-models` skill firs
       rounded metro nose of the photo (`docs/reference/vehicles/metro_train/04.jpg`), the tram, bus and car models (moved to R5.0).
 - [x] R4.4 Merge and tag.
 
-## Phase R5 — Several trains and cars to choose (branch `phase-R5-more-vehicles`)
+## Phase R5 — Cab views of every vehicle, flicker in motion (branch `phase-R5-more-vehicles`, done)
 
-- [ ] R5.0 Redo the outside of `metro_head` after `docs/reference/vehicles/metro_train/04.jpg` (rounded nose, big windscreen,
-      headlamps, teal skirt) and compare the tram, bus and car with `docs/reference/vehicles/{tram_bus,cars}`.
-- [ ] R5.1 Metro: ride any of the 2 trains of a line (`rideRoutes` returns one route per train).
-- [ ] R5.2 Several cars of the street traffic and several cabins of the cable car as routes.
-- [ ] R5.3 UI: route buttons grouped by kind (line / train, car, cabin, pod), i18n.
-- [ ] R5.4 Tests (`ride.test.ts`) and doc.
-- [ ] R5.5 Merge and tag.
+- [x] R5.0a Cab views seen in the app for the four tour vehicles (`scripts/ride-shots.mjs`, `MW_TEMPLATE_ID` renames the template
+      so the hash picks another vehicle: `nemo-reef:nemo-reef-3` submarine, `aurora-night:aurora-night-8` airship). Fixed:
+      bathysphere waist band was a full disc (a brown floor under the eye), now a ring; airship eye was behind the closed back
+      of the bow window (dark screen), now the bow is open toward the passenger and the eye sits further back; the sky ring
+      ran through the crystals of Aurora Night, it now flies higher (`HEIGHT_SHARE.sky` 0.27). Shots: `docs/screenshots/v01-*-cab.png`.
+- [x] R5.0b Flicker in motion: 12 frames 120 ms apart in the metro cab while the song plays (`MW_FRAMES=12`): the cab
+      (pillars, header, dashboard) stays still on screen, only the outside moves (`docs/screenshots/v01-metro-cab-motion.png`).
+- [x] R5.0c Follow camera never goes below the vehicle (it swung under the train when dragging down).
+- [x] R5.0d Reference photos, several per vehicle (`docs/reference/vehicles/interior_*`, `exterior_*`, 136 images, licence in each
+      `sources.json`): metro saloon and cab, cable car cabin, car, submarine, bathysphere, airship, cockpits, rounded metro noses,
+      cable car pylons, elevated viaducts.
+- [x] R5.0e Merge and tag.
 
-## Phase R6 — Route with stops: "Get off here" (branch `phase-R6-stations`)
+The old R5 tasks (choose any train, car or cabin) moved to phase R8.
 
-- [ ] R6.1 Engine: stops on each route (`RideRoute.stops`: arc, name key), pure function of the route.
-- [ ] R6.2 The train slows into a stop and leaves it (pure in `t`), the tour line gets a few stops too.
-- [ ] R6.3 Button "Get off here" at a stop: switch to Walk at the platform (`NavigationController`).
-- [ ] R6.4 Tests and doc.
-- [ ] R6.5 Merge and tag.
+## Phase R6 — Transit like in a real city (branch `phase-R6-real-transit`)
 
-## Phase R7 — Ambient sound (branch `phase-R7-ride-sound`)
+Reported by the owner: trains collide, the cable cabin goes through its pylon, the ride passes through buildings and houses,
+the follow camera ends up under the train. Read `engine/transit.ts`, `engine/city.ts` (lots), `shapes/transit-geometry.ts`.
 
-- [ ] R7.1 Rolling noise, station whistle, water and wind loops, very low under the music, gain by speed and domain
+- [ ] R6.1 Two tracks per metro line: `trainAt` shuttles two trains on one track with a half-period offset, so they meet
+      head on. Give each direction its own track (lateral offset by `dir`, both tracks on the viaduct), or run both trains the
+      same way round. Property test: two trains of a line never closer than a train length on the same track.
+- [ ] R6.2 Cable car pylons beside the rope: the rope runs over the top of each pylon, so the cabin passes through the pylon
+      head. Offset the shaft sideways with a crossarm and a saddle (`docs/reference/vehicles/exterior_cable_car/`), and keep the
+      cabin path clear of the shaft (test: distance cabin to every shaft > cabin half width).
+- [ ] R6.3 No building on the metro and cable corridors: lots that overlap a viaduct or the cable span are kept low or
+      moved (`engine/city.ts`), as real cities do (`docs/reference/vehicles/exterior_viaduct/`). Test: no lot footprint
+      inside the corridor below the line height.
+- [ ] R6.4 Follow camera clear of buildings: pull it in toward the vehicle when something stands between (ray against the
+      lot boxes, pure in the city).
+- [ ] R6.5 Car route: the driver's eye never inside another car (traffic spacing) or a house. Check in the app.
+- [ ] R6.6 Merge and tag.
+
+## Phase R7 — Interiors from the photos, every vehicle (branch `phase-R7-interiors-photos`)
+
+The owner sees no seats or objects on board. Model from `docs/reference/vehicles/interior_*` (look first, write the brief in
+the docstring). The hull is invisible from inside (front faces only): build the inner walls as thin closed boxes with
+window gaps, so walls show from inside and the view goes out through the windows.
+
+- [ ] R7.1 Metro (`metro_head`, `metro_car`): floor, inner side walls with the window gaps, ceiling with light strips,
+      longitudinal benches between the doors, vertical poles at the doors and ceiling grab rails, the driver's seat and a low
+      glazed cab partition (`interior_metro`, `interior_metro_cab`).
+- [ ] R7.2 Cable car cabin: benches at both ends, a central pole, a handrail along the glass, floor (`interior_cable_cabin`).
+      Check the ride eye is inside the cabin.
+- [ ] R7.3 Cars (`build_cars.py`): dashboard, steering wheel, front seats, rear bench, mirror (`interior_car`). Check the
+      driver's eye (`CAR_EYE` in `engine/ride.ts`).
+- [ ] R7.4 Submarine: blue frames between the portholes, benches facing them, overhead lockers, ceiling lights, a bow window;
+      decide whether the eye moves from the tower to the cabin (`interior_submarine`).
+- [ ] R7.5 Bathysphere: steel inner shell with the three ports, a seat, instruments (`interior_bathysphere`, only one photo).
+- [ ] R7.6 Airship gondola: seats by the windows, a pilot desk at the bow (`interior_airship`, `interior_cockpit`).
+- [ ] R7.7 Saucer cockpit: two seats, a console ring under the glass (`interior_cockpit`).
+- [ ] R7.8 Shots of every cab in the app (`ride-shots.mjs` cab + look round), then merge and tag.
+
+## Phase R8 — Choose any train, car or cabin (branch `phase-R8-choose-vehicle`)
+
+- [ ] R8.1 Metro: ride any of the 2 trains of a line (`rideRoutes` returns one route per train).
+- [ ] R8.2 Several cars of the street traffic and both cabins of the cable car as routes.
+- [ ] R8.3 UI: route buttons grouped by kind, i18n. Tests and doc. Merge and tag.
+
+## Phase R9 — Route with stops: "Get off here" (branch `phase-R9-stations`)
+
+- [ ] R9.1 Engine: stops on each route (`RideRoute.stops`: arc, name key), pure function of the route.
+- [ ] R9.2 The train slows into a stop and leaves it (pure in `t`), the tour line gets a few stops too.
+- [ ] R9.3 Button "Get off here" at a stop: switch to Walk at the platform (`NavigationController`).
+- [ ] R9.4 Tests and doc.
+- [ ] R9.5 Merge and tag.
+
+## Phase R10 — Ambient sound (branch `phase-R10-ride-sound`)
+
+- [ ] R10.1 Rolling noise, station whistle, water and wind loops, very low under the music, gain by speed and domain
       (sea: water, sky: wind). Driven by the audio clock, no `setTimeout`.
-- [ ] R7.2 Royalty-free or generated sounds only (record the source in `LICENSE.md`).
-- [ ] R7.3 Mute toggle and i18n; off in reduced-motion/quiet mode if such a setting exists.
-- [ ] R7.4 Merge and tag.
+- [ ] R10.2 Royalty-free or generated sounds only (record the source in `LICENSE.md`).
+- [ ] R10.3 Mute toggle and i18n; off in reduced-motion/quiet mode if such a setting exists.
+- [ ] R10.4 Merge and tag.
 
 ## Phase RQ — Ride in VR on a Meta Quest (branch `phase-RQ-ride-vr`, needs a headset)
 

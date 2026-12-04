@@ -45,12 +45,15 @@ AIR_GREY = lin("#b9c0c9")
 AIR_BLUE = lin("#1f3550")
 
 
-def hull(b: Builder, pts, color) -> None:
-    """Convex hull of points painted in one colour (a wedge, a window, a chamfered box)."""
+def hull(b: Builder, pts, color, open_back: bool = False) -> None:
+    """Convex hull of points painted in one colour (a wedge, a window, a chamfered box). `open_back` drops the faces that look
+    back along -X, so a passenger sitting behind it (the bow window of the gondola) sees through it instead of a dark wall."""
     verts = [b.bm.verts.new(p) for p in pts]
     res = bmesh.ops.convex_hull(b.bm, input=verts)
     faces = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
     b._paint(faces, color)
+    if open_back:
+        bmesh.ops.delete(b.bm, geom=[f for f in faces if f.normal.x < -0.7], context="FACES_ONLY")
 
 
 def flat_torus(b: Builder, c, major: float, minor: float, color, seg=24, ring=5) -> None:
@@ -108,9 +111,9 @@ def tour_bathy() -> bpy.types.Object:
     b = Builder()
     ell(b, (0, 0, 0.5), (0.5, 0.45, 0.45), WHITE, seg=24, rings=14)  # the white upper dome
     ell(b, (0, 0, 0.44), (0.502, 0.452, 0.38), BATH_YELLOW, seg=24, rings=12)  # the yellow lower ball, a hair wider
-    ell(b, (0, 0, 0.5), (0.505, 0.455, 0.035), BATH_YELLOW_LOW, seg=24, rings=4)  # the waist band
+    flat_torus(b, (0, 0, 0.5), 0.47, 0.03, BATH_YELLOW_LOW, seg=28, ring=5)  # the waist band: a ring on the shell, not a disc (a disc would be a floor under the passenger's eye)
     for k, a in enumerate((-0.5, 0.0, 0.5)):
-        x, y = 0.455 * math.cos(a), 0.455 * math.sin(a) * 0.9
+        x, y = 0.475 * math.cos(a), 0.475 * math.sin(a) * 0.9
         ell(b, (x, y, 0.5), (0.05, 0.05, 0.05), BRASS, seg=12, rings=6)  # a port rim
         ell(b, (x + 0.014 * math.cos(a), y + 0.014 * math.sin(a), 0.5), (0.036, 0.036, 0.036), GLASS, seg=10, rings=5)  # the glass
     b.torus((0, 0, 0.95), 0.09, 0.025, WHITE, axis="X", seg=14, ring=6)  # the pipe loop on top
@@ -142,7 +145,7 @@ def tour_zeppelin() -> bpy.types.Object:
         r0, r1 = 0.09, 0.22
         hull(b, [(-0.5, c * r0, 0.45 + s * r0), (-0.3, c * r0, 0.45 + s * r0), (-0.5 - 0.03, c * r1, 0.45 + s * r1), (-0.42, c * r1, 0.45 + s * r1), (-0.5, c * r0 + 0.004, 0.45 + s * r0 + 0.004), (-0.3, c * r0 + 0.004, 0.45 + s * r0 + 0.004), (-0.53, c * r1 + 0.004, 0.45 + s * r1 + 0.004), (-0.42, c * r1 + 0.004, 0.45 + s * r1 + 0.004)], AIR_GREY)  # a tail fin
     hull(b, [(-0.17, -0.07, 0.1), (0.2, -0.07, 0.1), (-0.17, 0.07, 0.1), (0.2, 0.07, 0.1), (-0.19, -0.065, 0.25), (0.15, -0.065, 0.25), (-0.19, 0.065, 0.25), (0.15, 0.065, 0.25), (0.26, -0.04, 0.17), (0.26, 0.04, 0.17)], AIR_WHITE)  # the gondola
-    hull(b, [(0.15, -0.066, 0.15), (0.27, -0.045, 0.16), (0.15, 0.066, 0.15), (0.27, 0.045, 0.16), (0.15, -0.066, 0.24), (0.25, -0.04, 0.22), (0.15, 0.066, 0.24), (0.25, 0.04, 0.22)], GLASS)  # the glazed bow
+    hull(b, [(0.15, -0.066, 0.15), (0.27, -0.045, 0.16), (0.15, 0.066, 0.15), (0.27, 0.045, 0.16), (0.15, -0.066, 0.24), (0.25, -0.04, 0.22), (0.15, 0.066, 0.24), (0.25, 0.04, 0.22)], GLASS, open_back=True)  # the glazed bow, open toward the passenger
     for s in (-1, 1):
         b.box((-0.02, s * 0.0685, 0.185), (0.3, 0.004, 0.045), GLASS_LIGHT)  # the long side window band
     b.box((0.205, 0, 0.14), (0.02, 0.125, 0.012), AIR_GREY)  # the sill under the bow window

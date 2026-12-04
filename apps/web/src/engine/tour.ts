@@ -25,7 +25,7 @@ export type RailStyle = 'tube' | 'band' | 'beads';
 export const TOUR_VEHICLES: Readonly<Record<TourVehicle, { domain: TourDomain; side: number; cx: number; minZ: number; attach: number; eyeX: number; eyeZ: number }>> = {
   tour_sub: { domain: 'sea', side: 1.067, cx: -0.0235, minZ: 0.035, attach: 0.17, eyeX: 0.1, eyeZ: 0.36 },
   tour_bathy: { domain: 'sea', side: 1.083, cx: 0.0283, minZ: -0.002, attach: 0.5, eyeX: 0, eyeZ: 0.6 },
-  tour_zeppelin: { domain: 'sky', side: 1.03, cx: -0.015, minZ: 0.1, attach: 0.17, eyeX: 0.2, eyeZ: 0.2 },
+  tour_zeppelin: { domain: 'sky', side: 1.03, cx: -0.015, minZ: 0.1, attach: 0.17, eyeX: 0.1, eyeZ: 0.2 },
   tour_saucer: { domain: 'sky', side: 1.014, cx: 0, minZ: -0.008, attach: 0.14, eyeX: 0, eyeZ: 0.32 },
 };
 
@@ -53,7 +53,8 @@ export interface Tour {
   readonly tint: string;
 }
 
-const HEIGHT_SHARE: Readonly<Record<TourDomain, number>> = { sea: 0.07, sky: 0.16 };
+/** Ring height above the ground (share of the world size): a sky ring flies above the tallest crystals and spires (seen: at 0.16 an airship ran through the crystals of Aurora Night). */
+const HEIGHT_SHARE: Readonly<Record<TourDomain, number>> = { sea: 0.07, sky: 0.27 };
 const CAR_SHARE = 0.035;
 const SPEED_SHARE = 0.045;
 /** The ring takes a lap of this many seconds at least, whatever the world size. */

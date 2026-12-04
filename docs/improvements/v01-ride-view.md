@@ -62,3 +62,9 @@ windscreens) and has a dashboard, windscreen pillars, header and centre post; th
 gondola has a sill, handrail and window pillars, the submarine tower has posts, the saucer ribs leave the view ahead free.
 Seen in the app: metro line A cab, saucer cab and follow camera (Aurora Night). `scripts/ride-shots.mjs` takes these shots
 (`MW_PICK=1` lists the meshes around the eye, to find what blocks a view).
+
+Cab views of every vehicle (R5): submarine (tower posts, beads rail), bathysphere (waist ring, ports), airship (window pillars,
+handrail; the bow window is open toward the passenger), saucer, metro, each seen in the app; flicker checked in motion on the
+metro cab (12 frames, the cab stays still). The sky ring flies at 0.27 of the world size so it clears the crystals and spires.
+The follow camera never goes below the vehicle. Known defects, planned in `v01-ride-view-next.md` phase R6: trains of a line
+meet on one track, the cable cabin passes through the pylon heads, lines and the follow camera can pass through buildings.
