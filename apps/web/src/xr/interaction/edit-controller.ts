@@ -11,6 +11,7 @@ import type { Vec3 } from '@/engine/types';
 import { worldStateAt, type WorldState } from '@/engine/world-state';
 import { editStore } from '../edit-store';
 import { skyStore } from '../sky-store';
+import { shownNotes } from '../shown-notes-store';
 import { pickAtRay, pickAtScreen, pickables, type Pickable, type Projector, type ScreenPoint } from '../picking';
 
 export interface NoteMove {
@@ -273,7 +274,10 @@ export class EditController {
 
   private pick(p: ScreenPoint): number | null {
     const f = this.frameItems();
-    return f ? pickAtScreen(f.items, this.deps.project, p) : null;
+    if (!f) return null;
+    // The ring staff and the aurora draw the glyphs elsewhere than the engine's staff: pick where they are drawn.
+    const seen = f.items.map((it) => ({ index: it.index, position: shownNotes.get(it.index) ?? it.position }));
+    return pickAtScreen(seen, this.deps.project, p);
   }
 
   /** Pitch under a VR ray: the ray's point at the note's distance, read along the staff's vertical axis. */
@@ -324,9 +328,16 @@ export class EditController {
     if (!r) return null;
     const onStaff = f.state.notesOnStaff.find((n) => n.index === r.index);
     const u = onStaff ? onStaff.u : f.plan.staff.playheadU;
+    // A note drawn off the engine's staff (ring, aurora): move the staff axis onto the glyph so the pitch follows the pointer.
+    const drawn = shownNotes.get(r.index);
+    const own = this.deps.project(staffNotePosition(f.plan.staff, u, r.staffU, r.lineY));
+    const seen = drawn ? this.deps.project(drawn) : null;
+    const shiftX = own && seen ? seen.x - own.x : 0;
+    const shiftY = own && seen ? seen.y - own.y : 0;
     const at = (staffU: number): ScreenPoint | null => {
       const v: Vec3 = staffNotePosition(f.plan.staff, u, staffU, r.lineY);
-      return this.deps.project(v);
+      const s = this.deps.project(v);
+      return s ? { x: s.x + shiftX, y: s.y + shiftY } : null;
     };
     const s0 = at(0);
     const s1 = at(1);

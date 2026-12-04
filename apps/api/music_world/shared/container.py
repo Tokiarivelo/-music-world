@@ -54,6 +54,7 @@ from music_world.projects.application.use_cases.enqueue_job import EnqueueJob
 from music_world.projects.application.use_cases.get_job import GetJob
 from music_world.projects.application.use_cases.get_project import GetProject
 from music_world.projects.application.use_cases.get_project_audio import GetProjectAudio
+from music_world.projects.application.use_cases.get_project_stem import GetProjectStem
 from music_world.projects.application.use_cases.project_edits import GetProjectEdits, SaveProjectEdits
 from music_world.projects.application.use_cases.run_job import RunJob
 from music_world.projects.domain.job_kinds import ANALYZE_PROJECT_JOB_KIND, DEMO_JOB_KIND, SEARCH_LYRICS_JOB_KIND
@@ -323,6 +324,7 @@ class Container:
     analysis_cache: AnalysisCache
     get_project_analysis: GetProjectAnalysis
     get_project_audio: GetProjectAudio
+    get_project_stem: GetProjectStem
     object_store: ObjectStoreAdapter
     director: DirectorServices
     accounts: AccountServices
@@ -434,6 +436,7 @@ def build_container(settings: Settings, *, with_analysis: bool = False) -> Conta
         analysis_cache=analysis_cache,
         get_project_analysis=get_project_analysis,
         get_project_audio=GetProjectAudio(projects, store),
+        get_project_stem=GetProjectStem(projects, store),
         object_store=store,
         director=build_director(settings, store, get_project_analysis),
         accounts=build_accounts(

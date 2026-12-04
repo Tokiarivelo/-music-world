@@ -210,3 +210,49 @@ describe('AudioPlayer volume', () => {
     expect(() => player.setVolume(Number.NaN)).toThrow(RangeError);
   });
 });
+
+describe('AudioPlayer stems', () => {
+  const stems = { drums: { duration: DURATION }, bass: { duration: DURATION }, vocals: { duration: DURATION }, other: { duration: DURATION } };
+  const live = (ctx: FakeAudioContext) => ctx.sources.filter((s) => !s.stopped);
+
+  it('plays the mix until a part is silenced, then only the stems that stay', () => {
+    const { ctx, player } = setup();
+    player.setStems(stems);
+    player.play();
+    expect(live(ctx)).toHaveLength(1);
+    player.setSilencedStems(new Set(['drums']));
+    expect(live(ctx)).toHaveLength(3);
+    player.setSilencedStems(new Set());
+    expect(live(ctx)).toHaveLength(1);
+  });
+
+  it('keeps the clock when the stems change: the new sources start where the song is', () => {
+    const { ctx, player } = setup();
+    player.setStems(stems);
+    player.play();
+    ctx.advance(5);
+    player.setSilencedStems(new Set(['vocals', 'other']));
+    expect(live(ctx).map((s) => s.started?.[1])).toEqual([5, 5]);
+    ctx.advance(1);
+    expect(player.now()).toBeCloseTo(6, 9);
+  });
+
+  it('goes on with the mix while the stems are not loaded, and switches when they arrive', () => {
+    const { ctx, player } = setup();
+    player.play();
+    player.setSilencedStems(new Set(['bass']));
+    expect(live(ctx)).toHaveLength(1);
+    player.setStems(stems);
+    expect(live(ctx)).toHaveLength(3);
+  });
+
+  it('plays nothing but keeps time when every part is silenced', () => {
+    const { ctx, player } = setup();
+    player.setStems(stems);
+    player.play();
+    player.setSilencedStems(new Set(['drums', 'bass', 'vocals', 'other']));
+    expect(live(ctx)).toHaveLength(0);
+    ctx.advance(2);
+    expect(player.now()).toBeCloseTo(2, 9);
+  });
+});

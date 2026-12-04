@@ -69,14 +69,12 @@ function NumberField({
   );
 }
 
-/** Note editor toolbar (I9): toggle, undo / redo / reset, lines, and the properties of the selected note. */
-export function EditToolbar({ api }: { api: NoteEditsApi }) {
+/** Note editor bar (I9) for the world dock: toggle, undo / redo / reset, lines, and what to do next. */
+export function EditBar({ api, linesOpen, onLinesOpen }: { api: NoteEditsApi; linesOpen: boolean; onLinesOpen(open: boolean): void }) {
   const t = useT("world");
-  const [open, setOpen] = useState(false);
-  const { selected } = api;
   return (
-    <div className="absolute left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] z-10 flex max-w-[calc(100%-9rem)] flex-col items-start gap-2">
-      <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label={t("edit.title")}>
+    <div className="pointer-events-auto flex max-w-4xl flex-col items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2" role="toolbar" aria-label={t("edit.title")}>
         <button
           aria-pressed={api.enabled}
           className={`${BUTTON} ${api.enabled ? ACTIVE : ""}`}
@@ -105,7 +103,7 @@ export function EditToolbar({ api }: { api: NoteEditsApi }) {
             <button className={BUTTON} onClick={api.reset} type="button">
               {t("edit.reset")}
             </button>
-            <button aria-expanded={open} className={BUTTON} onClick={() => setOpen(!open)} type="button">
+            <button aria-expanded={linesOpen} className={BUTTON} onClick={() => onLinesOpen(!linesOpen)} type="button">
               {t("edit.lines")}
             </button>
           </>
@@ -117,6 +115,17 @@ export function EditToolbar({ api }: { api: NoteEditsApi }) {
         {api.message}
       </p>
 
+    </div>
+  );
+}
+
+/** Lines and selected-note panels of the note editor: they float at the left, out of the way of the dock. */
+export function EditPanels({ api, linesOpen }: { api: NoteEditsApi; linesOpen: boolean }) {
+  const t = useT("world");
+  const { selected } = api;
+  const open = linesOpen;
+  return (
+    <div className="absolute left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] z-10 flex max-w-[calc(100%-2rem)] flex-col items-start gap-2">
       {api.enabled && open && (
         <section aria-label={t("edit.lines")} className={`max-h-[50vh] w-80 max-w-full space-y-3 overflow-y-auto ${GLASS_PANEL} p-3 text-sm`}>
           <ul className="space-y-3">
@@ -230,5 +239,16 @@ export function EditToolbar({ api }: { api: NoteEditsApi }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Both parts together (the editor outside the world dock). */
+export function EditToolbar({ api }: { api: NoteEditsApi }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <EditBar api={api} linesOpen={open} onLinesOpen={setOpen} />
+      <EditPanels api={api} linesOpen={open} />
+    </>
   );
 }

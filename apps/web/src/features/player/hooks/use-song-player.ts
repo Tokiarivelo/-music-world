@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AudioBufferLike, AudioClock, AudioContextLike } from '../interfaces/audio.interfaces';
-import { AudioPlayer } from '../lib/audio-player';
+import { layerStore } from '@/xr/layer-store';
+import { AudioPlayer, STEM_NAMES, type StemBuffers, type StemName } from '../lib/audio-player';
 
 /** A Play pressed this close to the start (or at the end) begins a new run of the song. */
 const NEW_RUN_WITHIN_SEC = 0.5;
@@ -34,6 +35,8 @@ export type PlayerContext = AudioContextLike & { resume(): Promise<unknown>; clo
 export interface SongPlayerDeps {
   createContext(): PlayerContext;
   loadBuffer(): Promise<AudioBufferLike>;
+  /** The separated stems of the song (drums, bass, vocals, other), when it has them; loaded the first time a part is switched off. */
+  loadStems?(): Promise<StemBuffers>;
   /**
    * Identity of the song. When it changes, the old song stops and the new one is loaded in the same audio context
    * (the clock object stays the same). `null`: no song yet. Omitted: the song is loaded once.
@@ -58,6 +61,9 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
   });
   const sourceKey = deps.sourceKey;
 
+  // The stems of the current song, loaded once and kept: switching a part off and on again never fetches it twice.
+  const stemsRef = useRef<Promise<StemBuffers> | null>(null);
+
   const [clock] = useState<AudioClock>(() => ({
     now: () => (playerRef.current ?? IDLE_CLOCK).now(),
     isPlaying: () => (playerRef.current ?? IDLE_CLOCK).isPlaying(),
@@ -76,6 +82,28 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
     };
   }, []);
 
+  // The layers panel (drums, bass, voice, other) also decides what is heard: a part that is hidden is not played.
+  const syncStems = useCallback((player: AudioPlayer): void => {
+    const silenced = new Set<StemName>(STEM_NAMES.filter((name) => layerStore.hidden.has(name)));
+    player.setSilencedStems(silenced);
+    const load = depsRef.current.loadStems;
+    if (silenced.size === 0 || !load) return;
+    stemsRef.current ??= load().catch((error: unknown) => {
+      console.error('[player] could not load the stems', error);
+      return {};
+    });
+    void stemsRef.current.then((stems) => {
+      if (playerRef.current === player) player.setStems(stems);
+    });
+  }, []);
+  useEffect(
+    () =>
+      layerStore.subscribe(() => {
+        if (playerRef.current) syncStems(playerRef.current);
+      }),
+    [syncStems],
+  );
+
   // One song at a time: a new `sourceKey` stops the old one and loads the next.
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +117,8 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
         player.setVolume(volumeRef.current);
         player.setMuted(mutedRef.current);
         playerRef.current = player;
+        stemsRef.current = null;
+        syncStems(player);
         setDuration(buffer.duration);
         setReady(true);
       })
@@ -97,12 +127,13 @@ export function useSongPlayer(deps: SongPlayerDeps): SongPlayer {
       cancelled = true;
       playerRef.current?.stop();
       playerRef.current = null;
+      stemsRef.current = null;
       setReady(false);
       setPlaying(false);
       setDuration(0);
       setRun(0);
     };
-  }, [sourceKey]);
+  }, [sourceKey, syncStems]);
 
   const toggle = useCallback(() => {
     const player = playerRef.current;

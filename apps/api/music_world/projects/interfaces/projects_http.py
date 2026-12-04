@@ -12,6 +12,7 @@ from fastapi import Path as PathParam
 from music_world.projects.application.use_cases.create_project import CreateProject
 from music_world.projects.application.use_cases.get_project import GetProject
 from music_world.projects.application.use_cases.get_project_audio import GetProjectAudio
+from music_world.projects.application.use_cases.get_project_stem import GetProjectStem
 from music_world.projects.application.use_cases.project_edits import GetProjectEdits, SaveProjectEdits
 from music_world.projects.domain.errors import AudioTooLargeError, LyricsFileInvalidError
 from music_world.projects.domain.project import MAX_AUDIO_BYTES, MAX_LRC_BYTES
@@ -34,6 +35,11 @@ def _create_project(request: Request) -> CreateProject:
 
 def _get_project_audio(request: Request) -> GetProjectAudio:
     use_case: GetProjectAudio = request.app.state.container.get_project_audio
+    return use_case
+
+
+def _get_project_stem(request: Request) -> GetProjectStem:
+    use_case: GetProjectStem = request.app.state.container.get_project_stem
     return use_case
 
 
@@ -128,6 +134,21 @@ async def get_project_audio(
     audio = await use_case.execute(project_id)
     # Content-addressed audio never changes: cache it for a day in the browser.
     return Response(audio.data, media_type=audio.content_type, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.get(
+    "/{project_id}/stems/{stem}",
+    response_class=Response,
+    summary="Download one separated stem (drums, bass, vocals, other) of a project",
+    responses={200: {"content": {"audio/flac": {}}}, 404: ERROR_RESPONSES[404]},
+)
+async def get_project_stem(
+    project_id: AccessibleProjectId,
+    stem: str,
+    use_case: Annotated[GetProjectStem, Depends(_get_project_stem)],
+) -> Response:
+    file = await use_case.execute(project_id, stem)
+    return Response(file.data, media_type=file.content_type, headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get(

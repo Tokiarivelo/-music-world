@@ -13,7 +13,7 @@ import {
 } from "@/features/director";
 import { useStoreTemplates } from "@/features/template-store";
 import { WorldView } from "@/features/world-view";
-import { loadProjectAudio, projectEditsRemote } from "../api/project.api";
+import { loadProjectAudio, loadProjectStems, projectEditsRemote } from "../api/project.api";
 import { useLyricsSearch } from "../hooks/use-lyrics-search";
 import { useProjectAnalysis } from "../hooks/use-project-analysis";
 import { usePlaySeed } from "../hooks/use-play-seed";
@@ -52,11 +52,12 @@ function ProjectWorld({
   const t = useT("player");
   const common = useT("common");
   const loadBuffer = useCallback(() => loadProjectAudio(projectId), [projectId]);
+  const loadStems = useCallback(() => loadProjectStems(projectId), [projectId]);
   // The uploaded file name (kept in the playlist) is the song's name; the generic title only until it is known.
   const { ready: playlistReady, played, entries } = usePlaylist();
   const songName = entries.find((e) => e.id === projectId)?.title ?? t("projectTitle");
   const credits = songCredits(songName);
-  const player = usePlayerSource({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: planId, loadBuffer });
+  const player = usePlayerSource({ id: projectId, title: songName, templateRef: storeTemplateId, planRef: planId, loadBuffer, loadStems });
   // The lyrics search updates the analysis of this page (the stored one is updated by the job).
   const [found, setFound] = useState<Analysis | null>(null);
   const analysis = found ?? initial;

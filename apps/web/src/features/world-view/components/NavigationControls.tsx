@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
@@ -13,6 +13,10 @@ interface NavigationControlsProps {
   state: NavigationState;
   commands: NavigationCommands;
   handle?: WorldHandle | null;
+  /** More buttons for the same dock (the View popover), after the navigation ones. */
+  children?: ReactNode;
+  /** Rows shown above the buttons (the note editor bar). */
+  rows?: ReactNode;
 }
 
 const BUTTON =
@@ -21,11 +25,16 @@ const BUTTON =
 const IDLE = "bg-black/50 text-white";
 const ACTIVE = "bg-[var(--mw-accent)] text-black";
 
-/** Explore toggle, presets, reset and hint, floating above the canvas (siblings: they never move the camera). */
+/**
+ * The world dock: every button of the 3D view (explore, walk, presets, reset, View, note editor) in one place above
+ * the player bar, centred, like the transport. Siblings of the canvas: they never move the camera.
+ */
 export function NavigationControls({
   state,
   commands,
   handle,
+  children,
+  rows,
 }: NavigationControlsProps) {
   const t = useT("world");
   const exploring = state.mode === "explore";
@@ -166,10 +175,16 @@ export function NavigationControls({
       )}
       <div
         aria-label={t("nav.group")}
-        className="absolute right-4 top-20 z-10 max-sm:top-32 flex max-w-[calc(100%-2rem)] flex-col items-end gap-2"
+        className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex flex-col items-center gap-2 px-4 max-sm:bottom-44"
         role="group"
       >
-        <div className="flex flex-wrap justify-end gap-2">
+        {(exploring || walking) && (
+          <p className="max-w-xl rounded-lg bg-black/40 px-3 py-1 text-center text-xs text-white/70 backdrop-blur max-sm:hidden">
+            {walking ? t("nav.walkHint") : t("nav.hint")}
+          </p>
+        )}
+        {rows}
+        <div className="pointer-events-auto flex max-w-4xl flex-wrap items-center justify-center gap-2">
           <button
             aria-pressed={exploring}
             className={`${BUTTON} ${exploring ? ACTIVE : IDLE}`}
@@ -211,7 +226,7 @@ export function NavigationControls({
             <>
               <div
                 aria-label={t("nav.presetsLabel")}
-                className="flex flex-wrap justify-end gap-2"
+                className="flex flex-wrap justify-center gap-2"
                 role="group"
               >
                 {VIEW_PRESET_IDS.map((id, i) => (
@@ -237,12 +252,8 @@ export function NavigationControls({
               </button>
             </>
           )}
+          {children}
         </div>
-        {(exploring || walking) && (
-          <p className="max-w-xs text-right text-xs text-white/70">
-            {walking ? t("nav.walkHint") : t("nav.hint")}
-          </p>
-        )}
       </div>
     </>
   );

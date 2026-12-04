@@ -22,7 +22,7 @@ import { useViewPrefs } from "../hooks/use-view-prefs";
 import { ViewPopover } from "./ViewPopover";
 import { useEditShortcuts } from "../hooks/use-edit-shortcuts";
 import { useNoteEdits } from "../hooks/use-note-edits";
-import { EditToolbar } from "./EditToolbar";
+import { EditBar, EditPanels } from "./EditToolbar";
 import type { EditsRemote } from "../lib/edits-storage";
 import { ColorsPopover } from "./ColorsPopover";
 import type { LyricsSearch } from "../lib/lyrics-search";
@@ -110,6 +110,7 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
 
   // Camera navigation (08-navigation-mode): the buttons and the keys call the same commands.
   useEffect(() => handle?.onNavigationChange(setNavigation), [handle]);
+  const [linesOpen, setLinesOpen] = useState(false);
   const exploring = navigation.mode === "explore";
   const walking = navigation.mode === "walk";
   const commands = useMemo<NavigationCommands | null>(
@@ -188,13 +189,19 @@ export default function WorldCanvas({ scene, controls, editsKey, editsRemote, on
         </div>
       )}
       {commands && !immersive && (
-        <NavigationControls commands={commands} handle={handle} state={navigation} />
+        <NavigationControls
+          commands={commands}
+          handle={handle}
+          rows={scene && controls ? <EditBar api={noteEdits} linesOpen={linesOpen} onLinesOpen={setLinesOpen} /> : null}
+          state={navigation}
+        >
+          {scene && <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />}
+        </NavigationControls>
       )}
       {scene && !immersive && (slot ? createPortal(tools, slot) : docked ? null : tools)}
-      {scene && !immersive && controls && <EditToolbar api={noteEdits} />}
+      {scene && !immersive && controls && <EditPanels api={noteEdits} linesOpen={linesOpen} />}
       {scene && !immersive && (
         <>
-          <ViewPopover onChange={setViewPrefs} prefs={viewPrefs} />
           {hasLyrics && (
             <LyricsOverlay hidden={hiddenLayers.has("lyrics")} lyrics={lyrics} now={() => scene.clock.now()} />
           )}

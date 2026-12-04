@@ -88,3 +88,16 @@ async def test_uploaded_audio_is_served_back_for_playback(client: AsyncClient) -
     assert response.headers["content-type"] == "audio/wav"  # by content, not by the client's name or MIME
     missing = await client.get("/api/projects/00000000-0000-7000-8000-000000000999/audio")
     assert missing.status_code == 404
+
+
+async def test_separated_stem_is_served_when_the_analysis_stored_it(client: AsyncClient) -> None:
+    created = (await client.post("/api/projects", files={"audio": ("a.wav", wav_bytes(), "audio/wav")})).json()
+    project = (await client.get(f"/api/projects/{created['projectId']}")).json()
+    pid = created["projectId"]
+    assert (await client.get(f"/api/projects/{pid}/stems/drums")).status_code == 404  # nothing separated yet
+    store = client._transport.app.state.container.object_store  # type: ignore[attr-defined]
+    digest = project["audioHash"].removeprefix("sha256:")
+    await store.put_bytes(f"stems/{digest}/drums.flac", b"flac-bytes", "audio/flac")
+    ok = await client.get(f"/api/projects/{pid}/stems/drums")
+    assert ok.status_code == 200 and ok.content == b"flac-bytes" and ok.headers["content-type"] == "audio/flac"
+    assert (await client.get(f"/api/projects/{pid}/stems/guitar")).status_code == 404  # not a stem name

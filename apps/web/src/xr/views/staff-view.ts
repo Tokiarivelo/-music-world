@@ -53,6 +53,7 @@ import { AURORA_TOPS, auroraColor } from './aurora-colors';
 import { createAuroraCurtain, type AuroraCurtain } from './aurora-curtain';
 import { bravuraGeometry, noteGlyphGeometry } from '../glyphs/glyph-geometry';
 import { radialAlphaTexture, sparkAlphaTexture } from '../glyphs/halo-texture';
+import { shownNotes } from '../shown-notes-store';
 import type { WorldView } from './world-view';
 
 export const GLYPH_KINDS: readonly GlyphKind[] = ['quarter', 'eighth', 'sixteenth'];
@@ -369,6 +370,7 @@ export class StaffView implements WorldView {
     noteHalo.opacity = sky ? Math.min(1, base * 7.5) : base;
     this.counts.clear();
     this.haloCount = 0;
+    shownNotes.clear();
     if (sky) {
       // Northern lights:
       // 1. Upcoming notes float in a circular ring above the mountain horizon surrounding us.
@@ -379,7 +381,7 @@ export class StaffView implements WorldView {
         if (state.t >= r.onset) continue;
         const size = this.skyScale * objectScale(scaleStore.mode) * (1.15 + 0.45 * n.glow);
         const heading = Math.atan2(n.position.x, n.position.z) + Math.PI;
-        this.placeAt(r.glyph, this.skyPoint(n.position), heading, this.noteHex(n.index), size);
+        this.placeAt(r.glyph, this.skyPoint(n.position), heading, this.noteHex(n.index), size, n.index);
       }
       // 2. Currently descending notes: as the music progresses, notes descend gradually
       // from the mountain horizon down into the scene, radiant with multicolor rainbow hues like an arc-en-ciel,
@@ -398,7 +400,7 @@ export class StaffView implements WorldView {
         const hex = rainbowHex(f.progress, state.t, r.midi, this.noteHex(f.index));
         const size = this.skyScale * objectScale(scaleStore.mode) * (1.1 - 0.35 * f.progress);
         const heading = Math.atan2(pos.x, pos.z) + Math.PI;
-        this.placeAt(r.glyph, pos, heading, hex, size);
+        this.placeAt(r.glyph, pos, heading, hex, size, f.index);
       }
     } else {
       const ring = this.ring;
@@ -408,7 +410,7 @@ export class StaffView implements WorldView {
         for (const n of state.notesOnStaff) {
           if (!isRecordShown(this.plan, n.index, hidden)) continue;
           const at = ring.pointAt(n.u, ring.offsetOf(n.u, n.position.y), state.t);
-          this.placeAt(n.glyph, at, ring.headingOf(n.u), this.noteHex(n.index), size);
+          this.placeAt(n.glyph, at, ring.headingOf(n.u), this.noteHex(n.index), size, n.index);
         }
         const head = this.plan.staff.playheadU;
         for (const f of state.fallingNotes) {
@@ -422,7 +424,7 @@ export class StaffView implements WorldView {
           const start = ring.pointAt(head, r.staffU * 4 * this.plan.staff.lineGap + r.lineY, state.t);
           const pos = { x: f.position.x + (start.x - from.x) * (1 - e), y: f.position.y + (start.y - from.y) * (1 - e), z: f.position.z + (start.z - from.z) * (1 - e) };
           const hex = r.rainbow ? rainbowHex(f.progress, state.t, r.midi, this.noteHex(f.index)) : this.noteHex(f.index);
-          this.placeAt(f.glyph, pos, ring.headingOf(head), hex, size * (1 - 0.7 * e));
+          this.placeAt(f.glyph, pos, ring.headingOf(head), hex, size * (1 - 0.7 * e), f.index);
         }
       } else {
         for (const n of state.notesOnStaff) if (isRecordShown(this.plan, n.index, hidden)) this.place(n.glyph, n.position, n.u, this.noteHex(n.index));
@@ -534,7 +536,9 @@ export class StaffView implements WorldView {
     heading: number,
     hex: string | null = null,
     size = 0,
+    index?: number,
   ): void {
+    if (index !== undefined) shownNotes.set(index, position);
     const mesh = this.glyphMeshes.get(glyph);
     const n = this.counts.get(glyph) ?? 0;
     if (!mesh || n >= mesh.instanceMatrix.count) return;

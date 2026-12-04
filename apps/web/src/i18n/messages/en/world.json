@@ -40,6 +40,7 @@
   "nav.walkReset": "Back to start",
   "nav.walkHint": "Hold a mouse button to look all around (right button anytime, left button while the song plays) · WASD to walk · arrows to look · Shift to run · Q / E to turn · R back to start · G to leave",
   "layers.title": "Layers",
+  "layers.soundHint": "Drums, bass, voice and other instruments are also muted in the sound when hidden (uploaded songs).",
   "layers.presets": "Layer presets",
   "layers.preset.everything": "Everything",
   "layers.preset.rhythm": "Rhythm only",

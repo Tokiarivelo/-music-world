@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { QueueItem } from '@/features/queue';
 import type { AudioBufferLike } from '../interfaces/audio.interfaces';
+import type { StemBuffers } from '../lib/audio-player';
 import { useSongPlayer, type PlayerContext as PlayerAudioContext, type SongPlayer } from '../hooks/use-song-player';
 
 const defaultContext = (): PlayerAudioContext => new AudioContext();
@@ -10,6 +11,8 @@ const defaultContext = (): PlayerAudioContext => new AudioContext();
 /** The song a play page asks for: its queue identity and how to load its audio. */
 export interface PlayerSource extends QueueItem {
   loadBuffer(): Promise<AudioBufferLike>;
+  /** Separated stems of the song, when it has them (uploaded projects). */
+  loadStems?(): Promise<StemBuffers>;
 }
 
 interface PlayerContextValue {
@@ -32,16 +35,21 @@ const NO_SOURCE = (): Promise<AudioBufferLike> => Promise.reject(new Error('no s
 export function PlayerProvider({ children, createContext: create = defaultContext }: { children: ReactNode; createContext?: () => PlayerAudioContext }) {
   const [source, setSourceState] = useState<QueueItem | null>(null);
   const loadRef = useRef<() => Promise<AudioBufferLike>>(NO_SOURCE);
+  const stemsRef = useRef<(() => Promise<StemBuffers>) | undefined>(undefined);
   const player = useSongPlayer({
     createContext: create,
     loadBuffer: () => loadRef.current(),
+    loadStems: () => (stemsRef.current ? stemsRef.current() : Promise.resolve({})),
     sourceKey: source?.id ?? null,
   });
 
   const setSource = useCallback((next: PlayerSource) => {
-    const { loadBuffer, ...item } = next;
+    const { loadBuffer, loadStems, ...item } = next;
     setSourceState((prev) => {
-      if (!prev || prev.id !== item.id) loadRef.current = loadBuffer;
+      if (!prev || prev.id !== item.id) {
+        loadRef.current = loadBuffer;
+        stemsRef.current = loadStems;
+      }
       return prev && prev.id === item.id && prev.title === item.title && prev.templateRef === item.templateRef && prev.planRef === item.planRef ? prev : item;
     });
   }, []);
@@ -82,8 +90,8 @@ const noop = (): void => undefined;
  */
 export function usePlayerSource(source: PlayerSource): SongPlayer {
   const { player, source: current, setSource } = usePlayerContext();
-  const { id, title, templateRef, planRef, loadBuffer } = source;
-  useEffect(() => setSource({ id, title, templateRef, planRef, loadBuffer }), [setSource, id, title, templateRef, planRef, loadBuffer]);
+  const { id, title, templateRef, planRef, loadBuffer, loadStems } = source;
+  useEffect(() => setSource({ id, title, templateRef, planRef, loadBuffer, loadStems }), [setSource, id, title, templateRef, planRef, loadBuffer, loadStems]);
   // "Play my edits" mutes the song; it must not stay muted once the page is left.
   const { setMuted } = player;
   useEffect(() => () => setMuted(false), [setMuted]);

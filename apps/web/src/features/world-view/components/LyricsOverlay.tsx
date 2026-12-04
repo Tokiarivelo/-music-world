@@ -37,7 +37,7 @@ export function LyricsOverlay({ lyrics, now, hidden }: LyricsOverlayProps) {
   return (
     <section
       aria-label={t("lyrics.label")}
-      className="pointer-events-none absolute inset-x-4 bottom-36 z-10 flex flex-col items-center gap-1 text-center"
+      className="pointer-events-none absolute inset-x-4 bottom-52 max-sm:bottom-64 z-10 flex flex-col items-center gap-1 text-center"
     >
       <p className="max-w-3xl text-2xl font-semibold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">{current?.text ?? " "}</p>
       {next && <p className="max-w-3xl text-base text-white/60 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{next.text}</p>}

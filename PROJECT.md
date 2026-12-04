@@ -343,7 +343,7 @@ Le schéma de forme (`music-world.shape.v1`, dans le template) a un bloc optionn
 (`projectId`, `jobId` nul si l'analyse du même SHA-256 est déjà en cache, `status`). `GET /api/projects/{id}` renvoie
 `Project` (`status` : `analyzing | ready | failed`, job d'analyse). `GET /api/projects/{id}/analysis` renvoie l'`AnalysisResult`
 (409 `ANALYSIS_NOT_READY` pendant l'analyse ; le `.lrc` de l'utilisateur remplace les paroles transcrites) et
-`GET /api/projects/{id}/audio` le fichier audio pour la lecture.
+`GET /api/projects/{id}/audio` le fichier audio pour la lecture ; `GET /api/projects/{id}/stems/{drums|bass|vocals|other}` une piste séparée (FLAC), jouée à la place du mix quand un calque est masqué.
 
 Directeur IA : `GET /api/director/providers` renvoie `DirectorProviders` (`default`, `providers[]` avec `configured`).
 `POST /api/projects/{id}/director` (`{provider?}`) et `POST /api/director/demo` (`{analysis, provider?}`, analyse du

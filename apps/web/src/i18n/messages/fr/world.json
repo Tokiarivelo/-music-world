@@ -40,6 +40,7 @@
   "nav.walkReset": "Retour au départ",
   "nav.walkHint": "Maintiens un bouton de la souris pour regarder partout (clic droit toujours, clic gauche pendant la lecture) · WASD / ZQSD pour marcher · flèches pour regarder · Maj pour courir · Q / E pour tourner · R retour au départ · G pour quitter",
   "layers.title": "Calques",
+  "layers.soundHint": "Batterie, basse, voix et autres instruments sont aussi coupés du son quand ils sont masqués (morceaux envoyés).",
   "layers.presets": "Préréglages de calques",
   "layers.preset.everything": "Tout",
   "layers.preset.rhythm": "Rythme seul",
