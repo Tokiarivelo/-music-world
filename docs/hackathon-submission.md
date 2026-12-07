@@ -265,3 +265,62 @@ any other agent therefore follow one set of specs, steering and skills. Any sess
 
 Full write-up with numbers and the session log: KIRO_USAGE.md in the repository.
 ```
+
+## Pre-existing code or work disclosure
+
+```text
+Music World is a new project. The repository started on 2026-11-23, during the hackathon. Its first commit holds only
+the project design and the Kiro setup, and all application code was written after that. We used no boilerplate,
+starter kit, template repository or earlier project of ours: every app was set up from scratch (Next.js app, FastAPI
+service, Docker Compose / Caddy infra, Makefile, schema pipeline).
+
+Third-party work we used, unmodified unless stated:
+
+Libraries and models (standard, permissive licences; full table in README.md "License"):
+- Immersive Web SDK (@iwsdk/core) and IWER (Meta, MIT): WebXR runtime and Quest emulator
+- three.js, three-bvh-csg, three-mesh-bvh, Next.js, React, zod, fast-check (MIT)
+- Demucs (Meta, MIT): stem separation
+- Basic Pitch (Spotify, Apache-2.0): note transcription, using its bundled pretrained ONNX model
+- librosa, PyTorch, onnxruntime, soundfile, Hypothesis (permissive)
+- AI world director: Meta Muse and Claude on Amazon Bedrock, called through their APIs
+
+Fonts:
+- Bravura (Steinberg, SIL OFL 1.1): clef and note glyph outlines on the musical staff
+- Inter (SIL OFL 1.1): MSDF text in the VR panel
+
+Images and textures (CC0 / public domain; sources listed in each folder's LICENSE.md):
+- Sky photos and the night environment map: Poly Haven HDRIs (Greg Zaal, Jarod Guest), tone-mapped by our script
+- Bark, foliage, metal, paint and rock detail textures: ambientCG materials, resized and turned into detail, normal and
+  roughness maps by our scripts
+
+Music (public domain recordings, Library of Congress National Jukebox):
+- "Everybody Loves My Baby" (Aileen Stanley, 1924)
+- "Take Me Out to the Ball Game" (Harvey Hindermyer, 1908)
+- "When Alexander Takes His Ragtime Band to France" (Marion Harris, 1918)
+The demo song "Neon Nocturne" is our own, synthesised by apps/api/scripts/synth_song.py.
+
+Video voice-over: Kokoro TTS (Apache-2.0).
+
+Made by us during the hackathon:
+- All application code: the analysis pipeline, the world engine, XR mode, the director, the store, the editors and
+  the infra
+- All 3D models, generated in headless Blender by our own scripts from primitives (no downloaded models)
+- The default "neon nocturne" look, built from one mood reference image
+- The world templates
+- The gallery images
+- The demo video
+```
+
+## Bonus prizes entered
+
+| Bonus prize | Enter? | What the form needs |
+|---|---|---|
+| Social Blitz | **Yes**, once posted | URL of a public post that **starts with** `#KiroweenHackathon26`. Link: `TODO(social)` |
+| Bonus Blog | **Yes**, once published | URL of a public blog post **about Kiro**, published during the submission period. Link: `TODO(blog)` |
+| Best Kiro Crew | No | Needs a separate "Kiro Crew" app repo; Music World is not one |
+| Startup | Only if true | You are a founder; LinkedIn profile and startup website. Nothing in the repo says Music World is a startup |
+| Best Student Project | Only if true | Every team member is enrolled: LinkedIn, student e-mail, year, degree, school |
+
+Personal details (LinkedIn, student e-mail) go straight into the private form, never into this repository.
+
+Drafts: `docs/submission.md` § 3 (social post) and § 4 (blog post outline).
