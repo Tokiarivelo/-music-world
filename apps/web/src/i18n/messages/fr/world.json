@@ -8,6 +8,8 @@
   "reloadPage": "Recharger la page",
   "canvasLabel": "Vue 3D de Music World",
   "nav.group": "Caméra",
+  "nav.more": "Plus",
+  "nav.less": "Moins",
   "nav.explore": "Explorer",
   "nav.exploring": "Exploration",
   "nav.reset": "Réinitialiser la vue",

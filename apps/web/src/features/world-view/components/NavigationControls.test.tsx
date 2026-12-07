@@ -52,6 +52,21 @@ describe("NavigationControls", () => {
     expect(c.reset).toHaveBeenCalledOnce();
   });
 
+  it("keeps only the mode buttons on a phone and opens the rest behind More", () => {
+    render(<NavigationControls commands={commands()} state={{ mode: "explore", preset: "staff" }} />);
+    const more = screen.getByRole("button", { name: "More" });
+    const panel = document.getElementById(more.getAttribute("aria-controls") ?? "");
+    expect(more.className).toContain("sm:hidden");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(panel?.className).toMatch(/(^| )hidden( |$)/);
+    expect(panel?.className).toContain("sm:contents");
+    expect(panel?.contains(screen.getByRole("button", { name: "City" }))).toBe(true);
+    expect(panel?.contains(screen.getByRole("button", { name: "Explore" }))).toBe(false);
+    fireEvent.click(more);
+    expect(screen.getByRole("button", { name: "Less" }).getAttribute("aria-expanded")).toBe("true");
+    expect(panel?.className).not.toMatch(/(^| )hidden( |$)/);
+  });
+
   it("shows landing circle and triggers landAt on drop over the 3D canvas", () => {
     const c = commands();
     const handle = {
