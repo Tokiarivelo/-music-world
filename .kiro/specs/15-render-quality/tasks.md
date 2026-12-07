@@ -10,7 +10,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
 
 ## Phase 1 — Resolution, tiers, phone layout (`phase-R01-render-quality`)
 
-- [ ] 1.1 `xr/quality-tier.ts`: `RenderQuality` (`high` / `low`), storage key `music-world.renderQuality`, `?quality=`, software-renderer check, pure fps probe verdict; tests (fast-check: verdict, user choice never overridden)
+- [x] 1.1 `xr/quality-tier.ts`: `RenderQuality` (`high` / `low`), storage key `music-world.renderQuality`, `?quality=`, software-renderer check, pure fps probe verdict; tests (fast-check: verdict, user choice never overridden)
   - _Requirements: 2_
 - [ ] 1.2 `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25, ≥ 1; world host applies the tier and the probe downgrade without reload; `isLowEndDevice` only for object counts; tests
   - _Requirements: 2, 9_
