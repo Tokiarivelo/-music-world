@@ -19,7 +19,7 @@ export function townInstanceCap(hints: DeviceHints = typeof navigator === 'undef
   return headset || small ? TOWN_CAP_LOW : TOWN_CAP_HIGH;
 }
 
-/** True on a headset or a small machine (4 cores or fewer, 4 GB or less): the canvas then renders at a pixel ratio of 1. */
+/** True on a headset or a small machine (4 cores or fewer, 4 GB or less): fewer heavy objects, no kept-alive world. Not used for resolution (`quality-tier.ts`). */
 export function isLowEndDevice(hints: DeviceHints = typeof navigator === 'undefined' ? {} : (navigator as DeviceHints)): boolean {
   return townInstanceCap(hints) === TOWN_CAP_LOW;
 }

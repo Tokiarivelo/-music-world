@@ -8,6 +8,7 @@ import {
   MIN_PROBE_MS,
   MIN_PROBE_SAMPLES,
   probeVerdict,
+  FpsProbe,
   QualityStore,
   RENDER_QUALITY_STORAGE_KEY,
 } from './quality-tier';
@@ -89,5 +90,28 @@ describe('initialQuality and QualityStore', () => {
     expect(isSoftwareRendererName('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))')).toBe(true);
     expect(isSoftwareRendererName('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
     expect(isSoftwareRendererName('Adreno (TM) 650')).toBe(false);
+  });
+});
+
+describe('FpsProbe', () => {
+  const run = (dt: number, frames: number) => {
+    const probe = new FpsProbe();
+    let verdict = probe.frame(0);
+    for (let i = 1; i <= frames && verdict === 'measuring'; i++) verdict = probe.frame(i * dt);
+    return verdict;
+  };
+
+  it('keeps high at 60 fps and downgrades at 15 fps', () => {
+    expect(run(1000 / 60, 1000)).toBe('keep');
+    expect(run(1000 / 15, 1000)).toBe('downgrade');
+  });
+
+  it('restarts after a gap instead of judging a hidden tab as slow', () => {
+    const probe = new FpsProbe();
+    for (let i = 0; i < 10; i++) probe.frame(i * 16);
+    expect(probe.frame(60_000)).toBe('measuring');
+    let verdict = probe.frame(60_016);
+    for (let i = 2; verdict === 'measuring' && i < 1000; i++) verdict = probe.frame(60_000 + i * 16);
+    expect(verdict).toBe('keep');
   });
 });

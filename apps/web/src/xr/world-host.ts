@@ -79,7 +79,7 @@ import type {
   WalkMapBase,
 } from "./navigation/navigation-controller";
 import type { ViewPresetId } from "./navigation/orbit-camera";
-import { isLowEndDevice } from "./perf-tier";
+import { FpsProbe, qualityStore, type RenderQuality } from "./quality-tier";
 import { templateKeepsPlate } from "@/engine/town";
 import type { MusicScene, WorldClock } from "./systems/world-systems";
 import type { WorldControls } from "./systems/xr-systems";
@@ -261,7 +261,7 @@ type WorldLike = Pick<IWSDK.World, "launchXR" | "exitXR" | "destroy"> & {
   >;
   renderer: Pick<
     IWSDK.World["renderer"],
-    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize"
+    "dispose" | "forceContextLoss" | "domElement" | "setPixelRatio" | "setSize" | "getContext"
   >;
   session: XRSession | undefined;
   visibilityState: {
@@ -527,13 +527,18 @@ const DROP_MARKER_RADIUS = 2;
 
 /** Device pixel ratio cap (I2 requirement 1): beyond 2 the fill cost grows with no visible gain. */
 export const MAX_PIXEL_RATIO = 2;
+/** Pixel ratio cap of the `low` render quality (15-render-quality requirement 2): still sharper than 1 on a phone. */
+export const LOW_PIXEL_RATIO = 1.25;
 /** Frames drawn after a scene change before the world counts as ready. */
 const SETTLE_FRAMES = 3;
 
-/** Pixel ratio actually used for a device ratio. */
-export function cappedPixelRatio(devicePixelRatio: number, lowEnd = isLowEndDevice()): number {
+/**
+ * Pixel ratio actually used for a device ratio and a render quality: in `[1, cap]`, `cap` 2 (`high`) or 1.25 (`low`).
+ * The tier, not a hardware guess, decides: phones report rounded memory and the dev XR emulator a headset user agent.
+ */
+export function cappedPixelRatio(devicePixelRatio: number, quality: RenderQuality = qualityStore.quality): number {
   return Math.min(
-    lowEnd ? 1 : MAX_PIXEL_RATIO,
+    quality === "low" ? LOW_PIXEL_RATIO : MAX_PIXEL_RATIO,
     Math.max(1, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1),
   );
 }
@@ -623,6 +628,20 @@ async function buildWorld(
   fit();
   const resizeObserver =
     typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+  // Render quality (15-render-quality requirement 2): a CPU rasterizer starts on `low`; a change refits the canvas.
+  const gl = world.renderer.getContext();
+  const glInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  qualityStore.noteRenderer(String(gl.getParameter(glInfo ? glInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ""));
+  const offQuality = qualityStore.subscribe(() => fit());
+  // One fps probe per page, outside XR, only while `high` is a guess (performance.now times frames, not visuals).
+  let probe: FpsProbe | null = qualityStore.state.userChosen || qualityStore.quality === "low" ? null : new FpsProbe();
+  const probeFrame = (): void => {
+    if (!probe || world.session) return;
+    const verdict = probe.frame(performance.now());
+    if (verdict === "measuring") return;
+    probe = null;
+    if (verdict === "downgrade") qualityStore.autoDowngrade();
+  };
   resizeObserver?.observe(host);
   // Scale (I7): the world around the viewer in VR and in the walk mode, the diorama otherwise.
   let inSession = false;
@@ -910,6 +929,7 @@ async function buildWorld(
         for (const resolve of done) resolve();
       }
       scorePlayer.frame();
+      probeFrame();
       // Ripples of the lakes: the shared water clock, and the walker's feet in plate units.
       setWaterTime(performance.now() / 1000);
       const w = nav.mode === "walk" ? nav.walkPose : null;
@@ -1241,6 +1261,7 @@ async function buildWorld(
       unbind();
       offTouch();
       resizeObserver?.disconnect();
+      offQuality();
       offSession();
       offScale();
       offRideStop();

@@ -12,7 +12,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
 
 - [x] 1.1 `xr/quality-tier.ts`: `RenderQuality` (`high` / `low`), storage key `music-world.renderQuality`, `?quality=`, software-renderer check, pure fps probe verdict; tests (fast-check: verdict, user choice never overridden)
   - _Requirements: 2_
-- [ ] 1.2 `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25, ≥ 1; world host applies the tier and the probe downgrade without reload; `isLowEndDevice` only for object counts; tests
+- [x] 1.2 `cappedPixelRatio(dpr, tier)`: `high` ≤ 2, `low` ≤ 1.25, ≥ 1; world host applies the tier and the probe downgrade without reload; `isLowEndDevice` only for object counts; tests
   - _Requirements: 2, 9_
 - [ ] 1.3 Phone Explore layout: controls collapse behind one menu under 600 px, diorama framed for portrait (skill `design-system`); tests; after-shots
   - _Requirements: 3_

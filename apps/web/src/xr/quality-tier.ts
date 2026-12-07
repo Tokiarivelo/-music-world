@@ -137,3 +137,31 @@ export class QualityStore {
 }
 
 export const qualityStore = new QualityStore();
+
+/** Frames further apart than this (hidden tab, debugger, long load) are not samples: the probe restarts. */
+export const PROBE_GAP_MS = 1000;
+
+/**
+ * One-time fps probe: feed it the time of each drawn frame; it answers `measuring` until it can judge. Elapsed time is
+ * the sum of the frame gaps it kept, so a hidden tab never counts as a slow device.
+ */
+export class FpsProbe {
+  private last: number | null = null;
+  private elapsed = 0;
+  private samples: number[] = [];
+
+  frame(nowMs: number): ProbeVerdict {
+    const prev = this.last;
+    this.last = nowMs;
+    if (prev === null) return 'measuring';
+    const dt = nowMs - prev;
+    if (!(dt > 0) || dt > PROBE_GAP_MS) {
+      this.elapsed = 0;
+      this.samples = [];
+      return 'measuring';
+    }
+    this.elapsed += dt;
+    this.samples.push(1000 / dt);
+    return probeVerdict(this.samples, this.elapsed);
+  }
+}
