@@ -16,7 +16,7 @@ Owner: `world-builder`. Each phase ends with before/after shots from `apps/web/s
   - _Requirements: 2, 9_
 - [x] 1.3 Phone Explore layout: controls collapse behind one menu under 600 px, diorama framed for portrait (skill `design-system`); tests; after-shots
   - _Requirements: 3_
-- [ ] 1.4 Docs (ADR `docs/decisions/006-render-quality-tiers.md`, `README.md` storage key, `tech.md`), handoff, PR merged
+- [x] 1.4 Docs (ADR `docs/decisions/006-render-quality-tiers.md`, `README.md` storage key, `tech.md`), handoff, PR merged
 
 ## Phase 2 — Tone, environment, lights, shadows (`phase-R02-lighting`)
 

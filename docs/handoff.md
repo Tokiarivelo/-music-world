@@ -25,7 +25,7 @@ Read docs/handoff.md and continue with the next actions.
 
 ## 3. Next actions
 
-00000000. **Agent** — spec `15-render-quality` on branch `phase-R01-render-quality`: phase 0 done (`design.md` § Diagnosis: DPR 1 on phones from `isLowEndDevice` and, in dev, the IWER Quest user agent; the phone Explore toolbar hides ~60 % of the canvas; no tone mapping, environment or shadows; most materials unlit). Next: task 1.1 quality tier, then 1.2 pixel ratio and 1.3 phone layout.
+00000000. **Human/Agent** — PICO Space Program (deadline 2027-02-01): read `docs/pico-migration-plan.md` § 1 gates (eligibility country, official rules, PICO developer account, disk space), then the agent installs `pico-cli` and runs the emulator spike (§ 4). Spec `15-render-quality` phase 1 is merged (tiers, fps probe, phone toolbar); phase 2 trimmed to tone mapping + environment for the headset (plan § 6 O4).
 0000000. **Agent/Human** — editor workspace (PR phase-M02): check by eye in a real browser: dropping an object on the 3D world, zone outline on the 3D ground, /editor at 390 px, the 2D plan at 1280 px, three themes (`design-system` checklist). Enable `BLENDER_ALLOW_SCRIPTS` only after answering `docs/open-questions.md` row 25.
 000000. **Human** — phase RQ of `docs/improvements/v01-ride-view-next.md` (ride in VR) needs a Quest 3; listen to the R10 sound.
 00000. **Agent** — `xr-verify` in IWER (shared player, default world).
@@ -146,5 +146,5 @@ The daily ones. The rest (API, web/XR, tooling): `docs/pitfalls.md`, read the gr
 | 13-authored-models | phases 1–8 done | 4.3 and 8.7 (Quest, human) | design.md § As built (phases 1–8) |
 | 14-base-plans | phases 1–7 done; phase 8: 8.1, 8.2, 8.5, 8.6, 8.8 done | 8.3, 8.4, 8.7 (open questions 18–20), 8.9 (Quest, human) | `docs/plans-next-steps.md` |
 | ui-redesign (`docs/ui-redesign.md`, no spec yet) | U0–U11 done | — (open questions 21, 23, 24) |  `docs/ui-redesign.md` § 5–6 |
-| 15-render-quality | 0.1 done (diagnosis) | 1.1 quality tier | design.md § Diagnosis |
+| 15-render-quality | phases 0–1 done | 2.1 tone mapping A/B (after the PICO spike) | design.md § Diagnosis, § As built (phase 1) |
 | 11-editable-notes | 1–8, 10 done | 9 (Quest, human); VR panel line list | design.md § As built |
