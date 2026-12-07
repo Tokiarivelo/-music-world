@@ -1,0 +1,153 @@
+{
+  "angle": "vulkan",
+  "path": "/play/demo?template=00000000-0000-7000-8000-000000000004",
+  "report": {
+    "desktop": {
+      "gpu": "ANGLE (Intel, Vulkan 1.2.255 (Intel(R) Iris(R) Pro Graphics P5200 (HSW GT3) (0x00000D26)), Intel open-source Mesa driver)",
+      "devicePixelRatio": 1,
+      "rendererPixelRatio": 1,
+      "drawingBuffer": "1440x900",
+      "css": "1440x900",
+      "hardwareConcurrency": 12,
+      "deviceMemory": 8,
+      "toneMapping": 0,
+      "toneMappingExposure": 1,
+      "outputColorSpace": "srgb",
+      "shadowMap": false,
+      "environment": false,
+      "background": "#0c1830",
+      "fog": {
+        "color": "#b5d5e5",
+        "near": 382.2,
+        "far": 1583.4
+      },
+      "cameraFar": 3600,
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "intensity": 0.6,
+          "color": "ffffff",
+          "castShadow": false
+        },
+        {
+          "type": "DirectionalLight",
+          "intensity": 1.2,
+          "color": "c9b8ff",
+          "castShadow": false
+        }
+      ],
+      "materials": {
+        "LineBasicMaterial": 1,
+        "MeshBasicMaterial": 72,
+        "MeshStandardMaterial": 30,
+        "ShaderMaterial": 11,
+        "PointsMaterial": 1
+      },
+      "toneMappedOff": 19,
+      "drawCalls": 109,
+      "triangles": 7714025,
+      "meanLuminance": 94.8,
+      "darkShare": 0.084,
+      "songTime": "0:34 of 0:57",
+      "errors": []
+    },
+    "phone-mid": {
+      "gpu": "ANGLE (Intel, Vulkan 1.2.255 (Intel(R) Iris(R) Pro Graphics P5200 (HSW GT3) (0x00000D26)), Intel open-source Mesa driver)",
+      "devicePixelRatio": 3,
+      "rendererPixelRatio": 1,
+      "drawingBuffer": "390x844",
+      "css": "390x844",
+      "hardwareConcurrency": 8,
+      "deviceMemory": 4,
+      "toneMapping": 0,
+      "toneMappingExposure": 1,
+      "outputColorSpace": "srgb",
+      "shadowMap": false,
+      "environment": false,
+      "background": "#0c1830",
+      "fog": {
+        "color": "#b5d5e5",
+        "near": 455.7,
+        "far": 1887.9
+      },
+      "cameraFar": 3600,
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "intensity": 0.6,
+          "color": "ffffff",
+          "castShadow": false
+        },
+        {
+          "type": "DirectionalLight",
+          "intensity": 1.2,
+          "color": "c9b8ff",
+          "castShadow": false
+        }
+      ],
+      "materials": {
+        "LineBasicMaterial": 1,
+        "MeshBasicMaterial": 72,
+        "MeshStandardMaterial": 30,
+        "ShaderMaterial": 11,
+        "PointsMaterial": 1
+      },
+      "toneMappedOff": 19,
+      "drawCalls": 107,
+      "triangles": 7727433,
+      "meanLuminance": 93.3,
+      "darkShare": 0.015,
+      "songTime": "0:34 of 0:57",
+      "errors": []
+    },
+    "phone-high": {
+      "gpu": "ANGLE (Intel, Vulkan 1.2.255 (Intel(R) Iris(R) Pro Graphics P5200 (HSW GT3) (0x00000D26)), Intel open-source Mesa driver)",
+      "devicePixelRatio": 3,
+      "rendererPixelRatio": 1,
+      "drawingBuffer": "390x844",
+      "css": "390x844",
+      "hardwareConcurrency": 8,
+      "deviceMemory": 8,
+      "toneMapping": 0,
+      "toneMappingExposure": 1,
+      "outputColorSpace": "srgb",
+      "shadowMap": false,
+      "environment": false,
+      "background": "#0c1830",
+      "fog": {
+        "color": "#b5d5e5",
+        "near": 455.7,
+        "far": 1887.9
+      },
+      "cameraFar": 3600,
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "intensity": 0.6,
+          "color": "ffffff",
+          "castShadow": false
+        },
+        {
+          "type": "DirectionalLight",
+          "intensity": 1.2,
+          "color": "c9b8ff",
+          "castShadow": false
+        }
+      ],
+      "materials": {
+        "LineBasicMaterial": 1,
+        "MeshBasicMaterial": 72,
+        "MeshStandardMaterial": 30,
+        "ShaderMaterial": 11,
+        "PointsMaterial": 1
+      },
+      "toneMappedOff": 19,
+      "drawCalls": 107,
+      "triangles": 7727433,
+      "meanLuminance": 90.6,
+      "darkShare": 0.015,
+      "songTime": "0:34 of 0:57",
+      "errors": []
+    }
+  }
+}
