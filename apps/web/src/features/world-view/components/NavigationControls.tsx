@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/i18n";
 import type { WorldHandle } from "@/xr/world-host";
 import { WALK_MAP_ID, WalkMap, mapPoint } from "./WalkMap";
-import { ExploreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
+import { ExploreIcon, MoreIcon, PegmanIcon, ResetIcon, TrainIcon } from "./NavIcons";
 import type { NavigationState } from "@/xr/navigation/navigation-controller";
 import { VIEW_PRESET_IDS } from "@/xr/navigation/orbit-camera";
 import type { NavigationCommands } from "../hooks/use-navigation-shortcuts";
@@ -85,6 +85,9 @@ export function NavigationControls({
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [swingAngle, setSwingAngle] = useState(0);
   const [calm, setCalm] = useState(false);
+  // Phones (< sm): only the mode buttons stay over the world; the rest opens behind "More" (15-render-quality req. 3).
+  const [more, setMore] = useState(false);
+  const moreId = useId();
   // Ride sound is on unless the system asks for reduced motion (the host applies the same default).
   const [rideSound, setRideSound] = useState(
     () =>
@@ -284,6 +287,30 @@ export function NavigationControls({
               {t("nav.ride")}
             </button>
           )}
+          {routes.length > 0 && state.atStop && (
+            <button
+              className={`${BUTTON} ${ACTIVE}`}
+              onClick={() => handle?.getOff()}
+              type="button"
+            >
+              {t("nav.getOff")}
+            </button>
+          )}
+          <button
+            aria-controls={moreId}
+            aria-expanded={more}
+            className={`${BUTTON} ${more ? ACTIVE : IDLE} sm:hidden`}
+            onClick={() => setMore(!more)}
+            type="button"
+          >
+            <MoreIcon className="mr-1.5 inline h-4 w-4 align-[-2px]" />
+            {t(more ? "nav.less" : "nav.more")}
+          </button>
+          <div
+            className={`flex-wrap items-center gap-2 sm:contents ${more ? "flex w-full" : "hidden"}`}
+            data-testid="nav-more"
+            id={moreId}
+          >
           {routes.length > 0 && (
             <>
               {!riding && (
@@ -293,15 +320,6 @@ export function NavigationControls({
                   type="button"
                 >
                   {t("nav.seeVehicle")}
-                </button>
-              )}
-              {state.atStop && (
-                <button
-                  className={`${BUTTON} ${ACTIVE}`}
-                  onClick={() => handle?.getOff()}
-                  type="button"
-                >
-                  {t("nav.getOff")}
                 </button>
               )}
               <button
@@ -410,6 +428,7 @@ export function NavigationControls({
             </>
           )}
           {children}
+          </div>
         </div>
       </div>
     </>

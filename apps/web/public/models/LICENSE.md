@@ -17,10 +17,10 @@ python -I scripts/blender/build_models.py --out apps/web/public/models
 | `conifer.glb` | `conifer` | 1200 |
 | `bush.glb` | `bush` | 800 |
 | `cloud.glb` | `cloud` | 700 |
-| `car.glb` | `car` (five-door hatchback, Volkswagen Golf VII proportions, `build_cars.py`) | 4400 |
-| `car_sedan.glb` | `car`, every fourth instance (saloon, Toyota Corolla E210 proportions) | 4400 |
-| `car_suv.glb` | `car`, every fourth instance (compact SUV, Toyota RAV4 XA50 proportions) | 4400 |
-| `car_city.glb` | `car`, every fourth instance (city car, Fiat 500 2007 proportions) | 4300 |
+| `car.glb` | `car` (five-door hatchback, Volkswagen Golf VII proportions, `build_cars.py`) | 10800 |
+| `car_sedan.glb` | `car`, every fourth instance (saloon, Toyota Corolla E210 proportions) | 10800 |
+| `car_suv.glb` | `car`, every fourth instance (compact SUV, Toyota RAV4 XA50 proportions) | 10800 |
+| `car_city.glb` | `car`, every fourth instance (city car, Fiat 500 2007 proportions) | 10800 |
 | `airplane.glb` | `airplane` (A320-type airliner: swept wings, sharklets, turbofans, livery) | 1800 |
 | `bicycle.glb` | `bicycle` (Dutch step-through city bike with mudguards, carrier, chain guard, spokes) | 1800 |
 

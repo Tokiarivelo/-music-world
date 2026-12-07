@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { DEMO_ANALYSIS as demo } from '@/engine/__fixtures__/demo-analysis';
 import { buildSpawnPlan } from '@/engine/spawn-plan';
@@ -45,6 +46,7 @@ function fakeDeps(withSession = false) {
         domElement: canvas,
         setPixelRatio: vi.fn(),
         setSize: vi.fn(),
+        getContext: () => ({ RENDERER: 0, getExtension: () => null, getParameter: () => 'fake GPU' }) as unknown as WebGL2RenderingContext,
       },
     };
   }
@@ -260,11 +262,18 @@ describe('WorldHandle navigation commands (08-navigation-mode requirements 1, 4,
   });
 });
 
-describe('cappedPixelRatio on a low-end device', () => {
-  it('renders at a pixel ratio of 1', async () => {
-    const { cappedPixelRatio } = await import('./world-host');
-    expect(cappedPixelRatio(2, true)).toBe(1);
-    expect(cappedPixelRatio(3, false)).toBe(2);
+describe('cappedPixelRatio follows the render quality', () => {
+  it('caps at 2 (high) or 1.25 (low), never below 1, for any input', async () => {
+    const { cappedPixelRatio, LOW_PIXEL_RATIO, MAX_PIXEL_RATIO } = await import('./world-host');
+    expect(cappedPixelRatio(3, 'high')).toBe(2);
+    expect(cappedPixelRatio(3, 'low')).toBe(1.25);
+    fc.assert(
+      fc.property(fc.oneof(fc.double(), fc.constantFrom(NaN, Infinity, -Infinity)), fc.constantFrom('high' as const, 'low' as const), (dpr, tier) => {
+        const r = cappedPixelRatio(dpr, tier);
+        expect(r).toBeGreaterThanOrEqual(1);
+        expect(r).toBeLessThanOrEqual(tier === 'low' ? LOW_PIXEL_RATIO : MAX_PIXEL_RATIO);
+      }),
+    );
   });
 });
 

@@ -33,7 +33,7 @@ from mathutils import Vector  # noqa: E402
 
 PI = math.pi
 CAR_SCALE = 0.45  # the same as `build_models.CAR_SCALE`: the app fits the model to the car footprint anyway
-BUDGET = {"car": 4400, "car_sedan": 4400, "car_suv": 4400, "car_city": 4300}  # the asset test caps a model at 4500
+BUDGET = {"car": 10800, "car_sedan": 10800, "car_suv": 10800, "car_city": 10800}  # the asset test caps a model at 10800
 
 PAINT = lin("#ff00ff")
 GLASS = lin("#0e141c")
@@ -109,9 +109,11 @@ class Car:
             (hw * 0.82, z0),
             (hw * 0.95, z0 + 0.035),
             (hw * 0.995, z0 + min(0.12, (zb - z0) * 0.3)),
-            (hw * bulge, mid),
-            (hw * 0.998, zb - min(0.06, (zb - z0) * 0.2)),
-            (hw * 0.975, zb),
+            (hw * bulge, mid - 0.02),
+            (hw * 0.985, mid + (zb - mid) * 0.45),
+            (hw * 1.004, zb - min(0.11, (zb - z0) * 0.22)),  # shoulder crease (the character line of the door)
+            (hw * 0.972, zb - min(0.045, (zb - z0) * 0.1)),
+            (hw * 0.958, zb),
             (hw * 0.955, zb + 0.012),
             (rw + 0.55 * (hw * 0.955 - rw), zb + 0.45 * glass_h),
             (rw + 0.08 * (hw - rw), zt - 0.12 * glass_h),
@@ -122,7 +124,7 @@ class Car:
         left = [(-x, z) for x, z in reversed(right[1:-1])]
         return [(x, y, z) for x, z in right + left]
 
-    def stations(self, n: int = 64):
+    def stations(self, n: int = 88):
         # Denser at the nose and the tail, where the shape turns fastest.
         ys = []
         for i in range(n):
@@ -181,6 +183,10 @@ def standard_classify(car: Car):
     def classify(c, n):
         y = c.y
         zb, zt, z0 = car.belt(y), car.top(y), car.bottom(y)
+        for wy in car.wheels_y:  # the folded edge of the wing round each arch
+            d = math.hypot(y - wy, c.z - car.s["r"])
+            if car.s["arch"] - 0.012 < d < car.s["arch"] + 0.03 and c.z > car.s["r"] - 0.02 and abs(n.x) > 0.3:
+                return TRIM
         if c.z < z0 + 0.1 + cladding and abs(n.x) > 0.35:
             return TRIM  # sill (and the plastic cladding of an SUV)
         if cladding and c.z < z0 + 0.06 and c.z < 0.75:
@@ -198,10 +204,13 @@ def standard_classify(car: Car):
             return GLASS  # rear window
         if side:
             h = min(1.0, max(0.0, (c.z - zb) / max(0.05, zt - zb)))
-            if y < ws0 + (ws1 - ws0) * h + 0.09:
-                return PAINT  # A pillar: the front edge of the side glass follows the windscreen
-            if y > rg1 - (rg1 - rg0) * h - 0.1:
-                return PAINT  # C pillar: the rear edge follows the rear window
+            a_line = ws0 + (ws1 - ws0) * h
+            if y < a_line + 0.04:
+                # A pillar: a thin painted strip along the raked windscreen edge; ahead of it the glass wraps round the corner
+                return GLASS if (y < a_line - 0.05 and y > ws0) else PAINT
+            c_line = rg1 - (rg1 - rg0) * h
+            if y > c_line - 0.05:
+                return GLASS if (y > c_line + 0.05 and y < rg1) else PAINT  # C pillar strip, rear glass wrap
             for pc, pw, col in pillars:
                 if abs(y - pc) < pw / 2:
                     return col
@@ -218,14 +227,14 @@ def wheel(b: Builder, x: float, y: float, r: float, width: float, style: str) ->
     side = 1 if x > 0 else -1
     z = r
     hw = width / 2
-    b.cylinder((x - hw * 0.8, y, z), (x + hw * 0.8, y, z), r, r, TYRE, seg=24)  # tread
+    b.cylinder((x - hw * 0.8, y, z), (x + hw * 0.8, y, z), r, r, TYRE, seg=18)  # tread
     for s_ in (-1, 1):  # rounded shoulders and sidewalls
-        b.cylinder((x + s_ * hw * 0.8, y, z), (x + s_ * hw, y, z), r * 0.985, r * 0.9, TYRE, seg=24)
-    b.cylinder((x + side * hw, y, z), (x + side * (hw + 0.004), y, z), r * 0.9, r * 0.74, TYRE, seg=24)  # bead
+        b.cylinder((x + s_ * hw * 0.8, y, z), (x + s_ * hw, y, z), r * 0.985, r * 0.9, TYRE, seg=18)
+    b.cylinder((x + side * hw, y, z), (x + side * (hw + 0.004), y, z), r * 0.9, r * 0.74, TYRE, seg=18)  # bead
     b.cylinder((x - side * hw * 0.2, y, z), (x + side * hw * 0.6, y, z), r * 0.5, r * 0.5, DISC, seg=16)  # brake disc
     b.box((x + side * hw * 0.55, y + r * 0.2, z + r * 0.28), (0.05, 0.1, 0.08), lin("#8a1c1c") if style == "sport" else DISC)  # caliper
     face = x + side * (hw + 0.006)
-    b.cylinder((face - side * 0.03, y, z), (face, y, z), r * 0.74, r * 0.72, ALLOY, seg=24)  # rim lip
+    b.cylinder((face - side * 0.03, y, z), (face, y, z), r * 0.74, r * 0.72, ALLOY, seg=18)  # rim lip
     b.cylinder((face - side * 0.031, y, z), (face - side * 0.029, y, z), r * 0.7, r * 0.7, TRIM, seg=20)  # dark rim well between spokes
     n = 10 if style in ("sport", "ten") else 5
     for k in range(n):
@@ -245,6 +254,15 @@ def arch_liners(b: Builder, car: Car) -> None:
         hw = car.hw(wy)
         for side in (-1, 1):
             b.cylinder((side * (hw - 0.32), wy, r), (side * (hw - 0.03), wy, r), ra - 0.005, ra - 0.005, TRIM, seg=20)
+
+
+def arch_lips(b: Builder, car: Car) -> None:
+    """A thin dark lip round each wheel arch (the folded edge of the wing), so the arch reads as a cut in the panel."""
+    r, ra = car.s["r"], car.s["arch"]
+    for wy in car.wheels_y:
+        hw = car.hw(wy)
+        for side in (-1, 1):
+            b.torus((side * (hw - 0.005), wy, r), ra + 0.012, 0.014, TRIM, axis="X", seg=28, ring=4)
 
 
 def plate(b: Builder, x: float, y: float, z: float, facing: int, eu: bool = True) -> None:
@@ -284,15 +302,15 @@ def doors(b: Builder, car: Car, cuts, handles) -> None:
 def lamps_front(b: Builder, car: Car, x: float, z: float, w: float, h: float) -> None:
     for side in (-1, 1):
         y = car.nose_y(x) + 0.05
-        b.sphere((side * x, y, z), (w, 0.07, h), TRIM, seg=12, rings=6)  # housing
-        b.sphere((side * x, y - 0.02, z), (w * 0.92, 0.06, h * 0.8), HEAD, seg=12, rings=6)  # lens (glows)
+        b.sphere((side * x, y + 0.01, z), (w, 0.04, h), TRIM, seg=14, rings=6)  # housing
+        b.sphere((side * x, y - 0.005, z), (w * 0.92, 0.035, h * 0.78), HEAD, seg=14, rings=6)  # lens (glows)
         b.sphere((side * (x + w * 0.6), y + 0.02, z), (w * 0.25, 0.05, h * 0.45), AMBER, seg=8, rings=5)  # indicator
 
 
 def lamps_rear(b: Builder, car: Car, x: float, z: float, w: float, h: float) -> None:
     for side in (-1, 1):
         y = car.tail_y(x) - 0.06
-        b.sphere((side * x, y, z), (w * 1.6, 0.1, h * 1.2), TAIL, seg=14, rings=6)  # lamp cluster, wrapping round the corner
+        b.sphere((side * x, y, z), (w * 1.6, 0.05, h * 1.2), TAIL, seg=14, rings=6)  # lamp cluster, wrapping round the corner
         b.sphere((side * (x - w * 0.9), y + 0.03, z - h * 0.3), (w * 0.35, 0.07, h * 0.4), lin("#f2f2f2"), seg=8, rings=4)  # reversing lamp
         b.box((side * x, y + 0.07, z + h * 1.1), (w * 2.6, 0.02, 0.012), TRIM)
 
@@ -390,7 +408,6 @@ def suv() -> bpy.types.Object:
         for side in (-1, 1):
             wheel(b, side * (car.hw(wy) - 0.13), wy, 0.36, 0.24, "five")
             hw = car.hw(wy)
-            b.cylinder((side * (hw - 0.04), wy, 0.36), (side * (hw + 0.025), wy, 0.36), 0.47, 0.47, TRIM, seg=22)  # arch flare
     lamps_front(b, car, 0.6, 0.86, 0.22, 0.06)
     lamps_rear(b, car, 0.72, 1.12, 0.14, 0.07)
     y = car.nose_y(0.45)

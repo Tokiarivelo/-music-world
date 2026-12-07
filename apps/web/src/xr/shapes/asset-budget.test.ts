@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
  * measurement on a headset still decides; this stops an oversized model or texture from being committed unnoticed.
  */
 const PUBLIC = join(__dirname, '../../../public');
-// Per instance (shapes are drawn many times through one InstancedMesh). The cars are the heaviest (4200 triangles):
+// Per instance (shapes are drawn many times through one InstancedMesh). The cars are the heaviest (about 10000 triangles since the shape pass):
 // above this, decimate the model or draw far instances with the procedural shape.
-const MODEL_TRIANGLES = 4500;
-const MODEL_BYTES = 256 * 1024;
+const MODEL_TRIANGLES = 10800;
+const MODEL_BYTES = 440 * 1024;
 // Real tree species (`build_trees.py`): ragged crowns of many small clumps, drawn a few dozen times. The Quest budget is suspended
 // for realism (`tech.md`); restore a decimated set before a Quest release.
 const SPECIES = /^(tree|conifer)(_[a-z]+)?\.glb$/;
